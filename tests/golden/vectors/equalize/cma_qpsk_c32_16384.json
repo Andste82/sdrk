@@ -20,7 +20,7 @@
   "format_version": 1,
   "kernel": "equalize",
   "model": "float32",
-  "notes": "QPSK ((2 b0 - 1) + j (2 b1 - 1)) / sqrt(2), one sample per symbol, through the symbol-spaced channel 0.1 e^(j2) z^1 + 1 + 0.35 e^(j0.8) z^-1 + 0.15 e^(-j2) z^-2 (channel: [lag, magnitude, phase]), turned by a random constant carrier phase (phase_rad), plus complex noise for Eb/N0 20 dB per transmitted symbol energy; equalize with 11 taps, no feedback, mu_cma 0.05 (normalized), cma_symbols 2^32 - 1 (CMA only, never switches) and the phase tracker at phase_bw 0.02; exact float32 model over the whole input in one call; weights are the final weights, final_mse_bits, final_mode, final_phase and final_frequency_bits the final state; the dispersion mean((|y|^2 - 1)^2) of the last 4096 inputs and outputs is information; snr_db_guard compares with the float64 loop (D111)",
+  "notes": "QPSK ((2 b0 - 1) + j (2 b1 - 1)) / sqrt(2), one sample per symbol, through the symbol-spaced channel 0.1 e^(j2) z^1 + 1 + 0.35 e^(j0.8) z^-1 + 0.15 e^(-j2) z^-2 (channel: [lag, magnitude, phase]), turned by a random constant carrier phase (phase_rad), plus complex noise for Eb/N0 20 dB per transmitted symbol energy; equalize with 11 taps, no feedback, mu_cma 0.05 (normalized), cma_symbols 2^32 - 1 (CMA only, never switches) and the phase tracker at phase_bw 0.02; exact float32 model over the whole input in one call; weights are the final weights, final_mse_bits, final_mode, final_phase and final_frequency_bits the final state; the dispersion mean((|y|^2 - 1)^2) of the last 4096 inputs and outputs is information; snr_db_guard compares with the float64 loop",
   "params": {
     "channel": [
       [

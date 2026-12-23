@@ -1,4 +1,4 @@
-"""Cases for Morse code (M47): the units of the encoder, the key envelope of the encoder block
+"""Cases for Morse code: the units of the encoder, the key envelope of the encoder block
 and keyed envelopes with noise for the decoder block.
 
 The reference is written from ITU-R M.1677-1 and the Farnsworth formula of the ARRL, without

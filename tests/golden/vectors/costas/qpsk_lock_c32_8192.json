@@ -20,7 +20,7 @@
   "format_version": 1,
   "kernel": "costas",
   "model": "float32",
-  "notes": "QPSK ((2 b0 - 1) + j (2 b1 - 1)) / sqrt(2), one sample per symbol, rotated by a random start phase phase0_rad, complex noise for Eb/N0 10 dB; order 4 with the block defaults; exact float32 model over the whole input; locked is the lock flag after every symbol; snr_db_guard compares with the float64 loop (D111)",
+  "notes": "QPSK ((2 b0 - 1) + j (2 b1 - 1)) / sqrt(2), one sample per symbol, rotated by a random start phase phase0_rad, complex noise for Eb/N0 10 dB; order 4 with the block defaults; exact float32 model over the whole input; locked is the lock flag after every symbol; snr_db_guard compares with the float64 loop",
   "params": {
     "cos_f32_sha256": "0dcd839f7baca6b1d2b666ccb0d2257ca89a489f5d854858a7658d4ca6ff2384",
     "damping": 0.7071,

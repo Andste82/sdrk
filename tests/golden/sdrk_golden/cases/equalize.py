@@ -1,9 +1,9 @@
 """Cases for the equalize kernel (adaptive equalizer, CMA and decision-directed normalized LMS,
-decision feedback and a decision-directed phase tracker; M43 section 1 as amended by D825 to D833).
+decision feedback and a decision-directed phase tracker).
 
 The equalizer is a feedback system with discrete decisions, so the expected values come from an
 exact float32 model of the arithmetic fixed by the contract (R111, as for
-``symbol_sync``; decisions D803 to D807 and D826 to D833). Per symbol, with ``N`` forward and ``M``
+``symbol_sync``; K-equalize-2 to K-equalize-10). Per symbol, with ``N`` forward and ``M``
 feedback taps, the joint vector ``h`` (the forward history ``h[0..N]``, newest first, then the
 fed-back decisions ``h[N..N + M]``) and the weights ``w``:
 
@@ -20,7 +20,7 @@ fed-back decisions ``h[N..N + M]``) and the weights ``w``:
 3. the blind mode of the PSK constellations: CMA ``f = (y.re y.re + y.im y.im) - 1`` and
    ``e = (clip(y.re f), clip(y.im f))`` (clip to ``[-1, 1]``) with ``mu_cma`` and the feedback
    value 0; the blind mode of the square grids (16-QAM to 1024-QAM) is the multi-modulus algorithm
-   of M44.4 section 3: ``u = (clip(z.re (z.re z.re - R)), clip(z.im (z.im z.im - R)))`` with ``R``
+  : ``u = (clip(z.re (z.re z.re - R)), clip(z.im (z.im z.im - R)))`` with ``R``
    the float32 of ``41 / 50``, ``37 / 42``, ``761 / 850`` and ``613 / 682`` and
    ``e = (u.re c - u.im s, u.re s + u.im c)``, with ``mu_cma`` and the feedback value 0; decision
    mode ``e = (ed.re c - ed.im s,
@@ -52,7 +52,7 @@ complex noise from ``rng.standard_normal`` for the stated Eb/N0 per transmitted 
 (``sigma^2 = 1 / (2 bits_per_symbol Eb/N0)``). The channel gains use ``math.cos`` and ``math.sin``
 of constants; nothing that feeds a committed byte uses NumPy transcendentals or BLAS.
 
-The regression guard of decision D111 runs the same loop in float64 (the filter sum in ascending
+The regression guard runs the same loop in float64 (the filter sum in ascending
 ``i``, the float64 points ``1/sqrt 2`` and ``cos(pi/8)``, ``sin(pi/8)``, the exact cosine and sine of
 the ``u32`` tracker phase, the step sizes and gains as the float64 values of their float32, the
 flush at 1e-30) on the stored inputs. ``snr_db_guard`` is the SNR of the model output against that
@@ -119,14 +119,14 @@ def start_weights(n, taps):
 
 
 # The CMA radius R2 = E|s|^4 / E|s|^2 of the unit-power PSK constellations, the ones that start
-# with CMA (the square grids start with the multi-modulus cost, M44.4 section 3).
+# with CMA (the square grids start with the multi-modulus cost).
 R2 = {
     "qpsk": 1.0,
     "8psk": 1.0,
 }
 
 
-# The radius R = E[a^4] / E[a^2] of one axis of the multi-modulus cost (M44.4 section 3):
+# The radius R = E[a^4] / E[a^2] of one axis of the multi-modulus cost:
 # 3 (3 m^2 - 7) / (10 (m^2 - 1)) with m levels per axis; the blind cost of the square grids.
 MMA_R = {
     "qam16": 41.0 / 50.0,
@@ -377,7 +377,7 @@ def symbols(rng, n, order):
 
 
 def qam_symbols(rng, n, name):
-    """Unit-power square QAM with the Gray mapping of M44 section 1: the first ``k / 2`` bits give
+    """Unit-power square QAM with the Gray mapping: the first ``k / 2`` bits give
     the in-phase level index by its Gray code, the last ``k / 2`` the quadrature one."""
     m, e = QAM[name]
     b = m.bit_length() - 1
@@ -478,7 +478,7 @@ def cma_qpsk(rng):
         "phase_bw 0.02; exact float32 model over the whole input in one call; weights are the final "
         "weights, final_mse_bits, final_mode, final_phase and final_frequency_bits the final state; "
         "the dispersion mean((|y|^2 - 1)^2) of the last 4096 inputs and outputs is information; "
-        "snr_db_guard compares with the float64 loop (D111)",
+        "snr_db_guard compares with the float64 loop",
     )
 
 
@@ -516,18 +516,18 @@ def dd_qam16(rng):
         arrays={"input": Array("cf32", x), "expected": Array("cf32", out), "weights": Array("cf32", w)},
         tolerance={"class": "bit_exact"},
         model="float32",
-        notes="16-QAM with the Gray mapping of M44 section 1 (unit average power), one sample per "
+        notes="16-QAM with the Gray mapping (unit average power), one sample per "
         "symbol, through the symbol-spaced channel 1 + 0.25 e^(j0.9) z^-1 + 0.1 e^(-j1.7) z^-2 "
         "(channel: [lag, magnitude, phase]), turned by the carrier phase 0.2 rad, plus complex noise "
         "for Eb/N0 20 dB per transmitted symbol energy; equalize with 11 taps, no feedback, the "
-        "constellation qam16 (blind with the multi-modulus algorithm of M44.4 section 3, the radius "
+        "constellation qam16 (blind with the multi-modulus algorithm, the radius "
         "R = 41 / 50 of one axis), mu_cma 0.02 for the first 4000 symbols, then "
         "decision-directed with mu_dd 0.01, the phase tracker at phase_bw 0.02; exact float32 model "
         "over the whole input in one call; weights are the final weights, final_mse_bits, "
         "final_mode, final_phase and final_frequency_bits the final state; the generator asserts "
         "that every decision of the second half is the transmitted symbol delayed by 5 and turned "
         "by quarter_turns quarter turns (symbol_errors_second_half) and that mse ends below 0.02; "
-        "snr_db_guard compares with the float64 loop (D111)",
+        "snr_db_guard compares with the float64 loop",
     )
 
 
@@ -542,7 +542,7 @@ def dd_qam256(rng):
     args = (taps, feedback, "qam256", mu_cma, mu_dd, cma_symbols, phase_bw)
     out, w, mse, mode, ph, fr = equalize_f32(x, *args)
     guard = guard_db(out, equalize_f64(x, *args))
-    # The multi-modulus start of 256-QAM (M44.4 section 3) opens the eye, the decision mode and
+    # The multi-modulus start of 256-QAM opens the eye, the decision mode and
     # the tracker settle on the grid; the generator asserts that every decision of the last quarter is the transmitted
     # symbol delayed by (taps - 1) / 2, turned by the quarter turn the blind start settled on.
     delay = (taps - 1) // 2
@@ -565,18 +565,18 @@ def dd_qam256(rng):
         arrays={"input": Array("cf32", x), "expected": Array("cf32", out), "weights": Array("cf32", w)},
         tolerance={"class": "bit_exact"},
         model="float32",
-        notes="256-QAM with the Gray mapping of M44.2 section 1 (unit average power), one sample per "
+        notes="256-QAM with the Gray mapping (unit average power), one sample per "
         "symbol, through the symbol-spaced channel 1 + 0.2 e^(j0.9) z^-1 + 0.08 e^(-j1.7) z^-2 "
         "(channel: [lag, magnitude, phase]), turned by the carrier phase 0.2 rad, plus complex noise "
         "for Eb/N0 24 dB per transmitted symbol energy; equalize with 11 taps, no feedback, the "
-        "constellation qam256 (blind with the multi-modulus algorithm of M44.4 section 3, the radius "
+        "constellation qam256 (blind with the multi-modulus algorithm, the radius "
         "of one axis R = 761 / 850), mu_cma 0.02 for the first 4000 symbols, "
         "then decision-directed with mu_dd 0.01, the phase tracker at phase_bw 0.02; exact "
         "float32 model over the whole input in one call; weights are the final weights, "
         "final_mse_bits, final_mode, final_phase and final_frequency_bits the final state; the "
         "generator asserts that every decision of the last quarter is the transmitted symbol "
         "delayed by 5 and turned by quarter_turns quarter turns (symbol_errors_last_quarter) and "
-        "that mse ends below 0.002; snr_db_guard compares with the float64 loop (D111)",
+        "that mse ends below 0.002; snr_db_guard compares with the float64 loop",
     )
 
 
@@ -591,7 +591,7 @@ def mma_qam1024(rng):
     args = (taps, feedback, "qam1024", mu_cma, mu_dd, cma_symbols, phase_bw)
     out, w, mse, mode, ph, fr = equalize_f32(x, *args)
     guard = guard_db(out, equalize_f64(x, *args))
-    # The multi-modulus start of 1024-QAM (M44.4 section 3) opens the eye and turns the output
+    # The multi-modulus start of 1024-QAM opens the eye and turns the output
     # onto the axes, the decision mode and the tracker settle on the grid; the generator asserts
     # that every decision of the last quarter is the transmitted symbol delayed by (taps - 1) / 2,
     # turned by the quarter turn the blind start settled on.
@@ -615,18 +615,18 @@ def mma_qam1024(rng):
         arrays={"input": Array("cf32", x), "expected": Array("cf32", out), "weights": Array("cf32", w)},
         tolerance={"class": "bit_exact"},
         model="float32",
-        notes="1024-QAM with the Gray mapping of M44.2 section 1 (unit average power), one sample per "
+        notes="1024-QAM with the Gray mapping (unit average power), one sample per "
         "symbol, through the symbol-spaced channel 1 + 0.15 e^(j0.9) z^-1 + 0.05 e^(-j1.7) z^-2 "
         "(channel: [lag, magnitude, phase]), turned by the carrier phase 0.2 rad, plus complex noise "
         "for Eb/N0 30 dB per transmitted symbol energy; equalize with 11 taps, no feedback, the "
-        "constellation qam1024 (blind with the multi-modulus algorithm of M44.4 section 3, the radius "
+        "constellation qam1024 (blind with the multi-modulus algorithm, the radius "
         "of one axis R = 613 / 682), mu_cma 0.01 for the first 8000 symbols, then decision-directed "
         "with mu_dd 0.01, the phase tracker at phase_bw 0.005; exact float32 model over the whole "
         "input in one call; weights are the final weights, final_mse_bits, final_mode, final_phase "
         "and final_frequency_bits the final state; the generator asserts that every decision of the "
         "last quarter is the transmitted symbol delayed by 5 and turned by quarter_turns quarter "
         "turns (symbol_errors_last_quarter) and that mse ends below 0.0002; snr_db_guard compares "
-        "with the float64 loop (D111)",
+        "with the float64 loop",
     )
 
 
@@ -658,7 +658,7 @@ def dd_8psk(rng):
         arrays={"input": Array("cf32", x), "expected": Array("cf32", out), "weights": Array("cf32", w)},
         tolerance={"class": "bit_exact"},
         model="float32",
-        notes="8PSK exp(j (2 pi k / 8 + pi / 8)) with k from the Gray code b0 4 + b1 2 + b2 (M40.1), one "
+        notes="8PSK exp(j (2 pi k / 8 + pi / 8)) with k from the Gray code b0 4 + b1 2 + b2, one "
         "sample per symbol, through the symbol-spaced channel 1 + 0.2 e^(j0.7) z^-1 + 0.08 e^(-j1.9) z^-2 "
         "(channel: [lag, magnitude, phase]), turned by the carrier phase 0.25 rad, plus complex noise "
         "for Eb/N0 22 dB per transmitted symbol energy; equalize with 11 forward and 3 feedback taps (a "
@@ -667,5 +667,5 @@ def dd_8psk(rng):
         "call; weights are the final 14 weights (11 forward, 3 feedback), final_mse_bits, final_mode, "
         "final_phase and final_frequency_bits the final state; the generator asserts that every "
         "decision of the second half is the transmitted symbol delayed by 5 (symbol_errors_second_half) "
-        "and that mse ends below 0.01; snr_db_guard compares with the float64 loop (D111)",
+        "and that mse ends below 0.01; snr_db_guard compares with the float64 loop",
     )

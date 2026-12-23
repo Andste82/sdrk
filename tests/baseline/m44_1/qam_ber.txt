@@ -1,4 +1,4 @@
-# Baseline of M44.1, table qam_ber (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline table qam_ber (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 qam64_awgn_seed603_taps11_ebn0_18 scalar 4128768 964e322eb84ceb9c
 qam64_awgn_seed603_taps11_ebn0_18 avx2 4128768 97df74ff0d172d6f
 qam64_awgn_seed603_taps11_ebn0_18 avx512 4128768 174d7f9974c70a36

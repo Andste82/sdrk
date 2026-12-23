@@ -1,4 +1,4 @@
-"""Reference signals for the example flows of M39.1 (Tests 3 and 5).
+"""Reference signals for the example flows.
 
 ``flows/aprs_bell202_20_frames`` (seed 542): a synthetic Bell 202 AFSK signal at 48 kHz with 20
 AX.25 UI frames for the flow ``aprs_receiver``. It is made here, independently of the Rust
@@ -10,7 +10,7 @@ channel have: 4 to 12 opening flags and 1 to 3 closing flags, a bit rate off by 
 both tones off by up to 0.5 % (the same factor), a twist (space level over mark level) of -3 to
 +3 dB, an amplitude of 0.25 to 0.6 and a random start phase. Between the frames are 20 to 60 ms
 of silence. White Gaussian noise of sigma 0.01 (-40 dB of full scale) is on the whole signal,
-which is then quantized to signed 8 bits (value / 128) to stay within 512 KiB (D715).
+which is then quantized to signed 8 bits (value / 128) to stay within 512 KiB.
 
 ``flows/adsb_df17_200_frames`` (seed 544): 75 ms of a 2 MHz ``cu8`` baseband (150000 samples)
 with 200 DF 17 extended squitters at random positions (a gap of at least 256 samples after each
@@ -22,9 +22,9 @@ samples ``p, p + 2, p + 7, p + 9`` and at ``p + 16 + 2 k`` (bit ``k`` = 1) or ``
 (bit ``k`` = 0), complex white Gaussian noise of sigma 0.018 per component and 40 noise bursts
 (32 to 1024 samples, 0 to 12 dB above the noise) at random positions that overlap some frames.
 Each frame records its effective SNR: its pulse power over the noise power with the strongest
-burst that overlaps the window ``p - 256 .. p + 240`` (the median window and the frame; D716);
+burst that overlaps the window ``p - 256 .. p + 240`` (the median window and the frame);
 the test requires at least 99 % of the frames whose effective SNR is above 10 dB and every
-frame from 13 dB (D728; the case notes keep the wording of D716). ``cu8`` is
+frame from 13 dB. ``cu8`` is
 ``round(x 128 + 127.5)`` saturated to 0 ... 255, the inverse of the ``cu8`` mapping of
 the formats of ``sdrk-io``.
 
@@ -34,7 +34,7 @@ one DF 11 all-call reply with interrogator code 0 (its parity is the plain CRC-2
 address is cached too), then in random order 20 short frames (DF 4, DF 5 and DF 11, each with its
 parity overlaid with one of these 7 addresses) and 4 short frames whose address was not seen
 before. ``adsb_decode`` outputs the DF 17 and the checked DF 11 frame with ``CRC_OK``, the 20 known
-short frames with flag bit 16 and drops the 4 unknown ones (D722, D724).
+short frames with flag bit 16 and drops the 4 unknown ones (B-adsb_decode-4).
 
 The frames are drawn with NumPy integers; the samples are computed one value at a time with
 ``math`` and plain Python arithmetic (NumPy only draws the uniform and normal values), so the

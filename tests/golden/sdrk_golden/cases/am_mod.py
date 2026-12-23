@@ -1,4 +1,4 @@
-"""Cases for the am_mod kernel (AM modulator, M35 section 1).
+"""Cases for the am_mod kernel (AM modulator).
 
 The kernel is bit-exact in both types, so the expected values come from exact models of the
 arithmetic fixed by the specification: the float32 model (``f32model``, one operation at a time:

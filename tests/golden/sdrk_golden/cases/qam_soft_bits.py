@@ -1,16 +1,16 @@
 """Cases for the qam_soft_bits kernel (the piecewise-linear max-log soft bits of every square QAM,
-M44 section 2, M44.2 section 2, open item I44-1, decisions D1412 and D1413).
+K-qam_soft_bits-1).
 
 The kernel is bit-exact against its float32 form: per component ``x`` (in memory order, ``re``
 then ``im`` of every symbol) with ``b`` bits per axis, ``t_0 = x * sqrt_e`` with ``sqrt_e`` the
 float32 of ``sqrt(E)`` (E = 2, 10, 42, 170 or 682) and ``t_i = 2^(b - i) - |t_(i - 1)|`` for
 ``i = 1 .. b - 1``, the soft bits ``scale * t_i``: ``scale * v``, ``scale * (2 - |v|)`` for
 16-QAM, ``scale * v``, ``scale * (4 - |v|)``, ``scale * (2 - |4 - |v||)`` for 64-QAM (``|4 - a|``
-is ``|a - 4|`` exactly, the form of M44), every operation one rounded float32 operation. The model evaluates them with NumPy ``float32`` element by element on
+is ``|a - 4|`` exactly, the form), every operation one rounded float32 operation. The model evaluates them with NumPy ``float32`` element by element on
 arrays (one rounded operation per element, nothing fused), so it equals Rust ``f32`` code without
 FMA on every CPU.
 
-The regression guard of decision D111 evaluates the same definition in float64 with the exact
+The regression guard evaluates the same definition in float64 with the exact
 ``sqrt(E)`` (plain Python floats, ``math.sqrt``): ``snr_db_guard`` is the SNR of the model output
 against it minus 1 dB, rounded down to 0.1 dB; the Rust test computes its own float64 values (the
 ``Reference`` of the kernel). ``snr_db_optimum`` (information) is the SNR of the float64 values
@@ -25,7 +25,7 @@ import numpy as np
 from ..registry import Array, case
 
 F32 = np.float32
-# (E, levels per axis, bits per axis) of every square order; 4-QAM is qpsk (M44.2).
+# (E, levels per axis, bits per axis) of every square order; 4-QAM is qpsk.
 QAM = {
     "qpsk": (2, 2, 1),
     "qam16": (10, 4, 2),
@@ -118,7 +118,7 @@ def run_case(rng, order, n, scale, noise=0.2):
         f"{scale} (scale_bits); the first {len(listed)} components are 0, -0, the levels, the soft-bit "
         "boundaries +-k / sqrt(E) for even k, +-3 and +-1e-30, the rest random levels plus uniform "
         f"noise in [-{noise}, {noise}); snr_db_guard compares with the float64 definition with the exact "
-        "sqrt(E) (D111), snr_db_optimum is that definition rounded once to float32",
+        "sqrt(E), snr_db_optimum is that definition rounded once to float32",
     )
 
 
@@ -132,7 +132,7 @@ def qam64_c32_4096(rng):
     return run_case(rng, "qam64", 4096, 0.7)
 
 
-# M44.2: the generic instances of 1, 4 and 5 bits per axis. The noise is about the 16-QAM noise of 0.2
+# The generic instances of 1, 4 and 5 bits per axis. The noise is about the 16-QAM noise of 0.2
 # in units of the level spacing 2 / sqrt(10), so every order sees the same noise per cell.
 @case(kernel="qam_soft_bits", name="qpsk_c32_4096", seed=820)
 def qpsk_c32_4096(rng):

@@ -1,6 +1,6 @@
-"""Cases for the ``stereo_encode`` kernel (stereo audio to the FM multiplex signal, M36 section 2).
+"""Cases for the ``stereo_encode`` kernel (stereo audio to the FM multiplex signal).
 
-The sines are those of the ``C32`` oscillator of ``oscillate`` (D3006), so the expected values
+The sines are those of the ``C32`` oscillator of ``oscillate`` (K-stereo_encode-4), so the expected values
 come from the exact float32 model (``f32model``) of the arithmetic fixed by the specification,
 with the cosine table of ``cases/stereo.py``: the second-order Taylor step from the table point
 ``a`` below the phase, ``sin(a + d) = S + d (C - S h)`` with ``C = cos a``, ``S = sin a`` (the
@@ -10,7 +10,7 @@ doubled phase, ``m = (L + R) 0.5``, ``d = (L - R) 0.5``,
 ``mpx = (main m + (main d) s2) + pilot s1``. The tones use ``math.sin`` of exactly reduced
 phases, so the files are identical on every CPU.
 
-``snr_db_guard`` (the accuracy guard of decision D34, as D111 for the loops) is the SNR of the
+``snr_db_guard`` (the accuracy guard of R025, as for the loops) is the SNR of the
 model output against the same formula in float64 with exact sines of the exact phase, minus 1 dB,
 rounded down to 0.1 dB. The float64 output is not committed; the Rust test computes its own.
 """
@@ -126,12 +126,12 @@ def c32_case(_rng):
         notes="192 kHz; re left 1 kHz 0.6, im right 3 kHz 0.4; pilot 19 kHz with the start phase "
         "0x40000000, main 0.9, pilot 0.09; exact float32 model with the cosine table and the "
         "Taylor step of the C32 oscillate; snr_db_guard compares with the float64 formula with exact sines "
-        "(D34). The seed is not used (no random input)",
+        "(R025). The seed is not used (no random input)",
     )
 
 
 # ---------------------------------------------------------------------------------------------
-# stereo_encode_rds (M42 section 4)
+# stereo_encode_rds
 # ---------------------------------------------------------------------------------------------
 
 RDS_MAIN = 0.87
@@ -207,5 +207,5 @@ def c32_rds_case(rng):
         "pilot 19 kHz with the start phase 0x40000000, main 0.87, pilot 0.09, rds 0.04; exact "
         "float32 model of stereo_encode plus (rds b) sin(3 phi) from the oscillator of oscillate "
         "at the tripled phase, added last; snr_db_guard compares with the float64 formula with "
-        "exact sines (D34)",
+        "exact sines (R025)",
     )

@@ -36,7 +36,7 @@ use serde_json::{Value, json};
 
 use common::{build, flow};
 
-/// The one seed (the seed table of the milestones): noise, test signal and chunk plans.
+/// The one seed: noise, test signal and chunk plans.
 const SEED: u64 = 478;
 
 fn validate(doc: &Value) -> sdrk_pipeline::Report {

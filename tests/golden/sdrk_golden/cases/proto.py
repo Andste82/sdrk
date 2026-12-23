@@ -1,5 +1,5 @@
-"""Cases for ``sdrk-proto``: the four CRCs and the test framing (M37), and the first bits of the
-PRBS polynomials (M49, ``prbs_first_bits`` from the model ``sdrk_golden/prbs.py``).
+"""Cases for ``sdrk-proto``: the four CRCs and the test framing, and the first bits of the
+PRBS polynomials(, ``prbs_first_bits`` from the model ``sdrk_golden/prbs.py``).
 
 The expected CRCs come from the Python standard library where it has the CRC
 (``binascii.crc_hqx`` with init 0xFFFF is CRC-16/CCITT-FALSE, ``binascii.crc32`` is
@@ -149,7 +149,7 @@ def frame_encode(rng):
 
 @case("proto", "prbs_first_bits", 696)
 def prbs_first_bits(rng):
-    """The first 64 bits of every PRBS polynomial from seed 1 and from a random seed (M49 §6)."""
+    """The first 64 bits of every PRBS polynomial from seed 1 and from a random seed."""
     names = list(prbs.POLYS)
     seeds = []
     bits = []

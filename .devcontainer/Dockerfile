@@ -1,4 +1,4 @@
-# Development image for SDRk: everything the milestones M00-M16 need on a Linux
+# Development image for SDRk: everything the project needs on a Linux
 # host (Rust with all targets, Python golden generator, emulators, instruction
 # counting, cycle simulation, WASM tooling). Build context: the repository root.
 FROM ubuntu:26.04
@@ -8,11 +8,11 @@ ENV RUSTUP_HOME=/usr/local/rustup
 ENV CARGO_HOME=/usr/local/cargo
 ENV PATH=/usr/local/cargo/bin:$PATH
 
-# Base tools, C toolchain, Python for tests/golden/generate.py (M04), emulators
-# (M13/M15: QEMU user mode for aarch64/riscv, system mode for Arm and RISC-V;
+# Base tools, C toolchain, Python for tests/golden/generate.py, emulators
+# (QEMU user mode for aarch64/riscv, system mode for Arm and RISC-V;
 # since Ubuntu 26.04 qemu-system-riscv32 is in its own package qemu-system-riscv),
-# valgrind (callgrind, M13), libvolk (M13 comparison via volk-sys), binaryen
-# (wasm-opt, M14), cross tools for objdump/size, and what benches/refs/build.sh
+# valgrind (callgrind), libvolk (the comparison via volk-sys), binaryen
+# (wasm-opt), cross tools for objdump/size, and what benches/refs/build.sh
 # needs for the C references (g++ and the libc for aarch64, wasi-libc and
 # llvm-ar for wasm32, the newlib headers for CMSIS-DSP on the Cortex-M4, mako
 # for VOLK).
@@ -60,16 +60,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpixman-1-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Rust: stable (rust-toolchain.toml selects it), plus nightly for Miri (M13).
+# Rust: stable (rust-toolchain.toml selects it), plus nightly for Miri.
 ARG RUST_VERSION=stable
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     | sh -s -- -y --default-toolchain $RUST_VERSION --profile minimal \
     && rustup component add rustfmt clippy rust-src llvm-tools-preview \
-    # thumbv7em-none-eabihf: CI bare-metal build and Cortex-M4 (M00, M15)
-    # thumbv8m.main-none-eabihf: Cortex-M55 (M15, backlog Helium)
-    # riscv32imac/imafc-unknown-none-elf: RISC-V QEMU and ESP32-P4 (M15, M16)
-    # wasm32-unknown-unknown / wasm32-wasip1: bindings and wasmtime tests (M13, M14)
-    # aarch64-unknown-linux-gnu: NEON under qemu-aarch64 (M13)
+    # thumbv7em-none-eabihf: CI bare-metal build and Cortex-M4
+    # thumbv8m.main-none-eabihf: Cortex-M55
+    # riscv32imac/imafc-unknown-none-elf: RISC-V QEMU and ESP32-P4
+    # wasm32-unknown-unknown / wasm32-wasip1: bindings and wasmtime tests
+    # aarch64-unknown-linux-gnu: NEON under qemu-aarch64
     && rustup target add \
         thumbv7em-none-eabihf \
         thumbv8m.main-none-eabihf \
@@ -80,8 +80,8 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
         aarch64-unknown-linux-gnu \
     && rustup toolchain install nightly --profile minimal --component miri --component rust-src
 
-# Cargo tools. Pin versions with --version when a milestone fixes them:
-# wasm-bindgen-cli must equal the `wasm-bindgen = "=..."` of crates/sdrk-js (M14),
+# Cargo tools. Pin versions with --version where the project fixes them:
+# wasm-bindgen-cli must equal the `wasm-bindgen = "=..."` of crates/sdrk-js,
 # cargo-nextest the NEXTEST_VERSION of .github/workflows/tree.yml (the test
 # commands of docs/testing.md use it); cargo-fuzz runs the nightly fuzz job.
 ARG WASM_BINDGEN_VERSION=0.2.129
@@ -208,12 +208,12 @@ RUN UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.12 /opt/sdrk-perf-ve
 ENV SDRK_OSACA=/usr/local/bin/osaca
 ENV SDRK_UICA=/usr/local/bin/uiCA
 
-# Not installed here, because the milestones download them pinned and
-# checksum-verified through xtask: esp-emulator and the Espressif QEMU fork
-# (M15), espup / espflash / ESP-IDF (M15, M16), Chrome and Firefox with their
-# drivers for wasm-bindgen-test (M14, CI action).
+# Not installed here, because xtask downloads them pinned and
+# checksum-verified: esp-emulator and the Espressif QEMU fork,
+# espup / espflash / ESP-IDF, Chrome and Firefox with their
+# drivers for wasm-bindgen-test (CI action).
 
-# Node.js (LTS): WASM package tests (M14) and the coding assistant CLI
+# Node.js (LTS): WASM package tests and the coding assistant CLI
 RUN curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*

@@ -24,7 +24,7 @@
 //!    built at compile time from `COS_F32`/`COS_Q15` of `sdrk-core` (`c = COS[k << (12 − b)]`,
 //!    `s = COS[((k << (12 − b)) + 3072) & 4095]`, the entries of the scalar; 512 entries per
 //!    table, entries 0 to 7 unused). The per-sample `(c, s)` come, by level and `b` (the forms
-//!    chosen by simulated cycles, K-scramble-13): from an in-register permute
+//!    chosen by simulated cycles, K-scramble-12): from an in-register permute
 //!    of the `2^b` entries (`vpermd`/`vpermps` up to 8 entries, two and a blend up to 16 on AVX2;
 //!    `vpermd`, `vpermi2d`, `vpermq`, `vpermi2q` and blends up to 64 on AVX-512; `tbl`/`tbx` on
 //!    NEON up to 16 `C32` and 64 `CQ15` entries), from gathers (AVX-512 above 64 entries; `C32`
@@ -274,7 +274,7 @@ fn c32_level<S: SimdToken>(simd: S, x: &[f32], p: &[u8], y: &mut [f32], plan: &P
     let level = simd.level();
     // `b = 1`: `k = p & 1` in both directions, the binary chip `c32_chip`
     // (both sign bits flipped where `p & 1`, the bits of the quadrant map with `q = 2 k`;
-    // K-scramble-15). SSE2, SSE4.2, AVX2, NEON and SIMD128 have a path of their own;
+    // K-scramble-14). SSE2, SSE4.2, AVX2, NEON and SIMD128 have a path of their own;
     // AVX-512 takes the lane-mask helper of `sign.rs` at its native width.
     #[cfg(target_arch = "x86_64")]
     if plan.bits == 1 && level.as_avx512().is_none() {

@@ -298,7 +298,7 @@ fn c32_consts(plan: &Plan) -> C32k {
 /// `MODE`: 0 the quadrant map (`b ≤ 2`), 1 the phasor by `tbl` from the register tables
 /// (up to 16 phasors, one 64-byte part per table), 2 one 64-bit load of the pair `(c, s)`
 /// per sample and `uzp1`/`uzp2` (more phasors: four `tbl`/`tbx` per table and 32 table
-/// registers were slower than the scalar, K-scramble-13).
+/// registers were slower than the scalar, K-scramble-12).
 #[target_feature(enable = "neon")]
 #[inline]
 fn c32_x8<const MODE: u8>(xv: &[f32; 16], pv: &[u8; 8], yv: &mut [f32; 16], k: &C32k, plan: &Plan) {

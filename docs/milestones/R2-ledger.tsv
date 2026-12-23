@@ -63,7 +63,7 @@ docs/backends.md:29	kernel	docs/kernels/convert_out.md	K-convert_out-9	the backe
 docs/backends.md:29	kernel	docs/kernels/rotate.md	E = e^{j 2 pi h inc / 2^32}	the backend form; lines 37, 38
 docs/backends.md:29	kernel	docs/kernels/add.md	K-add-1	the backend form; line 39
 docs/backends.md:29	kernel	docs/kernels/gauss_noise.md	A lane-parallel path on every level for all four types	the backend form; line 40
-docs/backends.md:29	kernel	docs/kernels/scramble.md	K-scramble-10	the backend form; line 41
+docs/backends.md:29	kernel	docs/kernels/scramble.md	K-scramble-9	the backend form; line 41
 docs/backends.md:29	kernel	docs/kernels/mul.md	K-mul-4	the backend form; lines 42, 43, 44
 docs/backends.md:29	kernel	docs/kernels/interleave.md	K-interleave-1	the backend form; line 45; the text is shared with deinterleave: once, in interleave.md
 docs/backends.md:29	kernel	docs/kernels/oscillate.md	K-oscillate-4	the backend form; lines 46, 47
@@ -120,7 +120,7 @@ docs/backends.md:152	kernel	docs/kernels/xcorr_fft.md	the spectral product on wh
 docs/backends.md:152	kernel	docs/kernels/dot_complex.md	AVX2 one path, also run at AVX-512	its level path; line 166
 docs/backends.md:152	kernel	docs/kernels/equalize.md	Every SIMD level runs a loop of its own	its generic code on every level; line 166
 docs/backends.md:152	kernel	docs/kernels/qam_soft_bits.md	1024-QAM keeps an empty `asm!` block `kept` there instead	its level paths and the asm! block of 1024-QAM; line 167
-docs/backends.md:152	kernel	docs/kernels/scramble.md	K-scramble-12	its level paths and the static phasor tables; line 168
+docs/backends.md:152	kernel	docs/kernels/scramble.md	K-scramble-11	its level paths and the static phasor tables; line 168
 docs/backends.md:152	kernel	docs/kernels/fft.md	K-fft-8	the level paths of rfft; line 169
 docs/backends.md:173	crate	crates/sdrk-kernels-simd/README.md	`fft-tables`: the static per-span twiddle tables	the features fft-tables and nco-tables; the historical wasm counts dropped
 docs/backends.md:183	crate	crates/sdrk-kernels-simd/README.md	`f32x4.relaxed_madd`	
@@ -1789,10 +1789,10 @@ docs/decisions-log.md:996	kernel	docs/kernels/scramble.md	For backend crates and
 docs/decisions-log.md:997	kernel	docs/kernels/scramble.md	K-scramble-5	
 docs/decisions-log.md:998	kernel	docs/kernels/scramble.md	`bits` is checked first, then the length of `phase`, then of `output`	
 docs/decisions-log.md:999	kernel	docs/kernels/scramble.md	K-scramble-6	
-docs/decisions-log.md:1000	kernel	docs/kernels/scramble.md	K-scramble-7	
-docs/decisions-log.md:1001	kernel	docs/kernels/scramble.md	K-scramble-8	
-docs/decisions-log.md:1002	kernel	docs/kernels/scramble.md	K-scramble-9	
-docs/decisions-log.md:1003	kernel	docs/kernels/scramble.md	K-scramble-10	
+docs/decisions-log.md:1000	code	crates/sdrk-kernels/src/delegate.rs:40	not from this table	
+docs/decisions-log.md:1001	kernel	docs/kernels/scramble.md	K-scramble-7	
+docs/decisions-log.md:1002	kernel	docs/kernels/scramble.md	K-scramble-8	
+docs/decisions-log.md:1003	kernel	docs/kernels/scramble.md	K-scramble-9	
 docs/decisions-log.md:1004	crate	crates/sdrk-proto/README.md	sdrk_proto::prbs	
 docs/decisions-log.md:1005	block	docs/blocks/scramble.md	B-scramble-1	
 docs/decisions-log.md:1006	block	docs/blocks/scramble.md	B-scramble-2	
@@ -1804,13 +1804,13 @@ docs/decisions-log.md:1010	done	benches/kernels/src/scramble_family.rs	256	the c
 docs/decisions-log.md:1011	done	benches/refs/gr-dvbs2-plscramble.c	VLSNR_OFF	
 docs/decisions-log.md:1012	done	tools/xtask/src/bench.rs	proto("scramble_block", Family::Own)	measured at b = 8, key prbs15
 docs/decisions-log.md:1013	kernel	docs/kernels/scramble.md	eight samples per step with the swap and sign masks from two shifts	
-docs/decisions-log.md:1014	kernel	docs/kernels/scramble.md	K-scramble-14	
+docs/decisions-log.md:1014	kernel	docs/kernels/scramble.md	K-scramble-13	
 docs/decisions-log.md:1015	superseded	docs/decisions-log.md:1028		C32 b8 fair again (D2109)
 docs/decisions-log.md:1015	superseded	benches/limits.json	does less work than the `scramble` contract at `bits = 8`	the CQ15 b8 rows
 docs/decisions-log.md:1016	kernel	docs/kernels/scramble.md	one table phasor of the whole index at `b ≥ 3`	
 docs/decisions-log.md:1017	kernel	docs/kernels/scramble.md	the golden files of `b ≤ 2` stayed byte-identical	
-docs/decisions-log.md:1018	kernel	docs/kernels/scramble.md	K-scramble-12	
-docs/decisions-log.md:1019	kernel	docs/kernels/scramble.md	K-scramble-11	
+docs/decisions-log.md:1018	kernel	docs/kernels/scramble.md	K-scramble-11	
+docs/decisions-log.md:1019	kernel	docs/kernels/scramble.md	K-scramble-10	
 docs/decisions-log.md:1020	kernel	docs/kernels/scramble.md	AVX2 `vpermd`/`vpermps` for 8 and 16 phasors	
 docs/decisions-log.md:1021	kernel	docs/kernels/scramble.md	two 16-lane `vpgatherdd` (`CQ15`)	
 docs/decisions-log.md:1022	kernel	docs/kernels/scramble.md	NEON `tbl` up to 16 (`C32`) or 64 (`CQ15`) phasors	
@@ -1823,7 +1823,7 @@ docs/decisions-log.md:1028	done	tools/xtask/src/bench.rs	spec("scramble_c32_b8",
 docs/decisions-log.md:1029	done	tools/xtask/src/bench.rs	spec("scramble_c32_b1", Family::Volk)	
 docs/decisions-log.md:1029	done	benches/refs/volk-generic.c	volk_32fc_32f_multiply_32fc	
 docs/decisions-log.md:1030	kernel	docs/kernels/scramble.md	one sign mask `(p & 1) << 31`	
-docs/decisions-log.md:1031	kernel	docs/kernels/scramble.md	K-scramble-15	
+docs/decisions-log.md:1031	kernel	docs/kernels/scramble.md	K-scramble-14	
 docs/decisions-log.md:1032	kernel	docs/kernels/scramble.md	one `u64` split by two `i32x4.shuffle`	
 docs/decisions-log.md:1033	done	crates/sdrk-pipeline/src/kinds.rs	"scramble"	
 docs/decisions-log.md:1034	crate	crates/sdrk-core/README.md	Qpsk	
@@ -2092,7 +2092,7 @@ docs/decisions-log.md:1248	kernel	docs/kernels/add.md	K-add-5	D3354: on wasm32 t
 docs/decisions-log.md:1248	kernel	docs/kernels/mul.md	K-mul-5	D3354: the same for mul and mul_real
 docs/decisions-log.md:1248	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-4	D3354: the same for stereo_matrix C32
 docs/decisions-log.md:1248	kernel	docs/kernels/am_mod.md	K-am_mod-6	D3354: the same for am_mod C32
-docs/decisions-log.md:1248	kernel	docs/kernels/scramble.md	K-scramble-16	D3354: the same for scramble C32 with b = 1
+docs/decisions-log.md:1248	kernel	docs/kernels/scramble.md	K-scramble-15	D3354: the same for scramble C32 with b = 1
 docs/decisions-log.md:1249	kernel	docs/kernels/dot_complex.md	K-dot_complex-2	D3355 form tried
 docs/decisions-log.md:1250	kernel	docs/kernels/convert_out.md	K-convert_out-8	
 docs/decisions-log.md:1251	kernel	docs/kernels/power_db.md	On wasm32 the floor is `f32x4.pmax` and the infinity is added under a mask	

@@ -1,6 +1,6 @@
 //! The work loop of GNU Radio's `fastnoise_source_f` and `fastnoise_source_c`
 //! (GPL-3.0-or-later; `benches/refs/gr-fastnoise.c`, cfg `has_grfastnoise`), the information
-//! reference of `gauss_noise` (M48 §5) marked "reference does less work".
+//! reference of `gauss_noise` marked "reference does less work".
 //!
 //! Per output sample the block draws one xoroshiro128+ value and copies the entry of a pool of
 //! Gaussian values that it selects (`d_samples[next & d_bitmask]`): there is no normal mapping

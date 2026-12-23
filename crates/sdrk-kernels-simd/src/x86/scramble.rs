@@ -493,7 +493,7 @@ fn q8(k: __m256i, c: Idx256) -> __m256i {
     _mm256_srl_epi32(_mm256_slli_epi32::<1>(k), c.qshift)
 }
 
-/// The forms of the `(c, s)` source of AVX2 at `b ≥ 3` (K-scramble-13).
+/// The forms of the `(c, s)` source of AVX2 at `b ≥ 3` (K-scramble-12).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Avx2Form {
     /// `vpermd`/`vpermps` of the `2^b` entries in one or two registers (`b` 3 and 4).
@@ -502,7 +502,7 @@ enum Avx2Form {
     Loads,
 }
 
-/// The form of AVX2 at `b ≥ 3`, chosen by the simulated cycles (K-scramble-13): the gather
+/// The form of AVX2 at `b ≥ 3`, chosen by the simulated cycles (K-scramble-12): the gather
 /// form (`vpgatherdd`/`vgatherdps` from the static tables) simulated 0.80 / 3.93 (`C32`) and
 /// 0.66 / 4.81 (`CQ15`) cycles per sample at `b = 8` (`znver3` / `alderlake`), slower than
 /// the scalar on `alderlake`; the per-sample loads 1.84 / 1.73 and 1.78 / 1.67, since
@@ -921,7 +921,7 @@ fn get512q(l: &Lookup512q, k: __m512i) -> __m512i {
 }
 
 /// The largest number of phasors that AVX-512 permutes from registers; above it (`b` 7
-/// and 8) the phasors are gathered (K-scramble-13).
+/// and 8) the phasors are gathered (K-scramble-12).
 const AVX512_PERMUTE_MAX: usize = 64;
 
 /// The constants of an AVX-512 `CQ15` call.

@@ -359,7 +359,11 @@ fn fsk_transmissions_over_the_868_band_are_received() {
 /// The scene of test 8 (seed 634) for a flow centred at `center`: a PWM, a PPM and a
 /// Manchester transmission and an FSK transmission `spread` apart, partly overlapping, a
 /// carrier at `carrier` and a 20 ppm clock error; 0.2 s.
-fn pulse_scene_cu8(center: f64, spread: f64, carrier: f64) -> (Vec<u8>, Vec<(f64, f64, Modulation)>) {
+fn pulse_scene_cu8(
+    center: f64,
+    spread: f64,
+    carrier: f64,
+) -> (Vec<u8>, Vec<(f64, f64, Modulation)>) {
     let mut rng = Pcg32::new(SEED_FLOWS, 1);
     let bits: Vec<Vec<bool>> = (0..4)
         .map(|_| (0..32).map(|_| rng.below(2) == 1).collect())

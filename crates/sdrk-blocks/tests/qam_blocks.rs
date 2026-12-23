@@ -99,8 +99,8 @@ fn axis_bits(q: Qam, s: f32, x: f32) -> Vec<f32> {
 }
 
 /// `a` and `b` bit for bit, every NaN folded to one value: NaN must be NaN where the
-/// definition gives NaN, its sign and payload are not part of the contract (the SIMD paths
-/// of the kernel `qam_soft_bits` may set the sign of a NaN, K-qam_soft_bits-3).
+/// definition gives NaN, its sign and payload are not part of the contract (R090; the SIMD
+/// paths of the kernel `qam_soft_bits` may set the sign of a NaN).
 fn same_f32_bits(a: &[f32], b: &[f32], what: &str) {
     let bits = |x: &[f32]| {
         x.iter()
@@ -608,7 +608,7 @@ const ACQ_SKIP: usize = 256;
 const ACQ_SYMBOLS: usize = 512;
 const ACQ_FFT: usize = 1024;
 /// The blind symbols of the equalizer of `qam_demod` for 16-QAM and 64-QAM (the multi-modulus
-/// start, K-equalize-31), and the last of them over which the hand-over to the decision mode
+/// start, K-equalize-12), and the last of them over which the hand-over to the decision mode
 /// measures the phase of its output.
 const BLIND: usize = 2000;
 const HANDOVER: usize = 256;
@@ -681,7 +681,7 @@ fn acquire_kernels(x: &[C32]) -> Option<(usize, f64)> {
 
 /// `qam_demod` composed from the kernels: the matched filter, `symbol_sync` (Gardner at the exact
 /// samples per symbol), `equalize` (the QAM constellation, no feedback, `mu_cma` 0.05, `mu_dd`
-/// 0.005, 2000 blind symbols of the multi-modulus start (K-equalize-31), the tracker at the pull-in
+/// 0.005, 2000 blind symbols of the multi-modulus start (K-equalize-12), the tracker at the pull-in
 /// bandwidth 0.005 of B-qam_demod-11: the input ends before the first check), `costas` with the QAM
 /// constellation, and the soft bits in `f32` ([`axis_bits`]); the equalizer and the carrier loop
 /// run in two calls split after the symbol at which the frequency acquisition ([`acquire_kernels`])

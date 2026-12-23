@@ -52,7 +52,7 @@ const QAM_MU_DD: f64 = 0.005;
 
 /// The bandwidth of the equalizer's phase tracker of `qam_demod` from the start, a `reset` or a
 /// restart until the first check after an estimate (the pull-in, B-qam_demod-11): the
-/// tracker of K-equalize-10 at 0.005; it takes the error of the estimate
+/// tracker of K-equalize-5 at 0.005; it takes the error of the estimate
 /// (up to 5.6e-5 cycles per symbol, B-qam_demod-6) out of the equalizer's input.
 pub const QAM_TRACKER_PULL_BW: f64 = 0.005;
 
@@ -664,7 +664,7 @@ impl HandOver {
 /// samples per symbol), [`SymbolSyncBlock`] (Gardner at the exact `fs / symbol_rate_hz`),
 /// [`QamAcquireBlock`] (`correct` false: it only estimates), [`EqualizeBlock`] (when
 /// `equalizer_taps` is above 0), [`CostasBlock`] with the constellation (for `qpsk` the PSK loop,
-/// K-costas-21), and [`SymbolDemapBlock`] with the constellation (scale 1). The equalizer starts
+/// K-costas-11), and [`SymbolDemapBlock`] with the constellation (scale 1). The equalizer starts
 /// blind with the blind start of its constellation ([`EqualizeConfig::blind_start`]) and the checks
 /// fall every [`qam_acquisition_check`] symbols of the constellation (B-qam_demod-30). Every sample
 /// the block writes comes from them; it only holds them, one work buffer and the controller.
@@ -902,7 +902,7 @@ impl<S: Storage> QamDemodBlock<S> {
     }
 
     /// Whether the carrier loop reports lock (the lock detector of `costas`: the decision error
-    /// against the QAM grid, K-costas-13).
+    /// against the QAM grid, K-costas-10).
     pub fn locked(&self) -> bool {
         self.rx.costas.locked()
     }

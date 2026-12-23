@@ -4,15 +4,15 @@
 //!
 //! `C32` and `f32`: the sum and the product of every float in generic code (one operation per
 //! float, no fused operation, so NaN, infinities, `-0` and denormals give the bits of the
-//! scalar). The complex product loads the two operands deinterleaved (the [`Split`] of
-//! `rotate`: `shufps` and `unpcklps` within the 128-bit blocks on AVX-512, `ld2` and
-//! `st2` on NEON, the zips of the token elsewhere) and computes `ar br - ai bi` and
-//! `ar bi + ai br` as two multiplications and one subtraction or addition each. SSE4.2 and AVX2
-//! multiply the interleaved pairs instead: `(ar, ar) (br, bi)` and `(ai, ai) (bi, br)` with
-//! `vmovsldup`, `vmovshdup` and `vpermilps`, then `addsubps` (SSE4.2, the same products and sums
-//! in the same operand order, one rounding each) or `vfmaddsub` of the first with the rounded
-//! second (AVX2, K-mul-5). SSE4.2, AVX2, AVX-512 and NEON run the whole steps in the unrolled
-//! groups of `blocks3` (K-mul-5).
+//! scalar). The complex product of SSE2 and SIMD128 loads the two operands deinterleaved (the
+//! [`Split`] of `rotate`, the zips of the token) and computes `ar br - ai bi` and `ar bi + ai br`
+//! as two multiplications and one subtraction or addition each; NEON loads them deinterleaved
+//! with `ld2` and stores with `st2`. SSE4.2 and AVX2 multiply the interleaved pairs instead:
+//! `(ar, ar) (br, bi)` and `(ai, ai) (bi, br)` with `vmovsldup`, `vmovshdup` and `vpermilps`, then
+//! `addsubps` (SSE4.2, the same products and sums in the same operand order, one rounding each)
+//! or `vfmaddsub` of the first with the rounded second (AVX2); AVX-512 runs the AVX2 form in
+//! 256-bit vectors (K-mul-5). SSE4.2, AVX2, AVX-512 and NEON run the whole steps in the unrolled
+//! groups of `blocks3`.
 //!
 //! `Q15`, sums: `saturating_add` of the token (`paddsw`, `sqadd`, `i16x8.add_sat_s`).
 //!
@@ -80,14 +80,14 @@ fn check3(a: usize, b: usize, out: usize) -> Result<()> {
 
 // f32 sums and products (also the components of C32 sums) and Q15 sums
 
-/// A whole element-wise call `out[i] = f(a[i], b[i])` of `l` lanes per vector (`group` does
-/// `g` vectors, `vector` one, `scalar` one value): groups of `g` vectors (8, or 32 for the
-/// `Q15` sums on x86, K-add-3) with constant offsets from one index, single vectors, and a last vector that overlaps the one before it
-/// where the length is not a multiple of `l` (the values it writes again are the same: `out`
-/// cannot alias the inputs); calls shorter than one vector run `scalar`, value for value as the
-/// scalar. The whole call runs here, so the remainder costs a few compares instead of a loop
-/// of its own (K-add-2: the fixed cost per call decided whether the path beat the scalar's loop
-/// in simulated cycles).
+/// A whole element-wise call `out[i] = f(a[i], b[i])` of `l` lanes per vector (`group` does `g`
+/// vectors, `vector` one, `scalar` one value): groups of `g` vectors (8, or 32 for the `Q15` sums
+/// on x86, K-add-3) with constant offsets from one index, single vectors, and a last vector that
+/// overlaps the one before it where the length is not a multiple of `l` (the values it writes again
+/// are the same: `out` cannot alias the inputs); calls shorter than one vector run `scalar`, value
+/// for value as the scalar. The whole call runs here, so the remainder costs a few compares instead
+/// of a loop of its own (K-add-2: the fixed cost per call decided whether the path beat the
+/// scalar's loop in simulated cycles).
 #[allow(
     clippy::large_stack_frames,
     reason = "the lint counts the slices and closures of the inlined body before optimization; \
@@ -654,11 +654,10 @@ macro_rules! mul_split_blocks {
 
 /// The `C32` product at the level of `simd`: on SSE4.2 and AVX2
 /// [`crate::x86::math::mul_c32_sse4_2`] and [`crate::x86::math::mul_c32_avx2`] (K-mul-5), on
-/// AVX-512 [`crate::x86::math::mul_c32_avx512`], the form of AVX2 in 256-bit vectors (K-mul-5),
-/// on NEON [`mul_split`] with the [`Split`] of the
-/// level in the unrolled groups of [`blocks3`] (eight steps per iteration, independent of each
-/// other); the rest of the call by [`mul_split`] (K-mul-4). AVX2, AVX-512 and NEON fuse the products
-/// (K-mul-4), SSE2, SSE4.2 and SIMD128 do not.
+/// AVX-512 [`crate::x86::math::mul_c32_avx512`], the form of AVX2 in 256-bit vectors (K-mul-5), on
+/// NEON [`mul_split`] with the [`Split`] of the level in the unrolled groups of [`blocks3`] (eight
+/// steps per iteration, independent of each other); the rest of the call by [`mul_split`]
+/// (K-mul-4). AVX2, AVX-512 and NEON fuse the products (K-mul-4), SSE2, SSE4.2 and SIMD128 do not.
 #[inline(always)]
 fn mul_c32<S: SimdToken>(simd: S, a: &[f32], b: &[f32], out: &mut [f32]) {
     let level = simd.level();

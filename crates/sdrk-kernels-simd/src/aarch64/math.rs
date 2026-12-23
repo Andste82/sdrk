@@ -236,19 +236,19 @@ pub(crate) mod zip_neon {
     );
 }
 
-/// The NEON paths of `interleave` and `deinterleave`: `ld2` and `st2` deinterleave and
-/// interleave while loading and storing; each does the whole call as on x86. `interleave` runs
-/// groups of sixteen steps (K-interleave-2): one plain `ldr` of each input and one `st2` per step. From the
+/// The NEON paths of `interleave` and `deinterleave`: `ld2` and `st2` deinterleave and interleave
+/// while loading and storing; each does the whole call as on x86. `interleave` runs groups of
+/// sixteen steps (K-interleave-2): one plain `ldr` of each input and one `st2` per step. From the
 /// intrinsics LLVM pairs the loads of neighbouring steps into `ldp`, three micro-ops each on the
-/// `cortex-a72` model against one per `ldr`, and the group then took 1.06 cycles per sample
-/// against 1.01 of the scalar's loop (which reuses its registers, so LLVM pairs nothing there);
-/// so the odd steps load through pointers that the compiler cannot relate to those of the even
-/// steps (`core::hint::black_box` once per call, as `add_i16_256`), and no two loads of one
-/// pointer are neighbours. With four input pointers a group of eight steps has two integer
-/// operations more than the former `asm!` block of eight steps (`cortex-a76` 0.438 against 0.407
-/// cycles per `CQ15` sample in `llvm-mca`); sixteen steps spread them (0.407, `cortex-a72` 0.500
-/// against 0.501). The group replaced that `asm!` block (R036); the `x2` loads of two steps
-/// (`ld1` of two registers) cost `cortex-a76` 7.7 %.
+/// `cortex-a72` model against one per `ldr`, and the group then took 1.06 cycles per sample against
+/// 1.01 of the scalar's loop (which reuses its registers, so LLVM pairs nothing there); so the odd
+/// steps load through pointers that the compiler cannot relate to those of the even steps
+/// (`core::hint::black_box` once per call, as `add_i16_256`), and no two loads of one pointer are
+/// neighbours. With four input pointers a group of eight steps has two integer operations more than
+/// the former `asm!` block of eight steps (`cortex-a76` 0.438 against 0.407 cycles per `CQ15`
+/// sample in `llvm-mca`); sixteen steps spread them (0.407, `cortex-a72` 0.500 against 0.501). The
+/// group replaced that `asm!` block (R036); the `x2` loads of two steps (`ld1` of two registers)
+/// cost `cortex-a76` 7.7 %.
 #[allow(unsafe_code)]
 pub(crate) mod split_neon {
     use core::arch::aarch64::{

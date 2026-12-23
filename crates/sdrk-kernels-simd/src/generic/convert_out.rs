@@ -32,11 +32,11 @@
 //!   byte `n` per value (`0xFF` or 0) and correct the two wrong bytes with one byte compare:
 //!   after the sign bit is flipped, a byte equal to `n & 0x80` is one of them (0x80 where the
 //!   value must be -1, 0x00 where `i32::MIN` stands for a value above the range) and is
-//!   decremented by adding the compare mask, which gives 0x7F and 0xFF (K-convert_out-9). AVX-512 caps
-//!   `x` at 1 before the conversion instead and takes the signed minimum with -1 under the mask
-//!   of `x < -2^-54`; on 64 floats per step it does not cap and bounds the 64 bytes after the
-//!   saturating packs: the unsigned minimum with 127 outside the mask (the byte -128 of
-//!   `i32::MIN`) and the signed minimum with -1 under it.
+//!   decremented by adding the compare mask, which gives 0x7F and 0xFF (K-convert_out-9).
+//!   AVX-512 caps `x` at 1 before the conversion instead and takes the signed minimum with -1
+//!   under the mask of `x < -2^-54`; on 64 floats per step it does not cap and bounds the 64
+//!   bytes after the saturating packs: the unsigned minimum with 127 outside the mask (the byte
+//!   -128 of `i32::MIN`) and the signed minimum with -1 under it.
 //!   Each form is checked against the `f64` formula for all 2^32 inputs. `rint(...) - 128` is
 //!   saturated to `i8` and turned into the offset binary byte by flipping the sign bit.
 //!

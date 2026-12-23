@@ -121,7 +121,7 @@ fearless_simd::kernel!(
         let store = |p: &mut [f32; 4], v| f32x4::simd_from(t, v).store_array(p);
         if wide {
             let scale = _mm_set1_ps(INV_32768);
-            // 32 vectors per iteration (K-convert-7): the loop of four instructions per
+            // 32 vectors per iteration (K-convert-6): the loop of four instructions per
             // vector is bound by the dispatch of its micro-ops, so the three of the loop
             // counter count; LLVM makes the scalar loop of the same instructions with 32.
             run::<_, _, { 2 * UNROLL }>(bytes, out, |q: &[u8; 8], p| {

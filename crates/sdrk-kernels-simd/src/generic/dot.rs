@@ -3,7 +3,7 @@
 //! - `f32` and `C32`: generic code with [`ACC`] vector accumulators, so that the additions of
 //!   one vector do not wait for the previous ones (the scalar sums in the order of the
 //!   contract, one dependency chain per component). The levels with fused multiply-add (AVX2,
-//!   AVX-512, NEON) use it (K-dot-5). `C32` multiplies a vector of interleaved samples by
+//!   AVX-512, NEON) use it (K-dot-4). `C32` multiplies a vector of interleaved samples by
 //!   the taps duplicated for the real and the imaginary lane (`zip_low`/`zip_high` of the taps
 //!   with themselves). The remainder after the whole vectors is summed in scalar code. The
 //!   result is within the tolerance of the contract but not bit-identical with the
@@ -27,7 +27,7 @@ use crate::util::check_len;
 /// Vector accumulators of the `f32` and `C32` sums.
 const ACC: usize = 8;
 
-/// Whether the level has fused multiply-add for the float sums (K-dot-5: AVX2, AVX-512
+/// Whether the level has fused multiply-add for the float sums (K-dot-4: AVX2, AVX-512
 /// and NEON).
 #[inline(always)]
 fn has_fma<S: SimdToken>(simd: S) -> bool {

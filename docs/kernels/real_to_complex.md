@@ -10,11 +10,10 @@ The halfband filter, its state API and the evaluation of the sums are those of `
 
 ## Decisions
 
-- **K-real_to_complex-1 The pre-add in the SIMD `C32` path.** The symmetric tap pre-add `h[k] (x[m-k] + x[m+k])` is allowed in the tolerance path of an accelerated backend, as in `halfband_decimate`: it halves the multiplications; the contract floor and the regression guards bound its cost. The scalar keeps the order of the definition.
+- **K-real_to_complex-1 The pre-add in the SIMD `C32` path.** The symmetric tap pre-add `h[k] (x[m-k] + x[m+k])` is allowed in the tolerance path, as in `halfband_decimate`: it halves the multiplications. The scalar keeps the order of the definition.
 - **K-real_to_complex-2 The history holds the shifted samples.** `RealToComplexState` stores `u` (type `T`, `N - 1` of them), not the real inputs: the declared `Hist: AsRef<[T]>` holds complex samples, and the history then equals that of `halfband_decimate` on the shifted stream. One phase counter suffices, as the decimation phase is a function of `n mod 4`.
-- **K-real_to_complex-3 The golden expected values are exact sums.** The correctly rounded sums of exact products, and the input tones from the scalar cosine of `scalar_math`: `lfilter` and `np.cos` depend on the CPU through BLAS and NumPy's SIMD dispatch.
-- **K-real_to_complex-4 The SIMD paths.** The real part is the real halfband core on the shifted even samples, the imaginary part the centre tap alone. The even stream takes the sign of `(-j)^n` on the samples (`-x` where `n mod 4 = 2`, the saturating negation for `Q15`; the signs are not folded into the taps), the centre stream the imaginary parts (`-x` at `n mod 4 = 1`); a history sample is read as its real part at the even stream and its imaginary part at the centre stream, and the history stores `u` as the scalar does. The scalar splits each group window on its own with the sign shifts of its samples (filters of up to 511 taps grouped).
-- **K-real_to_complex-5 `CQ15` is information.** No established library does the work of the contract (exact sums with its rounding, every tap as designed), so the `CQ15` entries are compared for information; the maintainer's decision.
+- **K-real_to_complex-3 The SIMD paths.** The real part is the real halfband core on the shifted even samples, the imaginary part the centre tap alone; the signs of `(-j)^n` are taken on the samples, not folded into the taps, and the history stores `u` as the scalar does.
+- **K-real_to_complex-4 `CQ15` is information.** No established library does the work of the contract; the maintainer's decision.
 
 ## Forms tried
 

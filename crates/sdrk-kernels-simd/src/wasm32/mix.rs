@@ -24,7 +24,7 @@ use sdrk_core::tables::COS_Q15;
 /// `a + round_shift((b - a) f15, 15)` is `i16x8.q15mulr_sat_s` (see `table`).
 ///
 /// The table indices come from the phases `q` of the lanes in general registers
-/// (K-rotate-5): Cranelift lowers each `u32x4.extract_lane` to a `pextrd`, two micro-ops on the
+/// (K-rotate-4): Cranelift lowers each `u32x4.extract_lane` to a `pextrd`, two micro-ops on the
 /// ports of the vector loads on Zen, eight per vector.
 #[cfg(not(feature = "nco-tables"))]
 #[inline(always)]

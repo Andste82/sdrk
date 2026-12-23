@@ -22,7 +22,7 @@ use sdrk_core::{C32, CQ15, Q15};
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Scalar;
 
-/// Samples per block of `scale` `C32` ([`block`], O6c).
+/// Samples per block of `scale` `C32` ([`block`]).
 const SCALE_C32_BLOCK: usize = 16;
 
 impl Scale<C32> for Scalar {

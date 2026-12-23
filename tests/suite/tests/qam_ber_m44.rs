@@ -39,9 +39,9 @@
 //! solution on them (64-QAM at 18 dB: `mse` 0.016 instead of 0.003). The 90 degree ambiguity is
 //! resolved by the alignment here and by `frame_decode` `four` in a flow.
 //!
-//! The soft bits of every receiver keep the bits of the baseline
-//! (`sdrk_suite::baseline`, table `qam_ber` of `tests/baseline/m44_1`): a digest of all its soft
-//! bits up to the last counted symbol, per SIMD level.
+//! The soft bits of every receiver keep the bits of the baseline (`sdrk_suite::baseline`, table
+//! `qam_ber` of `tests/baseline/m44_1`): a digest of all its soft bits up to the last counted
+//! symbol, per SIMD level.
 //!
 //! The measured values are printed (run with `--nocapture`).
 #![cfg(feature = "std")]

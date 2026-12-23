@@ -1,9 +1,9 @@
-//! The baselines: the outputs of `qam_mod`, `psk_mod`
-//! and `qam_demod` as they are before the blocks become composites, recorded from the unchanged
-//! code in `tests/baseline/m44_1/` (`sdrk_suite::baseline`: one 64-bit FNV-1a digest of the
-//! output bits per case and SIMD level, and the full output of a few short cases). The same
-//! checks then hold the composites to the same bits. The signals of `qam_ber_m44`,
-//! `qam_restart_m44` and the flow loop `qam_loop` are checked in those tests themselves.
+//! The baselines: the outputs of `qam_mod`, `psk_mod` and `qam_demod` as they are before the blocks
+//! become composites, recorded from the unchanged code in `tests/baseline/m44_1/`
+//! (`sdrk_suite::baseline`: one 64-bit FNV-1a digest of the output bits per case and SIMD level,
+//! and the full output of a few short cases). The same checks then hold the composites to the same
+//! bits. The signals of `qam_ber_m44`, `qam_restart_m44` and the flow loop `qam_loop` are checked
+//! in those tests themselves.
 //!
 //! - **Modulators** (test 2, seed 841): `qam_mod` (orders 16 and 64) and `psk_mod` (every valid
 //!   combination of `order`, `differential` and `variant`: BPSK, QPSK and 8PSK coherent and
@@ -13,14 +13,13 @@
 //!   rule mixed in (0, -0, NaN, the infinities, the smallest normal numbers); every
 //!   combination at 4 samples per symbol also in the 20 cut plans of seed 841, half of them
 //!   with small output room.
-//! - **`qam_demod`** (seed 843): the signals of `qam_blocks` (the tests:
-//!   the comparison with the kernels, the soft bits that do not fit,
-//!   the error-free links with carrier offsets up to the edge of the range, the acquisition
-//!   after its window, after silence and after noise, the phases of the acquisition and of
-//!   the verify windows on a weak signal and after a carrier, the search again after a
-//!   carrier and after noise, and the link through `frame_decode` turned by 0 to 270 degrees),
-//!   whole, and three of them (a restart by the verify window, the restart after a carrier
-//!   with the noise between, and a large offset) in the 20 cut plans of seed 843.
+//! - **`qam_demod`** (seed 843): the signals of `qam_blocks` (the tests: the comparison with the
+//!   kernels, the soft bits that do not fit, the error-free links with carrier offsets up to the
+//!   edge of the range, the acquisition after its window, after silence and after noise, the phases
+//!   of the acquisition and of the verify windows on a weak signal and after a carrier, the search
+//!   again after a carrier and after noise, and the link through `frame_decode` turned by 0 to 270
+//!   degrees), whole, and three of them (a restart by the verify window, the restart after a
+//!   carrier with the noise between, and a large offset) in the 20 cut plans of seed 843.
 //! - **The matched filter of `qam_demod`** (set `tests/baseline/m44_1_1/`,
 //!   table `pulse_match`): its output on the same signals, recorded from the code
 //!   before the filter moved into the building block `pulse_match`.
@@ -587,9 +586,8 @@ fn demod_cases() -> Vec<DemodCase> {
     cases
 }
 
-/// The receiver of a case with the recovery off (`set_recovery(false)`): test 5 asks
-/// for the bits of step 1 (B-qam_demod-26; with the recovery on, the weight watch takes the
-/// receiver of
+/// The receiver of a case with the recovery off (`set_recovery(false)`): test 5 asks for the bits
+/// of step 1 (B-qam_demod-26; with the recovery on, the weight watch takes the receiver of
 /// `verify_carrier_noise_strong_taps11` out of its lock on the pure carrier in the noise,
 /// B-qam_demod-27).
 fn demod_block(case: &DemodCase) -> QamDemodBlock<VecStorage> {

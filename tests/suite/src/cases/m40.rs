@@ -31,8 +31,7 @@ use super::ensure;
 const N: usize = 2048;
 /// Chunk plans per configuration.
 const PLANS: u64 = 20;
-/// The seed of the chunk plans; plan `k` of configuration `j` uses
-/// `PLAN_SEED * 1000 + 100 j + k`.
+/// The seed of the chunk plans; plan `k` of configuration `j` uses `PLAN_SEED * 1000 + 100 j + k`.
 const PLAN_SEED: u64 = 559;
 /// The seed of the chunk plans and the signals of order 8.
 const PLAN_SEED_8PSK: u64 = 564;

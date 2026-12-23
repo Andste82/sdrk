@@ -499,8 +499,7 @@ pub fn integrate(t: f32, limit: f32) -> f32 {
 }
 
 /// The detector value of a non-finite `e` (K-costas-3), out of line: the phase detectors of
-/// `costas`
-/// and `equalize`. Public for backend crates and tests.
+/// `costas` and `equalize`. Public for backend crates and tests.
 #[cold]
 #[inline(never)]
 pub fn not_finite() -> f32 {

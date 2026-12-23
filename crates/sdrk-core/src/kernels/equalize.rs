@@ -63,12 +63,11 @@ pub const QPSK_A: f32 = core::f32::consts::FRAC_1_SQRT_2;
 /// whose blind start is [`EqBlind::Cma`] (the PSK constellations, all of unit modulus; the square
 /// grids start with [`EqBlind::Mma`]).
 pub const CMA_R2: f32 = 1.0;
-/// The CMA radii of the square grids, [`Qam::cma_r2`] rounded once to `f32`, as the decision
-/// types of the loops of `equalize_with` give them to the CMA branch of [`step`] (K-equalize-33):
-/// that
-/// branch never runs for a square grid (its blind symbols run in [`equalize_mma`]), but with
-/// these values the decision mode of the QAM loops keeps its measured code (with the radius 1
-/// there, `equalize_qam16` at `avx2` on `alderlake` is 3.1 % slower; without the branch 4.3 %).
+/// The CMA radii of the square grids, [`Qam::cma_r2`] rounded once to `f32`, as the decision types
+/// of the loops of `equalize_with` give them to the CMA branch of [`step`] (K-equalize-33): that
+/// branch never runs for a square grid (its blind symbols run in [`equalize_mma`]), but with these
+/// values the decision mode of the QAM loops keeps its measured code (with the radius 1 there,
+/// `equalize_qam16` at `avx2` on `alderlake` is 3.1 % slower; without the branch 4.3 %).
 const QAM16_R2: f32 = Qam::Qam16.cma_r2() as f32;
 /// See [`QAM16_R2`].
 const QAM64_R2: f32 = Qam::Qam64.cma_r2() as f32;
@@ -193,13 +192,12 @@ impl EqConstellation {
         }
     }
 
-    /// The cost of the blind start for the constellation, chosen by measurement
-    /// (K-equalize-25 to K-equalize-27, K-equalize-31):
-    /// the multi-modulus algorithm ([`EqBlind::Mma`]) for the square
+    /// The cost of the blind start for the constellation, chosen by measurement (K-equalize-25 to
+    /// K-equalize-27, K-equalize-31): the multi-modulus algorithm ([`EqBlind::Mma`]) for the square
     /// grids, 16-QAM to 1024-QAM (through multipath the constant-modulus algorithm reached their
     /// decisions later, held false states of 64-QAM and 256-QAM, and never reached those of
-    /// 1024-QAM); the constant-modulus algorithm ([`EqBlind::Cma`]) for the circular
-    /// constellations BPSK, QPSK and 8PSK.
+    /// 1024-QAM); the constant-modulus algorithm ([`EqBlind::Cma`]) for the circular constellations
+    /// BPSK, QPSK and 8PSK.
     ///
     /// ```
     /// use sdrk_core::kernels::equalize::{EqBlind, EqConstellation};
@@ -720,9 +718,8 @@ fn check_phase_bw(bw: f64) -> Result<()> {
 /// `phase += phase_step(freq + kp pd)`.
 ///
 /// Computed with the forms of the carrier loop (K-costas-9, K-equalize-19), the same bits: the
-/// integrator
-/// inside its limit after one well-predicted branch (`integrate`), the phase step from the
-/// bits of the `f32` (`phase_step_f32`) and the 0 of a non-finite detector value out of line.
+/// integrator inside its limit after one well-predicted branch (`integrate`), the phase step from
+/// the bits of the `f32` (`phase_step_f32`) and the 0 of a non-finite detector value out of line.
 #[inline]
 pub fn track(phase: &mut u32, freq: &mut f32, kp: f32, ki: f32, z: C32, d: C32) {
     let pd = z.im * d.re - z.re * d.im;
@@ -786,10 +783,9 @@ fn step<K: Decide>(
     })
 }
 
-/// The equalizer of [`Equalize::equalize`] (see there for the arithmetic). Without feedback taps
-/// it runs the linear path of this crate (runs of symbols on a split copy of the state, its own
-/// filter part in the order of [`DotComplex`], K-equalize-15) and `dot` is not used; with feedback
-/// taps
+/// The equalizer of [`Equalize::equalize`] (see there for the arithmetic). Without feedback taps it
+/// runs the linear path of this crate (runs of symbols on a split copy of the state, its own filter
+/// part in the order of [`DotComplex`], K-equalize-15) and `dot` is not used; with feedback taps
 /// the filter part `y = Σ w[i] x[i]` over the joint vector of forward history and fed-back
 /// decisions is computed by `dot` (any implementation of [`DotComplex`] `C32`, all of them
 /// bit-identical). `Scalar` runs it with `Scalar`; the SIMD backend has a loop of its own.
@@ -874,8 +870,7 @@ impl Decide for PskDecide {
 }
 
 /// 16-QAM, a loop of its own (K-equalize-37): the decision of [`Qam::decide`] written out for
-/// 16-QAM
-/// as three comparisons of the axis value with the thresholds [`QAM16_T1`], [`QAM16_T2`] and
+/// 16-QAM as three comparisons of the axis value with the thresholds [`QAM16_T1`], [`QAM16_T2`] and
 /// [`QAM16_T3`] and two levels of selects, a unit type as [`Qam64Table`] and [`QamGrid`]
 /// (K-equalize-24).
 #[derive(Clone, Copy)]

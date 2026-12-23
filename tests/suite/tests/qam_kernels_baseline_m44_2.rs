@@ -1,12 +1,10 @@
-//! The baselines: the outputs of the 16-QAM and 64-QAM
-//! kernels as they are before the soft bits and the grid decision become one generic
-//! implementation over the bits per axis, recorded from the unchanged code in
-//! `tests/baseline/m44_2/` (`sdrk_suite::baseline`). The same checks then hold the generic
-//! instances for two and three bits per axis to the same bits.
+//! The baselines: the outputs of the 16-QAM and 64-QAM kernels as they are before the soft bits and
+//! the grid decision become one generic implementation over the bits per axis, recorded from the
+//! unchanged code in `tests/baseline/m44_2/` (`sdrk_suite::baseline`). The same checks then hold
+//! the generic instances for two and three bits per axis to the same bits.
 //!
-//! - **`constants`:** the levels, `sqrt E`, `E`, the point tables and `R2` of `Qam` (also
-//!   rounded to `f32`, the radius `EqConstellation::cma_r2` gave before K-equalize-33), and the
-//! rotation
+//! - **`constants`:** the levels, `sqrt E`, `E`, the point tables and `R2` of `Qam` (also rounded
+//!   to `f32`, the radius `EqConstellation::cma_r2` gave before K-equalize-33), and the rotation
 //!   map of every symbol by 0 to 3 quarter turns.
 //! - **`qam_soft_bits`:** the soft bits through the facade `Sdrk` and through `Scalar` at the
 //!   scales 1, 0.5, -2, 7.25, 1e-30, 3e30 and 0, on the axis values of [`axis_values`] (a fine

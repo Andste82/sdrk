@@ -21,10 +21,9 @@
 //!
 //! The encoders inherit what the decoders assume: the gap between the pulses of the `wh1080`, the
 //! band of the `wh1080` and the repeat gaps rest on assumptions that no source states
-//! (B-pulse_key-5),
-//! and so do the transmitted trains. The flags a
-//! [`Reading`] has no field for (the test button of the `bresser_3ch` and the `nexus`, the
-//! new-battery flag of the `lacrosse_tx29`) are sent as 0.
+//! (B-pulse_key-5), and so do the transmitted trains. The flags a [`Reading`] has no field for (the
+//! test button of the `bresser_3ch` and the `nexus`, the new-battery flag of the `lacrosse_tx29`)
+//! are sent as 0.
 //!
 //! ```
 //! use sdrk_proto::pulses::{self, Header, Modulation};

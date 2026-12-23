@@ -267,15 +267,14 @@ impl<const B: usize> Grid<B> {
     }
 
     /// The level value of [`Qam::decide_level`] for one axis value `v`, the same bits as
-    /// `levels()[decide_level(v)]`: from the same `t = v (√E / 2) + m / 2` a tree of `B` levels
-    /// of comparisons `t >= k` selects the level (`floor` of the clamped `t` is the largest `k`
-    /// with `t >= k`; NaN fails every comparison and takes level index 0), so the decision has no
+    /// `levels()[decide_level(v)]`: from the same `t = v (√E / 2) + m / 2` a tree of `B` levels of
+    /// comparisons `t >= k` selects the level (`floor` of the clamped `t` is the largest `k` with
+    /// `t >= k`; NaN fails every comparison and takes level index 0), so the decision has no
     /// conversion to an integer and no table load on the chain of the loops (K-equalize-19). Level
-    /// `s`
-    /// of the tree (from the leaves, `s` = 0 to `B - 1`) picks between the neighbouring groups
+    /// `s` of the tree (from the leaves, `s` = 0 to `B - 1`) picks between the neighbouring groups
     /// of `2^s` levels `2 j` and `2 j + 1` by `t >= (2 j + 1) 2^s`. Every select is the plain
-    /// [`pick`], one form on every target (AArch64 compiles it as `fcsel`, without a
-    /// jump; K-costas-18, K-equalize-21).
+    /// [`pick`], one form on every target (AArch64 compiles it as `fcsel`, without a jump;
+    /// K-costas-18, K-equalize-21).
     #[inline]
     fn by_select(v: f32) -> f32 {
         let t = Self::arg(v);
@@ -300,11 +299,10 @@ impl<const B: usize> Grid<B> {
     }
 
     /// The level value of one axis, the same bits in every form, chosen per order and level by
-    /// cycles plus mispredictions: for 256-QAM and 1024-QAM [`Grid::by_index`] on every
-    /// target (its tree of 15 or 31 selects per axis and the level table, whose bound check
-    /// stays a jump, simulated slower, K-costas-19); for 16-QAM and 64-QAM [`Qam::decide_m44`]
-    /// (K-costas-22);
-    /// for 4-QAM [`Grid::by_select`] (one form on every target, K-equalize-19, K-costas-17).
+    /// cycles plus mispredictions: for 256-QAM and 1024-QAM [`Grid::by_index`] on every target (its
+    /// tree of 15 or 31 selects per axis and the level table, whose bound check stays a jump,
+    /// simulated slower, K-costas-19); for 16-QAM and 64-QAM [`Qam::decide_m44`] (K-costas-22); for
+    /// 4-QAM [`Grid::by_select`] (one form on every target, K-equalize-19, K-costas-17).
     #[inline]
     pub(crate) fn value(v: f32) -> f32 {
         if B == 2 {
@@ -319,8 +317,8 @@ impl<const B: usize> Grid<B> {
     }
 }
 
-/// One select of the decision trees ([`Grid::by_select`]): a plain
-/// select, which AArch64 compiles without a jump (one form on every target, K-costas-18).
+/// One select of the decision trees ([`Grid::by_select`]): a plain select, which AArch64 compiles
+/// without a jump (one form on every target, K-costas-18).
 #[inline]
 fn pick(c: bool, a: f32, b: f32) -> f32 {
     if c { a } else { b }
@@ -554,21 +552,18 @@ impl Qam {
         }
     }
 
-    /// The level value of one axis of 16-QAM or 64-QAM ([`Grid::value`] for `B` = 2 and 3, the
-    /// same bits), written as [`Qam::select_m44`] (one form on every target, K-equalize-19,
-    /// K-equalize-20). A method of
-    /// [`Qam`] with both trees behind one `match`, not the generic [`Grid`]: through
-    /// the generic functions the same selects made LLVM compile the loops of `equalize` and
-    /// `costas` around them differently (up to 46 % slower), and as two separate functions still
-    /// 3 to 8 % slower on `znver3`, `znver4` and `cortex-a72` (the 64-QAM loop of `costas` and the
-    /// 16-QAM loop of `equalize` vectorized the two axes on AArch64); in this form the loops
-    /// compile to the measured code (K-equalize-24). Only for 16-QAM and 64-QAM:
-    /// the callers ([`Qam::decide`] and [`Grid::value`] for `B` = 2 and 3; the 16-QAM decision of
+    /// The level value of one axis of 16-QAM or 64-QAM ([`Grid::value`] for `B` = 2 and 3, the same
+    /// bits), written as [`Qam::select_m44`] (one form on every target, K-equalize-19,
+    /// K-equalize-20). A method of [`Qam`] with both trees behind one `match`, not the generic
+    /// [`Grid`]: through the generic functions the same selects made LLVM compile the loops of
+    /// `equalize` and `costas` around them differently (up to 46 % slower), and as two separate
+    /// functions still 3 to 8 % slower on `znver3`, `znver4` and `cortex-a72` (the 64-QAM loop of
+    /// `costas` and the 16-QAM loop of `equalize` vectorized the two axes on AArch64); in this form
+    /// the loops compile to the measured code (K-equalize-24). Only for 16-QAM and 64-QAM: the
+    /// callers ([`Qam::decide`] and [`Grid::value`] for `B` = 2 and 3; the 16-QAM decision of
     /// `equalize` writes the same tree out, K-equalize-37) pass no other order. For another order
-    /// the result
-    /// is not specified (the select tree gives 64-QAM levels);
-    /// the arms stay as they are because a change of this function moved the code of the loops
-    /// around it (K-equalize-24).
+    /// the result is not specified (the select tree gives 64-QAM levels); the arms stay as they are
+    /// because a change of this function moved the code of the loops around it (K-equalize-24).
     #[inline]
     pub(crate) fn decide_m44(self, v: f32) -> f32 {
         self.select_m44(v)

@@ -1,13 +1,12 @@
 //! The report of `cargo xtask check cycles` on the gaps of the kernels. A report, never a finding:
-//! nothing here fails the command or
-//! decides a status.
+//! nothing here fails the command or decides a status.
 //!
 //! **SIMD with little gain (check B).** Every SIMD entry and level that needs more than
-//! [`SIMD_SHARE`] of the cycles per sample of its own `<k>_scalar` on the reference model **or**
-//! on the counter-model of the level, in the two decimals of the tables, with the share on both
-//! models; a level that runs the scalar (comparison `sdrk scalar`) is marked. `simd128` is
-//! in cycles like every level. R013 fails only a SIMD path that is slower than its scalar; this report names the
-//! paths that are faster by less than a fifth.
+//! [`SIMD_SHARE`] of the cycles per sample of its own `<k>_scalar` on the reference model **or** on
+//! the counter-model of the level, in the two decimals of the tables, with the share on both
+//! models; a level that runs the scalar (comparison `sdrk scalar`) is marked. `simd128` is in
+//! cycles like every level. R013 fails only a SIMD path that is slower than its scalar; this report
+//! names the paths that are faster by less than a fifth.
 //!
 //! **The classes of the rows.** A row is marked with the class its records give, so
 //! that a share near 1.00 that is the bound of the work does not read as a weak SIMD path:
@@ -30,23 +29,18 @@ use std::collections::BTreeMap;
 use crate::bench::{ComparisonKind, PLANS};
 use crate::cycle_gate::{Pair, Results};
 
-/// The share of its scalar's cycles per sample above which a
-/// SIMD entry is reported.
+/// The share of its scalar's cycles per sample above which a SIMD entry is reported.
 pub const SIMD_SHARE: f64 = 0.80;
 
-/// The explicit SIMD paths at about 1.00 of their scalar that the maintainer's rule R035
-/// accepts (entry, level): the report names them, marked [`ACCEPTED`], because a path of its own
-/// keeps the speed independent of the compiler's auto-vectorisation of the scalar; such a
-/// path is preferred over a switch to the scalar and is never deleted as a duplicate. The
-/// AVX2 paths of `interleave`, `interleave_cq15` and `deinterleave` and the NEON paths of
-/// `stereo_matrix` and `stereo_matrix_cq15` (restored by K-interleave-8,
-/// K-stereo_matrix-4),
-/// `stereo_matrix` at `avx2`, the SSE2 path of `biquad_cq15` (K-biquad-8; the one of
-/// `biquad_real_q15` runs the scalar's integer code without lanes and is red under R013,
-/// K-biquad-13),
-/// `mag` at
-/// `avx512` and `neon`, `mul` at `sse2` and `mul_real_q15` at `avx2` (the same
-/// `vpmulhrsw` form as its scalar).
+/// The explicit SIMD paths at about 1.00 of their scalar that the maintainer's rule R035 accepts
+/// (entry, level): the report names them, marked [`ACCEPTED`], because a path of its own keeps the
+/// speed independent of the compiler's auto-vectorisation of the scalar; such a path is preferred
+/// over a switch to the scalar and is never deleted as a duplicate. The AVX2 paths of `interleave`,
+/// `interleave_cq15` and `deinterleave` and the NEON paths of `stereo_matrix` and
+/// `stereo_matrix_cq15` (restored by K-interleave-8, K-stereo_matrix-4), `stereo_matrix` at `avx2`,
+/// the SSE2 path of `biquad_cq15` (K-biquad-8; the one of `biquad_real_q15` runs the scalar's
+/// integer code without lanes and is red under R013, K-biquad-13), `mag` at `avx512` and `neon`,
+/// `mul` at `sse2` and `mul_real_q15` at `avx2` (the same `vpmulhrsw` form as its scalar).
 pub const EXPLICIT_FORM: [(&str, &str); 11] = [
     ("biquad_cq15", "sse2"),
     ("deinterleave", "avx2"),

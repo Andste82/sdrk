@@ -3349,8 +3349,7 @@ impl Kind for SymbolDemapKind {
         &[]
     }
     /// `qpsk` and `qam16` to `qam1024` call the kernel `qam_soft_bits` (K-qam_soft_bits-1,
-    /// K-qam_soft_bits-6);
-    /// the other constellations call no kernel.
+    /// K-qam_soft_bits-6); the other constellations call no kernel.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
         match params.get("constellation").and_then(Value::as_str) {
             Some("qpsk" | "qam16" | "qam64" | "qam256" | "qam1024") => &["qam_soft_bits"],
@@ -3568,12 +3567,10 @@ fn costas_cost(c: sdrk_blocks::CostasConstellation) -> f64 {
 }
 
 /// The kind cost of `symbol_demap` per symbol: one multiplication per soft bit; `8psk` eight
-/// squared distances, six minimum searches over four points and three products; the
-/// square QAM of `b` bits per axis (the kernel `qam_soft_bits`) two products by `sqrt(E)`,
-/// `2 (b - 1)` magnitudes, `2 (b - 1)` differences and `2 b` products: `qpsk` 4
-/// (K-qam_soft_bits-6),
-/// `qam16` 10, `qam64` 18, `qam256` 22 and
-/// `qam1024` 28. `qam_demod` counts its soft bits with it.
+/// squared distances, six minimum searches over four points and three products; the square QAM of
+/// `b` bits per axis (the kernel `qam_soft_bits`) two products by `sqrt(E)`, `2 (b - 1)`
+/// magnitudes, `2 (b - 1)` differences and `2 b` products: `qpsk` 4 (K-qam_soft_bits-6), `qam16`
+/// 10, `qam64` 18, `qam256` 22 and `qam1024` 28. `qam_demod` counts its soft bits with it.
 fn demap_cost(c: SymbolDemapConstellation) -> f64 {
     match c {
         SymbolDemapConstellation::Qpsk => 4.0,
@@ -3744,11 +3741,10 @@ impl Kind for PskDemodKind {
         &["fir", "symbol_sync", "costas"]
     }
     /// `offset` runs its own carrier loop with `rotate` instead of `costas` (B-psk_demod-5), so its
-    /// backend check looks at `rotate`; every other variant keeps the kind's list.
-    /// `equalizer_taps` above 0 adds `equalize`, before `costas` (B-psk_demod-9).
-    /// `qpsk` with every variant but `pi4` takes its soft bits from `qam_soft_bits`
-    /// (K-qam_soft_bits-6, B-psk_demod-10),
-    /// after the carrier loop.
+    /// backend check looks at `rotate`; every other variant keeps the kind's list. `equalizer_taps`
+    /// above 0 adds `equalize`, before `costas` (B-psk_demod-9). `qpsk` with every variant but
+    /// `pi4` takes its soft bits from `qam_soft_bits` (K-qam_soft_bits-6, B-psk_demod-10), after
+    /// the carrier loop.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
         let variant = params.get("variant").and_then(Value::as_str);
         let offset = variant == Some("offset");
@@ -4341,8 +4337,7 @@ impl Kind for QamDemodKind {
     }
     /// `equalizer_taps` 0 leaves out `equalize`; the default (11) and every other count keep it.
     /// The frequency acquisition (`fft`, B-qam_demod-3) and the soft bits (`qam_soft_bits`,
-    /// K-qam_soft_bits-1) run
-    /// in every configuration.
+    /// K-qam_soft_bits-1) run in every configuration.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
         let off = params
             .get("equalizer_taps")
@@ -4508,8 +4503,7 @@ impl Kind for QamFrameDecodeKind {
             memory_bytes,
             // The costs of the chain: `qam_demod`, `bit_descramble` (when it is there) and
             // `frame_decode` with the rotations `four`, 4 per soft bit (B-frame_decode-4), `bits /
-            // sps` soft
-            // bits per input sample.
+            // sps` soft bits per input sample.
             cost: demod.cost
                 + (scrambler_cost(cfg.scrambler) + 4.0) * cfg.demod.bits_per_symbol() as f64 / sps,
             taps: demod.taps,
@@ -5260,8 +5254,7 @@ impl Kind for ChannelSelectKind {
     }
     fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
         // A channel outside the range of the width of the input (a rate problem of the flow,
-        // B-channelize-1):
-        // name the width and the range.
+        // B-channelize-1): name the width and the range.
         if let sdrk_blocks::Error::OutOfRange {
             name: "channel",
             min,

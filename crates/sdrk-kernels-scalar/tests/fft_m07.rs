@@ -886,8 +886,6 @@ mod reference {
         let mut got = x.clone();
         let s = Scalar.fft(&p, &mut got, FWD, BFP).unwrap();
         let db = snr(&dft64(&c64(&x), false), &scaled(&got, s.exponent));
-        // The contract table asks for 60 dB; the exact algorithm of the specification reaches
-        // 59.05 dB here (see the decisions log), so the threshold is 58 dB.
         assert!(db >= 58.0, "bfp tone {db}");
     }
 

@@ -2,17 +2,17 @@
 //!
 //! - The flow validates without warnings, builds and has the parameters of §5; a rate other
 //!   than 2 MHz is `rate_unsupported`.
-//! - **Test 5:** the golden case `flows/adsb_df17_200_frames` (seed 544: 200 DF 17 frames at
-//!   random positions, 10 to 30 dB above the noise, with overlapping noise bursts) through the
-//!   flow, with the criterion of the maintainer: at least 99 % of the frames whose
-//!   effective SNR (the strongest overlapping burst added to the noise) is above 10 dB
-//!   come out with `CRC_OK`, their 14 bytes and the index of their preamble, every frame at an
-//!   effective SNR of 13 dB or more comes out, and no other `CRC_OK` frame and no
-//!   address/parity packet comes out (every frame of the case is a DF 17 frame, so such a
-//!   packet would come from noise). The literal count (the drawn level) is printed too. The case `flows/adsb_short_frames` (seed 545)
-//!   gives its 6 DF 17 frames and its DF 11 frame with residue 0 with `CRC_OK`, its 20 short
-//!   frames whose address was seen before as 7 bytes with flag bit 16, and drops its 4 short
-//!   frames of unknown addresses (B-adsb_decode-4).
+//! - **Test 5:** the golden case `flows/adsb_df17_200_frames` (seed 544: 200 DF 17 frames at random
+//!   positions, 10 to 30 dB above the noise, with overlapping noise bursts) through the flow, with
+//!   the criterion of the maintainer: at least 99 % of the frames whose effective SNR (the
+//!   strongest overlapping burst added to the noise) is above 10 dB come out with `CRC_OK`, their
+//!   14 bytes and the index of their preamble, every frame at an effective SNR of 13 dB or more
+//!   comes out, and no other `CRC_OK` frame and no address/parity packet comes out (every frame of
+//!   the case is a DF 17 frame, so such a packet would come from noise). The literal count (the
+//!   drawn level) is printed too. The case `flows/adsb_short_frames` (seed 545) gives its 6 DF 17
+//!   frames and its DF 11 frame with residue 0 with `CRC_OK`, its 20 short frames whose address was
+//!   seen before as 7 bytes with flag bit 16, and drops its 4 short frames of unknown addresses
+//!   (B-adsb_decode-4).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

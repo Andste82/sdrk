@@ -2,17 +2,15 @@
 //! matched pair, and the kernel `costas` through the facade `Sdrk`, `Scalar` and `Reference`.
 //!
 //! Every `costas` case is run in one piece, one symbol per call (which also checks the lock flag
-//! after every symbol) and in 20 chunk plans (seed 559 for the cases, 564 for the 8PSK
-//! case, 607 for the 16-QAM case, chunks of 1 to 700 symbols). The cases
-//! and store the PSK order, which gives the constellations `bpsk`, `qpsk` and `8psk`: the
-//! files are unchanged, so these constellations give the bits of the former orders 2,
-//! 4 and 8. The case `dd_qam16_c32_8192` (seed 600) and the case
-//! `dd_qam256_c32_8192` (seed 823, test 2; its chunk plans also use seed 607) store the
-//! constellation. Every run
-//! must match the golden file bit for bit (the exact float32 model) and end in the stored state.
-//! The state is built from the parameters stored in the case, and its loop constants must equal
-//! the IEEE bits the generator computed. Every case checks its `snr_db_guard` against its own
-//! float64 loop on the stored inputs (the regression guard of K-stereo_pll-2).
+//! after every symbol) and in 20 chunk plans (seed 559 for the cases, 564 for the 8PSK case, 607
+//! for the 16-QAM case, chunks of 1 to 700 symbols). The cases and store the PSK order, which gives
+//! the constellations `bpsk`, `qpsk` and `8psk`: the files are unchanged, so these constellations
+//! give the bits of the former orders 2, 4 and 8. The case `dd_qam16_c32_8192` (seed 600) and the
+//! case `dd_qam256_c32_8192` (seed 823, test 2; its chunk plans also use seed 607) store the
+//! constellation. Every run must match the golden file bit for bit (the exact float32 model) and
+//! end in the stored state. The state is built from the parameters stored in the case, and its loop
+//! constants must equal the IEEE bits the generator computed. Every case checks its `snr_db_guard`
+//! against its own float64 loop on the stored inputs (the regression guard of K-stereo_pll-2).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,

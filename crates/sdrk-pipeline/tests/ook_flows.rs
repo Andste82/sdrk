@@ -1,16 +1,15 @@
 //! The flow `ook_receiver` and the OOK loop.
 //!
 //! - The flow validates without warnings, builds and has the parameters and rates of §4.
-//! - **Test 4:** packets of the test framing through `frame_encode` and `ook_mod` (2000 bit/s,
-//!   500 samples per bit at 1 MHz, level 0.9; a transmitter flow written in this test, in pull
-//!   mode with the carrier off between the frames) -> a 10 kHz carrier offset and white
-//!   Gaussian noise at Eb/N0 15 dB (seed 543) -> `cu8` -> `ook_receiver`: the packet error
-//!   rate over 500 frames is below 1 %. Eb is the mean energy per bit (a 1 carries twice Eb,
-//!   a 0 nothing); the signal is scaled by 0.1 before the channel so that signal and noise fit
-//!   the `cu8` input without clipping. The flow has the channel filter (cutoff
-//!   15 kHz, transition 10 kHz) and `ook_demod` the threshold of B-ook_demod-4; measured PER 0 (500
-//! of
-//!   500 frames). The chain without noise decodes every frame at the 10 kHz offset.
+//! - **Test 4:** packets of the test framing through `frame_encode` and `ook_mod` (2000 bit/s, 500
+//!   samples per bit at 1 MHz, level 0.9; a transmitter flow written in this test, in pull mode
+//!   with the carrier off between the frames) -> a 10 kHz carrier offset and white Gaussian noise
+//!   at Eb/N0 15 dB (seed 543) -> `cu8` -> `ook_receiver`: the packet error rate over 500 frames is
+//!   below 1 %. Eb is the mean energy per bit (a 1 carries twice Eb, a 0 nothing); the signal is
+//!   scaled by 0.1 before the channel so that signal and noise fit the `cu8` input without
+//!   clipping. The flow has the channel filter (cutoff 15 kHz, transition 10 kHz) and `ook_demod`
+//!   the threshold of B-ook_demod-4; measured PER 0 (500 of 500 frames). The chain without noise
+//!   decodes every frame at the 10 kHz offset.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

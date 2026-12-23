@@ -148,8 +148,8 @@ fn check<T: Sample, K: SymbolSync<T>>(kernel: &K, case: &GoldenCase, input: &[T]
     whole
 }
 
-// --------------------------------------------------------------------------------------------
-// The float64 regression guard (K-stereo_pll-2)
+// -------------------------------------------------------------------------------------------- The
+// float64 regression guard (K-stereo_pll-2)
 // --------------------------------------------------------------------------------------------
 
 /// The loop of section 1 in f64, in the operation order of the generator's guard: the

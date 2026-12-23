@@ -1,6 +1,5 @@
-//! `psk_mod` -> `impair::Multipath` -> noise -> `psk_demod` with the
-//! options `equalizer_taps` and `equalizer_feedback_taps` (the equalizer between `symbol_sync`
-//! and `costas`, B-psk_demod-9).
+//! `psk_mod` -> `impair::Multipath` -> noise -> `psk_demod` with the options `equalizer_taps` and
+//! `equalizer_feedback_taps` (the equalizer between `symbol_sync` and `costas`, B-psk_demod-9).
 //!
 //! - **Test 2, QPSK through `severe`** (seed 592): without the equalizer the BER at Eb/N0
 //!   14 dB is above 1e-2; with `equalizer_taps` 15 and `equalizer_feedback_taps` 5 (a decision
@@ -21,15 +20,14 @@
 //! equalized symbols, `10 log10(1 / (bits per symbol mean mse))` from the `mse` of the
 //! equalizer averaged over the counted symbols, is printed with it as a diagnostic.
 //!
-//! The chain: PRBS-15 bits (register all ones) as soft bits `+-1` -> `PskModBlock`
-//! (4 samples per symbol, roll-off 0.35, span 10) -> `Multipath::mild(4.0)` or
-//! `Multipath::severe(4.0)` -> `Awgn::from_ebn0` with the measured mean power of the
-//! *received* signal (after the multipath channel) -> `PskDemodBlock` with its defaults and
-//! `equalizer_taps`. No carrier offset and no clock drift. The soft bits of the first 3000 symbols are skipped (the 1000 CMA symbols of the
+//! The chain: PRBS-15 bits (register all ones) as soft bits `+-1` -> `PskModBlock` (4 samples per
+//! symbol, roll-off 0.35, span 10) -> `Multipath::mild(4.0)` or `Multipath::severe(4.0)` ->
+//! `Awgn::from_ebn0` with the measured mean power of the *received* signal (after the multipath
+//! channel) -> `PskDemodBlock` with its defaults and `equalizer_taps`. No carrier offset and no
+//! clock drift. The soft bits of the first 3000 symbols are skipped (the 1000 CMA symbols of the
 //! default and 2000 in decision mode, B-equalize-2); then one `BerMeter` per phase hypothesis
-//! counts
-//! until one has 10^6 bits after its synchronization (the count); the meter
-//! with the most bits is the result.
+//! counts until one has 10^6 bits after its synchronization (the count); the meter with the most
+//! bits is the result.
 //!
 //! The measured values are printed (run with `--nocapture`).
 #![cfg(feature = "std")]
@@ -502,11 +500,10 @@ fn qpsk_severe_with_15_taps_within_2_db() {
     assert_within_2_db("qpsk severe 15 + 5 taps", &r[0], SEVERE_EBN0, qpsk_theory);
 }
 
-/// Test 3: 8PSK through `mild` with `equalizer_taps` 11 at Eb/N0 16 dB, within 2 dB of the
-/// AWGN result (its union-bound theory, which the 8PSK BER test met within 1 dB at 12 and
-/// 14 dB; measured no point at 16 dB). With the equalizer after the carrier loop the order-8 loop
-/// slipped on the unequalized symbols; before
-/// it (B-psk_demod-9) the decisions see equalized symbols.
+/// Test 3: 8PSK through `mild` with `equalizer_taps` 11 at Eb/N0 16 dB, within 2 dB of the AWGN
+/// result (its union-bound theory, which the 8PSK BER test met within 1 dB at 12 and 14 dB;
+/// measured no point at 16 dB). With the equalizer after the carrier loop the order-8 loop slipped
+/// on the unequalized symbols; before it (B-psk_demod-9) the decisions see equalized symbols.
 #[test]
 fn psk8_mild_with_11_taps_within_2_db() {
     let r = ber_run(8, Preset::Mild, MILD_EBN0, 593, &[(11, 0)], BER_BITS);

@@ -159,16 +159,15 @@ impl SensorEncoder for LacrosseTx29 {
         REPEAT_GAP_US
     }
 
-    /// The frame of the decoder as the pulse train of an FSK burst: four bytes 0xAA, the sync
-    /// word 0x2DD4 and the five bytes of the frame (model nibble 9, the 6 bit id, the
-    /// new-battery flag 0, the temperature from -40.0 to 59.9 as three decimal digits of
-    /// `t + 40`, the humidity or 106 when absent, the weak battery bit, the CRC-8) as NRZ bits of
-    /// 58 us: a run of ones is a
-    /// pulse (the upper frequency), a run of zeros a gap, copies 4 ms apart. Zeros at the end of
-    /// a frame are not part of the train (the burst ends); a frame with more than seven of
-    /// them (a CRC byte of 0x00) is [`EncodeError::Unrepresentable`]. The device uses two
-    /// frequencies, so the train is sent by the FSK chain (`pulse_key` in mode `fsk`, then
-    /// `fsk_mod`, flow `lacrosse_868_tx.json`, B-pulse_key-5), not by the OOK chain.
+    /// The frame of the decoder as the pulse train of an FSK burst: four bytes 0xAA, the sync word
+    /// 0x2DD4 and the five bytes of the frame (model nibble 9, the 6 bit id, the new-battery flag
+    /// 0, the temperature from -40.0 to 59.9 as three decimal digits of `t + 40`, the humidity or
+    /// 106 when absent, the weak battery bit, the CRC-8) as NRZ bits of 58 us: a run of ones is a
+    /// pulse (the upper frequency), a run of zeros a gap, copies 4 ms apart. Zeros at the end of a
+    /// frame are not part of the train (the burst ends); a frame with more than seven of them (a
+    /// CRC byte of 0x00) is [`EncodeError::Unrepresentable`]. The device uses two frequencies, so
+    /// the train is sent by the FSK chain (`pulse_key` in mode `fsk`, then `fsk_mod`, flow
+    /// `lacrosse_868_tx.json`, B-pulse_key-5), not by the OOK chain.
     fn encode(
         &self,
         r: &Reading,

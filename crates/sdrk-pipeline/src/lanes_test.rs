@@ -1,5 +1,4 @@
-//! Lane streams in a pipeline (the parts that need no
-//! `channelize` kind).
+//! Lane streams in a pipeline (the parts that need no `channelize` kind).
 //!
 //! The tests register two small test kinds: `lane_spread` (`C32` -> `Lanes<C32>`, one step of
 //! `channels` lanes per two input samples, lane `k` of step `i` is `x[2i]·(k+1) + x[2i+1]`,

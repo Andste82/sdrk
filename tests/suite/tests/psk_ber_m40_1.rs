@@ -15,17 +15,16 @@
 //!   the OQPSK carrier loop of `psk_demod` (B-psk_demod-5). The order-8 lock detector of
 //!   `psk_demod` locks on 8PSK and stays unlocked on noise (K-costas-8).
 //!
-//! The chain is the one of `psk_ber_m40.rs`: PRBS-15 bits (register all ones) as soft
-//! bits `+-1` -> `PskModBlock` (4 samples per symbol, roll-off 0.35, span 10) -> the carrier
-//! of the run's `Channel` (the `FrequencyOffset` of 0.002 cycles per symbol, or a
-//! constant phase) -> `ClockDrift` of 50 ppm ->
-//! `Awgn::from_ebn0` -> `PskDemodBlock` with its defaults. The soft bits of the first 2000
-//! symbols are skipped; then `BerMeter`s count until one has 10^6 bits after its
+//! The chain is the one of `psk_ber_m40.rs`: PRBS-15 bits (register all ones) as soft bits `+-1` ->
+//! `PskModBlock` (4 samples per symbol, roll-off 0.35, span 10) -> the carrier of the run's
+//! `Channel` (the `FrequencyOffset` of 0.002 cycles per symbol, or a constant phase) ->
+//! `ClockDrift` of 50 ppm -> `Awgn::from_ebn0` -> `PskDemodBlock` with its defaults. The soft bits
+//! of the first 2000 symbols are skipped; then `BerMeter`s count until one has 10^6 bits after its
 //! synchronization. The phase ambiguity of coherent detection is removed by one meter per
 //! hypothesis (B-psk_demod-4): the eight rotations of 8PSK on the Gray code, and for OQPSK the four
-//! rotations of the delayed pair (a quarter turn pairs the quadrature bit of the previous
-//! symbol with the in-phase bit of the current one). The meter that synchronizes is the
-//! result, and no meter may report a slip.
+//! rotations of the delayed pair (a quarter turn pairs the quadrature bit of the previous symbol
+//! with the in-phase bit of the current one). The meter that synchronizes is the result, and no
+//! meter may report a slip.
 //!
 //! The envelope is measured on the `psk_mod` output at 16 samples per symbol over all
 //! samples after skipping `span sps` samples at each end, for the PRBS-15 bits.
@@ -668,9 +667,9 @@ fn oqpsk_corrects_constant_phases_and_acquires() {
     assert!((rx.frequency() - OFFSET).abs() < 2e-4, "{}", rx.frequency());
 }
 
-/// The pi/4-DQPSK envelope: its transitions never pass through the
-/// origin, `min |y| >= 0.12` for roll-off 0.35 over all samples (measured 0.135), and plain
-/// QPSK on the same bits does pass through the origin.
+/// The pi/4-DQPSK envelope: its transitions never pass through the origin, `min |y| >= 0.12` for
+/// roll-off 0.35 over all samples (measured 0.135), and plain QPSK on the same bits does pass
+/// through the origin.
 #[test]
 fn pi4_dqpsk_envelope_stays_away_from_the_origin() {
     let (min, mean) = envelope(Mode::Pi4);

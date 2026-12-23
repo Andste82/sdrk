@@ -1,17 +1,14 @@
-//! Information: 1024-QAM through `Multipath::mild`.
-//! `qam_mod` (4 samples per symbol) -> `Multipath::mild(4.0)` -> Gaussian noise at
-//! Eb/N0 27 and 29 dB (the points of test 3) -> `qam_demod` with `equalizer_taps` 15,
-//! 80000 symbols, seed 894.
-//! With the blind start of B-qam_demod-33 (16000 CMA symbols with `mu_cma` 0.005) these receivers
-//! stayed
-//! in a false state without lock (B-qam_demod-40: none of 16 receivers at lock);
-//! since the multi-modulus start they lock. The test prints what each receiver does
-//! (the symbol of its first lock, its restarts, the decision error of its equalizer relative to
-//! the squared half level spacing and its symbol error rate over the last 10000 symbols) and
-//! guards only what must hold whatever the outcome: a receiver that reports lock at the end has a
-//! decision error `mse / h²` below [`LOCK_MSE`], so a false state is never reported as lock.
-//! The lock is judged by the decision error, not by the symbol error rate (the maintainer's
-//! decision): a lock through `mild` with 15 taps sits at the
+//! Information: 1024-QAM through `Multipath::mild`. `qam_mod` (4 samples per symbol) ->
+//! `Multipath::mild(4.0)` -> Gaussian noise at Eb/N0 27 and 29 dB (the points of test 3) ->
+//! `qam_demod` with `equalizer_taps` 15, 80000 symbols, seed 894. With the blind start of
+//! B-qam_demod-33 (16000 CMA symbols with `mu_cma` 0.005) these receivers stayed in a false state
+//! without lock (B-qam_demod-40: none of 16 receivers at lock); since the multi-modulus start they
+//! lock. The test prints what each receiver does (the symbol of its first lock, its restarts, the
+//! decision error of its equalizer relative to the squared half level spacing and its symbol error
+//! rate over the last 10000 symbols) and guards only what must hold whatever the outcome: a
+//! receiver that reports lock at the end has a decision error `mse / h²` below [`LOCK_MSE`], so a
+//! false state is never reported as lock. The lock is judged by the decision error, not by the
+//! symbol error rate (the maintainer's decision): a lock through `mild` with 15 taps sits at the
 //! floor of the channel, 1 to 2 % of symbol errors at Eb/N0 27 dB, while the decision error
 //! separates a lock (0.15 to 0.41) from a false state (0.6 to 1.0).
 #![cfg(feature = "std")]

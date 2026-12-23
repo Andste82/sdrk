@@ -1,5 +1,5 @@
-//! The flows `ism433_pulses` and `ism868_pulses` on scenes of the
-//! testkit generator (`sdrk_testkit::ism::Scene`), encoded as `cu8` like an RTL-SDR recording.
+//! The flows `ism433_pulses` and `ism868_pulses` on scenes of the testkit generator
+//! (`sdrk_testkit::ism::Scene`), encoded as `cu8` like an RTL-SDR recording.
 //!
 //! - **Test 5 (FSK, seed 631):** 200 FSK transmissions (bit rates 4.8 to 38.4 kbit/s,
 //!   deviations 20 to 90 kHz, 868.0 to 869.0 MHz, levels 10 to 40 dB above the noise in a
@@ -162,10 +162,9 @@ const TEST5_PERIOD_S: f64 = 0.012;
 const TEST5_LEAD_S: f64 = 0.010;
 /// The level from which test 5 asks for every transmission.
 const MIN_SNR: f64 = 12.0;
-/// Regression guards of test 5: the shares of the transmissions from 12 dB on that
-/// are emitted once as FSK, and of those with every transition within 1 and 3 steps (measured
-/// with the symbol grid of B-band_pulse_detect-15 and the merging of
-/// B-band_pulse_detect-16: 0.968, 0.947 and 0.947).
+/// Regression guards of test 5: the shares of the transmissions from 12 dB on that are emitted once
+/// as FSK, and of those with every transition within 1 and 3 steps (measured with the symbol grid
+/// of B-band_pulse_detect-15 and the merging of B-band_pulse_detect-16: 0.968, 0.947 and 0.947).
 const TEST5_MIN_ONCE: f64 = 0.96;
 const TEST5_MIN_WITHIN_1: f64 = 0.94;
 const TEST5_MIN_WITHIN_3: f64 = 0.94;

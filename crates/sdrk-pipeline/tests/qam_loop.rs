@@ -1,7 +1,7 @@
-//! The example flows `qam16_transmitter` -> channel ->
-//! `qam16_receiver`, on the composites `qam_frame_encode` and `qam_frame_decode`
-//! (the transmitter's bytes and the receiver's soft bits keep their baseline), with
-//! the scrambler of the composites (`scrambler` `multiplicative`, the default, B-bit_scramble-4).
+//! The example flows `qam16_transmitter` -> channel -> `qam16_receiver`, on the composites
+//! `qam_frame_encode` and `qam_frame_decode` (the transmitter's bytes and the receiver's soft bits
+//! keep their baseline), with the scrambler of the composites (`scrambler` `multiplicative`, the
+//! default, B-bit_scramble-4).
 //!
 //! The transmitter runs in pull mode: the packet source is idle for the first
 //! [`LEAD_SYMBOLS`] symbols (the encoder sends its idle signal, the PN9 sequence, while the
@@ -27,13 +27,13 @@
 //! test does not assert it, because a decision exactly on a boundary takes the upper level,
 //! which breaks the symmetry in rare cases).
 //!
-//! The baseline (`sdrk_suite::baseline`, table `qam_loop` of
-//! `tests/baseline/m44_1`, recorded again from the flows with the scrambler (B-bit_scramble-4), and
-//! the soft bits from the receiver flow with the `agc` at `reference_db` -3): the
-//! `cs16` bytes of the transmitter and the soft bits of the `qam_demod` node of the receiver flow
-//! (the flow up to `demod`, its output read as a stream) at the four rotations keep their bits,
-//! per SIMD level; the shipped transmitter flow on `qam_frame_encode` and the flow with the chain
-//! of its building blocks `frame_encode` -> `bit_scramble` -> `qam_mod` give the same bytes.
+//! The baseline (`sdrk_suite::baseline`, table `qam_loop` of `tests/baseline/m44_1`, recorded again
+//! from the flows with the scrambler (B-bit_scramble-4), and the soft bits from the receiver flow
+//! with the `agc` at `reference_db` -3): the `cs16` bytes of the transmitter and the soft bits of
+//! the `qam_demod` node of the receiver flow (the flow up to `demod`, its output read as a stream)
+//! at the four rotations keep their bits, per SIMD level; the shipped transmitter flow on
+//! `qam_frame_encode` and the flow with the chain of its building blocks `frame_encode` ->
+//! `bit_scramble` -> `qam_mod` give the same bytes.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -494,9 +494,9 @@ fn the_qam16_flows_keep_their_baseline() {
     assert!(errors.is_empty(), "{errors:?}");
 }
 
-/// the shipped transmitter flow on `qam_frame_encode` gives the bytes of the flow with
-/// the chain `frame_encode` -> `bit_scramble` -> `qam_mod` at any room of the pull (one sample, an odd number of
-/// samples, more than a frame; B-qam_frame_encode-3).
+/// the shipped transmitter flow on `qam_frame_encode` gives the bytes of the flow with the chain
+/// `frame_encode` -> `bit_scramble` -> `qam_mod` at any room of the pull (one sample, an odd number
+/// of samples, more than a frame; B-qam_frame_encode-3).
 #[test]
 fn the_transmitter_flow_equals_the_chain_at_any_pull_size() {
     let packets: Vec<Packet> = random_packets().into_iter().take(100).collect();

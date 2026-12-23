@@ -1,9 +1,8 @@
-//! The recovery of `qam_demod` (B-qam_demod-18: no error state of the receiver lasts) and the
-//! chunk invariance of step 2: `qam_mod` -> carrier offset 0.001 cycles per symbol -> noise ->
-//! `qam_demod` with its
-//! defaults (`equalizer_taps` 11, `carrier_bw` 0.0025) and without the equalizer, at the levels of
-//! the BER tests (16-QAM at Eb/N0 14 dB, 64-QAM at Eb/N0 20 dB) and the gap case
-//! (64-QAM at Es/N0 30 dB).
+//! The recovery of `qam_demod` (B-qam_demod-18: no error state of the receiver lasts) and the chunk
+//! invariance of step 2: `qam_mod` -> carrier offset 0.001 cycles per symbol -> noise ->
+//! `qam_demod` with its defaults (`equalizer_taps` 11, `carrier_bw` 0.0025) and without the
+//! equalizer, at the levels of the BER tests (16-QAM at Eb/N0 14 dB, 64-QAM at Eb/N0 20 dB) and the
+//! gap case (64-QAM at Es/N0 30 dB).
 //!
 //! - **Recovery** (seeds 844 to 848): the receiver is put into an error state and must return to
 //!   one alignment (no lost symbol, no new rotation in any window of 2000 symbols) with the BER of
@@ -15,7 +14,7 @@
 //!   - the weights of a false state (seed 845): in `Track` the equalizer's tracker is put off the
 //!     carrier through the control interface (its frequency by 1e-4 cycles per symbol and its
 //!     phase by 40 degrees), the mechanism of the false states of B-qam_demod-15, whose weights
-//! shrink;
+//!     shrink;
 //!   - a wrong phase at the hand-over (seed 846): 40 degrees added to the tracker's phase right
 //!     after the equalizer's switch to the decision mode, the start that B-qam_demod-15 removed;
 //!   - a step of the carrier frequency by 0.002 cycles per symbol (seed 847).

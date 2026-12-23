@@ -160,16 +160,15 @@ impl CostasState {
     /// Creates a loop with phase 0, a zero frequency integrator and the lock detector at 0
     /// (unlocked).
     ///
-    /// `constellation` selects the phase detector and the lock metric (BPSK, QPSK, 8PSK,
-    /// 16-QAM and 64-QAM). `loop_bw` (0.0001 to 0.2) is the loop bandwidth normalized to the
-    /// symbol rate, `damping` 0.1 to 4 (1/√2 usual), `max_offset` (0 to 0.25) the limit of
-    /// the frequency integrator in cycles per symbol (as `f32`; a value below 1e-30 is flushed
-    /// to 0, so the integrator never holds a subnormal). The loop constants, in f64 (the
-    /// formulas of `symbol_sync` with `ted_gain` 1, without the factor `sps` and divided by
-    /// `2 pi`): `theta = loop_bw / (damping + 1 / (4 damping))`,
-    /// `d = (1 + (2 damping) theta) + theta theta`, `kp = (((4 damping) theta) / d) / (2 pi)`,
-    /// `ki = ((4 (theta theta)) / d) / (2 pi)`, then rounded to `f32`. Anything else, including
-    /// NaN, gives `InvalidParameter`.
+    /// `constellation` selects the phase detector and the lock metric (BPSK, QPSK, 8PSK, 16-QAM and
+    /// 64-QAM). `loop_bw` (0.0001 to 0.2) is the loop bandwidth normalized to the symbol rate,
+    /// `damping` 0.1 to 4 (1/√2 usual), `max_offset` (0 to 0.25) the limit of the frequency
+    /// integrator in cycles per symbol (as `f32`; a value below 1e-30 is flushed to 0, so the
+    /// integrator never holds a subnormal). The loop constants, in f64 (the formulas of
+    /// `symbol_sync` with `ted_gain` 1, without the factor `sps` and divided by `2 pi`): `theta =
+    /// loop_bw / (damping + 1 / (4 damping))`, `d = (1 + (2 damping) theta) + theta theta`, `kp =
+    /// (((4 damping) theta) / d) / (2 pi)`, `ki = ((4 (theta theta)) / d) / (2 pi)`, then rounded
+    /// to `f32`. Anything else, including NaN, gives `InvalidParameter`.
     ///
     /// ```
     /// use sdrk_core::kernels::costas::{CostasConstellation as C, CostasState};
@@ -486,11 +485,10 @@ pub fn detector(code: u8, y: C32) -> f32 {
 }
 
 /// The lock metric `c` of the contract (BPSK: `cos(2 arg y)`, QPSK: `-cos(4 arg y)`, K-costas-1;
-/// 8PSK: `cos(8 err)` as `((8 w) (w - 1)) + 1` with `w = u u` and
-/// `u = ((r r) / p) 2 - 1 = cos(2 err)`, `r = re(y conj d)` against the octant point `d`,
-/// K-costas-6, K-costas-8;
-/// QAM the decision error of `qam_lock_metric`, K-costas-13); `None` when it is not
-/// finite (`y = 0`, NaN, overflow), and the detector keeps its level (K-costas-3).
+/// 8PSK: `cos(8 err)` as `((8 w) (w - 1)) + 1` with `w = u u` and `u = ((r r) / p) 2 - 1 = cos(2
+/// err)`, `r = re(y conj d)` against the octant point `d`, K-costas-6, K-costas-8; QAM the decision
+/// error of `qam_lock_metric`, K-costas-13); `None` when it is not finite (`y = 0`, NaN, overflow),
+/// and the detector keeps its level (K-costas-3).
 #[allow(clippy::many_single_char_names)]
 #[inline]
 pub fn lock_metric(code: u8, y: C32) -> Option<f32> {

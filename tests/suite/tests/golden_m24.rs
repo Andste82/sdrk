@@ -261,10 +261,9 @@ fn the_lock_follows_the_documented_positions() {
     let Array::U8(flags) = case.array("stereo").unwrap() else {
         panic!("u8 flags expected");
     };
-    // Off at the start, on after the 50 ms detector has passed 0.6 kd (about 9300 samples, in
-    // the fade of the pilot that starts at 8192, K-stereo_pll-10), and still on at the end: the
-    // pilot has
-    // vanished only 4096 samples before.
+    // Off at the start, on after the 50 ms detector has passed 0.6 kd (about 9300 samples, in the
+    // fade of the pilot that starts at 8192, K-stereo_pll-10), and still on at the end: the pilot
+    // has vanished only 4096 samples before.
     assert!(flags[..8800].iter().all(|&f| f == 0));
     assert!(flags[9800..].iter().all(|&f| f == 1));
     let first_on = flags.iter().position(|&f| f == 1).unwrap();
@@ -306,8 +305,8 @@ fn disabling_zeroes_the_difference_channel_from_the_listed_sample() {
     assert!(out[on..on + 200].iter().all(|s| s.im != 0.0));
 }
 
-// --------------------------------------------------------------------------------------------
-// The float64 regression guard (K-stereo_pll-2)
+// -------------------------------------------------------------------------------------------- The
+// float64 regression guard (K-stereo_pll-2)
 // --------------------------------------------------------------------------------------------
 
 /// The loop of section 3 of the milestone in f64 with exact sine and cosine (same equations as

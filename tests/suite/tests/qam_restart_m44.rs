@@ -3,17 +3,15 @@
 //! per symbol -> noise -> `qam_demod` with its defaults (`equalizer_taps` 11, `carrier_bw` 0.0025)
 //! and without the equalizer.
 //!
-//! - **A correct estimate is kept** (seed 780): 16-QAM at Es/N0 11.5 and 12 dB and 64-QAM at
-//!   18 dB, below the level at which the lock detector of `costas` turns on (16-QAM about
-//!   14.8 dB, 64-QAM about 21.0 dB), over 100000 symbols (24 checks): the receiver never
-//!   restarts, its estimate is within 1e-4 of the offset, the received symbols keep one
-//!   alignment with the sent ones (every window of 2000 symbols has its fewest bit errors at the
-//!   rotation and lag of the first 400 counted symbols, among the four rotations and that lag
-//!   +-3 symbols: no lost symbol, no new rotation), and the BER is at most the Gray
-//!   approximation of `qam_ber_m44` at Es/N0 1.5 dB lower. The check of B-qam_demod-7 restarted
-//! these receivers every 4864
-//!   symbols (61 restarts in 300000 symbols, BER 0.12 to 0.24 measured per window of 2000
-//!   symbols at the best alignment).
+//! - **A correct estimate is kept** (seed 780): 16-QAM at Es/N0 11.5 and 12 dB and 64-QAM at 18 dB,
+//!   below the level at which the lock detector of `costas` turns on (16-QAM about 14.8 dB, 64-QAM
+//!   about 21.0 dB), over 100000 symbols (24 checks): the receiver never restarts, its estimate is
+//!   within 1e-4 of the offset, the received symbols keep one alignment with the sent ones (every
+//!   window of 2000 symbols has its fewest bit errors at the rotation and lag of the first 400
+//!   counted symbols, among the four rotations and that lag +-3 symbols: no lost symbol, no new
+//!   rotation), and the BER is at most the Gray approximation of `qam_ber_m44` at Es/N0 1.5 dB
+//!   lower. The check of B-qam_demod-7 restarted these receivers every 4864 symbols (61 restarts in
+//!   300000 symbols, BER 0.12 to 0.24 measured per window of 2000 symbols at the best alignment).
 //! - **A wrong estimate is dropped** (seed 781): a carrier at 0.06 cycles per symbol (its
 //!   fourth power is a clear peak, so the first estimate is the carrier's), then either the weak
 //!   signal directly (the loops on a wrong frequency) or first Gaussian noise of the signal's
@@ -23,17 +21,15 @@
 //!   equalizer after the carrier alone needs a second restart: its loops do not converge on the
 //!   first estimate, and the verify window of B-qam_demod-13 finds them away from it).
 //! - **A weak signal the loops hold is not restarted** (seeds 810 to 815, B-qam_demod-10): 16-QAM
-//! at
-//!   Es/N0 9, 10 and 11 dB and 64-QAM at 15, 16 and 17 dB, with and without the equalizer, over
-//!   200000 symbols (48 checks): the estimate is within 1e-4 of the offset. At these levels the lock level of a correctly derotated signal is that of noise,
-//!   and the check by the mean level restarted the receiver up to 34 times in 310000
-//!   symbols; the check by frequency of B-qam_demod-10 restarts only on a clear verify window away
-//! from
-//!   the loops. The receivers whose loops hold the signal with the loop constants of
-//!   B-qam_demod-10 and B-qam_demod-12
-//!   (all without the equalizer, and with it 16-QAM at 11 dB and 64-QAM at 17 dB) keep one
-//!   alignment over the run and never restart; the others (with the equalizer at 16-QAM 9 and
-//!   10 dB and 64-QAM 15 and 16 dB) slip and may be restarted, which is printed.
+//!   at Es/N0 9, 10 and 11 dB and 64-QAM at 15, 16 and 17 dB, with and without the equalizer, over
+//!   200000 symbols (48 checks): the estimate is within 1e-4 of the offset. At these levels the
+//!   lock level of a correctly derotated signal is that of noise, and the check by the mean level
+//!   restarted the receiver up to 34 times in 310000 symbols; the check by frequency of
+//!   B-qam_demod-10 restarts only on a clear verify window away from the loops. The receivers whose
+//!   loops hold the signal with the loop constants of B-qam_demod-10 and B-qam_demod-12 (all
+//!   without the equalizer, and with it 16-QAM at 11 dB and 64-QAM at 17 dB) keep one alignment
+//!   over the run and never restart; the others (with the equalizer at 16-QAM 9 and 10 dB and
+//!   64-QAM 15 and 16 dB) slip and may be restarted, which is printed.
 //! - **An estimate at the edge of the range is kept** (seeds 782 and 783, B-qam_demod-9): 16-QAM at
 //!   Es/N0 12 dB with the equalizer at +-0.12497 cycles per symbol, where the estimate of a
 //!   verify window can wrap to the other edge of `[-0.125, 0.125)`: no restart over 40000
@@ -48,27 +44,23 @@
 //!   64-QAM at 30 dB adapted to the gap at the signal's power does not converge on the signal
 //!   again and no check restarts it (the verify window agrees with the loops); that case is
 //!   printed, not asserted.
-//! - **The decision mode starts at the phase of the output** (seed 817): 64-QAM at
-//!   Es/N0 18 and 19 dB, 0.0005 cycles per symbol and 20 ppm of clock drift (the signals of the
-//!   comparison with GNU Radio of B-qam_demod-10), with 11 equalizer taps and with 15 taps and
-//! `sync_bw`
-//!   0.002, over 60000 symbols: from symbol 10000 on one alignment, no restart, and the BER at
-//!   most the Gray approximation at Es/N0 1 dB lower. Before the hand-over of the equalizer to the
-//!   decision mode turned its tracker by the fourth-power phase of its output (B-qam_demod-15), all
-//! four
-//!   receivers slipped (18 to 23 of the 25 windows off the first alignment, BER 0.38 to 0.44):
-//!   the decision mode, started up to 40 degrees off, pulled the tracker's frequency into a false
-//!   state that `costas` behind it hid from the verify window. And 16-QAM with 11 taps at Es/N0
-//!   20 and 23 dB and 0.001 cycles per symbol without drift (the receivers that
-//!   converged after their CMA symbols on a false state, MSE 0.06 and the weights' energy 0.54):
-//!   the same assertions.
+//! - **The decision mode starts at the phase of the output** (seed 817): 64-QAM at Es/N0 18 and 19
+//!   dB, 0.0005 cycles per symbol and 20 ppm of clock drift (the signals of the comparison with GNU
+//!   Radio of B-qam_demod-10), with 11 equalizer taps and with 15 taps and `sync_bw` 0.002, over
+//!   60000 symbols: from symbol 10000 on one alignment, no restart, and the BER at most the Gray
+//!   approximation at Es/N0 1 dB lower. Before the hand-over of the equalizer to the decision mode
+//!   turned its tracker by the fourth-power phase of its output (B-qam_demod-15), all four
+//!   receivers slipped (18 to 23 of the 25 windows off the first alignment, BER 0.38 to 0.44): the
+//!   decision mode, started up to 40 degrees off, pulled the tracker's frequency into a false state
+//!   that `costas` behind it hid from the verify window. And 16-QAM with 11 taps at Es/N0 20 and 23
+//!   dB and 0.001 cycles per symbol without drift (the receivers that converged after their CMA
+//!   symbols on a false state, MSE 0.06 and the weights' energy 0.54): the same assertions.
 //!
-//! The soft bits of every receiver with the recovery off (`set_recovery(false)`, the
-//! receiver of step 1) keep the bits of the baseline
-//! (`sdrk_suite::baseline`, table `qam_restart` of `tests/baseline/m44_1`), per SIMD level; the
-//! assertions above hold for the receivers with the recovery on, as `qam_demod` is built.
-//! The signals use the logarithms, powers, sines and cosines of `libm`, so that they are
-//! the same bits on every host.
+//! The soft bits of every receiver with the recovery off (`set_recovery(false)`, the receiver of
+//! step 1) keep the bits of the baseline (`sdrk_suite::baseline`, table `qam_restart` of
+//! `tests/baseline/m44_1`), per SIMD level; the assertions above hold for the receivers with the
+//! recovery on, as `qam_demod` is built. The signals use the logarithms, powers, sines and cosines
+//! of `libm`, so that they are the same bits on every host.
 //!
 //! The measured values are printed (run with `--nocapture`).
 #![cfg(feature = "std")]
@@ -334,8 +326,7 @@ fn a_correct_estimate_below_the_lock_level_is_kept() {
 fn a_weak_signal_the_loops_hold_is_not_restarted() {
     // (order, Es/N0 in dB, seed, the equalizer_taps whose loops hold the signal with the loop
     // constants of B-qam_demod-10 and B-qam_demod-12: one alignment over the run); the others, with
-    // the equalizer
-    // at the lower levels, slip, and the verify window may restart them
+    // the equalizer at the lower levels, slip, and the verify window may restart them
     let cases: [(u32, f64, u64, &[usize]); 6] = [
         (16, 9.0, 810, &[0]),
         (16, 10.0, 811, &[0]),

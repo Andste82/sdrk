@@ -102,9 +102,8 @@ fn backend_messages(doc: &Value) -> Vec<String> {
         .collect()
 }
 
-/// the backend check of `psk_demod` `offset` looks at the kernels it runs (`rotate`
-/// instead of `costas`, B-psk_demod-5); the other variants keep the list of the kind. `qpsk` with
-/// every
+/// the backend check of `psk_demod` `offset` looks at the kernels it runs (`rotate` instead of
+/// `costas`, B-psk_demod-5); the other variants keep the list of the kind. `qpsk` with every
 /// variant but `pi4` adds `qam_soft_bits` (K-qam_soft_bits-6, B-psk_demod-10).
 #[test]
 fn psk_demod_offset_backend_check_uses_rotate_not_costas() {

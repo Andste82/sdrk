@@ -22,10 +22,9 @@
 //! prepared once and not counted, the three calls `arm_add_f32` (`d + d`), `arm_add_f32`
 //! (`s + d2`) and `arm_sub_f32` (`s - d2`) (`arm_*_q15` for `CQ15`) are counted.
 //!
-//! The `stereo_pll` workload is the one of the amendment of D108 to D111 on 4096 samples at
-//! 480 kHz with a locked pilot: L 1 kHz and R 3 kHz, the pilot 0.1 and the noise of the golden case
-//! `lock_f32_16384` (real noise sigma 0.01 on the multiplex signal, 0.005 on the pilot). The
-//! pilot has exactly 162 cycles per call (18 984.375 Hz) so that the repeated buffer is
+//! The `stereo_pll` workload is 4096 samples at 480 kHz with a locked pilot: L 1 kHz and R 3
+//! kHz, the pilot 0.1 and the noise of the golden case `lock_f32_16384` (real noise sigma 0.01
+//! on the multiplex signal, 0.005 on the pilot). The pilot has exactly 162 cycles per call (18 984.375 Hz) so that the repeated buffer is
 //! continuous in phase, while the loop is created for 19 000 Hz (a 15.6 Hz offset, as a real
 //! receiver has it), and every implementation is run over 24 calls at preparation, so that every
 //! counted call runs on a locked loop whose lock decision is on.

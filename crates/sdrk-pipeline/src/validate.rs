@@ -3,35 +3,37 @@
 use sdrk_kernels::{Delay, Rate};
 use serde::{Serialize, Serializer};
 
-/// Machine-readable class of a problem. Serializes as `snake_case`.
+/// Machine-readable class of a problem. Serializes as `snake_case`. The stage is the one of
+/// validation that reports it (1 the structure, 2 the graph, which runs only when stage 1 found
+/// no error); the path is that of [`Diagnostic::path`].
 ///
-/// | Code | Meaning |
-/// | --- | --- |
-/// | `Syntax` | the text is not valid JSON, or the document does not fit the model (message carries line and column) |
-/// | `SchemaVersion` | `sdrk` is missing or not 1 |
-/// | `UnknownField` | a key that the model does not have |
-/// | `InvalidName` | a name that does not match `^[a-z][a-z0-9_]{0,63}$` |
-/// | `DuplicateName` | a name used twice among inputs, nodes and outputs (automatic nodes included) |
-/// | `UnknownKind` | a node kind that is not registered |
-/// | `UnknownParam` | a parameter the block does not have |
-/// | `WrongType` | a JSON value of the wrong type |
-/// | `OutOfRange` | a number outside the limits of the parameter or field |
-/// | `MissingParam` | a required field or parameter is absent |
-/// | `InvalidValue` | the right type but not a possible value (unknown name, non-integer, inconsistent combination) |
-/// | `UnknownEndpoint` | an edge names something that does not exist or cannot be used there |
-/// | `MultipleInputs` | a node or output with more than one incoming edge |
-/// | `MissingInput` | a node or output without an incoming edge |
-/// | `DanglingOutput` | a node output that goes nowhere (as a warning: an input nobody reads) |
-/// | `Cycle` | a node that lies on a cycle |
-/// | `TypeMismatch` | the port types of source and destination do not fit |
-/// | `RateUnsupported` | the block rejects its configuration for the sample rate at its input |
-/// | `LimitExceeded` | a resource limit is exceeded |
-/// | `UnknownGroup` | a node names a group that `groups` does not declare |
-/// | `UnknownPort` | an edge names an input port that the destination does not have (`port` on an output, `b` on a one-input node) |
-/// | `RateMismatch` | the two inputs of a node have different sample rates |
-/// | `ClockDomain` | the two inputs of a node derive from different pipeline inputs (different clocks) |
-/// | `MisalignedInputs` | the group delays of the two paths into a node differ by a fraction of a sample (an error), or differ and `align` is `none` (a warning) |
-/// | `BackendUnavailable` | a backend preference names a backend that does not implement the kernels of the node (an error for `require`, a warning for `prefer`) |
+/// | Code | Stage | Meaning | Path |
+/// | --- | --- | --- | --- |
+/// | `Syntax` | 1 | the text is not valid JSON, or the document does not fit the model (message carries line and column) | `""` |
+/// | `SchemaVersion` | 1 | `sdrk` is missing or not 1 | `sdrk` |
+/// | `UnknownField` | 1 | a key that the model does not have | the key |
+/// | `InvalidName` | 1 | a name that does not match `^[a-z][a-z0-9_]{0,63}$` | `nodes.<name>` etc. |
+/// | `DuplicateName` | 1 | a name used twice among inputs, nodes and outputs (automatic nodes included) | the second use |
+/// | `UnknownKind` | 1 | a node kind that is not registered | `nodes.<name>.kind` |
+/// | `UnknownParam` | 1 | a parameter the block does not have | `nodes.<name>.params.<param>` |
+/// | `WrongType` | 1 | a JSON value of the wrong type | the value |
+/// | `OutOfRange` | 1 | a number outside the limits of the parameter or field | the value |
+/// | `MissingParam` | 1 | a required field or parameter is absent | the missing key |
+/// | `InvalidValue` | 1 | the right type but not a possible value (unknown name, non-integer, inconsistent combination) | the value |
+/// | `UnknownEndpoint` | 2 | an edge names something that does not exist or cannot be used there | `edges[i].from` / `edges[i].to` |
+/// | `MultipleInputs` | 2 | a node or output with more than one incoming edge | `edges[i].to` of the extra edge (port `a`, outputs), `edges[i].port` (port `b`) |
+/// | `MissingInput` | 2 | a node or output without an incoming edge | `nodes.<name>` (port `a`) / `nodes.<name>.ports.b` / `outputs.<name>` |
+/// | `DanglingOutput` | 2 | a node output that goes nowhere (as a warning: an input nobody reads) | `nodes.<name>` / `inputs.<name>` |
+/// | `Cycle` | 2 | a node that lies on a cycle | `nodes.<name>` |
+/// | `TypeMismatch` | 2 | the port types of source and destination do not fit | `edges[i].to` (blocks), `outputs.<name>.type` (output kind), `inputs.<name>.type` (precision) |
+/// | `RateUnsupported` | 2 | the block rejects its configuration for the sample rate at its input | `nodes.<name>.params.<param>` (the named parameter) |
+/// | `LimitExceeded` | 2 | a resource limit is exceeded | `nodes.<name>` (taps), `nodes` (the global limits) |
+/// | `UnknownGroup` | 1 | a node names a group that `groups` does not declare | `nodes.<name>.group` |
+/// | `UnknownPort` | 2 | an edge names an input port that the destination does not have (`port` on an output, `b` on a one-input node) | `edges[i].port` |
+/// | `RateMismatch` | 2 | the two inputs of a node have different sample rates | `edges[i].to` of the port-`b` edge |
+/// | `ClockDomain` | 2 | the two inputs of a node derive from different pipeline inputs (different clocks) | `edges[i].to` of the port-`b` edge |
+/// | `MisalignedInputs` | 2 | the group delays of the two paths into a node differ by a fraction of a sample (an error), or differ and `align` is `none` (a warning) | `nodes.<name>` |
+/// | `BackendUnavailable` | 2 | a backend preference names a backend that does not implement the kernels of the node (an error for `require`, a warning for `prefer`) | `nodes.<name>.backend.require` / `.prefer` |
 ///
 /// ```
 /// use sdrk_pipeline::DiagCode;

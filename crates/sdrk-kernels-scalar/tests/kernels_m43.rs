@@ -29,7 +29,7 @@ use sdrk_kernels_scalar::Scalar;
 const SEED_DOT: u64 = 596;
 /// The seed of the `equalize` unit tests.
 const SEED_EQ: u64 = 597;
-/// The seed of the chunk plans (test 6 of M43).
+/// The seed of the chunk plans (the block-size invariance test).
 const SEED_PLANS: u64 = 595;
 
 /// Deterministic generator (xorshift64*), uniform in [-1, 1).

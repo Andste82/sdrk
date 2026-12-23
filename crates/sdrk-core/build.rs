@@ -198,7 +198,7 @@ fn emit_gauss_icdf(src: &mut String) {
         );
     }
     src.push_str(
-        "\n/// The inverse-CDF table of the `gauss_noise` kernel (M48): entry `(L << 5) | j` packs \
+        "\n/// The inverse-CDF table of the `gauss_noise` kernel: entry `(L << 5) | j` packs \
          the Q17\n/// knot `B[L][j]` (bits 12 and up) and the slope `B[L][j] - B[L][j + 1]` \
          (bits 0 to 11), see\n/// `kernels::noise::normal_q17`.\n",
     );

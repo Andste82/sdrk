@@ -218,14 +218,14 @@ pub enum Family {
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
     /// dispatcher picks a fused implementation (`volk_32fc_x2_multiply_32fc`: `a_avx2_fma`,
     /// `neonv8`), as ours does there (K-mul-4): VOLK's dispatch is the gate as in [`Family::Volk`],
-    /// and VOLK's protokernel without fused operations ([`Reference::VolkNoFma`], the gate of
-    /// R006) is information at those levels.
+    /// and VOLK's protokernel without fused operations ([`Reference::VolkNoFma`]) is information
+    /// at those levels.
     VolkNoFma,
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
     /// dispatcher picks a fused implementation (`volk_32fc_x2_dot_prod_32fc`: `a_avx_fma`,
     /// `neonv8`) that the bit-exact contract of ours forbids (`dot_complex`): there VOLK's
-    /// protokernel without fused operations ([`Reference::VolkNoFma`]) is the gate, as for `mul`
-    /// under and VOLK's dispatch is information; at the other levels as [`Family::Volk`].
+    /// protokernel without fused operations ([`Reference::VolkNoFma`]) is the gate, and VOLK's
+    /// dispatch is information; at the other levels as [`Family::Volk`].
     VolkNoFmaGate,
     /// A VOLK kernel does the same work up to a constant offset (`convert_cu8`: VOLK converts
     /// signed bytes only): it is the gate, and our scalar is reported as information.

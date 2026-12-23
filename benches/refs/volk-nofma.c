@@ -14,12 +14,12 @@
  *   and the default contraction of GCC, which fuses the products into `fmls` and `fmla`, as in
  *   `neonv8`; VOLK has no NEON kernel without fused operations in that build.
  *
- * The products of SDRk's `mul` must not be fused (D5): these are the same work in the same
- * accuracy class (D32), the gate of `mul` at these levels (D287). VOLK's dispatched kernel
- * (fused) stays as information.
+ * The contract of SDRk's `mul` does not fuse the products: these are the same work in the same
+ * accuracy class, information next to VOLK's dispatched kernel (fused), which is the opponent
+ * at these levels, where the SIMD `mul` fuses as well (K-mul-4).
  *
  * The complex dot product (`sum a[i] b[i]`, not conjugated) is the gate of `dot_complex` at the
- * same levels (D821), whose bit-exact contract forbids fused operations as well:
+ * same levels, whose bit-exact contract forbids fused operations as well:
  *
  * - x86-64: `volk_32fc_x2_dot_prod_32fc_u_avx` (`vmovsldup`, `vmovshdup`, `vshufps`, two
  *   `vmulps`, `vaddsubps` and one accumulating `vaddps` per four samples). VOLK's dispatcher

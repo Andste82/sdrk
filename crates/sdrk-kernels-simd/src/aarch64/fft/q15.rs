@@ -1072,7 +1072,7 @@ fearless_simd::kernel!(
     /// pass); returns the exponent. Fixed scaling makes no pass over the input: the first
     /// stage halves and tracks its output, and an output beyond
     /// [`crate::generic::fft::q15::STAGE_LIMIT`] takes the over-range plan (see [`fixed_fits`])
-    /// from the second stage on, in the same loop (K-fft-21). Unlike on x86 and wasm (see
+    /// from the second stage on, in the same loop (K-fft-20). Unlike on x86 and wasm (see
     /// `radix4::transform`), a copy of the stages of its own does not pay here: next to the stages
     /// in range it makes the compiler move the stage functions out of line (3 % more instructions
     /// for every plan), and out of line it costs the over-range plan 7 % more.

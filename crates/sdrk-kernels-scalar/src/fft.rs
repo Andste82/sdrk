@@ -881,7 +881,7 @@ fn bfp_shift(data: &[CQ15]) -> u32 {
 }
 
 // ---------------------------------------------------------------------------------------------
-// CQ15 block floating point in radix-4 stages (K-fft-13)
+// CQ15 block floating point in radix-4 stages (K-fft-12)
 
 /// The guard bits of the radix-4 stages of block floating point: the twiddle products are kept
 /// at the scale `2^-(15 + BFP_GUARD)` of full scale (truncated by `15 - BFP_GUARD` bits), so
@@ -1430,7 +1430,7 @@ mod tests {
         (exponent, clamped)
     }
 
-    /// Block floating point as specified (K-fft-13), written out in `i64` from the formulas: the
+    /// Block floating point as specified (K-fft-12), written out in `i64` from the formulas: the
     /// bit reversal, radix-4 stages of decimation in time (inputs `x_q = data[b + k + q h]`,
     /// twiddles `w^k`, `w^2k`, `w^3k` with `w = tw[step]`, `w^m = -tw[m - N/2]` past the
     /// table, none in the first stage), every product truncated to the scale `2^-27`, every

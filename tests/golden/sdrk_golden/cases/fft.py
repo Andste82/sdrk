@@ -13,7 +13,7 @@ from .. import q15
 from ..registry import Array, case
 
 FULL_SCALE = 1.0 - 2.0**-15
-# Minimum SNR stored for the weak-tone case (the criterion of the milestone is the tone-to-median margin,
+# Minimum SNR stored for the weak-tone case (the criterion of the contract is the tone-to-median margin,
 # which the Rust test computes); set from the measured value minus a margin.
 WEAK_TONE_SNR_DB = 55.0
 
@@ -201,8 +201,6 @@ def cq15_bfp_tone_1024(rng):
     return dict(
         params={"n": n, "direction": "forward", "scaling": "block_float", "bin": 37},
         arrays={"input": Array("ci16", packed), "expected": Array("cf64", np.fft.fft(xf))},
-        # The specification asks for 60 dB as a first estimate; the exact algorithm reaches 59.05 dB
-        # (docs/decisions-log.md, M07), so the stored minimum is 58 dB.
         tolerance={"class": "tolerance", "snr_db_min": 58.0, "skip": 0},
         notes="expected = unnormalized fft(quantized input); the test multiplies the output by 2^exponent first",
     )

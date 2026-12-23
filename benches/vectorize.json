@@ -167,8 +167,8 @@
   "equalize": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-equalize-18 (an ordered `f32` sum)",
-      "simd128": "K-equalize-18 (an ordered `f32` sum)"
+      "avx2": "K-equalize-18",
+      "simd128": "K-equalize-18"
     }
   },
   "fft C32": {

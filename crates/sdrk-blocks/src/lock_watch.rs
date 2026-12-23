@@ -1,4 +1,4 @@
-//! `LockWatch`: the lock state machine of a receiver built from building blocks (B-qam_demod-21):
+//! `LockWatch`: the lock state machine of a receiver built from building blocks (B-qam_demod-20):
 //! the states `Search`, `PullIn`, `Track` and `Verify`, the named transitions between them and the
 //! four actions a composite carries out.
 
@@ -37,11 +37,11 @@ pub enum LockState {
     /// the loops run at frequency 0.
     Search,
     /// An estimate went to the loops; the equalizer is blind until its switch to the decision
-    /// mode (with the hand-over of B-qam_demod-15 there), until the first check after the estimate.
+    /// mode (with the hand-over of B-qam_demod-14 there), until the first check after the estimate.
     PullIn,
     /// Everything runs; a check every `check` symbols.
     Track,
-    /// One verify window of the acquisition after a check without lock (B-qam_demod-11).
+    /// One verify window of the acquisition after a check without lock (B-qam_demod-10).
     Verify,
 }
 
@@ -79,33 +79,33 @@ pub enum LockTransition {
     },
     /// `Search` -> `PullIn`: a clear window after windows without a clear peak; the equalizer,
     /// which adapted to the noise of those windows, starts again before the estimate goes to the
-    /// loops (B-qam_demod-11).
+    /// loops (B-qam_demod-10).
     AcquireAfterMiss {
         /// The estimate in cycles per symbol.
         frequency: f64,
     },
     /// `PullIn` -> `Track`: the first check after the estimate, with lock; the pull-in of the
-    /// equalizer's tracker ends (B-qam_demod-12).
+    /// equalizer's tracker ends (B-qam_demod-11).
     Settle,
     /// `PullIn` -> `Verify`: the first check after the estimate, without lock; the pull-in ends
-    /// and the verify window follows (B-qam_demod-9, B-qam_demod-12).
+    /// and the verify window follows (B-qam_demod-8, B-qam_demod-11).
     SettleUnlocked,
     /// `Track` -> `Track`: a check with lock keeps the estimate without a verify window
-    /// (B-qam_demod-11).
+    /// (B-qam_demod-10).
     Hold,
-    /// `Track` -> `Verify`: a check without lock (B-qam_demod-11).
+    /// `Track` -> `Verify`: a check without lock (B-qam_demod-10).
     Doubt,
     /// `Verify` -> `Track`: the verify window shows no clear carrier away from the loops (no
     /// clear peak, or within the tolerance modulo a quarter cycle per symbol); the estimate is
-    /// kept (B-qam_demod-9, B-qam_demod-10).
+    /// kept (B-qam_demod-8, B-qam_demod-9).
     Confirm,
     /// `Verify` -> `Search`: the verify window shows a clear carrier more than the tolerance away
     /// from the loops; the receiver starts again (the equalizer, the loops at frequency 0) and
-    /// the acquisition searches (B-qam_demod-7, B-qam_demod-10, B-qam_demod-13).
+    /// the acquisition searches (B-qam_demod-7, B-qam_demod-9, B-qam_demod-12).
     Restart,
     /// `Track` -> `Search`: the weight watch: the weight energy of the equalizer was below its
     /// floor ([`LockCheck::weight_floor`]) at [`LockPolicy::WEIGHT_CHECKS`] checks in a row (the
-    /// weights of a false state shrink, B-qam_demod-23); the receiver starts again as on `Restart`.
+    /// weights of a false state shrink, B-qam_demod-22); the receiver starts again as on `Restart`.
     Shrink,
     /// `Verify` -> `PullIn`: the signal back after a gap: a clear verify
     /// window within the tolerance after at least [`LockPolicy::GAP_WINDOWS`] windows in a row
@@ -270,7 +270,7 @@ pub struct LockWatch<P: LockPolicy> {
     /// Acquisition windows in a row without a clear peak (saturating).
     misses: u8,
     /// The checks in a row without lock at which the equalizer had not converged (the restart of
-    /// a false state, B-qam_demod-38; saturating).
+    /// a false state, B-qam_demod-34; saturating).
     stall_checks: u8,
     _policy: PhantomData<fn() -> P>,
 }
@@ -371,7 +371,7 @@ impl<P: LockPolicy> LockWatch<P> {
     }
 
     /// The checks in a row without lock at which the equalizer had not converged (the restart of
-    /// a false state, B-qam_demod-38; counted in `PullIn`, `Track` and over a verify window).
+    /// a false state, B-qam_demod-34; counted in `PullIn`, `Track` and over a verify window).
     pub fn stall_checks(&self) -> u8 {
         self.stall_checks
     }
@@ -382,7 +382,7 @@ impl<P: LockPolicy> LockWatch<P> {
     }
 
     /// Turns the recovery conditions (`Shrink`, `Return` and `Stall`) on or off; off, the watch
-    /// takes the other transitions only (B-qam_demod-26), which compares a
+    /// takes the other transitions only (B-qam_demod-25), which compares a
     /// receiver with the one before the recovery. The setting is kept over
     /// [`reset`](LockWatch::reset); the low checks and the stalled checks are cleared.
     ///
@@ -702,7 +702,7 @@ impl FrameWatch {
 }
 
 /// The distance in cycles per symbol of two carrier frequencies modulo the quarter cycle per symbol
-/// that the fourth power of square QAM, and so the estimate, cannot resolve (B-qam_demod-9): an
+/// that the fourth power of square QAM, and so the estimate, cannot resolve (B-qam_demod-8): an
 /// estimate wrapped into `[-0.125, 0.125)` and loops just across the edge are 0.25 apart, the same
 /// carrier for the window. In `[0, 0.125]`.
 pub(crate) fn quarter_cycle_distance(a: f64, b: f64) -> f64 {
@@ -714,7 +714,7 @@ pub(crate) fn quarter_cycle_distance(a: f64, b: f64) -> f64 {
 mod tests {
     use super::quarter_cycle_distance;
 
-    /// The verify step compares the frequencies modulo a quarter cycle per symbol (B-qam_demod-9):
+    /// The verify step compares the frequencies modulo a quarter cycle per symbol (B-qam_demod-8):
     /// the two sides of the edge of the estimate's range are one carrier.
     #[test]
     fn the_verify_distance_wraps_at_a_quarter_cycle() {

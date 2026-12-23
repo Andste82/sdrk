@@ -463,8 +463,8 @@ fn qam_mod_and_qam_demod_of_every_new_order_do_not_depend_on_the_cut_plan() {
     }
 }
 
-/// B-qam_demod-37: the `equalize` block derives the blind start of its constellation
-/// when `mu_cma` and `cma_symbols` are not set (B-qam_demod-33), exactly as `qam_demod` does; a set
+/// B-qam_demod-33: the `equalize` block derives the blind start of its constellation
+/// when `mu_cma` and `cma_symbols` are not set (B-qam_demod-30), exactly as `qam_demod` does; a set
 /// value wins; the configuration of the block keeps the unset fields unset, so a rebuild with
 /// another constellation takes the blind start of that one.
 #[test]

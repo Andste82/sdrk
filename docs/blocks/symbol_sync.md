@@ -6,6 +6,7 @@
 - Its output stream has the nominal rate `symbol_rate_hz` (rounded to 1/1000 Hz); the timing is `Variable` with the exact nominal ratio `symbol_rate / fs` and a delay of 1 input sample.
 - A call consumes all input while the output has room (the last 3 samples stay in the history of the kernel) and stops when the output is full; the caller resubmits the rest.
 - `restart()` starts the loop again as `reset`; `config()` reads the loop parameters from the state.
+- The loop gain is proportional to the signal power, so the input amplitude must be about 1: an `agc` before the matched filter.
 
 ## Decisions
 

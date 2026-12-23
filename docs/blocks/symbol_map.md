@@ -4,13 +4,14 @@
 
 - Soft bits to one `C32` point per symbol, no pulse shaping: `> 0` is a 1, NaN a 0, the first bit the most significant.
 - `bpsk`, `qpsk` and `8psk` give the sixteen constant `f32` points at multiples of `pi / 8` (B-psk_mod-3), 8PSK with the Gray code `PSK8_GRAY` of `symbol_demap`; `qam16` to `qam1024` the points of `Qam` (`sdrk_core::kernels::constellation`).
-- `differential` keeps the phase as a multiple of `pi / 8` (modulo 16), advanced by the phase of the mapped symbol from the start phase 0; a counter in the struct, which `reset` sets to 0. `variant` `pi4` takes the phase steps of pi/4-DQPSK (B-psk_mod-2).
+- `differential` keeps the phase as a multiple of `pi / 8` (modulo 16), advanced by the phase of the mapped symbol from the start phase 0; a counter in the struct, which `reset` sets to 0. `variant` `pi4` takes the phase steps of pi/4-DQPSK (B-psk_mod-3).
+- `validate` checks the combination: `differential` needs `bpsk`, `qpsk` or `8psk`, otherwise `InvalidParameter` of `differential`; `pi4` needs `qpsk` with `differential`, otherwise `InvalidParameter` of `variant`.
 - A call takes `min(input / bits, output)` whole symbols.
 
 ## Decisions
 
 - **B-symbol_map-1 Enums of its own.** `SymbolMapConstellation` (`bpsk`, `qpsk`, `8psk`, `qam16`, `qam64`, `qam256`, `qam1024`) and `SymbolMapVariant` (`plain`, `pi4`), not those of `symbol_demap` and `psk_mod`: `real` and `fsk4` have no transmit mapping and `offset` is `iq_offset`, not a mapping, and a choice that lists only valid names lets the schema reject the others.
-- **B-symbol_map-2 One lookup per symbol.** The kind costs `1 / bits` per input sample and takes `f32` input only (`type_mismatch` otherwise).
+- **B-symbol_map-2 One lookup per symbol.** The kind cost is one table lookup per symbol; the kind takes `f32` input only (`type_mismatch` otherwise).
 - **B-symbol_map-3 One type for the `constellation` of every composite.** The configurations of `psk_mod`, `psk_demod`, `qam_mod`, `qam_demod`, `qam_frame_encode` and `qam_frame_decode` take `SymbolMapConstellation` and list its whole choice; a value outside a block's set is `InvalidParameter` of `constellation` (`invalid_value` in a flow). The building blocks get it through `From<SymbolMapConstellation>` for `CostasConstellation`, `EqConstellation` and `SymbolDemapConstellation`: a choice is an index into its list, so a value passes unchanged only where the lists agree at every index.
 - **B-symbol_map-4 `qam256` and `qam1024` at the indices 5 and 6**, in `symbol_map` and with it in every composite that takes its choice; `costas` and `equalize` take the list of `symbol_map` (one constant), so names and indices cannot drift.
 - **B-symbol_map-5 The dense grids are computed per axis.** For `qam256` and `qam1024` the first half of the soft bits gives the Gray code of the in-phase level and the second half that of the quadrature level, each looked up in a table of the levels by Gray code (built at compile time from `Qam`); the same bits as the point table, faster on every core model but one, and without the 10 KiB of point tables in the block. `qam16` and `qam64` keep the point table.

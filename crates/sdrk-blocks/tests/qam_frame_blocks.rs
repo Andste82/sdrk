@@ -392,7 +392,7 @@ fn c_of(order: u32) -> SymbolMapConstellation {
 
 /// B-qam_frame_decode-8: the default `frame_timeout` is four checks of the demodulator of the
 /// constellation (`qam_frame_timeout`), derived in the block; a set value wins, and the
-/// configuration of the block keeps the default unset. The same for `sync_bw` (B-qam_demod-36) and
+/// configuration of the block keeps the default unset. The same for `sync_bw` (B-qam_demod-32) and
 /// the polynomial, the one field of the descrambler stage (its constellation is the demodulator's).
 #[test]
 fn frame_timeout_and_sync_bw_follow_the_constellation() {

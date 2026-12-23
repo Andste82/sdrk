@@ -1,4 +1,4 @@
-//! Test 3 of M44.1.1 (the naming rule, §1.6): every composite block that lists a `ParamMap`
+//! The naming rule of the parameters of a composite: every composite block that lists a `ParamMap`
 //! answers each public parameter through its building blocks.
 //!
 //! For `qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode` and `qam_frame_decode`, each built
@@ -180,7 +180,7 @@ fn check<T: Block>(
             );
             if (label, p.name) == ("psk_mod", "variant") {
                 // `offset` is the `iq_offset` stage after the pulse filter, not a value of the
-                // `variant` of `symbol_map` (structure, D1823): the other names at their
+                // `variant` of `symbol_map` (structure, B-psk_mod-8): the other names at their
                 // indices, and `offset` the one more.
                 let (ParamKind::Choice { options: a, .. }, ParamKind::Choice { options: x, .. }) =
                     (p.kind, s.kind)
@@ -351,7 +351,7 @@ fn the_parameters_of_every_composite_follow_the_naming_rule() {
             ("differential", ParamValue::Bool(cfg.differential)),
         ];
         values.push(("variant", ParamValue::Choice(cfg.variant.index())));
-        // `variant` `offset` is the `iq_offset` stage, not a value of `symbol_map` (D1823):
+        // `variant` `offset` is the `iq_offset` stage, not a value of `symbol_map` (B-psk_mod-8):
         // checked here, outside the generic resolution.
         if cfg.variant == PskVariant::Offset {
             assert_eq!(b.param("variant"), Ok(ParamValue::Choice(2)));
@@ -460,7 +460,7 @@ fn the_parameters_of_every_composite_follow_the_naming_rule() {
         let mut b = QamFrameDecodeBlock::new(&dec, rate(200_000), &mut st).unwrap();
         assert_eq!(b.config().decoder().rotations, FrameRotations::Four);
         // The default `sync_bw` of the constellation stays unset, the polynomial is the one field
-        // of the stage (review of M44.2, D1536).
+        // of the stage (B-qam_demod-33, B-equalize-5).
         assert_eq!(b.config().demod, dec.demod);
         assert_eq!(b.config().polynomial, dec.polynomial);
         assert_eq!(

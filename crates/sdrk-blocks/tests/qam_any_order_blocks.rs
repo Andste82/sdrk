@@ -473,7 +473,7 @@ fn equalize_block_derives_the_blind_start_of_its_constellation() {
         (EqConstellation::Bpsk, 0.05, 1000),
         (EqConstellation::Qpsk, 0.05, 1000),
         (EqConstellation::Psk8, 0.05, 1000),
-        // The multi-modulus start (K-equalize-31, K-equalize-26, K-equalize-27).
+        // The multi-modulus start (K-equalize-11, K-equalize-12).
         (EqConstellation::Qam16, 0.05, 2000),
         (EqConstellation::Qam64, 0.05, 2000),
         (EqConstellation::Qam256, 0.015, 8000),

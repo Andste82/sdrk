@@ -2,6 +2,8 @@
 
 ## Contract
 
+- `C32`: bit-exact, `Reference` runs the arithmetic below step by step (R111).
+
 `EqualizeState::new(weights, history, params)` is an adaptive equalizer on one sample per symbol, after `symbol_sync` and before `costas`: a linear FIR equalizer, or with `params.feedback_taps` `M > 0` a decision feedback equalizer, with a decision-directed phase tracker on its output. `EqParams { constellation, feedback_taps, mu_cma, mu_dd, cma_symbols, phase_bw }` (`Default`: QPSK, 0, 0.05, 0.02, 1000, 0.02). `EqConstellation` is `Bpsk`, `Qpsk`, `Psk8`, `Qam16`, `Qam64`, `Qam256` or `Qam1024` (`#[non_exhaustive]`).
 
 - `weights.len()` is `N + M`, `M` 0 to 63, `N` odd, 3 to 63 (`InvalidParameter` otherwise); `history.len()` equals it (`LengthMismatch` otherwise). Both hold the forward part first (`N` values, the symbols newest first), then the feedback part (`M` values, the fed-back decisions newest first).

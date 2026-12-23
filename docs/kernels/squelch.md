@@ -2,6 +2,8 @@
 
 ## Contract
 
+- `C32` and `CQ15`: bit-exact, `Reference` runs the arithmetic below step by step (R111): the gate decision is discrete, so an `f64` reference could switch the gate one sample earlier or later.
+
 `SquelchState<T>::new(threshold_db, hysteresis_db, tau_s, rate)` creates a power gate for `C32` or `CQ15`. `threshold_db` is the open level in dBFS (`-150` to `0`; a complex sample with `|x|^2 = 1` is 0 dBFS), `hysteresis_db >= 0` lowers the close level to `threshold_db - hysteresis_db`, `tau_s > 0` is the time constant of the power average. `alpha = 1 - exp(-1 / (fs * tau_s))` is computed in f64 and must lie in `(0, 0.5]`; every violation (also NaN and infinity) gives `InvalidParameter`. The state starts closed with `p = 0`; `reset()` returns to that; `set_thresholds(threshold_db, hysteresis_db)` validates like `new`, changes only the two levels (nothing on error) and applies from the next sample, `p` and the gate are kept; `is_open()` and `average_power()` (linear, full scale 1.0) read the state. Timing: ratio `1/1`, group delay 0.
 
 Per sample, in this order: update the average power, update the gate (open when `p >= P_open`, closed when `p < P_close`, otherwise unchanged), then write `x` when the gate is open and zero when it is closed. The gate is evaluated before the sample is written, so the first sample that lifts `p` to `P_open` is already passed.

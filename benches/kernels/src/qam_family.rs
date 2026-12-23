@@ -1,31 +1,30 @@
-//! The QAM entries of M44: `qam_soft_bits_qam16`, `qam_soft_bits_qam64`,
-//! `symbol_demap_qam16_block`, `symbol_demap_qam64_block`, `costas_qam16`, `costas_qam16_scalar`,
-//! `costas_qam64`, `costas_qam64_scalar`, `equalize_qam16`, `equalize_qam16_scalar`,
-//! `equalize_qam64`, `equalize_qam64_scalar`, `qam_mod_block`, `qam_demod_block` and
-//! `frame_decode_four_block`, the entries of M44.1 `psk_mod_block`, `symbol_map_block`,
-//! `iq_offset_block`, `qam_acquire_block`, `qam_frame_encode_block` and `qam_frame_decode_block`,
-//! the entries of M44.1.1 `pulse_shape_block` and `pulse_match_block`, and the entries of M44.2
-//! `qam_soft_bits_qpsk`, `qam_soft_bits_qam256`, `qam_soft_bits_qam1024`, `costas_qam256`,
-//! `costas_qam1024`, `equalize_qam256` and `equalize_qam1024` (D1507), and
-//! `symbol_demap_qam256_block`, `costas_qam256_scalar`, `equalize_qam256_scalar`,
-//! `qam_mod_qam256_block` and `qam_demod_qam256_block` (D1524), and `costas_qam1024_scalar` and
-//! `equalize_qam1024_scalar` (D1545).
+//! The QAM entries: `qam_soft_bits_qam16`, `qam_soft_bits_qam64`, `symbol_demap_qam16_block`,
+//! `symbol_demap_qam64_block`, `costas_qam16`, `costas_qam16_scalar`, `costas_qam64`,
+//! `costas_qam64_scalar`, `equalize_qam16`, `equalize_qam16_scalar`, `equalize_qam64`,
+//! `equalize_qam64_scalar`, `qam_mod_block`, `qam_demod_block` and `frame_decode_four_block`, the
+//! building blocks `psk_mod_block`, `symbol_map_block`, `iq_offset_block`, `qam_acquire_block`,
+//! `qam_frame_encode_block` and `qam_frame_decode_block`, the pulse filters `pulse_shape_block` and
+//! `pulse_match_block`, and the dense grids `qam_soft_bits_qpsk`, `qam_soft_bits_qam256`,
+//! `qam_soft_bits_qam1024`, `costas_qam256`, `costas_qam1024`, `equalize_qam256` and
+//! `equalize_qam1024`, and `symbol_demap_qam256_block`, `costas_qam256_scalar`,
+//! `equalize_qam256_scalar`, `qam_mod_qam256_block` and `qam_demod_qam256_block`, and
+//! `costas_qam1024_scalar` and `equalize_qam1024_scalar`.
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
 //! | `qam_soft_bits_qam16` | the kernel `qam_soft_bits` with `Qam16` through the facade | our scalar (`info`) | one input symbol (four soft bits) |
 //! | `qam_soft_bits_qam64` | the kernel `qam_soft_bits` with `Qam64` through the facade | our scalar (`info`) | one input symbol (six soft bits) |
-//! | `qam_soft_bits_qam16_scalar` | our scalar with `Qam16` (O6c, IO6-11, D3466) | our scalar (`info`, ratio 1) | one input symbol (four soft bits) |
-//! | `qam_soft_bits_qpsk_scalar`, `qam_soft_bits_qam256_scalar`, `qam_soft_bits_qam1024_scalar` | our scalar with `Qpsk`, `Qam256`, `Qam1024` (O10, IRT-2) | our scalar (`info`, ratio 1) | one input symbol (2, 8 or 10 soft bits) |
+//! | `qam_soft_bits_qam16_scalar` | our scalar with `Qam16` | our scalar (`info`, ratio 1) | one input symbol (four soft bits) |
+//! | `qam_soft_bits_qpsk_scalar`, `qam_soft_bits_qam256_scalar`, `qam_soft_bits_qam1024_scalar` | our scalar with `Qpsk`, `Qam256`, `Qam1024` | our scalar (`info`, ratio 1) | one input symbol (2, 8 or 10 soft bits) |
 //! | `symbol_demap_qam16_block` | `sdrk_blocks::SymbolDemapBlock` with `qam16` | none (`info`) | one input symbol (four soft bits) |
 //! | `symbol_demap_qam64_block` | `sdrk_blocks::SymbolDemapBlock` with `qam64` | none (`info`) | one input symbol (six soft bits) |
 //! | `costas_qam16` | facade (= the scalar) | none (`info`) | one symbol |
 //! | `costas_qam16_scalar` | our scalar | GNU Radio's `constellation_receiver_cb` | one symbol |
-//! | `equalize_qam16` | facade (the SIMD backend's loop, D3572) | none (`info`) | one symbol |
+//! | `equalize_qam16` | facade (the SIMD backend's loop, K-equalize-19) | none (`info`) | one symbol |
 //! | `equalize_qam16_scalar` | our scalar | GNU Radio's `linear_equalizer` on a `constellation_rect` | one symbol |
 //! | `costas_qam64` | facade (= the scalar), 64-QAM | none (`info`) | one symbol |
 //! | `costas_qam64_scalar` | our scalar, 64-QAM | GNU Radio's `constellation_receiver_cb` on the 64-QAM `constellation_rect` | one symbol |
-//! | `equalize_qam64` | facade (the SIMD backend's loop, D3572), 64-QAM | none (`info`) | one symbol |
+//! | `equalize_qam64` | facade (the SIMD backend's loop, K-equalize-19), 64-QAM | none (`info`) | one symbol |
 //! | `equalize_qam64_scalar` | our scalar, 64-QAM | GNU Radio's `linear_equalizer` on the 64-QAM `constellation_rect` | one symbol |
 //! | `qam_mod_block` | `sdrk_blocks::QamModBlock`, 16-QAM | none (`info`) | one output sample |
 //! | `psk_mod_block` | `sdrk_blocks::PskModBlock`, QPSK | none (`info`) | one output sample |
@@ -40,7 +39,7 @@
 //! | `pulse_match_block` | `sdrk_blocks::PulseMatchBlock`, 25 kBd at 200 kHz, roll-off 0.35, span 10 | none (`info`) | one input sample |
 //! | `qam_soft_bits_qpsk`, `qam_soft_bits_qam256`, `qam_soft_bits_qam1024` | the kernel `qam_soft_bits` with `Qpsk`, `Qam256`, `Qam1024` through the facade | our scalar (`info`) | one input symbol (2, 8 or 10 soft bits) |
 //! | `costas_qam256`, `costas_qam1024` | facade (= the scalar), the noise and the start phase scaled by the level spacing | none (`info`) | one symbol |
-//! | `equalize_qam256`, `equalize_qam1024` | facade (the SIMD backend's loop, D3572), the noise scaled by the level spacing | none (`info`) | one symbol |
+//! | `equalize_qam256`, `equalize_qam1024` | facade (the SIMD backend's loop, K-equalize-19), the noise scaled by the level spacing | none (`info`) | one symbol |
 //! | `symbol_demap_qam256_block` | `sdrk_blocks::SymbolDemapBlock` with `qam256` | none (`info`) | one input symbol (eight soft bits) |
 //! | `costas_qam256_scalar` | our scalar, 256-QAM | GNU Radio's `constellation_receiver_cb` on the 256-QAM `constellation_rect` | one symbol |
 //! | `equalize_qam256_scalar` | our scalar, 256-QAM | GNU Radio's `linear_equalizer` on the 256-QAM `constellation_rect` | one symbol |
@@ -49,54 +48,51 @@
 //! | `qam_mod_qam256_block` | `sdrk_blocks::QamModBlock`, 256-QAM | none (`info`) | one output sample |
 //! | `qam_demod_qam256_block` | `sdrk_blocks::QamDemodBlock`, 256-QAM, the steady state | none (`info`) | one input sample |
 //!
-//! The kernel `qam_soft_bits` (I44-1, D1412) puts both components of every symbol on the
-//! integer grid (`v = x √E`) and forms the piecewise-linear max-log soft bits of M44 §2 (`v`,
-//! `2 - |v|`, and for 64-QAM `4 - |v|`, `2 - ||v| - 4|`); the SIMD backend has a hand-written
-//! path per level (D1414), the scalar is the component loop that the compiler vectorizes
-//! where it can. No library computes the same soft bits: liquid-dsp's `modemcf_demodulate_soft`
-//! and GNU Radio's `calc_soft_dec` search the points for the exact max-log or log-sum value
-//! (D1201), so the kernel entries are our own code, judged against our scalar as information
-//! (`Family::Own`). The block `symbol_demap` calls the kernel through the facade; its entries
-//! (`Family::Own` as well, `ours` and `scalar` the same block code) measure the kernel with
-//! the block around it.
+//! The kernel `qam_soft_bits` (K-qam_soft_bits-1) puts both components of every symbol on the
+//! integer grid (`v = x √E`) and forms the piecewise-linear max-log soft bits of its contract (`v`,
+//! `2 - |v|`, and for 64-QAM `4 - |v|`, `2 - ||v| - 4|`); the SIMD backend has a hand-written path
+//! per level (K-qam_soft_bits-4), the scalar is the component loop that the compiler vectorizes
+//! where it can. No library computes the same soft bits: liquid-dsp's `modemcf_demodulate_soft` and
+//! GNU Radio's `calc_soft_dec` search the points for the exact max-log or log-sum value, so the
+//! kernel entries are our own code, judged against our scalar as information (`Family::Own`). The
+//! block `symbol_demap` calls the kernel through the facade; its entries (`Family::Own` as well,
+//! `ours` and `scalar` the same block code) measure the kernel with the block around it.
 //!
-//! The blocks `qam_mod` and `qam_demod` (M44 §4) are chains of kernels that have their own
-//! entries with their library references (`fir_interpolate`, `fir`, `symbol_sync`,
-//! `equalize_qam16_scalar` and `costas_qam16_scalar` against GNU Radio, the slicer above); no
-//! library has the same block (liquid-dsp's `modemcf` maps and slices but has no pulse shaping,
-//! timing, equalizer or carrier loop in the same object, GNU Radio's receiver is a flowgraph of
-//! blocks), so the block entries are our own code as information (D1216), as `channelize_block`
-//! (D928). `qam_mod_block` is 16-QAM at 8 samples per symbol (the flows of M44 §5) writing 4096
-//! output samples (512 symbols) per call; `qam_demod_block` reads 4096 input samples of that
-//! signal per call with the block defaults after a warm-up of 3072 symbols (the equalizer in
-//! decision mode, the loops locked). `frame_decode_four_block` is the decoder of
-//! `frame_decode_block` with `rotations` `four` and 4 bits per symbol on frames turned by one
-//! quarter turn: the cost of the four inverse rotations and sync-word registers.
-//! `psk_mod_block` (M44.1 §8, the baseline before `psk_mod` becomes a composite) is the block
-//! `psk_mod` with coherent QPSK at 8 samples per symbol, roll-off 0.35 and span 10 (the flow
-//! `qpsk_transmitter`), writing 4096 output samples (512 symbols) per call, as `qam_mod_block`.
-//! The building blocks and composites of M44.1 (§8) have entries of their own, information like
-//! the blocks above: `symbol_map_block` (`qam16`, 4096 symbols per call, the first stage of
-//! `qam_mod`), `iq_offset_block` (`imag`, 4 samples, the last stage of `psk_mod` with `offset`),
-//! `qam_acquire_block` (`correct` false while it searches on noise, the share of the acquisition
-//! in `qam_demod_search_block`), `qam_frame_encode_block` (`frame_encode` -> `qam_mod`, 16-QAM at
-//! 8 samples per symbol, 32-byte frames back to back) and `qam_frame_decode_block` (`qam_demod`
-//! with the workload of `qam_demod_block` carrying 32-byte frames -> `frame_decode` with
-//! `rotations` `four` and the frame watch). The pulse filters of M44.1.1 (§3) have entries of
-//! their own, information as well: `pulse_shape_block` (the second stage of `qam_mod`, the pulse
-//! of `qam_mod_block` on its 16-QAM points, 4096 output samples per call) and `pulse_match_block`
-//! (the first stage of `qam_demod`, the matched filter of `qam_demod_block` on its input, 4096
-//! input samples per call); each is the kernel of its own entry (`fir_interpolate_short`, `fir`)
-//! with the block around it.
+//! The blocks `qam_mod` and `qam_demod` are chains of kernels that have their own entries with
+//! their library references (`fir_interpolate`, `fir`, `symbol_sync`, `equalize_qam16_scalar` and
+//! `costas_qam16_scalar` against GNU Radio, the slicer above); no library has the same block
+//! (liquid-dsp's `modemcf` maps and slices but has no pulse shaping, timing, equalizer or carrier
+//! loop in the same object, GNU Radio's receiver is a flowgraph of blocks), so the block entries
+//! are our own code as information, as `channelize_block`. `qam_mod_block` is 16-QAM at 8 samples
+//! per symbol (the flow `qam16_transmitter`) writing 4096 output samples (512 symbols) per call;
+//! `qam_demod_block` reads 4096 input samples of that signal per call with the block defaults after
+//! a warm-up of 3072 symbols (the equalizer in decision mode, the loops locked).
+//! `frame_decode_four_block` is the decoder of `frame_decode_block` with `rotations` `four` and 4
+//! bits per symbol on frames turned by one quarter turn: the cost of the four inverse rotations and
+//! sync-word registers. `psk_mod_block` is the block `psk_mod` with coherent QPSK at 8 samples per
+//! symbol, roll-off 0.35 and span 10 (the flow `qpsk_transmitter`), writing 4096 output samples
+//! (512 symbols) per call, as `qam_mod_block`. The building blocks and composites have entries of
+//! their own, information like the blocks above: `symbol_map_block` (`qam16`, 4096 symbols per
+//! call, the first stage of `qam_mod`), `iq_offset_block` (`imag`, 4 samples, the last stage of
+//! `psk_mod` with `offset`), `qam_acquire_block` (`correct` false while it searches on noise, the
+//! share of the acquisition in `qam_demod_search_block`), `qam_frame_encode_block` (`frame_encode`
+//! -> `qam_mod`, 16-QAM at 8 samples per symbol, 32-byte frames back to back) and
+//! `qam_frame_decode_block` (`qam_demod` with the workload of `qam_demod_block` carrying 32-byte
+//! frames -> `frame_decode` with `rotations` `four` and the frame watch). The pulse filters have
+//! entries of their own, information as well: `pulse_shape_block` (the second stage of `qam_mod`,
+//! the pulse of `qam_mod_block` on its 16-QAM points, 4096 output samples per call) and
+//! `pulse_match_block` (the first stage of `qam_demod`, the matched filter of `qam_demod_block` on
+//! its input, 4096 input samples per call); each is the kernel of its own entry
+//! (`fir_interpolate_short`, `fir`) with the block around it.
 //!
 //! Workload: 4096 symbols per call, random points of the constellation with uniform noise of
 //! ±0.05 per component, scale 1.
 //!
-//! The carrier loop `costas` with the constellation `qam16` (M44 §3) stays with the scalar on
+//! The carrier loop `costas` with the constellation `qam16` stays with the scalar on
 //! every backend, as the PSK loop (the phase of every symbol depends on the detector output of
 //! the one before). Its scalar is counted against the loop of GNU Radio's
 //! `constellation_receiver_cb` with GNU Radio's 16-QAM `constellation_rect`
-//! (`benches/refs/gr-constellation.c`, D1210): the same decision-directed loop with the same
+//! (`benches/refs/gr-constellation.c`): the same decision-directed loop with the same
 //! detector `arg(y conj d)` (`cargf`) against the grid decision, `sincosf` instead of the table
 //! lookup, the sector decision with two divisions instead of the product by `sqrt(E) / 2`, and no
 //! lock detector. GNU Radio runs the loop bandwidth `theta = loop_bw / (damping + 1 / (4
@@ -106,42 +102,41 @@
 //! uniform noise of ±0.05 per component, with the block defaults (`loop_bw` 0.02, `damping`
 //! 0.7071, `max_offset` 0.05).
 //!
-//! The equalizer `equalize` with the constellation `qam16` runs the SIMD backend's loop of its
-//! own (D3572, superseding D841). Its scalar is counted against GNU Radio's `linear_equalizer` with
+//! The equalizer `equalize` with the constellation `qam16` runs the SIMD backend's loop of its own
+//! (K-equalize-19). Its scalar is counted against GNU Radio's `linear_equalizer` with
 //! `adaptive_algorithm_nlms` deciding on the same `constellation_rect` (gr-constellation.c, the
-//! loop of gr-equalizer.c of `equalize_scalar`, D838, D1210). The workload: the block default (11
-//! taps, no feedback, `mu_cma` 0.05, `mu_dd` 0.02, `cma_symbols` 1000, `phase_bw` 0.02) with the
-//! constellation `qam16` on 16-QAM through the channel `1 + 0.2 e^(j0.6) z^-1 + 0.05 e^(-j2)
-//! z^-2` with a constant carrier phase of 0.2 rad and uniform noise of ±0.02 per component. The
-//! state lives across the runs: the warm-up call covers the 1000 blind symbols (the multi-modulus
-//! start of the square grids since M44.4, D2530; CMA before), so the
-//! counted calls run in decision mode, the steady state, as GNU Radio's decision-directed loop
-//! with the same normalized step 0.02 from the centre-spike taps.
+//! loop of gr-equalizer.c of `equalize_scalar`). The workload: the block default (11 taps, no
+//! feedback, `mu_cma` 0.05, `mu_dd` 0.02, `cma_symbols` 1000, `phase_bw` 0.02) with the
+//! constellation `qam16` on 16-QAM through the channel `1 + 0.2 e^(j0.6) z^-1 + 0.05 e^(-j2) z^-2`
+//! with a constant carrier phase of 0.2 rad and uniform noise of ±0.02 per component. The state
+//! lives across the runs: the warm-up call covers the 1000 blind symbols (the multi-modulus start
+//! of the square grids, K-equalize-12), so the counted calls run in decision mode, the steady
+//! state, as GNU Radio's decision-directed loop with the same normalized step 0.02 from the
+//! centre-spike taps.
 //!
 //! The 64-QAM entries `costas_qam64`, `costas_qam64_scalar`, `equalize_qam64` and
-//! `equalize_qam64_scalar` (I44-11, D1601) are the same workloads with the constellation
+//! `equalize_qam64_scalar` are the same workloads with the constellation
 //! `qam64` and 64-QAM points, against GNU Radio's `constellation_rect` with 8 by 8 sectors of the
 //! width `2 / sqrt(42)` (the same C translations); `costas` starts at the phase 0.05 rad instead
-//! of 0.3, at which the outer 64-QAM points are decided wrongly (D1425).
+//! of 0.3, at which the outer 64-QAM points are decided wrongly.
 //!
-//! The 256-QAM entries of M44.2 (D1524) are the same workloads with the constellation `qam256`:
-//! `costas_qam256_scalar` and `equalize_qam256_scalar` against GNU Radio's
-//! `constellation_rect` with 16 by 16 sectors of the width `2 / sqrt(170)`, the start phase
-//! (0.025 rad) and the noise (±0.012 for `costas`, ±0.005 for `equalize`) scaled by the level
-//! spacing as for `costas_qam256` and `equalize_qam256`. `symbol_demap_qam256_block` is the
-//! block `symbol_demap` with `qam256` on the workload of `qam_soft_bits_qam256`.
-//! `qam_mod_qam256_block` is `qam_mod_block` with `qam256` (8 bits per symbol, 512 symbols per
-//! call). `qam_demod_qam256_block` is `qam_demod_block` with `qam256` and the block defaults, the
-//! noise ±0.005 per component (the 16-QAM noise in units of the level spacing); its warm-up of 30
-//! calls covers the blind start of 256-QAM (8000 multi-modulus symbols, D2509) and the first
-//! check of the carrier loop (12288 symbols, at symbol 13056), so its counted calls measure the
-//! steady state (`Track`, the equalizer in decision mode) rather than the mix of
-//! `qam_demod_block`.
+//! The 256-QAM entries are the same workloads with the constellation `qam256`:
+//! `costas_qam256_scalar` and `equalize_qam256_scalar` against GNU Radio's `constellation_rect`
+//! with 16 by 16 sectors of the width `2 / sqrt(170)`, the start phase (0.025 rad) and the noise
+//! (±0.012 for `costas`, ±0.005 for `equalize`) scaled by the level spacing as for `costas_qam256`
+//! and `equalize_qam256`. `symbol_demap_qam256_block` is the block `symbol_demap` with `qam256` on
+//! the workload of `qam_soft_bits_qam256`. `qam_mod_qam256_block` is `qam_mod_block` with `qam256`
+//! (8 bits per symbol, 512 symbols per call). `qam_demod_qam256_block` is `qam_demod_block` with
+//! `qam256` and the block defaults, the noise ±0.005 per component (the 16-QAM noise in units of
+//! the level spacing); its warm-up of 30 calls covers the blind start of 256-QAM (8000
+//! multi-modulus symbols, K-equalize-12) and the first check of the carrier loop (12288 symbols, at
+//! symbol 13056), so its counted calls measure the steady state (`Track`, the equalizer in decision
+//! mode) rather than the mix of `qam_demod_block`.
 //!
-//! The 1024-QAM references (D1545) are the workloads of `costas_qam1024` and `equalize_qam1024`
-//! on our scalar: `costas_qam1024_scalar` and `equalize_qam1024_scalar` against GNU Radio's
-//! `constellation_rect` with 32 by 32 sectors of the width `2 / sqrt(682)` (the C translations
-//! take up to 1024 points and sectors, `SDRK_GR_MAX_POINTS`).
+//! The 1024-QAM references are the workloads of `costas_qam1024` and `equalize_qam1024` on our
+//! scalar: `costas_qam1024_scalar` and `equalize_qam1024_scalar` against GNU Radio's
+//! `constellation_rect` with 32 by 32 sectors of the width `2 / sqrt(682)` (the C translations take
+//! up to 1024 points and sectors, `SDRK_GR_MAX_POINTS`).
 
 use std::hint::black_box;
 
@@ -170,7 +165,7 @@ use sdrk_proto::frame::{self, Whitening};
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, snr_db};
 
-/// The reference of a soft-bit entry (issue #169, D2549): GNU Radio's `calc_soft_dec` or its
+/// The reference of a soft-bit entry: GNU Radio's `calc_soft_dec` or its
 /// look-up table (`constellation_soft_decoder_cf`), or liquid-dsp's `modemcf_demodulate_soft`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SoftRef {
@@ -333,7 +328,7 @@ pub(crate) struct QamSoftBitsK {
     qam: Qam,
     input: Aligned<C32>,
     out: Aligned<f32>,
-    /// GNU Radio's decoder or liquid's demodulator of the entry (issue #169).
+    /// GNU Radio's decoder or liquid's demodulator of the entry.
     refs: SoftRefs,
 }
 
@@ -376,7 +371,7 @@ impl Kernel for QamSoftBitsK {
         }
     }
 
-    /// The soft bits against the definition of M44 §2 computed in `f64`.
+    /// The soft bits against the definition of the contract computed in `f64`.
     fn accuracy(&mut self, which: Impl) -> f64 {
         if !self.supports(which) {
             return 0.0;
@@ -413,7 +408,7 @@ pub(crate) struct SymbolDemapQamBlockK {
     block: SymbolDemapBlock<C32, ArenaStorage<'static>>,
     input: Vec<C32>,
     out: Vec<f32>,
-    /// GNU Radio's decoder or liquid's demodulator of the entry (issue #169).
+    /// GNU Radio's decoder or liquid's demodulator of the entry.
     refs: SoftRefs,
 }
 
@@ -462,7 +457,7 @@ fn symbol_demap_call(
     let _ = block.process(black_box(x), out);
 }
 
-/// The soft bits of one axis value in `f64` (M44.2 §2): `t_0 = x √E`, then
+/// The soft bits of one axis value in `f64` (the contract of `qam_soft_bits`): `t_0 = x √E`, then
 /// `t_i = 2^(b - i) - |t_(i - 1)|` for the `b` bits per axis.
 fn axis_f64(qam: Qam, x: f32, out: &mut Vec<f64>) {
     let b = qam.bits_per_axis();
@@ -488,7 +483,7 @@ impl Kernel for SymbolDemapQamBlockK {
         }
     }
 
-    /// The soft bits against the definition of M44 §2 computed in `f64`.
+    /// The soft bits against the definition of the contract computed in `f64`.
     fn accuracy(&mut self, which: Impl) -> f64 {
         if !self.supports(which) {
             return 0.0;
@@ -608,20 +603,20 @@ fn qam_input(
 // ---------------------------------------------------------------------------------------------
 // costas qam16 and qam64
 
-/// The block defaults of `costas` (D604) with the constellation `qam16` or `qam64`.
+/// The block defaults of `costas` with the constellation `qam16` or `qam64`.
 const LOOP_BW: f64 = 0.02;
 #[allow(clippy::approx_constant)]
 const DAMPING: f64 = 0.7071;
 const MAX_OFFSET: f64 = 0.05;
 /// The start phase (rad) of 16-QAM and of 64-QAM (at 0.3 rad the outer 64-QAM points are
-/// decided wrongly, D1425), the carrier offset (cycles per symbol) and the noise per component.
+/// decided wrongly), the carrier offset (cycles per symbol) and the noise per component.
 const CR_PHASE0_QAM16: f64 = 0.3;
 const CR_PHASE0_QAM64: f64 = 0.05;
 const CR_OFFSET: f64 = 0.0005;
 const CR_NOISE: f64 = 0.05;
-/// The start phase and the noise of 256-QAM and 1024-QAM (M44.2): the 64-QAM phase scaled by
-/// the level spacing, and the 16-QAM noise in units of the level spacing (`0.05 sqrt(10 / E)`),
-/// so that the loop locks and decides on the grid as for the smaller orders.
+/// The start phase and the noise of 256-QAM and 1024-QAM: the 64-QAM phase scaled by the level
+/// spacing, and the 16-QAM noise in units of the level spacing (`0.05 sqrt(10 / E)`), so that the
+/// loop locks and decides on the grid as for the smaller orders.
 const CR_PHASE0_QAM256: f64 = 0.025;
 const CR_PHASE0_QAM1024: f64 = 0.0125;
 const CR_NOISE_QAM256: f64 = 0.012;
@@ -794,7 +789,7 @@ const EQ_PHASE: f64 = 0.2;
 const EQ_NOISE: f64 = 0.02;
 
 /// The noise of the equalizer workload: [`EQ_NOISE`] for 16-QAM and 64-QAM, for 256-QAM and
-/// 1024-QAM the 16-QAM noise in units of the level spacing (M44.2).
+/// 1024-QAM the 16-QAM noise in units of the level spacing.
 fn eq_noise(qam: Qam) -> f64 {
     match qam {
         Qam::Qam256 => 0.005,
@@ -839,7 +834,7 @@ fn gr_taps() -> [[f32; 2]; EQ_TAPS] {
 /// with the normalized decision-mode step of ours.
 ///
 /// `volk` selects the build with VOLK's dispatcher (the reference of the SIMD entries
-/// `equalize_qam16` and `equalize_qam64`: the dot products of the level, issue #169), otherwise
+/// `equalize_qam16` and `equalize_qam64`: the dot products of the level), otherwise
 /// VOLK's generic dot products (the reference of the scalar entries).
 fn gr_equalizer(
     qam: Qam,
@@ -1020,7 +1015,7 @@ impl Kernel for EqualizeQamK {
 }
 
 /// The samples per symbol of the block entries `qam_mod_block`, `qam_demod_block`,
-/// `qam_mod_qam256_block` and `qam_demod_qam256_block`: the flows of M44 §5 and M44.2 §5 (25 kBd
+/// `qam_mod_qam256_block` and `qam_demod_qam256_block`: the flows of the QAM modem (25 kBd
 /// at 200 kHz).
 pub(crate) const BLOCK_SPS: usize = 8;
 
@@ -1076,7 +1071,7 @@ pub(crate) struct QamModBlockK {
     block: QamModBlock<ArenaStorage<'static>>,
     bits: Vec<f32>,
     out: Vec<C32>,
-    /// The libraries' modulator flow (the entries of issue #169, D2550).
+    /// The libraries' modulator flow.
     refs: ModRefs,
 }
 
@@ -1271,9 +1266,9 @@ impl ModRefs {
     }
 }
 
-/// `qam_mod` in `f64` from a zero history: the points of M44.2 §1 (`(2 i - (m - 1)) / sqrt(E)`
-/// per axis, `i` the level of the Gray code of the `b` bits of the axis; 16-QAM `(2 i - 3) /
-/// sqrt(10)`) at every `sps`-th sample, filtered with `rrc(0.35, sps, 10) sqrt(sps)`.
+/// `qam_mod` in `f64` from a zero history: the points of the constellation (`(2 i - (m - 1)) /
+/// sqrt(E)` per axis, `i` the level of the Gray code of the `b` bits of the axis; 16-QAM `(2 i - 3)
+/// / sqrt(10)`) at every `sps`-th sample, filtered with `rrc(0.35, sps, 10) sqrt(sps)`.
 fn qam_mod_f64(qam: Qam, bits: &[f32]) -> Vec<(f64, f64)> {
     let cfg = qam_mod_config(qam);
     let sps = cfg.samples_per_symbol;
@@ -1378,7 +1373,7 @@ pub(crate) struct PskModBlockK {
     block: PskModBlock<ArenaStorage<'static>>,
     bits: Vec<f32>,
     out: Vec<C32>,
-    /// The libraries' modulator flow (the entries of issue #169, D2550).
+    /// The libraries' modulator flow.
     refs: ModRefs,
 }
 
@@ -1402,7 +1397,7 @@ fn psk_mod_call(block: &mut PskModBlock<ArenaStorage<'static>>, bits: &[f32], ou
     let _ = block.process(black_box(bits), out);
 }
 
-/// `psk_mod` with coherent QPSK in `f64` from a zero history: the Gray points of M40 at
+/// `psk_mod` with coherent QPSK in `f64` from a zero history: the Gray points at
 /// `(1, 1) -> pi / 4`, `(0, 1) -> 3 pi / 4`, `(0, 0) -> 5 pi / 4`, `(1, 0) -> 7 pi / 4` at every
 /// `sps`-th sample, filtered with `rrc(0.35, sps, 10) sqrt(sps)`.
 fn psk_mod_f64(bits: &[f32]) -> Vec<(f64, f64)> {
@@ -1498,27 +1493,26 @@ fn qam_demod_block(qam: Qam) -> QamDemodBlock<ArenaStorage<'static>> {
 }
 
 /// Calls of the warm-up of `qam_demod_block`: 6 calls of 512 symbols cover the 2000 blind symbols
-/// of the equalizer (the multi-modulus start of 16-QAM, D2530; 1000 CMA symbols before). The
+/// of the equalizer (the multi-modulus start of 16-QAM, K-equalize-12). The
 /// acquisition estimates at symbol 768, so the receiver is in `PullIn` until the first check at
 /// symbol 4864 and in `Track` after it: with the warm-up call of the count the
-/// counted calls take symbols 3584 to 11776, about 1280 of their 8192 symbols in `PullIn` (the
-/// workload of M44, kept so that the cycles before and after M44.1 compare).
+/// counted calls take symbols 3584 to 11776, about 1280 of their 8192 symbols in `PullIn`.
 const DEMOD_WARMUP: usize = 6;
 
-/// Calls of the warm-up of `qam_demod_qam256_block` (M44.2): 30 calls of 512 symbols (15360
-/// symbols) cover the blind start of the 256-QAM equalizer (8000 multi-modulus symbols, D2509)
-/// and the first check of the carrier loop (12288 symbols after the estimate at symbol 768, at
-/// symbol 13056), so the receiver is in `Track` with the equalizer in decision mode; with the
-/// warm-up call of the count the counted calls take symbols 15872 to 24064, before the next
-/// check at 25344: the steady state of the receiver. The counted calls run no blind symbols:
-/// they measure the steady state that follows the blind start.
+/// Calls of the warm-up of `qam_demod_qam256_block`: 30 calls of 512 symbols (15360 symbols) cover
+/// the blind start of the 256-QAM equalizer (8000 multi-modulus symbols, K-equalize-12) and the
+/// first check of the carrier loop (12288 symbols after the estimate at symbol 768, at symbol
+/// 13056), so the receiver is in `Track` with the equalizer in decision mode; with the warm-up call
+/// of the count the counted calls take symbols 15872 to 24064, before the next check at 25344: the
+/// steady state of the receiver. The counted calls run no blind symbols: they measure the steady
+/// state that follows the blind start.
 const DEMOD_WARMUP_QAM256: usize = 30;
 
-/// The windows of `n` input samples in the input of `qam_demod_qam256_block` (M44.2, D1524): the
+/// The windows of `n` input samples in the input of `qam_demod_qam256_block`: the
 /// signal is `8 n / 8` symbols long and every call reads the next window. The blind equalizer of
 /// 256-QAM does not converge on 512 symbols repeated every call (the match of the decisions stays
 /// at 5 to 46 % of the symbols over 34 calls, the MSE at 0.004, never locked; measured with the
-/// workload of the entry), as it does not on the framed data of I44.2-6; with 4096 symbols it
+/// workload of the entry), as it does not on framed data; with 4096 symbols it
 /// locks within 16384 symbols and decides every symbol right.
 const DEMOD_WINDOWS_QAM256: usize = 8;
 
@@ -1562,7 +1556,7 @@ fn qam_demod_input(rng: &mut Pcg32, qam: Qam, n: usize) -> (Vec<f32>, Vec<C32>) 
 const DEMOD_CARRIER_BW: f64 = 0.0025;
 const DEMOD_SYNC_BW: f32 = 0.005;
 
-/// GNU Radio's receiver chain of `qam_demod_block` (16-QAM, issue #169, D2545): `fir_filter_ccf`
+/// GNU Radio's receiver chain of `qam_demod_block` (16-QAM): `fir_filter_ccf`
 /// and `symbol_sync_cc` ([`GrFront`]), `linear_equalizer` with `adaptive_algorithm_nlms` on the
 /// `constellation_rect` (decision-directed from the start: GNU Radio has no blind stage) and
 /// `constellation_receiver_cb` with the carrier loop bandwidth of the block, as the sum of the
@@ -1617,7 +1611,7 @@ fn gr_qam_chain_call(chain: &mut GrQamChain, input: &[C32]) -> usize {
 
 /// The block `qam_demod` (16-QAM for `qam_demod_block`, 256-QAM for `qam_demod_qam256_block`,
 /// at 25 kBd and 200 kHz, the block defaults: 11 equalizer taps, `carrier_bw` 0.0025, `sync_bw`
-/// 0.005 for 16-QAM and 0.002 for 256-QAM, D1527) reading `n` input samples per call: the
+/// 0.005 for 16-QAM and 0.002 for 256-QAM, B-qam_demod-32) reading `n` input samples per call: the
 /// output of `qam_mod` for `n / 8` random symbols (repeated every call; `n / 8` is whole
 /// symbols, so the symbol clock stays on the grid; for 256-QAM `DEMOD_WINDOWS_QAM256` windows of
 /// `n` samples, one per call in turn), turned by 0.3 rad with uniform noise of [`demod_noise`]
@@ -1788,13 +1782,13 @@ fn nearest_point(points: &[[f32; 2]], s: [f32; 2]) -> u32 {
     best.1
 }
 
-/// The block `qam_demod` while its frequency acquisition searches (review of the QAM round,
-/// D1422): the configuration of `qam_demod_block`, reading `n` input samples per call of
-/// uniform noise of unit power (±1.2247 per component, no signal), repeated every call, after
-/// the warm-up of `qam_demod_block`. No window of the fourth powers has a clear peak, so every
-/// symbol goes through the acquisition's normalized fourth power and every 512 symbols through
-/// its 1024-point `fft` and peak search, besides the matched filter, the timing loop, the
-/// equalizer and the carrier loop of the steady state.
+/// The block `qam_demod` while its frequency acquisition searches: the configuration of
+/// `qam_demod_block`, reading `n` input samples per call of uniform noise of unit power (±1.2247
+/// per component, no signal), repeated every call, after the warm-up of `qam_demod_block`. No
+/// window of the fourth powers has a clear peak, so every symbol goes through the acquisition's
+/// normalized fourth power and every 512 symbols through its 1024-point `fft` and peak search,
+/// besides the matched filter, the timing loop, the equalizer and the carrier loop of the steady
+/// state.
 pub(crate) struct QamDemodSearchK {
     block: QamDemodBlock<ArenaStorage<'static>>,
     input: Vec<C32>,
@@ -1999,10 +1993,10 @@ impl MapKind {
 }
 
 /// The block `symbol_map` (`qpsk`, `qam16` or `qam64`; the first stage of `qam_mod` and
-/// `psk_mod`, M44.1 §2.1) mapping the bits of `n` symbols per call to `n` points. The entries
+/// `psk_mod`) mapping the bits of `n` symbols per call to `n` points. The entries
 /// `symbol_map_block*` are compared with GNU Radio's `pack_k_bits_bb` + `chunks_to_symbols_bc`
 /// and the entries `symbol_map_block*_liquid` with liquid-dsp's `modemcf_modulate` on its
-/// arbitrary-constellation modem (issue #169, D2548); both libraries get the bits as bytes (0
+/// arbitrary-constellation modem; both libraries get the bits as bytes (0
 /// or 1), made once outside the counted calls, and the points of this block in its symbol order.
 pub(crate) struct SymbolMapBlockK {
     kind: MapKind,
@@ -2086,7 +2080,7 @@ fn symbol_map_call(
     let _ = block.process(black_box(bits), out);
 }
 
-/// The level of one axis in `f64` from its bits (Gray, M44 §1): `(2 i - (m - 1)) / sqrt(E)` with
+/// The level of one axis in `f64` from its bits (Gray): `(2 i - (m - 1)) / sqrt(E)` with
 /// `m = 2^bits` levels, `E = 2 (m^2 - 1) / 3`, and `i` the level whose Gray code is the bits
 /// (the most significant first); for `qpsk` (one bit per axis) `(2 b - 1) / sqrt(2)`.
 fn axis_level_f64(b: &[f32]) -> f64 {
@@ -2126,7 +2120,7 @@ impl Kernel for SymbolMapBlockK {
         }
     }
 
-    /// One call against the points of M44 §1 in `f64`.
+    /// One call against the points of the constellation in `f64`.
     fn accuracy(&mut self, which: Impl) -> f64 {
         if !self.supports(which) {
             return 0.0;
@@ -2169,10 +2163,10 @@ impl Kernel for SymbolMapBlockK {
 const IQ_OFFSET_SAMPLES: usize = BLOCK_SPS / 2;
 
 /// The block `iq_offset` (`part` `imag`, `samples_per_symbol` 8: a delay of 4 samples; the last
-/// stage of `psk_mod` with `offset`, M44.1 §2.4, M44.1.1 §3.3) over `n` samples of random values in ±1 per call, in place as in `psk_mod` (the
-/// buffer is delayed again by every call; the copy of `Block::process` is a `memcpy` that glibc
-/// does with `rep movsb` under the counters of `avx2` and `avx512`, which count every byte as one
-/// execution, the artifact of the cycle tables).
+/// stage of `psk_mod` with `offset`) over `n` samples of random values in ±1 per call, in place as
+/// in `psk_mod` (the buffer is delayed again by every call; the copy of `Block::process` is a
+/// `memcpy` that glibc does with `rep movsb` under the counters of `avx2` and `avx512`, which count
+/// every byte as one execution, the artifact of the cycle tables).
 pub(crate) struct IqOffsetBlockK {
     block: IqOffsetBlock<ArenaStorage<'static>>,
     input: Vec<C32>,
@@ -2248,7 +2242,7 @@ impl Kernel for IqOffsetBlockK {
     }
 }
 
-/// The block `qam_acquire` with `correct` `false` (the mode of `qam_demod`, M44.1 §2.2) while it
+/// The block `qam_acquire` with `correct` `false` (the mode of `qam_demod`) while it
 /// searches, in place as in `qam_demod` (`correct` `false` leaves the buffer as it is; the copy
 /// of `Block::process` is the `rep movsb` artifact of `iq_offset_block`): `n` symbols of circular
 /// complex Gaussian noise of unit power per call (no signal, the same every call), so every symbol goes through the normalized fourth power and
@@ -2357,7 +2351,7 @@ fn qam_frame_soft(p: &Packet) -> Vec<f32> {
     f.iter().map(|&b| if b == 1 { 1.0 } else { -1.0 }).collect()
 }
 
-/// The block `qam_frame_encode` (M44.1 §7: `frame_encode` -> `qam_mod`, 16-QAM at 8 samples per
+/// The block `qam_frame_encode` (`frame_encode` -> `qam_mod`, 16-QAM at 8 samples per
 /// symbol, 4-byte preamble, the flow `qam16_transmitter`) writing `n` output samples per call
 /// from back-to-back frames of 32-byte payloads.
 pub(crate) struct QamFrameEncodeBlockK {
@@ -2376,7 +2370,7 @@ impl QamFrameEncodeBlockK {
                 ..FrameEncodeConfig::default()
             },
             qam: qam_mod_config(Qam::Qam16),
-            // The workload of M44.1 (the flow `qam16_transmitter`); the scrambler of M44.2 has
+            // The workload of the flow `qam16_transmitter`; the scrambler has
             // its own entry, `bit_scramble_block`.
             scrambler: Scrambler::Off,
             ..QamFrameEncodeConfig::default()
@@ -2460,7 +2454,7 @@ impl Kernel for QamFrameEncodeBlockK {
     }
 }
 
-/// The block `qam_frame_decode` (M44.1 §7: `qam_demod` with the configuration of
+/// The block `qam_frame_decode` (`qam_demod` with the configuration of
 /// `qam_demod_block` -> `frame_decode` with `rotations` `four`, the frame watch at its default
 /// 16384 symbols; the flow `qam16_receiver`) reading `n` input samples per call: the signal of
 /// `qam_demod_block` with whole frames of 32-byte payloads back to back as the bits (the rest of
@@ -2515,7 +2509,7 @@ impl QamFrameDecodeBlockK {
                 symbol_rate_hz: 25_000.0,
                 ..QamDemodConfig::default()
             },
-            // The workload of M44.1 (the flow `qam16_receiver`); the descrambler of M44.2 has
+            // The workload of the flow `qam16_receiver`; the descrambler has
             // its own entry, `bit_descramble_block`.
             scrambler: Scrambler::Off,
             ..QamFrameDecodeConfig::default()
@@ -2607,7 +2601,7 @@ fn gr_fir_bank(taps: &[f32], interp: usize, n: usize) -> Option<(GrFirBank, bool
 }
 
 /// The block `pulse_shape` with the pulse of `qam_mod_block` (8 samples per symbol, roll-off
-/// 0.35, span 10; the second stage of `qam_mod` and `psk_mod`, M44.1.1 §3.1) writing `n` output
+/// 0.35, span 10; the second stage of `qam_mod` and `psk_mod`) writing `n` output
 /// samples per call from `n / 8` random 16-QAM points (the output of `symbol_map` on random
 /// bits). The filter history lives across the calls.
 pub(crate) struct PulseShapeBlockK {
@@ -2749,7 +2743,7 @@ impl Kernel for PulseShapeBlockK {
 }
 
 /// The block `pulse_match` of `qam_demod_block` (25 kBd at 200 kHz, roll-off 0.35, span 10: 81
-/// taps; the first stage of `qam_demod`, M44.1.1 §3.2) reading `n` input samples per call of an
+/// taps; the first stage of `qam_demod`) reading `n` input samples per call of an
 /// input made like that of `qam_demod_block` (`qam_demod_input`, with the seed of this entry).
 /// The filter history lives across the calls.
 pub(crate) struct PulseMatchBlockK {
@@ -2908,7 +2902,7 @@ impl Kernel for PulseMatchBlockK {
 mod tests {
     use super::super::{Impl, Layout, prepare};
 
-    /// Every entry of the building blocks and composites of M44.1 and M44.1.1 runs its workload as
+    /// Every entry of the building blocks, composites and pulse filters runs its workload as
     /// described: the accuracy check passes for ours and for the scalar.
     #[test]
     fn the_m44_1_block_entries_pass_their_accuracy_check() {

@@ -1,14 +1,14 @@
-//! The carrier recovery entries (milestone M40): `costas` and `costas_scalar` (`C32`).
+//! The carrier recovery entries: `costas` and `costas_scalar` (`C32`).
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
 //! | `costas` | facade (= the scalar) | none (`info`) | our scalar |
 //! | `costas_scalar` | our scalar | GNU Radio's `costas_loop_cc` | — |
 //!
-//! The kernel stays with the scalar on every SIMD backend (M40, "Not accelerated": the phase
+//! The kernel stays with the scalar on every SIMD backend (`NOT_ACCELERATED`, R013: the phase
 //! of every symbol depends on the detector output of the symbol before it), so the facade entry
 //! is counted against our own scalar as information, as `symbol_sync`. The scalar entry is
-//! counted against the loop of GNU Radio's `costas_loop_cc` (`benches/refs/gr-costas.c`, D607):
+//! counted against the loop of GNU Radio's `costas_loop_cc` (`benches/refs/gr-costas.c`):
 //! the same second-order loop with the same detectors, with `sincosf` instead of the table
 //! lookup, a clip of the error to `+-1` and no lock detector.
 //!
@@ -28,7 +28,7 @@ use sdrk_kernels::{C32, Scalar, Sdrk};
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, snr_db};
 
-/// The block defaults of `costas` (D604).
+/// The block defaults of `costas`.
 const ORDER: u32 = 4;
 /// The constellation of [`ORDER`].
 const CONSTELLATION: CostasConstellation = CostasConstellation::Qpsk;

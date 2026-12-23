@@ -1,4 +1,4 @@
-//! The noise reduction entries (milestone M33): `noise_blank` (`C32`), `noise_blank_cq15`
+//! The noise reduction entries: `noise_blank` (`C32`), `noise_blank_cq15`
 //! (`CQ15`) and `auto_notch` (`f32`).
 //!
 //! | entry | measured | gate | information |
@@ -9,10 +9,10 @@
 //! | `noise_blank_scalar`, `noise_blank_cq15_scalar`, `auto_notch_scalar` | our scalar | none (`info`) | our scalar |
 //!
 //! Both kernels are per-sample recursions and stay with the scalar on every SIMD backend
-//! (M33 Tests 5), so the facade entry is counted against our own scalar as information at
-//! every level, as `squelch_cq15` and `preemph_limit`. The `_scalar` entries (O6c, IO6-11, D3466)
-//! run the scalar on the same workload: its gain of the vectorisation, its cycles on the
-//! microcontroller proxy `scalar-a72` and the pair of the facade entry for the D321 cycle gate.
+//! (`NOT_ACCELERATED`, R013), so the facade entry is counted against our own scalar as
+//! information at every level, as `squelch_cq15` and `preemph_limit`. The `_scalar` entries run
+//! the scalar on the same workload: its gain of the vectorisation, its cycles on the
+//! microcontroller proxy `scalar-a72` and the pair of the facade entry for the cycle gate of R013.
 //!
 //! The `noise_blank` workload is the block default at 192 kHz (threshold 15 dB, time
 //! constant 10 ms, hold 0.2 ms = 38 samples, lookahead 50 us = 10 samples): complex noise of

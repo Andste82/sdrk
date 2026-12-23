@@ -1,4 +1,4 @@
-//! The entries of milestone M43: the complex dot product `dot_complex` (`C32`) and the adaptive
+//! The entries of the complex dot product `dot_complex` (`C32`) and the adaptive
 //! equalizer `equalize` (`C32`).
 //!
 //! | entry | measured | gate | information |
@@ -8,23 +8,22 @@
 //! | `equalize` | facade | none (`info`) | our scalar |
 //! | `equalize_scalar` | our scalar | GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` | — |
 //!
-//! `dot_complex` is the bit-exact complex dot product of D800 and D801 (eight partial sums per
-//! component, no fused multiply-add). VOLK's `volk_32fc_x2_dot_prod_32fc` does the same work
-//! (`sum a[i] b[i]`, not conjugated); at the levels where VOLK's dispatcher fuses (`a_avx_fma`,
-//! `neonv8`) the gate is VOLK's protokernel without fused operations (`u_avx`, `neon`,
-//! `benches/refs/volk-nofma.c`), as for `mul` under D287, because the contract of ours forbids
-//! the fusion (D821). One call of `n` samples per run, as `dot`.
+//! `dot_complex` is the bit-exact complex dot product of K-dot_complex-1 and K-dot_complex-2 (eight
+//! partial sums per component, no fused multiply-add). VOLK's `volk_32fc_x2_dot_prod_32fc` does the
+//! same work (`sum a[i] b[i]`, not conjugated); at the levels where VOLK's dispatcher fuses
+//! (`a_avx_fma`, `neonv8`) the gate is VOLK's protokernel without fused operations (`u_avx`,
+//! `neon`, `benches/refs/volk-nofma.c`), as for `mul`, because the contract of ours forbids the
+//! fusion. One call of `n` samples per run, as `dot`.
 //!
-//! `equalize` runs the SIMD backend's loop of its own (O8, D3572, superseding D841). The facade
-//! entry is counted against GNU Radio with VOLK at the levels with SIMD (information), its
-//! scalar against the SIMD entry by D321.
-//! `equalize_scalar` is counted against the loop of GNU Radio's `linear_equalizer` with
-//! `adaptive_algorithm_nlms` (`benches/refs/gr-equalizer.c`, D838): per symbol the same work in
-//! decision mode, an FIR of 11 complex taps (VOLK's generic `volk_32fc_x2_dot_prod_32fc`), the
-//! QPSK decision, the power of the window (VOLK's generic conjugate dot product) and the
-//! normalized update of the 11 taps; ours adds the phase tracker (one interpolated table pair,
-//! two rotations, the loop filter) and the smoothed `mse`, GNU Radio the copy of every tap into
-//! its aligned filter taps.
+//! `equalize` runs the SIMD backend's loop of its own (K-equalize-19). The facade entry is counted
+//! against GNU Radio with VOLK at the levels with SIMD (information), its scalar against the SIMD
+//! entry by R013. `equalize_scalar` is counted against the loop of GNU Radio's `linear_equalizer`
+//! with `adaptive_algorithm_nlms` (`benches/refs/gr-equalizer.c`): per symbol the same work in
+//! decision mode, an FIR of 11 complex taps (VOLK's generic `volk_32fc_x2_dot_prod_32fc`), the QPSK
+//! decision, the power of the window (VOLK's generic conjugate dot product) and the normalized
+//! update of the 11 taps; ours adds the phase tracker (one interpolated table pair, two rotations,
+//! the loop filter) and the smoothed `mse`, GNU Radio the copy of every tap into its aligned filter
+//! taps.
 //!
 //! The `equalize` workload is the block default (11 taps, no feedback, QPSK, `mu_cma` 0.05,
 //! `mu_dd` 0.02, `cma_symbols` 1000, `phase_bw` 0.02) on QPSK symbols through the channel
@@ -108,7 +107,7 @@ impl DotComplexK {
                         .expect("volk-nofma");
                 black_box(C32::new(re, im))
             }
-            // KFR's `dotproduct` of `complex<float>` of the level (D2900, D2901).
+            // KFR's `dotproduct` of `complex<float>` of the level.
             Impl::Kfr => {
                 let [re, im] = cref_sys::kfr_ops::dot_complex(
                     c32_pairs_ref(x).as_flattened(),
@@ -205,7 +204,7 @@ impl Kernel for DotComplexK {
 // ---------------------------------------------------------------------------------------------
 // equalize
 
-/// The taps of the block default (M43 §2; the other parameters are those of
+/// The taps of the block default (the other parameters are those of
 /// `EqParams::default`).
 const EQ_TAPS: usize = 11;
 /// The carrier phase (rad) and the uniform noise per component of the workload.
@@ -235,9 +234,9 @@ fn gr_taps() -> [[f32; 2]; EQ_TAPS] {
 /// GNU Radio's `linear_equalizer` for `n` symbols per call with the normalized decision-mode
 /// step of ours.
 ///
-/// `volk` selects the build with VOLK's dispatcher (the reference of the SIMD entry `equalize`:
-/// the dot products of the level, issue #169), otherwise VOLK's generic dot products (the
-/// reference of `equalize_scalar`).
+/// `volk` selects the build with VOLK's dispatcher (the reference of the SIMD entry `equalize`: the
+/// dot products of the level), otherwise VOLK's generic dot products (the reference of
+/// `equalize_scalar`).
 fn gr_equalizer(n: usize, volk: bool) -> Option<GrLinearEqualizer> {
     let mu = EqParams::default().mu_dd;
     if volk {

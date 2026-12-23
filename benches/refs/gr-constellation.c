@@ -61,7 +61,7 @@
 #endif
 
 #define SDRK_GR_M_PI 3.14159265358979323846 /* GR_M_PI of gnuradio/math.h */
-#define SDRK_GR_MAX_POINTS 1024 /* 1024-QAM (M44.2); 64 before M44.2 */
+#define SDRK_GR_MAX_POINTS 1024 /* 1024-QAM */
 
 /* ------------------------------------------------------------------------------------------ */
 /* constellation_rect                                                                          */

@@ -7,7 +7,7 @@
 //! signals of seed 832, streams 100 and up). Also: lock and frequency tracking, block-size
 //! invariance, `reset`, silence, full scale and non-finite input of the new loops, the convergence
 //! of the equalizer on 256-QAM and 1024-QAM through a channel with the step sizes and CMA lengths
-//! that the measurement of B-qam_demod-32 found to converge, and with the feature `reference`
+//! that the measurement of B-qam_demod-29 found to converge, and with the feature `reference`
 //! `Scalar` against `Reference` (seed 839 for these signals).
 
 #![allow(
@@ -451,7 +451,7 @@ fn the_new_loops_handle_silence_full_scale_and_non_finite_input() {
 // equalize
 // --------------------------------------------------------------------------------------------
 
-/// B-qam_demod-32: 256-QAM and 1024-QAM through the symbol-spaced channel `1 + (0.2 + 0.12 j)
+/// B-qam_demod-29: 256-QAM and 1024-QAM through the symbol-spaced channel `1 + (0.2 + 0.12 j)
 /// z^-1 + (-0.05 + 0.06 j) z^-2` turned by 0.3 rad at the upper Eb/N0 of the BER tests (24 and 29
 /// dB), 11 taps, the tracker at 0.005 and `mu_dd` 0.005 (those of `qam_demod`): CMA with the radius
 /// of the order converges with `mu_cma` 0.02 over 4000 symbols (256-QAM) and `mu_cma` 0.005 over
@@ -459,7 +459,7 @@ fn the_new_loops_handle_silence_full_scale_and_non_finite_input() {
 /// measurement; after convergence the decisions are the transmitted symbols up to the noise (at
 /// most 5 errors in the last 20000 symbols), and the blocks cut the input in any way without
 /// changing a bit. These two orders start with the multi-modulus algorithm instead of CMA
-/// (K-equalize-11), so the test runs MMA with the step sizes and lengths of B-qam_demod-32; it
+/// (K-equalize-11), so the test runs MMA with the step sizes and lengths of B-qam_demod-29; it
 /// still converges in both (the blind start of `qam_demod` takes the values of K-equalize-12).
 #[test]
 fn the_equalizer_converges_on_256_and_1024_qam_through_a_channel() {

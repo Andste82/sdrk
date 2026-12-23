@@ -87,14 +87,7 @@ Blocks never allocate: they ask a `Storage` for zero-initialised buffers while t
 
 ## Chains
 
-`Chain<A, B, S>` is two blocks in a row, itself a `Block`, so chains nest. It needs no pipeline, no JSON and no heap: its intermediate buffer comes from the same `Storage` as the blocks. It is for programs that know their chain at compile time, a microcontroller receiver above all.
-
-- **Types:** `A::Out` is a `ChainItem` (sealed): a stream element (one buffer of `chunk` samples) or a pair `Two<X, Y>` of stream elements (two buffers, written by `A` and consumed by `B` in lockstep). `A::In` and `B::Out` are a `ChainEnd` (sealed): a stream element, a pair or frames, so a chain may end in a frame block (`convert -> spectrum`) but neither starts with a packet input nor ends with a packet output.
-- **`Chain::new`** raises `chunk` to `max(b.min_input(), 1)` instead of failing, and rejects a pair whose combined ratio or delay does not fit the exact arithmetic.
-- **`Chain::process`:** a call feeds `B` while the buffer holds `b.min_input()` samples, or while the input is used up (also with an empty buffer), moves the rest to the front and fills the buffer from `A`; `A` is also called with an empty input while its last call filled all the room it had, so an interpolating stage delivers what it owes in the same call. `B` runs even when the output has no room; once the output is full, `A` is not called again; the call ends when a round of both moves nothing. `Progress::consumed` is what `A` consumed, `Progress::produced` what `B` produced. The chain checks no lengths itself: an unequal pair or a wrong frame length is the error of the stage that sees it. The result equals `A` over the whole input followed by `B` over the whole result, for any cut; the tests compare bit for bit, `ddc -> fm_demod` within 120 dB (its `f32` SIMD kernels).
-- **Timing:** `ratio = ratio_a * ratio_b`; `Variable` if either is not `Constant`; `delay = delay_a + delay_b / ratio_a` in input samples of `A`, exact; `min_input = max(a.min_input(), ceil(b.min_input() / ratio_a))`; `map_index(n) = b.map_index(a.map_index(n))`; `frame_len()` that of `B`. If a runtime parameter pushes the combined timing past the exact arithmetic, `timing()` reports that of `A`.
-- **Parameters:** `"<stage>.<name>"`, stage `0` for `A` and `1` for `B`; a name without a valid prefix is `UnknownParameter`, the error of a stage comes back unchanged. `chain!(storage, chunk; a, b, c)` builds two to eight blocks nested to the right (`0.`, `1.0.`, `1.1.`), one `chunk` for all buffers; it uses `?`, so the calling function returns a `Result` whose error type is built from `sdrk_blocks::Error`.
-- **Description:** `CHAIN_DESCRIPTION` has the kind `chain` and empty port lists. A chain is a Rust construct, not a pipeline kind, not in `all_descriptions()`; `cargo xtask check names` exempts `chain` and `fork` from `blocks/<kind>.rs`.
+[`Chain`] is two blocks in a row, itself a `Block`, so chains nest; [`chain!`] writes two to eight. It needs no pipeline, no JSON and no heap: its intermediate buffer (two for a pair, [`Two`]) comes from the same `Storage` as the blocks. It is for programs that know their chain at compile time, a microcontroller receiver above all. A chain is a Rust construct, not a pipeline kind: its description [`CHAIN_DESCRIPTION`] is not in `all_descriptions()`. The rustdoc of [`Chain`] gives the port types, the processing loop, the timing and the parameter names.
 
 ## Composite blocks
 
@@ -102,28 +95,19 @@ A *composite block* is a block whose result is exactly that of a small graph of 
 
 A composite calls its kernels once per piece of input. For `CQ15` the result is bit for bit independent of the piece size; for `C32` the tolerance kernels of the SIMD backend may change the last bits, within the 120 dB of the invariance tests. Its taps come from `DesignSpec` ([Filter design](#filter-design)), quantized per tap to `f32` (`C32`) or rounded to Q15 (`CQ15`).
 
-### Chain with a pair between its stages
-
-With `A::Out = Two<X, Y>` the chain holds two buffers of `chunk` samples; everything else is unchanged. `Chain::storage_bytes(chunk)` counts both, `chunk * size_of::<X>()`, the padding that aligns the second behind the first, and `chunk * size_of::<Y>()`.
-
 ### Fork
 
-`Fork<A, B, S>` has one input and two branches: `A` and `B` read the same stream (a stream element), and the output is the pair `Two<A::Out, B::Out>`, usually read by a joining block in a `Chain` (`make_complex`, `stereo_pll`). Forks nest only through such a join, `Chain<Fork<..>, J>`: the fork's own output is not a stream element, so there is no three-way output. A `Fork3` or a pair of pairs is built only when a block needs one.
-
-- **`Fork::new(a, b, chunk, storage)`** fails with `InvalidParameter` (name `chunk`) if `chunk` is 0 or below the `min_input` of a branch (unlike `Chain`, a fork does not raise it: its `chunk` sizes three buffers), and (name `fork`) if a ratio is not `Constant`, the ratios differ, or the delays differ by a fraction of an output sample.
-- **`Fork::process(input, (out_a, out_b))`:** unequal output lengths are `LengthMismatch` and change nothing. One round moves pairs out while both branch buffers hold samples, drops the input both branches have read, copies new input, and calls each branch once if it has room and unread input or output it may still owe; it repeats until the output is full or nothing moved. `Progress::consumed` is what the fork copied in, `Progress::produced` the pairs written.
-- **Timing:** the common ratio; the larger delay (both outputs carry it after the alignment); the larger `min_input`; the `map_index` of the branch with the larger delay (the first on a tie). `reset` resets both branches, empties the buffers and fills the delay line with zeros.
-- **Description:** `FORK_DESCRIPTION`, kind `fork`, empty ports and parameters, not in `all_descriptions()`.
+[`Fork`] has one input and two branches: both read the same stream, and the output is the pair `Two<A::Out, B::Out>`, usually read by a joining block in a `Chain` (`make_complex`, `stereo_pll`). Like a chain it is a Rust construct, not a pipeline kind. The rustdoc of [`Fork`] and [`Fork::new`] gives the nesting, the errors, the processing and the timing.
 
 ### Delay alignment
 
-The delays of the branches in output samples, `da = delay_a * r` and `db = delay_b * r` with the common ratio `r`, are compared exactly. If they differ by a whole number `k`, the fork delays the earlier branch by `k` samples with a ring that starts with zeros; at most one branch is delayed. A fractional difference is `InvalidParameter { name: "fork", reason: "fork branches are misaligned by a fraction of a sample" }`, for example two `decimate` by 2 with 31 and 33 taps (7.5 and 8 output samples). A `decimate` against a `delay` is rejected before, with `"fork branches have different ratios"`. The IIR stages declare the delay 0, so a fork never compensates their group delay.
+A fork aligns its branches itself: when their delays differ by whole output samples, it delays the earlier branch; a fractional difference is an error of [`Fork::new`].
 
 ### Parameter paths and `ParamMap`
 
 A chain names its stages, and a fork its branches, `0.` and `1.`; nested compositions add their prefixes from the outside in (`"1.0.frequency_hz"`: `frequency_hz` of branch `a` of a fork that is the second stage of a chain).
 
-A composite with flat public names (`audio_cutoff_hz` of `fm_stereo_demod`) maps them to paths with `ParamMap`, a `Copy` table of `(flat name, path)` entries built by `const fn ParamMap::new`. One flat name may have several paths, in the order of the table. `set` checks every path first (`Block::check_param`) and then writes them in order; if a write still fails, the paths written before it get back the value they held, so a `set` reaches all of them or none. `get` reads the first path; a name not in the map is `UnknownParameter`. The target is any `ParamPaths` (reads and checks) or `ParamPathsMut` (writes): every `Block` is one, and a composite that holds its building blocks in fields routes the paths through a private view of them (`Stages`). `qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode` and `qam_frame_decode` answer `param`, `set_param` and `check_param` through their map only; their `description()` lists the flat names.
+A composite with flat public names (`audio_cutoff_hz` of `fm_stereo_demod`) maps them to paths with [`ParamMap`].
 
 The parameters of every composite follow one naming rule:
 
@@ -137,12 +121,7 @@ The parameters of every composite follow one naming rule:
 
 ### Storage of compositions
 
-All buffers come from the `Storage` given to `new`, after those of the blocks built before. On an empty arena at an aligned address `new` takes exactly what `storage_bytes` returns (`Chain::storage_bytes(chunk)` for the chunk as given, before a raise); at a position not aligned for an element, up to `align_of - 1` bytes of padding per buffer come on top.
-
-- `Chain::storage_bytes(chunk)`: `chunk * size_of::<A::Out>()` for a stream, both buffers and their padding for a pair.
-- `Fork::storage_bytes(&a, &b, chunk) -> Result<usize>`: in the order of allocation, an input buffer of `chunk` samples of `A::In`, an output buffer of `chunk` samples per branch and the ring of `k` samples of the delayed branch, with the padding between them; it returns the errors of `Fork::new` except `Storage`.
-
-[testing.md](../../docs/testing.md#sizing-the-arena-of-a-chain) sizes a whole arena.
+All buffers of a composition come from the `Storage` given to `new`, after those of the blocks built before; [`Chain::storage_bytes`] and [`Fork::storage_bytes`] count them. [testing.md](../../docs/testing.md#sizing-the-arena-of-a-chain) sizes a whole arena.
 
 ## Filter design
 
@@ -150,7 +129,7 @@ All buffers come from the `Storage` given to `new`, after those of the blocks bu
 
 - `DesignSpec { cutoff_hz, transition_hz, attenuation_db }` is the parameter set of the filtering blocks: `kaiserord` and a Kaiser `firwin_lowpass`, designed one tap at a time (no temporary `f64` buffer) with at most `max_taps` taps (default 1023). A design is `OutOfRange` unless `transition_hz > 0` and `cutoff_hz + transition_hz / 2 <= fs / 2` at the design rate; the defaults (`0.4 + 0.05` and `0.45 + 0.05` of the relevant rate) pass, `resample` with a relative slack of 1e-9.
 - `to_f32` and `to_q15` quantize the taps; `to_q15` refuses a tap above `1 - 2^-15` by more than 1 %.
-- `design::rrc` is the root-raised-cosine pulse truncated to `span` symbols: the matched pair `rrc * rrc` is 1 at the centre and leaves up to about 6e-3 at the other symbol centres at span 10, below 1e-2 from span 10 on.
+- `design::rrc` is the root-raised-cosine pulse truncated to `span` symbols: the matched pair `rrc * rrc` is 1 at the centre and leaves up to about 6e-3 at the other symbol centres at span 10, below 1e-2 from span 10 on for the roll-offs 0.2 to 1 at 2, 4 and 8 samples per symbol.
 
 ## Soft bits
 
@@ -158,14 +137,7 @@ A soft bit is an `f32` whose value above 0 means bit 1; 0, negative values and N
 
 ## Clock drift
 
-`DriftController` keeps the buffer between two clock domains (an SDR and a sound card, a file player and a transmitter) at a target fill by steering `ppm` of the tunable `resample` that feeds it: a positive `ppm` makes more output per input, so a filling buffer needs a lower `ppm`. The application calls `update(now_s, fill)` at roughly regular moments with a monotonic time in seconds and the fill in samples. `DriftConfig`: `rate_hz` (`fs`), `target` (samples), `time_constant_s` (default 30, 1 to 600), `max_ppm` (default 500, at most 1000), `slew_ppm_per_s` (default 20), `smoothing_s` (default 1); `DriftController::new` rejects a value outside its range (or NaN) with `InvalidParameter`. The first call initialises the state and returns the initial ppm; a call with `dt <= 0` or a non-finite time or fill changes nothing. Otherwise, in `f64`:
-
-1. `e = (fill - target) / rate_hz` (seconds); `es += (1 - exp(-dt / smoothing_s)) (e - es)`.
-2. `wn = 1 / time_constant_s`, `kp = 2 wn / 1e-6`, `ki = wn^2 / 1e-6`: a critically damped second-order loop for the plant `de/dt = 1e-6 ppm + drift`.
-3. `integ = clamp(integ + ki es dt, +-max_ppm)` (anti-windup); `u = clamp(initial_ppm - (kp es + integ), +-max_ppm)`.
-4. The output moves towards `u` by at most `slew_ppm_per_s dt` and is returned.
-
-`set_initial_ppm` sets a known offset (a measured device error), clamped to `max_ppm`; `reset` forgets the history and keeps the config and the initial ppm. It is a control loop on single numbers a few times per second, not a signal kernel: no SIMD variant, no golden vectors, no opponent, no cycle benchmark; its tests check it against its formulas, limits and slew.
+[`DriftController`] keeps the buffer between two clock domains (an SDR and a sound card, a file player and a transmitter) at a target fill by steering `ppm` of the tunable `resample` that feeds it. The application calls [`DriftController::update`] at roughly regular moments; [`DriftConfig`] holds the loop parameters and their ranges. It is a control loop on single numbers a few times per second, not a signal kernel: no SIMD variant, no golden vectors, no opponent, no cycle benchmark; its tests check it against its formulas, limits and slew.
 
 ## Block kinds
 

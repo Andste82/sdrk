@@ -60,8 +60,27 @@ pub static CHAIN_DESCRIPTION: BlockDescription = BlockDescription {
 /// let _ = Chain::new(delay, dec, 16, &mut arena);
 /// ```
 ///
-/// `Progress::consumed` is what `A` consumed, `Progress::produced` what `B` produced. The
-/// output does not depend on how the caller cuts input and output.
+/// A call of `process` feeds `B` while the buffer holds `b.min_input()` samples, or while the
+/// input is used up (also with an empty buffer), moves the rest to the front and fills the
+/// buffer from `A`; `A` is also called with an empty input while its last call filled all the
+/// room it had, so an interpolating stage delivers what it owes in the same call.
+/// `B` runs even when the output has no room; once the output is full, `A` is not called
+/// again; the call ends when a round of both moves nothing. `Progress::consumed` is what `A`
+/// consumed, `Progress::produced` what `B` produced. The chain checks no lengths itself: an
+/// unequal pair or a wrong frame length is the error of the stage that sees it. The result
+/// equals `A` over the whole input followed by `B` over the whole result, for any cut of input
+/// and output; the tests compare bit for bit,
+/// `ddc -> fm_demod` within 120 dB (its `f32` SIMD kernels).
+///
+/// The timing is `ratio = ratio_a * ratio_b`, `Variable` if either is not `Constant`, and
+/// `delay = delay_a + delay_b / ratio_a` in input samples of `A`, exact;
+/// `min_input = max(a.min_input(), ceil(b.min_input() / ratio_a))`;
+/// `map_index(n) = b.map_index(a.map_index(n))`; `frame_len()` is that of `B`. If a runtime
+/// parameter pushes the combined timing past the exact arithmetic, `timing()` reports that of
+/// `A`.
+///
+/// The parameters are `"<stage>.<name>"`, stage `0` for `A` and `1` for `B`; a name without a
+/// valid prefix is `UnknownParameter`, the error of a stage comes back unchanged.
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};

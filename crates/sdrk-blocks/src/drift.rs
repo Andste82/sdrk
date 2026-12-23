@@ -4,7 +4,7 @@
 //! The buffer sits between a producer (the `resample` node, at its output rate corrected by
 //! `ppm`) and a consumer (a sound card or a transmitter, at its own clock). The application
 //! calls [`DriftController::update`] at roughly regular moments with the current fill level.
-//! The README of the crate, section "Clock drift", gives the formulas.
+//! [`DriftController::update`] gives the formulas.
 
 use crate::error::{Error, Result};
 
@@ -90,7 +90,8 @@ impl DriftConfig {
 }
 
 /// PI controller that turns a buffer fill level into a `ppm` value for the tunable
-/// `resample` block. Heap-free, f64 arithmetic only.
+/// `resample` block. Heap-free, f64 arithmetic only. A positive `ppm` makes more output per
+/// input, so a filling buffer needs a lower `ppm`.
 ///
 /// ```
 /// use sdrk_blocks::{DriftConfig, DriftController};
@@ -116,7 +117,8 @@ pub struct DriftController {
 }
 
 impl DriftController {
-    /// Creates a controller. Fails with `InvalidParameter` when a value is outside its range.
+    /// Creates a controller. Fails with `InvalidParameter` when a value is outside its range
+    /// (or NaN).
     ///
     /// ```
     /// use sdrk_blocks::{DriftConfig, DriftController};
@@ -144,7 +146,15 @@ impl DriftController {
     /// `now_s` is the monotonic time of the observation in seconds, `fill` the number of
     /// samples in the buffer. The first call only initialises the state and returns the initial
     /// ppm. A call with `dt <= 0` (or a non-finite time or fill) changes nothing and returns
-    /// the current output.
+    /// the current output. Otherwise, in `f64`:
+    ///
+    /// 1. `e = (fill - target) / rate_hz` (seconds);
+    ///    `es += (1 - exp(-dt / smoothing_s)) (e - es)`.
+    /// 2. `wn = 1 / time_constant_s`, `kp = 2 wn / 1e-6`, `ki = wn^2 / 1e-6`: a critically
+    ///    damped second-order loop for the plant `de/dt = 1e-6 ppm + drift`.
+    /// 3. `integ = clamp(integ + ki es dt, +-max_ppm)` (anti-windup);
+    ///    `u = clamp(initial_ppm - (kp es + integ), +-max_ppm)`.
+    /// 4. The output moves towards `u` by at most `slew_ppm_per_s dt` and is returned.
     ///
     /// ```
     /// use sdrk_blocks::{DriftConfig, DriftController};

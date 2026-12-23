@@ -38,18 +38,33 @@ pub static FORK_DESCRIPTION: BlockDescription = BlockDescription {
 /// `Two<A::Out, B::Out>`. A fork is a [`Block`] itself, so it can stand in a
 /// [`Chain`](crate::Chain) (followed by a block that reads a pair, such as
 /// [`MakeComplexBlock`](crate::MakeComplexBlock)). Forks nest only through such a join (a branch
-/// can be a chain of a fork and a joining block): the output of each branch must be a stream
-/// element, and the fork's own output `Two<..>` is not one, so there is no three-way fork.
+/// can be `Chain<Fork<..>, J>`, a fork followed by a joining block `J`): the output of each
+/// branch must be a stream element, and the fork's own output `Two<..>` is not one, so there is
+/// no three-way fork. A `Fork3` or a pair of pairs is built only when a block needs one.
 ///
-/// Both branches must have the same ratio of kind `Constant`. Their delays, converted to output
-/// samples, may differ by a whole number `k` of samples: the fork then delays the output of the
-/// branch with the smaller delay by `k` samples (a ring buffer of `k` elements that starts with
-/// zeros), so that both outputs are aligned. A fractional difference is rejected.
+/// Both branches must have the same ratio of kind `Constant`. Their delays in output samples,
+/// `da = delay_a * r` and `db = delay_b * r` with the common ratio `r`, are compared exactly.
+/// If they differ by a whole number `k` of samples, the fork delays the output of the branch
+/// with the smaller delay by `k` samples (a ring buffer of `k` elements that starts with
+/// zeros), so that both outputs are aligned; at most one branch is delayed. A fractional
+/// difference is rejected, for example two `decimate` by 2 with 31 and 33 taps (7.5 and 8
+/// output samples); a `decimate` against a `delay` is rejected before, with
+/// `"fork branches have different ratios"`. The IIR stages declare the delay 0, so a fork never
+/// compensates their group delay.
 ///
 /// The fork keeps the input it has copied but not both branches have read, and the output of
 /// each branch that has not been paired yet, in buffers of `chunk` samples from a [`Storage`].
+/// One round of `process` moves pairs out while both branch buffers hold samples, drops the
+/// input both branches have read, copies new input, and calls each branch once if it has room
+/// and unread input or output it may still owe; it repeats until the output is full or nothing
+/// moved. Unequal output lengths are `LengthMismatch` and change nothing.
 /// `Progress::consumed` is what the fork copied into its input buffer, `Progress::produced` the
 /// number of pairs. The output does not depend on how the caller cuts input and output.
+///
+/// The timing is the common ratio, the larger delay (both outputs carry it after the
+/// alignment), the larger `min_input` and the `map_index` of the branch with the larger delay
+/// (the first on a tie). `reset` resets both branches, empties the buffers and fills the delay
+/// line with zeros. The parameters are `"<branch>.<name>"`, branch `0` for `A` and `1` for `B`.
 ///
 /// ```
 /// use sdrk_kernels::Rate;
@@ -227,11 +242,15 @@ where
     /// each branch's output buffer in samples; the buffers and the alignment delay line come
     /// from `storage`.
     ///
+    /// Unlike [`Chain::new`](crate::Chain::new), a fork does not raise `chunk`: it sizes three
+    /// buffers.
+    ///
     /// # Errors
-    /// `InvalidParameter` if `chunk` is 0 or smaller than the `min_input` of a branch, if a
-    /// branch has a ratio of kind `Variable`, if the ratios differ, or if the delays differ by
-    /// a fraction of an output sample (`"fork branches are misaligned by a fraction of a
-    /// sample"`); `Storage` if the storage cannot provide the buffers.
+    /// `InvalidParameter` with the name `chunk` if `chunk` is 0 or smaller than the `min_input`
+    /// of a branch; with the name `fork` if a branch has a ratio of kind `Variable`, if the
+    /// ratios differ, or if the delays differ by a fraction of an output sample (`"fork
+    /// branches are misaligned by a fraction of a sample"`); `Storage` if the storage cannot
+    /// provide the buffers.
     ///
     /// ```
     /// use sdrk_kernels::Rate;

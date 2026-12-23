@@ -137,7 +137,7 @@ docs/blocks.md:66	crate	crates/sdrk-blocks/README.md	Construction
 docs/blocks.md:89	crate	crates/sdrk-blocks/README.md	Storage	
 docs/blocks.md:120	crate	crates/sdrk-blocks/README.md	Chains	
 docs/blocks.md:155	crate	crates/sdrk-blocks/README.md	Composite blocks	
-docs/blocks.md:159	crate	crates/sdrk-blocks/README.md	Chain with a pair between its stages	
+docs/blocks.md:159	done	crates/sdrk-blocks/src/chain.rs	A pair between the stages	
 docs/blocks.md:163	crate	crates/sdrk-blocks/README.md	Fork	
 docs/blocks.md:172	crate	crates/sdrk-blocks/README.md	Delay alignment	
 docs/blocks.md:179	crate	crates/sdrk-blocks/README.md	Parameter paths and `ParamMap`	
@@ -1090,12 +1090,12 @@ docs/decisions-log.md:350	history			the 0.1.0 release is done; the waivers stand
 docs/decisions-log.md:351	done	tools/xtask/src/emu.rs	the full profile more than 3600 s on a slow runner: five and three times the	
 docs/decisions-log.md:352	done	crates/sdrk-blocks/src/ports.rs	Ports	
 docs/decisions-log.md:353	done	crates/sdrk-core/src/timing.rs	div_ratio	
-docs/decisions-log.md:354	crate	crates/sdrk-blocks/README.md	Chain::new	
+docs/decisions-log.md:354	done	crates/sdrk-blocks/src/chain.rs	it is raised to at least	
 docs/decisions-log.md:355	done	tools/xtask/src/names.rs	EXCEPTIONS	
-docs/decisions-log.md:356	crate	crates/sdrk-blocks/README.md	Chain::process	
+docs/decisions-log.md:356	done	crates/sdrk-blocks/src/chain.rs	`B` runs even when the output has no room	
 docs/decisions-log.md:357	done	tests/suite/src/cases/m27.rs	CHAIN_FM_RECEIVER_DIGEST	step 9 renames the file and updates this row
-docs/decisions-log.md:358	crate	crates/sdrk-blocks/README.md	Chain::process	
-docs/decisions-log.md:359	crate	crates/sdrk-blocks/README.md	ddc -> fm_demod	
+docs/decisions-log.md:358	done	crates/sdrk-blocks/src/chain.rs	so an interpolating stage delivers what it owes in the same call	
+docs/decisions-log.md:359	done	crates/sdrk-blocks/src/chain.rs	ddc -> fm_demod	
 docs/decisions-log.md:360	crate	crates/sdrk-blocks/README.md	quad_demod	
 docs/decisions-log.md:361	block	docs/blocks/decimate.md	B-decimate-1	
 docs/decisions-log.md:361	block	docs/blocks/interpolate.md	B-interpolate-1	interpolate checks the stop band with the exact inequality of the spec
@@ -1166,14 +1166,14 @@ docs/decisions-log.md:413	kernel	docs/kernels/mag_sq.md	K-mag_sq-3
 docs/decisions-log.md:414	kernel	docs/kernels/convert.md	K-convert-7	
 docs/decisions-log.md:415	kernel	docs/kernels/fir.md	K-fir-5	
 docs/decisions-log.md:416	crate	crates/sdrk-blocks/README.md	Chain	
-docs/decisions-log.md:417	crate	crates/sdrk-blocks/README.md	Chain::storage_bytes(chunk)	
-docs/decisions-log.md:418	crate	crates/sdrk-blocks/README.md	Fork::new	
+docs/decisions-log.md:417	done	crates/sdrk-blocks/src/chain.rs	the padding that aligns the second buffer behind the	
+docs/decisions-log.md:418	done	crates/sdrk-blocks/src/fork.rs	a fork does not raise `chunk`	
 docs/decisions-log.md:419	crate	crates/sdrk-blocks/README.md	Fork	
-docs/decisions-log.md:420	crate	crates/sdrk-blocks/README.md	Fork::process	
-docs/decisions-log.md:421	crate	crates/sdrk-blocks/README.md	FORK_DESCRIPTION	
+docs/decisions-log.md:420	done	crates/sdrk-blocks/src/fork.rs	Unequal output lengths are `LengthMismatch` and change nothing	
+docs/decisions-log.md:421	done	crates/sdrk-blocks/src/fork.rs	Description of a [`Fork`]: kind `fork`	
 docs/decisions-log.md:422	crate	crates/sdrk-blocks/README.md	decimate	
-docs/decisions-log.md:423	crate	crates/sdrk-blocks/README.md	Chain<Fork<..>, J>	
-docs/decisions-log.md:424	crate	crates/sdrk-blocks/README.md	Fork3	
+docs/decisions-log.md:423	done	crates/sdrk-blocks/src/fork.rs	Chain<Fork<..>, J>	
+docs/decisions-log.md:424	done	crates/sdrk-blocks/src/fork.rs	A `Fork3` or a pair of pairs is built only when a block needs one	
 docs/decisions-log.md:425	done	tests/golden/sdrk_golden/cases/resample.py	l1m5_n121	
 docs/decisions-log.md:426	crate	crates/sdrk-pipeline/README.md	the short form `"to": "pll.b"` is not supported	
 docs/decisions-log.md:427	done	crates/sdrk-pipeline/src/model.rs	EdgeSpec	
@@ -1245,7 +1245,7 @@ docs/decisions-log.md:488	crate	crates/sdrk-proto/README.md	sdrk-proto
 docs/decisions-log.md:489	done	crates/sdrk-proto/src/frame.rs	Checks the CRC of the complete body and builds the packet.	
 docs/decisions-log.md:490	crate	crates/sdrk-core/src/timing.rs	`max_per_input` bounds it (used to size packet buffers)	
 docs/decisions-log.md:491	done	crates/sdrk-blocks/src/ports.rs	Clocked	
-docs/decisions-log.md:492	crate	crates/sdrk-blocks/README.md	Chain<A, B, S>	
+docs/decisions-log.md:492	done	crates/sdrk-blocks/src/chain.rs	do not compile at either end of a chain	
 docs/decisions-log.md:493	block	docs/blocks/frame_encode.md	B-frame_encode-1	
 docs/decisions-log.md:494	block	docs/blocks/frame_decode.md	B-frame_decode-1	
 docs/decisions-log.md:495	block	docs/blocks/frame_decode.md	B-frame_decode-2	

@@ -1619,7 +1619,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `squelch` is not accelerated (a first-order recursion on the previous average, and the gate decision depends on it, so it stays with the scalar); the comparison is our own scalar, reported as information"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `squelch` is not accelerated (a first-order recursion on the previous average, and the gate decision depends on it, so it stays with the scalar); the comparison is our own scalar, reported as information"
     },
     "avx512": {
       "status": "info",
@@ -1726,7 +1726,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `agc` `CQ15` is not accelerated (per-sample feedback: the gain of every sample depends on the output of the previous one, so it stays with the scalar; only `C32` computes its magnitudes and output products in vectors); the comparison is our own scalar, reported as information"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `agc` `CQ15` is not accelerated (per-sample feedback: the gain of every sample depends on the output of the previous one, so it stays with the scalar; only `C32` computes its magnitudes and output products in vectors); the comparison is our own scalar, reported as information"
     },
     "avx512": {
       "status": "info",
@@ -5395,7 +5395,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `noise_blank` is not accelerated (the impulse decision of every sample compares its power with the average of the samples before it, the average then moves by a first-order recursion whose target depends on that decision, and the blanking counter and the delay line carry over from sample to sample, so it stays with the scalar); no library has a noise blanker of this kind, so the comparison is our own scalar, reported as information"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `noise_blank` is not accelerated (the impulse decision of every sample compares its power with the average of the samples before it, the average then moves by a first-order recursion whose target depends on that decision, and the blanking counter and the delay line carry over from sample to sample, so it stays with the scalar); no library has a noise blanker of this kind, so the comparison is our own scalar, reported as information"
     },
     "avx512": {
       "status": "info",
@@ -5425,7 +5425,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `noise_blank` is not accelerated (the impulse decision of every sample compares its power with the average of the samples before it, the average then moves by a first-order recursion whose target depends on that decision, and the blanking counter and the delay line carry over from sample to sample, so it stays with the scalar); no library has a noise blanker of this kind, so the comparison is our own scalar, reported as information"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `noise_blank` is not accelerated (the impulse decision of every sample compares its power with the average of the samples before it, the average then moves by a first-order recursion whose target depends on that decision, and the blanking counter and the delay line carry over from sample to sample, so it stays with the scalar); no library has a noise blanker of this kind, so the comparison is our own scalar, reported as information"
     },
     "avx512": {
       "status": "info",
@@ -5959,7 +5959,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `symbol_sync` (`f32`, Gardner at 8 samples per symbol) is not accelerated (every strobe position is the previous one plus the period and the loop correction of the previous timing error, so the strobes, the cubic interpolations at them and the detector form one sample-by-sample recursion, and it stays with the scalar); no library runs this loop (GNU Radio's `symbol_sync` interpolates with an 8-tap MMSE or a polyphase filter bank, liquid-dsp's `symsync` with a polyphase matched filter bank, not with a 4-point cubic Lagrange polynomial), so the comparison is our own scalar, reported as information; Efficiency verdict: no library has this entry at the level; the whole-loop efficiency and its bottleneck are in `docs/performance.md`"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `symbol_sync` (`f32`, Gardner at 8 samples per symbol) is not accelerated (every strobe position is the previous one plus the period and the loop correction of the previous timing error, so the strobes, the cubic interpolations at them and the detector form one sample-by-sample recursion, and it stays with the scalar); no library runs this loop (GNU Radio's `symbol_sync` interpolates with an 8-tap MMSE or a polyphase filter bank, liquid-dsp's `symsync` with a polyphase matched filter bank, not with a 4-point cubic Lagrange polynomial), so the comparison is our own scalar, reported as information; Efficiency verdict: no library has this entry at the level; the whole-loop efficiency and its bottleneck are in `docs/performance.md`"
     },
     "avx512": {
       "status": "info",
@@ -6717,7 +6717,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `qam_soft_bits_qpsk` is the kernel `qam_soft_bits` (K-qam_soft_bits-3) with 4-QAM (`qpsk`: there is no `qam4`): per input symbol the 2 piecewise-linear max-log soft bits (the soft bits of one bit per axis in the grid units of every square QAM, K-qam_soft_bits-6), with the SIMD instance of each level chosen by its cycles (K-qam_soft_bits-4), bit-exact with the scalar. No library computes the same soft bits (liquid-dsp's `modemcf_demodulate_soft` and GNU Radio's `calc_soft_dec` search the constellation points for the exact max-log or log-sum value, other work), so the comparison is our own scalar, reported as information (cycles per input symbol); the paths are judged by their efficiency and must not be slower than the scalar (R013)"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `qam_soft_bits_qpsk` is the kernel `qam_soft_bits` (K-qam_soft_bits-3) with 4-QAM (`qpsk`: there is no `qam4`): per input symbol the 2 piecewise-linear max-log soft bits (the soft bits of one bit per axis in the grid units of every square QAM, K-qam_soft_bits-6), with the SIMD instance of each level chosen by its cycles (K-qam_soft_bits-4), bit-exact with the scalar. No library computes the same soft bits (liquid-dsp's `modemcf_demodulate_soft` and GNU Radio's `calc_soft_dec` search the constellation points for the exact max-log or log-sum value, other work), so the comparison is our own scalar, reported as information (cycles per input symbol); the paths are judged by their efficiency and must not be slower than the scalar (R013)"
     },
     "avx512": {
       "status": "info",
@@ -6747,7 +6747,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `qam_soft_bits_qam256` is the kernel `qam_soft_bits` (K-qam_soft_bits-3) with 256-QAM: per input symbol the 8 piecewise-linear max-log soft bits (the recursion over the four bits per axis), with the SIMD instance of each level chosen by its cycles (K-qam_soft_bits-4), bit-exact with the scalar. No library computes the same soft bits (liquid-dsp's `modemcf_demodulate_soft` and GNU Radio's `calc_soft_dec` search the constellation points for the exact max-log or log-sum value, other work), so the comparison is our own scalar, reported as information (cycles per input symbol); the paths are judged by their efficiency and must not be slower than the scalar (R013)"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `qam_soft_bits_qam256` is the kernel `qam_soft_bits` (K-qam_soft_bits-3) with 256-QAM: per input symbol the 8 piecewise-linear max-log soft bits (the recursion over the four bits per axis), with the SIMD instance of each level chosen by its cycles (K-qam_soft_bits-4), bit-exact with the scalar. No library computes the same soft bits (liquid-dsp's `modemcf_demodulate_soft` and GNU Radio's `calc_soft_dec` search the constellation points for the exact max-log or log-sum value, other work), so the comparison is our own scalar, reported as information (cycles per input symbol); the paths are judged by their efficiency and must not be slower than the scalar (R013)"
     },
     "avx512": {
       "status": "info",
@@ -6777,7 +6777,7 @@
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `qam_soft_bits_qam1024` is the kernel `qam_soft_bits` (K-qam_soft_bits-3) with 1024-QAM: per input symbol the 10 piecewise-linear max-log soft bits (the recursion over the five bits per axis), with the SIMD instance of each level chosen by its cycles (K-qam_soft_bits-4), bit-exact with the scalar. No library computes the same soft bits (liquid-dsp's `modemcf_demodulate_soft` and GNU Radio's `calc_soft_dec` search the constellation points for the exact max-log or log-sum value, other work), so the comparison is our own scalar, reported as information (cycles per input symbol); the paths are judged by their efficiency and must not be slower than the scalar (R013)"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` (R006); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `qam_soft_bits_qam1024` is the kernel `qam_soft_bits` (K-qam_soft_bits-3) with 1024-QAM: per input symbol the 10 piecewise-linear max-log soft bits (the recursion over the five bits per axis), with the SIMD instance of each level chosen by its cycles (K-qam_soft_bits-4), bit-exact with the scalar. No library computes the same soft bits (liquid-dsp's `modemcf_demodulate_soft` and GNU Radio's `calc_soft_dec` search the constellation points for the exact max-log or log-sum value, other work), so the comparison is our own scalar, reported as information (cycles per input symbol); the paths are judged by their efficiency and must not be slower than the scalar (R013)"
     },
     "avx512": {
       "status": "info",

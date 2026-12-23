@@ -2,6 +2,8 @@
 
 ## Contract
 
+- `C32`: tolerance (K-agc-4); `CQ15`: bit-exact.
+
 `AgcState<T>::new(reference, attack_s, release_s, min_gain_db, max_gain_db, initial_gain_db, rate)` (`C32` or `CQ15`): `reference` is the output amplitude `|y|` the loop settles at (linear, `2^-5` to `1`), the gains in dB with `-40 <= min <= initial <= max <= 90`. The per-sample rates `r_a = 1 - exp(-1 / (fs * attack_s))` and `r_r = 1 - exp(-1 / (fs * release_s))` are computed in f64 and lie in `(0, 0.5]`; every violation, NaN and infinity included, gives `InvalidParameter`. `set_params(reference, attack_s, release_s, min_gain_db, max_gain_db, rate)` validates like `new`, changes everything but the initial gain (nothing on error) and clamps the current gain to the new range; `reset()` returns to the initial gain clamped to the current range; `gain_db()` is `20 log10(g)`. Timing ratio 1, group delay 0.
 
 With `m = |y|` and `e = reference - m` the gain is updated by attack (`e < 0`) `g = g d / (d + r_a (m - reference))` with `d = min(m, 1.5 reference)`, by release `g = g (d + r_r e) / d` with `d = max(m, reference / 4)`, clamped to `[g_min, g_max]`. An input sample of exactly zero holds the gain.
@@ -14,7 +16,7 @@ With `m = |y|` and `e = reference - m` the gain is updated by attack (`e < 0`) `
 - **K-agc-1 The error is normalised by the output level.** As in GNU Radio's `agc3_cc`, the only multiplicative AGC there: the output approaches the set point exponentially with the time constant `1 / r` at any level between `reference / 4` and `1.5 reference`, independent of the input level, in both directions. Outside that range the divisor is limited, so the gain cannot jump to its maximum on an envelope near zero.
 - **K-agc-2 The attack is divisive.** Its factor stays in `(0, 1)` for any overshoot and any allowed rate; the form `g (1 - r_a (u - 1))` became zero or negative for `r_a (u - 1) >= 1` and collapsed the gain to the minimum.
 - **K-agc-3 A zero sample holds the gain.** It carries no information; without the rule the gain runs to its maximum in every pause of a squelched channel (`squelch` before `agc`). `CQ15` tests the input, not the quantized output, so a faint signal that quantizes to zero at a low gain still raises the gain.
-- **K-agc-4 `C32` is a tolerance kernel.** The f32 gain does not drift from the f64 one far enough to matter, so the bit-exact option of the specification is not used.
+- **K-agc-4 `C32` is a tolerance kernel.** Its `f32` gain stays close enough to the `f64` model to meet the `f64` reference, so no exact float32 model binds it.
 - **K-agc-5 Three gains in the state.** `AgcState` keeps the f32 gain of `C32`, the Q.32 gain of `CQ15` and an f64 gain that only `Reference` uses (the scalar refreshes it from its f32 gain after every call), so that `gain_db()` is right after either.
 - **K-agc-6 The gain never leaves its range.** `reset` and `set_params` clamp the gain to the current range in every representation. The attack and the first release form clamp on both sides, because near `m = ref` each can miss the old gain by one rounding; the second release form never lowers the gain, so its clamp to `g_min` is left out.
 - **K-agc-7 A time constant that freezes `CQ15` is rejected.** `new` and `set_params` reject a time constant whose `CQ15` rate rounds to 0, for both types, so the loops cannot freeze silently.
@@ -27,7 +29,7 @@ With `m = |y|` and `e = reference - m` the gain is updated by attack (`e < 0`) `
 ## Forms tried
 
 - The release as `(1 - r_r) g + r_r ref / a`: one instruction less, but the rounded `1 - r_r` changes the rate, accuracy lost.
-- `vminnm_f32` and `f32::min` / `max` for the limits of the recursion: LLVM evaluated every branch of the step.
-- The SIMD loop in blocks of 256 samples in three passes: the passes added to the chain.
+- `vminnm_f32` and `f32::min` / `max` for the limits of the recursion, `neon` (CI run 47572161777): LLVM evaluated every branch of the step.
+- The SIMD loop in blocks of 256 samples in three passes (CI run 47558031527): the passes added to the chain.
 - The limits as selects at `simd128`: slower than the scalar on one model.
 - Running the scalar on x86-64 and AArch64: a switch to the scalar (R032).

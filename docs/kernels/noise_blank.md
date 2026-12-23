@@ -2,6 +2,8 @@
 
 ## Contract
 
+- `C32` and `CQ15`: bit-exact, `Reference` runs the arithmetic below step by step (R111): the impulse decision is discrete, so an `f64` model could blank one sample more or less.
+
 `NoiseBlankState<T, Hist>::new(threshold_db, tau_s, hold_s, history, rate)` (`T` is `C32` or `CQ15`) removes short impulses from a complex signal. `threshold_db` (6 to 40) is the level by which the power of an impulse sample exceeds the average power; `tau_s` (0.001 to 1) is the time constant of the average; `hold_s` (0 to 0.01) the blanking time after the last impulse sample; `history` holds exactly `D` samples, the lookahead (`D <= floor(0.001 fs + 0.5)`). Coefficients in f64: `alpha = 1 - exp(-1 / (fs tau_s))`, which must lie in `(0, 0.5]`; `k = 10^(threshold_db / 10)`; `H = floor(hold_s fs + 0.5)`. `C32`: `alpha` and `k` cast to `f32`. `CQ15`: `alpha_q = floor(alpha 2^31 + 0.5)` (Q31, must not be zero) and `k_q = floor(k 2^16 + 0.5)` (Q16, at most `10^4 2^16 < 2^30`). Every violation, also NaN and infinity, gives `InvalidParameter`.
 
 - The state starts with a zero delay line, `p = 0`, `c = 0`; `reset()` returns to that and clears `blanked()`, the number of output samples set to zero; `set_threshold_db` validates like `new` and applies from the next sample; `threshold_db()`, `tau_s()`, `hold_s()`, `lookahead()`, `hold()`, `average_power()` (linear, full scale 1.0) read the state. Timing: ratio `1/1`, group delay `D`.
@@ -23,10 +25,10 @@ An impulse at input `n` sets the outputs of the inputs `n - D` to `n + H` to zer
 - **K-noise_blank-1 An impulse moves the average towards the threshold power `k p`.** With an average that does not move on impulse samples any step of the signal power by more than `k` (a station keying up in the band) makes every later sample an impulse and the output stays zero until `reset`; with the target `k p` the average follows a step by the factor `1 + alpha (k - 1)` per sample, and short impulses raise it only slightly. The power of the impulse itself never enters the average.
 - **K-noise_blank-2 An average of zero starts at the first power.** With `p = alpha q` after the first sample the second sample of a steady signal is an impulse for every usual setting (`k alpha < 1`); `CQ15` tests "the average is positive" as `p30 > 0`, because a decaying Q61 average stops one step before zero, where `p > 0` would make every later sample an impulse.
 - **K-noise_blank-3 An impulse sets the counter to `D + H + 1`.** With `D + H` the impulse sample itself passes when the hold is 0, and a NaN would reach the output; the lookahead covers the rising edge and the hold the time after the last impulse sample, together `D + 1 + H` samples.
-- **K-noise_blank-4 The constructor takes the delay line.** `new` takes the caller's `history` instead of `lookahead_s`; `alpha <= 0.5` keeps the `CQ15` average non-negative, as for `squelch`, and the threshold is a run-time parameter.
+- **K-noise_blank-4 The constructor takes the delay line.** `new` takes the caller's `history` of exactly `D` samples, so the kernel allocates nothing; `alpha <= 0.5` keeps the `CQ15` average non-negative, as for `squelch`, and the threshold is a run-time parameter.
 - **K-noise_blank-5 The `CQ15` impulse test is evaluated in `i64`** by the scalar (`Reference` in `i128`): both are exact, since `q 2^16 <= 2^47`, `k_q < 2^30` and `p30 <= 2^31`, so the product is below `2^61`.
 - **K-noise_blank-6 The scalar runs a call in sections of 128 samples.** Each section first copies the input delayed by `D` to the output (the old delay line, then the input), then runs the recursion of the average and the counter, which zeroes the blanked samples. One `memcpy` of a large call becomes `rep movsb` in glibc, which `llvm-mca` costs per byte; a section of 1 KiB stays below its threshold.
-- **K-noise_blank-7 The rules beyond the per-sample rule of the specification stand** (K-noise_blank-1 to K-noise_blank-3): the literal rule locks the blanker after start-up and after any step of the power above the threshold.
+- **K-noise_blank-7 K-noise_blank-1 to K-noise_blank-3 are part of the contract.** Without them the blanker locks after start-up and after any step of the power above the threshold.
 
 ## Forms tried
 

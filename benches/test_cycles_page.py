@@ -54,7 +54,7 @@ def fixture():
                "mag_scalar": {"note": "not simulated: not measured at the level avx2-runtime"}}
     sse2 = {"mag": record(1.0, 1.0), "mod_block": record(3.0, 1.0, "GNU Radio mod"),
             "mod_block_liquid": record(3.0, 6.0, "liquid-dsp 1.8.3 mod")}
-    # The gain of the vectorisation (O6b, D3404): the scalar with the vectorizers off against itself
+    # The gain of the vectorisation: the scalar with the vectorizers off against itself
     # with them; no rows of their own.
     novec = {"mag_scalar": {**record((8.82, 6.615), (2.1, 2.1)), "comparison_kind": "own_build",
                             "compared_with": "ours at avx2"}}
@@ -76,7 +76,7 @@ def fixture():
     limits["rotate"]["avx2"] = {"status": "dev", "slower_because": "more robust: a NaN rule that the library lacks",
                                 "waiver": "open item I1-3"}
     limits["add"]["avx2"] = {"status": "dev"}
-    # No SIMD opponent at the level: VOLK's generic build judges, marked `unequal` (D3690).
+    # No SIMD opponent at the level: VOLK's generic build judges, marked `unequal` (R007).
     limits["mag"]["simd128"] = {"status": "dev", "waiver": "open item I1-2",
                                 "unequal": "VOLK's wasm32 build is portable C"}
     return cycles, wasm, limits
@@ -115,13 +115,13 @@ def write_repo(root, cycles, wasm, limits):
     with open(os.path.join(root, "benches", "results", "cycles", "wasm32.json"), "w") as fh:
         json.dump(wasm, fh)
     # The proxy `scalar-a72` (aarch64): the scalar code against plain scalar C, its speed reported, not
-    # judged (D3881; its accuracy judged with `"accuracy": "judged"`, D3886).
+    # judged (R009; its accuracy judged with `"accuracy": "judged"`, R026).
     proxy = {"platform": "aarch64", "tools": {"llvm-mca": "LLVM 23.1.1 test"},
              "levels": {"scalar-a72": dict(level({"mag_scalar": record(1.5, 1.6, "CMSIS-DSP 1.0 arm_cmplx_mag_f32")}),
                                            reference_model="cortex-a72", counter_model="cortex-a76")}}
     with open(os.path.join(root, "benches", "results", "cycles", "aarch64.json"), "w") as fh:
         json.dump(proxy, fh)
-    limits = dict(limits, mag_scalar=dict(limits.get("mag_scalar", {}), **{"scalar-a72": {"status": "info", "info_reason": "the proxy reports the scalar code (D3881)"}}))
+    limits = dict(limits, mag_scalar=dict(limits.get("mag_scalar", {}), **{"scalar-a72": {"status": "info", "info_reason": "the proxy reports the scalar code (R009)"}}))
     with open(os.path.join(root, "benches", "limits.json"), "w") as fh:
         json.dump(limits, fh)
 
@@ -175,7 +175,7 @@ class PageTest(unittest.TestCase):
 
     def test_the_proxy_is_a_level_of_its_own_before_sse2(self):
         # The scalar code is reported on the proxy `scalar-a72`: its row has no arrow and leads the
-        # block (D3671); at the SIMD levels the scalar rows stay indented under their level.
+        # block; at the SIMD levels the scalar rows stay indented under their level.
         c = self.cells("scalar-a72", "mag_scalar")
         self.assertEqual(c[0], '<span class="kn">mag </span>scalar-a72')
         block = self.html[self.html.index('data-kernel="mag"'):]
@@ -186,7 +186,7 @@ class PageTest(unittest.TestCase):
         self.assertIn("page scalar-a72 mag_scalar: level", out)
 
     def test_the_snr_of_a_proxy_row_whose_accuracy_is_judged_is_coloured(self):
-        # D3886: the speed of a scalar row on the proxy is reported, its accuracy stays judged:
+        # R026: the speed of a scalar row on the proxy is reported, its accuracy stays judged:
         # `"accuracy": "judged"` colours its SNR delta (ours 120.0 dB against an exact opponent).
         delta = lambda: re.search(r'<td class="n c-delta([^"]*)"', self.tr("scalar-a72", "mag_scalar")).group(1)
         self.assertEqual(delta(), "")
@@ -329,7 +329,7 @@ class PageTest(unittest.TestCase):
         self.assertIn('data-judged="0"', row)
         why = self.tr("avx2", "scale_scalar")
         # The status says that an `info` entry is information: its `info_reason` is not repeated
-        # as a justification (D3671).
+        # as a justification.
         self.assertNotIn('class="why', why)
         self.assertNotIn("reference does different work", why)
         # A long justification shows its head, the full text on a click.
@@ -341,7 +341,7 @@ class PageTest(unittest.TestCase):
         self.assertIn(">GNU Radio mod</td>", runtime)
 
     def test_an_unequal_comparison_is_marked_next_to_the_status_and_judged(self):
-        # The mark of an unequal comparison (D3690) is a tag next to the status, with the reason as
+        # The mark of an unequal comparison (R007) is a tag next to the status, with the reason as
         # its tooltip; the row is judged as usual: its ratio 1.20 above 1.10 with a waiver is red.
         c = self.cells("simd128", "mag")
         self.assertEqual(c[1], '<span class="st">dev</span> <span class="st uq" '
@@ -374,7 +374,7 @@ class PageTest(unittest.TestCase):
         self.assertIn("page simd128 mag: data-unequal", out)
 
     def test_check_b_shows_and_checks_the_opponent_of_the_scalar_entry(self):
-        # D3720: `dot_cq15` compares with our scalar, `dot_cq15_scalar` with CMSIS-DSP: the row of
+        # R007: `dot_cq15` compares with our scalar, `dot_cq15_scalar` with CMSIS-DSP: the row of
         # the SIMD entry shows CMSIS-DSP's cycles and SNR of the `_scalar` record, judged, and its
         # ratio's tooltip keeps the comparison with our own scalar (R013).
         cycles, wasm, limits = fixture()

@@ -10,23 +10,23 @@ table of PAGE.html, and compares:
 - one block per kernel, sorted by name, its header row the kernel name; in a block the levels in
   the fixed order, each SIMD row before its scalar row (`↳ scalar`); a second opponent of an
   entry in the block of that entry;
-- one row per simulated record of every level (`simd128` in cycles since round O4, D3306), and no
+- one row per simulated record of every level (`simd128` in cycles), and no
   other row;
-- check B (D3720): a SIMD entry compared with our own scalar whose `_scalar` entry of the level
+- R007: a SIMD entry compared with our own scalar whose `_scalar` entry of the level
   compares with a library has that library as its opponent, with the cycles and SNR of the
   `_scalar` record (at `avx2-runtime` through the `avx2` record);
 - per row: the status (limits.json), the trade mark, the mark `unequal` with the entry's
-  `unequal` text as its tooltip (D3690), the level label and its
+  `unequal` text as its tooltip (R007), the level label and its
   tooltip (the entry and the CPUs), ours and the opponent on both models (at `avx2-runtime` the
   opponent of the `avx2` record), the ratio and its colour, the ratio's tooltip (the SIMD entry
   against its own scalar, at `avx2-runtime` against our own `avx2` build), the SNR difference,
   its tooltip (both SNR values) and colour (on a judged row and on an `info` row whose accuracy is
-  judged, D3886), the band, `data-judged` and `data-little` (a SIMD entry
+  judged, R026), the band, `data-judged` and `data-little` (a SIMD entry
   above 0.80 of its scalar on a model), the opponent (the full `compared_with` as the tooltip, the
   library named, the VOLK protokernel of the level, the `own (information)` mark) and the
   justification texts; the vectorisation gain of a row of scalar code at `avx2` and `neon` (the
   ratio of the entry's record at `avx2-novec` / `neon-novec`, cycles with LLVM's vectorizers off /
-  on, O6b, D3404), `–` on every other row;
+  on), `–` on every other row;
 - no judged row (`release`, `dev`) compares with our own code;
 - the notes list exactly the entries without numbers at a level that the plan measures;
 - the header names the tools of the results files and no placeholder.
@@ -41,15 +41,15 @@ import sys
 
 EXACT = 999.0
 JUDGED = {"release", "dev"}
-# The proxy `scalar-a72` first, as a row of its own without the arrow (D3671; reported, D3881).
+# The proxy `scalar-a72` first, as a row of its own without the arrow (reported, R009).
 LEVELS = ["scalar-a72", "sse2", "sse4.2", "avx2", "avx2-runtime", "avx512", "neon", "simd128"]
-# The levels with LLVM's vectorizers off, by the level whose scalar rows show their gain (D3404).
+# The levels with LLVM's vectorizers off, by the level whose scalar rows show their gain.
 NOVEC = {"avx2-novec": "avx2", "neon-novec": "neon"}
 COLOURS = ("g", "y", "r", "lb")
 CPU_NAMES = {"skylake": "Skylake", "znver2": "Zen 2", "znver3": "Zen 3", "znver4": "Zen 4",
              "alderlake": "Alder Lake", "sapphirerapids": "Sapphire Rapids",
              "cortex-a72": "Cortex-A72", "cortex-a76": "Cortex-A76"}
-# The `info_reason` of an `info` entry is not shown in the justification (D3671).
+# The `info_reason` of an `info` entry is not shown in the justification.
 REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
            ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
 
@@ -103,7 +103,7 @@ def delta(o, c):
 
 
 def colour(x, judged, trade):
-    """The colour rule of the page (D3050): above 1.10 light blue with a stated reason (`trade`:
+    """The colour rule of the page (R012): above 1.10 light blue with a stated reason (`trade`:
     a `slower_because`, an `accuracy_trade` or a `contract_trade`), red without."""
     if not judged:
         return ""
@@ -223,7 +223,7 @@ def protokernels(cw, level, volk):
 
 
 def opponent_record(entries, name, v):
-    """Check B (D3720): the record whose comparison judges the record `v` of `name` in `entries`.
+    """R007: the record whose comparison judges the record `v` of `name` in `entries`.
     A SIMD entry compared with our own scalar (`own_scalar`) whose `<name>_scalar` record compares
     with a library is judged against that library: the `_scalar` record. Otherwise `v`."""
     if name.endswith("_scalar") or v.get("comparison_kind") != "own_scalar":
@@ -258,7 +258,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
         if judged and own:
             ck.diff(f"results {level} {name}", "judged against our own code", kind, "library")
         jl = judged and not own
-        # The accuracy of an `info` entry with `"accuracy": "judged"` is judged (D3886).
+        # The accuracy of an `info` entry with `"accuracy": "judged"` is judged (R026).
         al = (judged or e.get("accuracy") == "judged") and not own
         fb = name.endswith("_scalar")
         simd = name[: -len("_scalar")] if fb else name

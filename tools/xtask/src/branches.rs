@@ -1,4 +1,4 @@
-//! Branch mispredictions per sample (D1611 in `docs/decisions-log.md`).
+//! Branch mispredictions per sample (R004).
 //!
 //! `llvm-mca` simulates a loop with a perfect branch predictor. For a data-dependent branch on
 //! the hot path the cost of a form is `cycles + mispredictions × penalty`: the mispredictions
@@ -35,7 +35,7 @@ impl Branches {
     }
 
     /// `self - empty`, field by field: the branches of the counted calls. The mispredictions
-    /// saturate at zero (D2744): the predictor's tables are indexed by address and history, so
+    /// saturate at zero: the predictor's tables are indexed by address and history, so
     /// the run without the counted calls can mispredict a few more of the shared code than the
     /// run with them (`fft_64` against its restore-only run in CI); the counted calls then add
     /// no measurable mispredictions. The executed branches are exact and must not decrease.
@@ -104,7 +104,7 @@ pub fn parse_cachegrind(text: &str) -> anyhow::Result<Branches> {
     })
 }
 
-/// The misprediction penalty of a core model in cycles (D1612), the value the vendor's
+/// The misprediction penalty of a core model in cycles, the value the vendor's
 /// optimisation guide gives as typical; `None` for a CPU without one.
 ///
 /// - `skylake`, `alderlake`, `sapphirerapids`: 20, Intel 64 and IA-32 Architectures
@@ -117,17 +117,17 @@ pub fn parse_cachegrind(text: &str) -> anyhow::Result<Branches> {
 ///   section 2.8 (11 to 18, common case 13).
 /// - `znver4`: 13, Software Optimization Guide for the AMD Zen4 Microarchitecture (57647
 ///   Rev. 1.00), section 2.8 (11 to 18, common case 13).
-/// - `cortex-a72`: 20, measured on a Raspberry Pi 4 (D1628): 19.56 cycles per misprediction
+/// - `cortex-a72`: 20, measured on a Raspberry Pi 4: 19.56 cycles per misprediction
 ///   from the PMU (`cpu_cycles`, `br_mis_pred`) on a data-dependent `tbz` with paths of equal
 ///   length, and a slope of 19.61 over a random share of 0 to 100 %. Arm's Cortex-A72 software
 ///   optimization guide (UAN 0016A) gives no figure.
 /// - `cortex-a76`: 11, provisional: the Cortex-A76 software optimization guide could not be
 ///   obtained; the value is Arm's own microarchitecture disclosure, to be confirmed by a
-///   measurement on a Raspberry Pi 5 (I44-15, parked in `docs/milestones/BACKLOG.md`).
+///   measurement on a Raspberry Pi 5.
 #[must_use]
 pub fn penalty(cpu: &str) -> Option<f64> {
     match cpu {
-        // The same value from different sources: Intel's manual and the measurement of D1628.
+        // The same value from different sources: Intel's manual and the measurement on the Raspberry Pi 4.
         "skylake" | "alderlake" | "sapphirerapids" | "cortex-a72" => Some(20.0),
         "znver2" => Some(16.0),
         "znver3" | "znver4" => Some(13.0),
@@ -136,7 +136,7 @@ pub fn penalty(cpu: &str) -> Option<f64> {
     }
 }
 
-/// The cost of a form on a core model (D1611): `cycles + mispredictions × penalty`, all per
+/// The cost of a form on a core model (R004): `cycles + mispredictions × penalty`, all per
 /// sample.
 #[must_use]
 pub fn cost(cycles: f64, mispredictions: f64, penalty: f64) -> f64 {
@@ -144,8 +144,8 @@ pub fn cost(cycles: f64, mispredictions: f64, penalty: f64) -> f64 {
 }
 
 /// Whether the x86-64 build of `level` runs under Valgrind on this host: Valgrind 3.26 has no
-/// AVX-512, so `avx512` cannot be branch-simulated (open item I44-16); `neon` takes no branch
-/// simulation (D1611).
+/// AVX-512, so `avx512` cannot be branch-simulated; `neon` takes no branch
+/// simulation (R004).
 #[must_use]
 pub fn simulated_level(level: &str) -> bool {
     matches!(level, "sse2" | "sse4.2" | "avx2")

@@ -21,16 +21,16 @@
 //!   counter-model of the level ([`crate::mca`]): cycles per sample, the ratio, the efficiency
 //!   (port bound / cycles), the bottleneck class and the coverage. Only the ratio of ours to the
 //!   comparison on one model means something; the absolute cycles are no hardware figures.
-//!   The levels of O6b measure the entries whose code is scalar only: `avx2-novec` and
+//!   The scalar-only levels measure the entries whose code is scalar only: `avx2-novec` and
 //!   `neon-novec` built with LLVM's vectorizers off against the same entries of `avx2` and
 //!   `neon` (the ratio is the gain of the vectorisation), and the microcontroller proxy
 //!   `scalar-a72` (AArch64, `--cfg sdrk_scalar_only`, no vectorizers, on `cortex-a72`) against
-//!   the opponents built as plain scalar C (D3403, D3404).
+//!   the opponents built as plain scalar C (R009).
 //!   `avx2-runtime` (the run-time detection of the level, on the models of `avx2`) is compared
-//!   with our own entry in the fixed `avx2` build (D2702), as information; `cargo xtask check
-//!   cycles` judges it against the library of the `avx2` record (D2764).
+//!   with our own entry in the fixed `avx2` build, as information; `cargo xtask check
+//!   cycles` judges it against the library of the `avx2` record (R016).
 //!   Per entry also the accuracy of both sides on the same workload: the SNR against the f64
-//!   reference of the measurement binary (`snr_db`, D34, D2749), judged by
+//!   reference of the measurement binary (`snr_db`, R025), judged (R026) by
 //!   `cargo xtask check cycles`.
 //!
 //! The result is printed as tables and written to `target/measure/<kernel>.json`
@@ -94,7 +94,7 @@ pub struct Options {
     /// the profiler of the level (`sde` on `avx2` validates the SDE path against callgrind).
     pub cycle_counter: Option<crate::bench::Profiler>,
     /// `--branches`: count the branch mispredictions per sample with cachegrind on the x86-64
-    /// levels (D1611) and, with the cycles, the cost `cycles + mispredictions × penalty`.
+    /// levels (R004) and, with the cycles, the cost `cycles + mispredictions × penalty`.
     pub branches: bool,
     /// `--json`: print the JSON document instead of the tables.
     pub json: bool,
@@ -556,13 +556,13 @@ fn measure_cycles(root: &Path, o: &Options, entries: &[String]) -> Part {
                         crate::bench::LevelRole::VectorizerOff(base) => {
                             let _ = writeln!(
                                 part.table,
-                                "(the ratio is the gain of the vectorisation of the scalar code: its cycles with LLVM's vectorizers off divided by those of `{base}`, O6b)"
+                                "(the ratio is the gain of the vectorisation of the scalar code: its cycles with LLVM's vectorizers off divided by those of `{base}`)"
                             );
                         }
                         crate::bench::LevelRole::Proxy => {
                             let _ = writeln!(
                                 part.table,
-                                "(the microcontroller proxy of O6b: the scalar code without the vectorizers against the plain scalar C of its opponents, reference model `{}`; the speed reported, not judged, except the code that runs at every level, D3881, D3882; the accuracy judged, D3886)",
+                                "(the microcontroller proxy: the scalar code without the vectorizers against the plain scalar C of its opponents, reference model `{}`; the speed reported, not judged, except the code that runs at every level, R009; the accuracy judged, R026)",
                                 models.reference
                             );
                         }
@@ -668,16 +668,16 @@ fn comparison_cycles(entry: &Value, model: &str) -> Option<f64> {
         .as_f64()
 }
 
-/// The verdict of the gate of D321 (`cargo xtask check cycles`) for every simulated entry
+/// The verdict of the gate of R013 (`cargo xtask check cycles`) for every simulated entry
 /// `<k>` whose `<k>_scalar` was simulated too, or that compares with `sdrk scalar` without one
-/// (not a block entry, D3627): SIMD / scalar on both models, rounded to the
+/// (not a block entry): SIMD / scalar on both models, rounded to the
 /// two decimals of the published tables as the gate compares them; a SIMD entry that runs the
-/// scalar fails unless its kernel is in `NOT_ACCELERATED` (D3624).
+/// scalar fails unless its kernel is in `NOT_ACCELERATED` (R013).
 fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
     let mut text = String::new();
     for (kernel, simd) in entries {
         // An entry without `<k>_scalar` is judged against its comparison `sdrk scalar`, unless
-        // it is a block entry, whose comparison runs the block itself (D3627).
+        // it is a block entry, whose comparison runs the block itself.
         let own = simd.get("compared_with").and_then(Value::as_str) == Some("sdrk scalar");
         let scalar = match entries.get(&format!("{kernel}_scalar")) {
             Some(s) => Some(s),
@@ -708,7 +708,7 @@ fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
                     .is_some_and(|x| (x * 100.0).round() == 100.0)
             });
         // A level that runs the scalar passes only for a kernel without a SIMD path at any
-        // level (D3624).
+        // level (R013).
         let listed = crate::not_accelerated::listed(kernel);
         let ok = if delegated {
             listed
@@ -725,10 +725,10 @@ fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
             c.1 / 100.0,
             c.0 / c.1,
             match (ok, delegated) {
-                (true, true) => "ok (runs the scalar: not accelerated, D3624)",
+                (true, true) => "ok (runs the scalar: not accelerated, R013)",
                 (true, false) => "ok",
-                (false, true) => "RUNS THE SCALAR (gate D321, D3624)",
-                (false, false) => "SLOWER than the scalar (gate D321)",
+                (false, true) => "RUNS THE SCALAR (R013)",
+                (false, false) => "SLOWER than the scalar (R013)",
             }
         );
     }
@@ -807,7 +807,7 @@ fn entry_cycles(
     table.push_str(&rows_text);
     let _ = writeln!(
         table,
-        "{:<26} accuracy against the f64 reference: ours {} dB, comparison {} dB (D34)",
+        "{:<26} accuracy against the f64 reference: ours {} dB, comparison {} dB (R025)",
         "",
         crate::cycle_gate::snr_text(e.ours_snr_db),
         crate::cycle_gate::snr_text(e.other_snr_db),
@@ -820,7 +820,7 @@ fn round2(x: f64) -> f64 {
     (x * 100.0).round() / 100.0
 }
 
-/// The mispredictions per sample of the selected entries (D1611) on every x86-64 level that
+/// The mispredictions per sample of the selected entries (R004) on every x86-64 level that
 /// Valgrind runs, and with `cycles` (the document of [`measure_cycles`]) the cost of both sides
 /// on both models of the level: `cycles + mispredictions × penalty`, in the judged cycle mode.
 #[allow(
@@ -854,10 +854,10 @@ fn measure_branches(root: &Path, o: &Options, entries: &[String], cycles: Option
             if !crate::branches::simulated_level(level) {
                 let why = match level {
                     "neon" => {
-                        "no branch simulation (D1611: no penalty if the AArch64 assembly is branch-free on the data path, else the rate of `sse2`)"
+                        "no branch simulation (R004: no penalty if the AArch64 assembly is branch-free on the data path, else the rate of `sse2`)"
                     }
-                    "avx512" => "no branch simulation (Valgrind runs no AVX-512; open item I44-16)",
-                    _ => "no branch simulation (D1611: instructions only)",
+                    "avx512" => "no branch simulation (Valgrind runs no AVX-512)",
+                    _ => "no branch simulation (R004: instructions only)",
                 };
                 let _ = writeln!(part.table, "\nbranches, {platform} {level}: {why}");
                 continue;
@@ -870,7 +870,7 @@ fn measure_branches(root: &Path, o: &Options, entries: &[String], cycles: Option
                 Ok(list) => {
                     let _ = writeln!(
                         part.table,
-                        "\nbranches, {platform} {level} (valgrind cachegrind --branch-sim=yes, per sample; cost = cycles + mispredictions x penalty, D1611):"
+                        "\nbranches, {platform} {level} (valgrind cachegrind --branch-sim=yes, per sample; cost = cycles + mispredictions x penalty, R004):"
                     );
                     let _ = writeln!(
                         part.table,
@@ -1310,13 +1310,13 @@ mod tests {
         assert!(text.contains("SLOWER"), "{text}");
         m.insert("k".into(), simulated("volk", (0.1949, 0.2), (0.132, 0.18)));
         assert!(scalar_verdicts(&m).ends_with(": ok\n"));
-        // Running the scalar fails (D3624) ...
+        // Running the scalar fails ...
         m.insert(
             "k".into(),
             simulated("sdrk scalar", (0.1960, 0.1961), (0.14, 0.1401)),
         );
         assert!(
-            scalar_verdicts(&m).ends_with(": RUNS THE SCALAR (gate D321, D3624)\n"),
+            scalar_verdicts(&m).ends_with(": RUNS THE SCALAR (R013)\n"),
             "{}",
             scalar_verdicts(&m)
         );
@@ -1332,15 +1332,15 @@ mod tests {
             simulated("cmsis", (0.1943, 0.2), (0.1368, 0.18)),
         );
         assert!(
-            scalar_verdicts(&listed).ends_with(": ok (runs the scalar: not accelerated, D3624)\n"),
+            scalar_verdicts(&listed).ends_with(": ok (runs the scalar: not accelerated, R013)\n"),
             "{}",
             scalar_verdicts(&listed)
         );
         // Without `k_scalar`, the comparison `sdrk scalar` of the record is the scalar side
-        // (D3627) ...
+        // ...
         m.remove("k_scalar");
         assert!(
-            scalar_verdicts(&m).ends_with(": RUNS THE SCALAR (gate D321, D3624)\n"),
+            scalar_verdicts(&m).ends_with(": RUNS THE SCALAR (R013)\n"),
             "{}",
             scalar_verdicts(&m)
         );

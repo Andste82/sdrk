@@ -2,7 +2,7 @@
   "levels": {
     "neon": {
       "block_counts": "qemu-aarch64 with the bbcount plugin, translation-block and transfer counts",
-      "branches": "not simulated (D1611)",
+      "branches": "not simulated (R004)",
       "counter_model": "cortex-a76",
       "cycle_mode": "whole-loop",
       "entries": {
@@ -13070,7 +13070,7 @@
     },
     "neon-novec": {
       "block_counts": "qemu-aarch64 with the bbcount plugin, translation-block and transfer counts",
-      "branches": "not simulated (D1611)",
+      "branches": "not simulated (R004)",
       "counter_model": "cortex-a76",
       "cycle_mode": "whole-loop",
       "entries": {
@@ -18902,7 +18902,7 @@
     },
     "scalar-a72": {
       "block_counts": "qemu-aarch64 with the bbcount plugin, translation-block and transfer counts",
-      "branches": "not simulated (D1611)",
+      "branches": "not simulated (R004)",
       "counter_model": "cortex-a76",
       "cycle_mode": "whole-loop",
       "entries": {
@@ -24720,17 +24720,17 @@
     }
   },
   "method": {
-    "address_space": "fixed: the profiled processes run under setarch -R (I13.1-1)",
-    "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (D1611)",
+    "address_space": "fixed: the profiled processes run under setarch -R",
+    "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (R004)",
     "command": "cargo measure <kernel> --merge, or cargo measure --all (the cycles and, where they are simulated, the branches)",
-    "cost": "cycles + mispredictions x penalty of the core model (D1611, D1612)",
+    "cost": "cycles + mispredictions x penalty of the core model (R004)",
     "cycle_mode": "whole-loop",
-    "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (D33, D68)",
+    "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (R001, R002)",
     "note": "only the ratio of ours to the comparison on one model means something; the cycles are no hardware figures"
   },
   "platform": "aarch64",
   "tools": {
-    "llvm-mca": "LLVM version 23.1.1, with the corrections of D942, D3353, D3680 and D3700",
+    "llvm-mca": "LLVM version 23.1.1, with the corrections of its three patches",
     "qemu": "qemu-aarch64 version 10.2.1",
     "references_cc": "aarch64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
     "references_cxx": "aarch64-linux-gnu-g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",

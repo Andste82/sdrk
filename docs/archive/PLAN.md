@@ -150,7 +150,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 - Cycle measurement in CI (`cargo measure`, the nightly job `measure_nightly`: Valgrind callgrind, Intel SDE and QEMU profiles simulated by `llvm-mca`; M13.1; `simd128` through the Cranelift of wasmtime since O4) and instruction counting for the Cortex-M4 (QEMU) (`cargo xtask count`)
 - CI matrix: x86 native, AVX-512 via Intel SDE, AArch64 via QEMU, WASM under wasmtime (with/without SIMD128, with WASM's default stack limit to catch oversized stack buffers)
 
-**Done when:** the suite passes everywhere and the speed target (at most 1.10× the reference in simulated cycles per sample on both core models, decision D14 restated by M13.1; [performance.md](../performance.md)) is met. Then release 0.1.
+**Done when:** the suite passes everywhere and the speed target (at most 1.10× the reference in simulated cycles per sample on both core models, decision D14 restated by M13.1; [method.md](../method.md)) is met. Then release 0.1.
 
 ### Phase 5 – WASM bindings (small to medium)
 
@@ -272,7 +272,7 @@ Q15 results are bit-exact for simple kernels and bound to a minimum SNR for filt
 | RISC-V V | QEMU with the instruction-count plugin | own scalar (no established library) |
 | WASM | the module compiled ahead of time by the pinned Cranelift of wasmtime to x86-64-v3 code, callgrind on `wasmtime run`, simulated cycles by `cargo measure` on the models of `avx2` (O4) | rustfft (`wasm_simd`) for the `C32` FFT and `rfft`, KissFFT for the `CQ15` FFT, VOLK compiled for wasm32 for `mag_sq` and the conversions (its other kernels as information, decision D12); our scalar for the kernels without an established library |
 
-**Measurement policy:** the rules (the measure, the opponents, the caps `goal` 1.00, `release` 1.10 and `dev` 1.50 on both core models, the gates, waivers and trades, accuracy) are in [rules.md](../rules.md); the method is in [performance.md](../performance.md#measurement-policy), the accuracy policy in [kernels.md](../kernels.md#accuracy-policy), the entries in `benches/limits.json`. They supersede this plan where they differ. Instruction counts are a strong proxy on in-order cores (Cortex-M, ESP32) and a weak one on out-of-order CPUs and for memory-bound kernels, which is why they are the measure only there (M13.1).
+**Measurement policy:** the rules (the measure, the opponents, the caps `goal` 1.00, `release` 1.10 and `dev` 1.50 on both core models, the gates, waivers and trades, accuracy) are in [rules.md](../rules.md); the method, the accuracy method included, is in [method.md](../method.md), the entries in `benches/limits.json`. They supersede this plan where they differ. Instruction counts are a strong proxy on in-order cores (Cortex-M, ESP32) and a weak one on out-of-order CPUs and for memory-bound kernels, which is why they are the measure only there (M13.1).
 
 ## Outside this repo and follow-up projects
 

@@ -1,18 +1,18 @@
-"""Cases for the auto_notch kernel (normalized LMS line enhancer, M33 section 2).
+"""Cases for the auto_notch kernel (normalized LMS line enhancer).
 
 The loop feeds back, so the expected values come from the exact float32 model (``f32model``) of
 the arithmetic fixed by the specification (R111, as for ``squelch``): the
 reference vector ``u[i] = x[n - delay - i]`` (zero before the first sample), the prediction
 ``y = sum w[i] u[i]`` and the power ``P = sum u[i] u[i]``, each from ``+0.0`` in ascending
-``i`` (D370), the output ``e = x[n] - y`` and the update ``w[i] = flush_denormal(w[i] + f u[i])``
+``i`` (K-auto_notch-3), the output ``e = x[n] - y`` and the update ``w[i] = flush_denormal(w[i] + f u[i])``
 with ``f = (mu e) / (P + 1e-6)`` computed once; a non-finite ``f`` skips the update and a
-non-finite ``e`` gives ``+0.0`` (D422). Non-finite inputs do not occur in these cases.
+non-finite ``e`` gives ``+0.0`` (K-auto_notch-4). Non-finite inputs do not occur in these cases.
 
 The tones use ``math.sin`` of an exactly reduced phase, one value at a time, and the noise comes
 from ``rng.standard_normal``; nothing that feeds a committed byte uses NumPy transcendentals or
 BLAS, so the files are identical on every CPU.
 
-The regression guard of decision D111 runs the same loop in float64 (no flush of denormals) on
+The regression guard (R025) runs the same loop in float64 (no flush of denormals) on
 the stored input; ``snr_db_guard`` is the SNR of the model output against the float64 output
 from sample ``guard_skip`` on, minus 1 dB, rounded down to 0.1 dB.
 """
@@ -161,8 +161,8 @@ def an_tone_f32(rng):
         model="float32",
         notes="8 kHz; real white noise sigma 0.1 plus tones 1000 Hz 0.5 and 1700 Hz 0.3 (sine, "
         "start phase 0); taps 32, delay 8, mu 0.01; exact float32 model (sums from +0.0 in "
-        "ascending i, D370); the generator asserts that both tones lose more than 20 dB over "
-        "the last quarter; snr_db_guard compares with the float64 loop (D111)",
+        "ascending i, K-auto_notch-3); the generator asserts that both tones lose more than 20 dB over "
+        "the last quarter; snr_db_guard compares with the float64 loop (R025)",
     )
 
 

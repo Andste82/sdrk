@@ -24,13 +24,13 @@
 //!   every loop are simulated as in the per-block mode; those that run once per call of the
 //!   measured entry keep no store-to-load pair across their repetitions, those that a caller's
 //!   loop enters at least twice per call keep them ([`straight_shape`]).
-//! - **Per block** (the method of D35): every basic block, or run of blocks with the same count
+//! - **Per block** (the first method): every basic block, or run of blocks with the same count
 //!   that only cold code separates ([`regions`]), is simulated as a loop of its own.
 //!
 //! In both modes the CET markers (`endbr64`) of code built with `-fcf-protection` are simulated
 //! as the `nop` they execute as, not as the microcoded instruction of the `znver3`/`znver4`
 //! models ([`cet_markers_as_nop`]), and a load that reads what a store of the unit wrote to the
-//! same address expression waits for that store ([`crate::memdep`], D3700).
+//! same address expression waits for that store ([`crate::memdep`]).
 //!
 //! Every unit is simulated as if it repeated back to back with itself. That is the steady state
 //! of a loop body; for a block executed once per call it is an approximation, which the coverage
@@ -80,7 +80,7 @@ pub const CLUSTER_GAP: u64 = 4096;
 pub const REGION_GAP: u64 = 256;
 /// The paths of one loop body are enumerated until they cover this share of its iterations.
 pub const PATH_COVERAGE: f64 = 0.99;
-/// At most this many paths are simulated per loop body. 8 before D3305 (round O4): a loop with a
+/// At most this many paths are simulated per loop body. 8 before: a loop with a
 /// few independent data-dependent branches has more frequent paths than that (liquid-dsp's
 /// `nco_crcf` loop at `simd128`: eight paths of about 6 % each, 50.3 % of its iterations), and the
 /// `agc` scalar at `simd128` reached less than [`MIN_LOOP_COVERAGE`] and was simulated as
@@ -96,9 +96,8 @@ const MAX_EXPANSIONS: usize = 100_000;
 /// A unit outside every loop of its object that runs at least this many times per call of the
 /// measured entry is entered from a loop of a caller (a function called per sample or per
 /// item): it keeps the store-to-load pairs across its repetitions ([`Shape::Loop`]), since the
-/// state it keeps in its object from one call to the next is a real chain (D3805, open item
-/// IMEM-4).
-/// Run fewer times, once per call of the entry, it is [`Shape::Straight`] (D3800).
+/// state it keeps in its object from one call to the next is a real chain.
+/// Run fewer times, once per call of the entry, it is [`Shape::Straight`].
 pub const ENTERED_FROM_LOOP: f64 = 2.0;
 
 /// How the hot code is cut into the units that `llvm-mca` simulates.
@@ -107,7 +106,7 @@ pub enum CycleMode {
     /// One region per frequent path through each loop body (the default).
     #[default]
     WholeLoop,
-    /// One region per basic block or run of same-count blocks (the method of D35).
+    /// One region per basic block or run of same-count blocks (the first method).
     PerBlock,
 }
 
@@ -131,7 +130,7 @@ impl CycleMode {
     }
 }
 
-/// The core models of an instruction-set level (D33): the reference model, on which a branch is
+/// The core models of an instruction-set level (R002): the reference model, on which a branch is
 /// judged, and the counter-model of another vendor or core generation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Models {
@@ -145,9 +144,9 @@ pub struct Models {
     pub counter: &'static str,
 }
 
-/// The core models per level (D33). `avx2-runtime` uses the models of `avx2`, and so does
+/// The core models per level (R002). `avx2-runtime` uses the models of `avx2`, and so does
 /// `simd128`: its wasm is compiled ahead of time by Cranelift to the x86-64-v3 code of `avx2`
-/// ([`crate::cranelift`], round O4).
+/// ([`crate::cranelift`]).
 pub const MODELS: [Models; 10] = [
     Models {
         level: "sse2",
@@ -191,7 +190,7 @@ pub const MODELS: [Models; 10] = [
         reference: "znver3",
         counter: "alderlake",
     },
-    // O6b (D3403, D3404): the levels with the vectorizers off use the models of their level;
+    // The levels with the vectorizers off use the models of their level;
     // the microcontroller proxy takes `cortex-a72` as its reference model, `cortex-a76` is the
     // counter-model as at `neon`.
     Models {
@@ -396,7 +395,7 @@ pub fn parse_objdump_line_for(line: &str, arch: Arch) -> Option<Instruction> {
     }
     // A `rex` prefix that changes nothing is printed as a word of its own (`rex movzbl
     // %al,%esi`, `rex.W nop`), which the assembler of `llvm-mca` takes for a mnemonic; the
-    // instruction is the same without it (D3735).
+    // instruction is the same without it.
     if let Some((word, rest)) = text.split_once(char::is_whitespace)
         && is_rex_word(word)
     {
@@ -431,7 +430,7 @@ fn is_rex_word(word: &str) -> bool {
 /// keeps the address of the prefix, where the instruction starts for the processor and for the
 /// profilers. A prefix is one byte: it joins only the instruction right after it (several
 /// prefixes in a row join it together); a prefix that no instruction follows directly is
-/// dropped (D3735).
+/// dropped.
 #[must_use]
 pub fn join_rex_lines(code: Vec<Instruction>) -> Vec<Instruction> {
     let mut out = Vec::with_capacity(code.len());
@@ -1084,7 +1083,7 @@ pub fn cet_markers_as_nop(text: &[String]) -> (Vec<String>, usize) {
 pub const MOVE_CHECK_MODELS: [&str; 2] = ["znver3", "znver4"];
 
 /// Rewrites the register-to-register moves as copies that the renamer does not eliminate (the
-/// second form of the guard of [`MOVE_CHECK_MODELS`], D42, D52, D3660, amended by D3680): the
+/// second form of the guard of [`MOVE_CHECK_MODELS`]): the
 /// moves of general registers (`mov %eax,%ecx`, `mov %rax,%rcx`) as `lea (%rax),%ecx` /
 /// `lea (%rax),%rcx`, the moves of whole vector registers (`movaps %xmm0,%xmm1`,
 /// `vmovdqa %ymm2,%ymm3`, …) as the identity shuffle `pshufd $0xe4,%xmm0,%xmm1` (`vpshufd` for
@@ -1512,7 +1511,7 @@ pub fn simulate_block(
             .into());
         }
         // The line that `llvm-mca` names (`<stdin>:4:1: error: ...`), so that the records
-        // name the instruction (D3736).
+        // name the instruction.
         let line = reason
             .strip_prefix("<stdin>:")
             .and_then(|r| r.split(':').next())
@@ -1549,12 +1548,12 @@ impl std::error::Error for PairsRefused {}
 
 /// Simulates a loop path on `cpu`. On the models of [`MOVE_CHECK_MODELS`] a path with register
 /// moves is simulated twice: as compiled and with the moves written as `lea` (general
-/// registers) and identity shuffles (vector registers, D3660) ([`keep_move_dependencies`]).
+/// registers) and identity shuffles (vector registers) ([`keep_move_dependencies`]).
 /// This `lea` form keeps every dependency and is at most one cycle per rewritten move slower
 /// than real move elimination, so the true cycles lie in `[lea - moves, lea]`. The form as
 /// compiled is taken when it lies in that range (the model handled the moves); otherwise the
 /// model mishandled an eliminated move and the `lea` form is taken. With the fix of the move
-/// elimination (D3680) the compiled form is expected in the range; the check stays as a guard.
+/// elimination the compiled form is expected in the range; the check stays as a guard.
 /// Returns the timing and whether the `lea` form was taken.
 ///
 /// # Errors
@@ -1630,7 +1629,7 @@ pub struct Simulation {
     /// Units `llvm-mca` rejected (address: reason); their instructions count as uncovered.
     pub rejected: Vec<String>,
     /// Share of the executed instructions in the rejected units: they are extrapolated at the
-    /// cycles per instruction of the simulated units (D3736).
+    /// cycles per instruction of the simulated units.
     pub rejected_share: f64,
 }
 
@@ -1842,7 +1841,7 @@ jcnd=6/7 0x10 0
     }
 
     /// The `rex` prefixes that `objdump` prints as words of their own in the native code of
-    /// Cranelift (IMCA-2, D3735): on the line of the instruction the word is dropped; on a line
+    /// Cranelift: on the line of the instruction the word is dropped; on a line
     /// of its own the prefix joins the instruction right after it, at the prefix's address.
     #[test]
     fn rex_words_of_objdump_are_no_instructions() {
@@ -2327,8 +2326,8 @@ jcnd=6/7 0x10 0
 
     /// The loop of `dot_real_scalar` built for baseline x86-64 (the run-time build): the sum
     /// goes into the next iteration through `movaps %xmm0,%xmm1`, whose dependency the `znver3`
-    /// and `znver4` models of the release lose (0.61 instead of 3.13 cycles per sample, D3660;
-    /// the fault of the engine that D3680 fixes). Either way the path keeps its chain.
+    /// and `znver4` models of the release lose (0.61 instead of 3.13 cycles per sample,
+    /// the fault of the engine that the move-elimination patch fixes). Either way the path keeps its chain.
     #[test]
     fn a_vector_move_on_the_chain_keeps_its_dependency() -> anyhow::Result<()> {
         if !llvm_mca().exists() {

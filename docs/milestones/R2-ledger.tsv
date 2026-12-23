@@ -2829,7 +2829,7 @@ docs/kernels.md:642	doc	docs/testing.md	How kernels are tested
 docs/kernels.md:652	method	docs/method.md	So accuracy goes in a fixed order	the accuracy method; rules 22 to 25
 docs/kernels.md:673	doc	docs/testing.md	The suite	
 docs/kernels.md:686	doc	tests/golden/README.md	Golden vectors	the platform fact (last bit on Windows and arm64) to method.md
-docs/kernels.md:690	method	docs/method.md	Backends and the contract	the classes; the per-kernel exceptions to their files
+docs/kernels.md:690	rule	docs/rules.md	In the SIMD backend a kernel is either bit-exact with the scalar	the classes; the per-kernel exceptions to their files
 docs/milestones/BACKLOG.md:1	history			the title of the backlog
 docs/milestones/BACKLOG.md:7	issue	#I1	kernel variants of their own	Helium, ESP32-S3 PIE, RISC-V Vector, DSSS embedded paths
 docs/milestones/BACKLOG.md:17	archive	docs/archive/ideas.md	Phase 8	the heading; its bullets are units of their own
@@ -2837,7 +2837,7 @@ docs/milestones/BACKLOG.md:19	archive	docs/archive/ideas.md	C bindings	an idea
 docs/milestones/BACKLOG.md:20	archive	docs/archive/ideas.md	Python bindings	an idea
 docs/milestones/BACKLOG.md:21	doc	docs/architecture.md	binding-friendly	
 docs/milestones/BACKLOG.md:23	archive	docs/archive/ideas.md	Phase 9	the heading; its bullets are units of their own
-docs/milestones/BACKLOG.md:25	method	docs/method.md	a regeneration on Windows or Linux arm64 changes the last bits	the platform fact: other last bits on Windows and Linux arm64
+docs/milestones/BACKLOG.md:25	method	docs/method.md	a regeneration on Windows or Linux arm64 changes the last bit	the platform fact: other last bits on Windows and Linux arm64
 docs/milestones/BACKLOG.md:27	history			dropped by the maintainer: sdrk-io 1.0 conformance (R2 Issues)
 docs/milestones/BACKLOG.md:28	archive	docs/archive/ideas.md	Kernels and blocks	an idea
 docs/milestones/BACKLOG.md:29	archive	docs/archive/ideas.md	FFT extensions	an idea
@@ -4854,7 +4854,7 @@ docs/performance.md:1	method	docs/method.md	How SDRk measures speed and accuracy
 docs/performance.md:9	method	docs/method.md	The measures	
 docs/performance.md:41	method	docs/method.md	| How fast is it in the core? |	
 docs/performance.md:51	method	docs/method.md	Which code steers which form	
-docs/performance.md:66	method	docs/method.md	simulated cycles per sample	
+docs/performance.md:66	method	docs/method.md	`cycles per sample = instructions per sample / IPC`	
 docs/performance.md:97	method	docs/method.md	The gates	
 docs/performance.md:119	rule	docs/rules.md	R030 | **Vectorisable first.** Priority one of the form is	the working rule: rules 27 and 28
 docs/performance.md:131	method	docs/method.md	How the cycles are simulated	
@@ -4863,7 +4863,7 @@ docs/performance.md:187	method	docs/method.md	Efficiency
 docs/performance.md:202	superseded	docs/kernels.md:652		the accuracy policy, kernels.md
 docs/performance.md:209	method	docs/method.md	Determinism and the reference environment	
 docs/performance.md:217	history			the status of the policy of its day
-docs/performance.md:232	method	docs/method.md	Method	
+docs/performance.md:232	method	docs/method.md	builds the measurement binary of `benches/kernels` for every level of the platform and profiles it under the counter of the level	
 docs/performance.md:254	method	docs/method.md	The opponents	the generic part: the libraries only in the measurement binary, the flags per level
 docs/performance.md:254	done	benches/refs/build.sh	| Library | Version | License | Platforms | Use |	the table of references with versions, licences and use; what each kernel is compared with is the bench code
 docs/performance.md:431	history			the library audit of its day

@@ -13,17 +13,17 @@
 #                 before anything else
 #   plan          the partitions: one job per level, the whole set split into `shards`
 #                 (`simd128` on the platform `wasm32`: the wasm compiled ahead of time by the
-#                 pinned Cranelift, callgrind on `wasmtime run`, the models of `avx2`, D3302;
-#                 the levels of O6b, the scalar entries only: `avx2-novec` and `neon-novec` with
+#                 pinned Cranelift, callgrind on `wasmtime run`, the models of `avx2`;
+#                 the scalar-only levels, the scalar entries only: `avx2-novec` and `neon-novec` with
 #                 the vectorizers off against the same entries of `avx2` and `neon`, the gain
 #                 of the vectorisation, and the microcontroller proxy `scalar-a72` with the
-#                 plain scalar C references of `aarch64-scalar`, D3403, D3404)
+#                 plain scalar C references of `aarch64-scalar`, R009)
 #   measure       `cargo measure ... --merge --results` per partition (optionally twice, to
-#                 show that the profiles are deterministic, I13.1-1)
+#                 show that the profiles are deterministic)
 #   results       fails first if a partition failed; merges the partitions, uploads them as the
 #                 artifact `cycle-results`, shows the drift against the committed results (fails
 #                 above 1 % on either model; a complete run also on a lost record; the cost for
-#                 information) and runs `cargo xtask check cycles` on them (D321 and the release
+#                 information) and runs `cargo xtask check cycles` on them (R013 and the release
 #                 gate in cycles)
 name: measure
 
@@ -60,10 +60,10 @@ env:
   # Not QEMU_VERSION: qemu-user reads QEMU_<OPTION> variables as options.
   CI_QEMU_VERSION: 10.2.1
   CI_QEMU_SHA256: a3717477d8e2c84d630bfffbc20f6cd3293eb45aa1e6dac6d0cc27689991c9e1
-  # simd128 (round O4, D3300): the wasm of the level is compiled ahead of time by the Cranelift
+  # simd128: the wasm of the level is compiled ahead of time by the Cranelift
   # of this wasmtime release (tools/xtask/src/cranelift.rs checks the whole version line and the
   # engine section of every .cwasm); its libcalls are counted, so the binary itself is pinned,
-  # the same release binary as tree.yml and the development container (D3308).
+  # the same release binary as tree.yml and the development container.
   WASMTIME_VERSION: v50.0.1
   WASMTIME_SHA256: 685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
   LLVM_MCA_VERSION: 23.1.1
@@ -121,7 +121,7 @@ jobs:
           # snapshot needs, and no zstd, without which actions/cache compresses with gzip and
           # never finds a cache saved with zstd: both come from the image's own mirror first.
           # The image deletes the downloaded packages after every install (docker-clean); they
-          # are kept for the cache of the next step (D2784).
+          # are kept for the cache of the next step.
           echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
           rm -f /etc/apt/apt.conf.d/docker-clean
           echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/81-keep-packages
@@ -137,7 +137,7 @@ jobs:
           echo "key=apt-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT-$(echo "$PACKAGES" | sha256sum | cut -c1-16)" | tee -a "$GITHUB_OUTPUT"
       - name: Restore the packages of the pinned snapshot
         # The indexes and the .deb files of the snapshot, which never change for a pinned
-        # snapshot: a hit installs without snapshot.ubuntu.com (D2784). Saved on main only.
+        # snapshot: a hit installs without snapshot.ubuntu.com. Saved on main only.
         id: apt-cache
         uses: actions/cache/restore@v4
         with:
@@ -207,15 +207,15 @@ jobs:
         run: ~/llvm-mca/bin/llvm-mca --version
 
   reproduction:
-    # The corrected llvm-mca must pass the probes of its corrections (the stores of `znver2`,
-    # D942; the zero idiom of `alderlake` and `sapphirerapids`, 0.5 cycles per iteration, and the
-    # ones idiom of `skylake`, 1.0 cycles per iteration, D3353; the moves of `znver3` that keep
-    # their dependency, about 3.0 cycles per iteration, D3680; a chain through memory that keeps
-    # its latency and an in-place streaming loop that does not wait for its stores, D3700; the
-    # same chain outside every loop run once per call, no pair across the repetitions, D3801,
-    # and entered once per sample, the pair kept, D3806)
-    # and give the committed `costas` at `neon` (86.13 / 54.10 on cortex-a72 / cortex-a76 since
-    # the detector limit of D2554, D2761) before any result counts.
+    # The corrected llvm-mca must pass the probes of its corrections (the stores of `znver2`;
+    # the zero idiom of `alderlake` and `sapphirerapids`, 0.5 cycles per iteration, and the
+    # ones idiom of `skylake`, 1.0 cycles per iteration; the moves of `znver3` that keep
+    # their dependency, about 3.0 cycles per iteration; a chain through memory that keeps
+    # its latency and an in-place streaming loop that does not wait for its stores; the
+    # same chain outside every loop run once per call, no pair across the repetitions,
+    # and entered once per sample, the pair kept)
+    # and give the committed `costas` at `neon` (86.13 / 54.10 on cortex-a72 / cortex-a76)
+    # before any result counts.
     name: reproduction
     needs: llvm_mca
     runs-on: ubuntu-24.04
@@ -235,7 +235,7 @@ jobs:
           # snapshot needs, and no zstd, without which actions/cache compresses with gzip and
           # never finds a cache saved with zstd: both come from the image's own mirror first.
           # The image deletes the downloaded packages after every install (docker-clean); they
-          # are kept for the cache of the next step (D2784).
+          # are kept for the cache of the next step.
           echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
           rm -f /etc/apt/apt.conf.d/docker-clean
           echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/81-keep-packages
@@ -251,7 +251,7 @@ jobs:
           echo "key=apt-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT-$(echo "$PACKAGES" | sha256sum | cut -c1-16)" | tee -a "$GITHUB_OUTPUT"
       - name: Restore the packages of the pinned snapshot
         # The indexes and the .deb files of the snapshot, which never change for a pinned
-        # snapshot: a hit installs without snapshot.ubuntu.com (D2784). Saved on main only.
+        # snapshot: a hit installs without snapshot.ubuntu.com. Saved on main only.
         id: apt-cache
         uses: actions/cache/restore@v4
         with:
@@ -291,7 +291,7 @@ jobs:
           llvm-mca-key: ${{ needs.llvm_mca.outputs.key }}
       - name: Measure costas at neon
         run: cargo measure costas --merge --no-golden --platform aarch64 --level neon --results target/repro
-      - name: Reproduction check (the probes of D942 and D3353, costas at neon)
+      - name: Reproduction check (the probes of the patches, costas at neon)
         run: cargo xtask results repro target/repro
 
   plan:
@@ -317,7 +317,7 @@ jobs:
                        "simd128": "wasm32", "avx2-novec": "x86_64", "neon-novec": "aarch64",
                        "scalar-a72": "aarch64"}
           # The C references of a level, when they are not those of its platform: the plain
-          # scalar C of the microcontroller proxy (O6b, D3403), cached on their own.
+          # scalar C of the microcontroller proxy, cached on their own.
           refs = {"scalar-a72": "aarch64-scalar"}
           kernels, levels = os.environ["KERNELS"].split(), os.environ["LEVELS"].split()
           if levels == ["all"]:
@@ -361,7 +361,7 @@ jobs:
           # snapshot needs, and no zstd, without which actions/cache compresses with gzip and
           # never finds a cache saved with zstd: both come from the image's own mirror first.
           # The image deletes the downloaded packages after every install (docker-clean); they
-          # are kept for the cache of the next step (D2784).
+          # are kept for the cache of the next step.
           echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
           rm -f /etc/apt/apt.conf.d/docker-clean
           echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/81-keep-packages
@@ -380,7 +380,7 @@ jobs:
           echo "key_aarch64=$(key "$AARCH64_PACKAGES")" | tee -a "$GITHUB_OUTPUT"
       - name: Restore the packages of the pinned snapshot
         # The indexes and the .deb files of the snapshot, which never change for a pinned
-        # snapshot: a hit installs without snapshot.ubuntu.com (D2784). Saved on main only.
+        # snapshot: a hit installs without snapshot.ubuntu.com. Saved on main only.
         id: apt-cache
         uses: actions/cache/restore@v4
         with:
@@ -461,13 +461,13 @@ jobs:
           }
           measure target/cycles
           if [ "$REPEAT" = true ]; then
-            # The same partition again, as information (D2763): a spread of the profiles of at most
+            # The same partition again, as information: a spread of the profiles of at most
             # about 1e-05 relative remains under setarch -R and does not fail the partition.
             measure target/cycles-again
             if diff -r target/cycles target/cycles-again; then
               echo "the repeated measurement is identical"
             else
-              echo "::notice::the repeated measurement differs (information, D2763)"
+              echo "::notice::the repeated measurement differs (information)"
             fi
           fi
       - name: Keep the results of the partition
@@ -533,11 +533,11 @@ jobs:
         run: cargo xtask results compare benches/results/cycles "$RUNNER_TEMP/cycle-results" ${{ needs.plan.outputs.partial == 'false' && '--complete' || '' }}
       - name: The committed records of main for the report of avx2-runtime
         if: (success() || failure()) && steps.merge.outcome == 'success'
-        # The report of R015 (D3652) compares avx2-runtime with the committed records of
+        # The report of R015 compares avx2-runtime with the committed records of
         # main. A report, never a failure: without the revision the report says it is not made.
         continue-on-error: true
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
-      - name: Gates in cycles on the fresh results (D321, the release gate)
+      - name: Gates in cycles on the fresh results (R013, the release gate)
         if: (success() || failure()) && steps.merge.outcome == 'success'
         run: |
           cargo xtask check cycles --results "$RUNNER_TEMP/cycle-results" ${{ needs.plan.outputs.partial == 'true' && '--partial' || '' }}

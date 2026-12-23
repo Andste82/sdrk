@@ -1,4 +1,4 @@
-//! The committed cycle results `benches/results/cycles/<platform>.json` (M13.1 §2, D2704).
+//! The committed cycle results `benches/results/cycles/<platform>.json` (R005).
 //!
 //! `cargo measure` writes them with `--merge` (the records of the measured entries replace or
 //! add those of the file, everything else stays as it is) or `--all` (every entry on every
@@ -6,16 +6,16 @@
 //! model: the comparison, the samples of the counted calls and, on the reference model and the
 //! counter-model of the level, the cycles per sample of ours and of the comparison with the ratio,
 //! the efficiency and the coverage, in the judged cycle mode (`whole-loop`), and the SNR in dB of
-//! both sides against the f64 reference (`snr_db`, D34, D2749). The comparison is the library
-//! reference of D32; where there is none it is our own scalar (`sdrk scalar`), information
-//! only. `comparison_kind` says which (`library`, `own_scalar`, `own_build`, D2767): a record
+//! both sides against the f64 reference (`snr_db`, R025, R026). The comparison is the library
+//! opponent of R006; where there is none it is our own scalar (`sdrk scalar`), information
+//! only. `comparison_kind` says which (`library`, `own_scalar`, `own_build`, R008): a record
 //! whose comparison is our own code never decides a status. The records of `avx2-runtime` compare
 //! with our own fixed `avx2` build (`own_build`, information) and name in `judged_against` the
-//! library of the `avx2` record that the gate judges them against (D2764). On
-//! the levels with a branch simulation (D1611) the branches and mispredictions per sample of
-//! both sides and the cost `cycles + mispredictions × penalty` on both models (D1612). An entry
+//! library of the `avx2` record that the gate judges them against (R016). On
+//! the levels with a branch simulation (R004) the branches and mispredictions per sample of
+//! both sides and the cost `cycles + mispredictions × penalty` on both models. An entry
 //! that was not simulated keeps its note. The file names the tools that made the records (the
-//! `llvm-mca` build, checked for the corrections of D942, D3353, D3680 and D3700, the profiler of each level,
+//! `llvm-mca` build, checked for the corrections of its three patches, the profiler of each level,
 //! Valgrind, the Rust compiler); a merge with other tools is refused, because the records of one file
 //! must be comparable.
 //!
@@ -36,21 +36,21 @@ pub fn dir(root: &Path) -> PathBuf {
     root.join("benches").join("results").join("cycles")
 }
 
-/// The judged cycle mode of the committed records (D33).
+/// The judged cycle mode of the committed records (R001).
 pub const MODE: crate::mca::CycleMode = crate::mca::CycleMode::WholeLoop;
 
 /// The method of the records, as written into every file.
 fn method() -> Value {
     json!({
         "command": "cargo measure <kernel> --merge, or cargo measure --all (the cycles and, where they are simulated, the branches)",
-        "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (D33, D68)",
+        "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (R001, R002)",
         "cycle_mode": MODE.name(),
-        "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (D1611)",
-        "cost": "cycles + mispredictions x penalty of the core model (D1611, D1612)",
+        "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (R004)",
+        "cost": "cycles + mispredictions x penalty of the core model (R004)",
         "address_space": if crate::bench::fixed_layout() {
-            "fixed: the profiled processes run under setarch -R (I13.1-1)"
+            "fixed: the profiled processes run under setarch -R"
         } else {
-            "randomized: setarch -R is not permitted here (I13.1-1)"
+            "randomized: setarch -R is not permitted here"
         },
         "note": "only the ratio of ours to the comparison on one model means something; the cycles are no hardware figures",
     })
@@ -64,7 +64,7 @@ fn field<'a>(v: &'a Value, key: &str) -> &'a Value {
 /// One side of a model in the record: the cycles per sample, the efficiency and the coverage,
 /// and where `llvm-mca` rejected units of the side, `extrapolated`: their number, their share of
 /// the executed instructions (extrapolated at the cycles per instruction of the simulated units)
-/// and the distinct reasons of `llvm-mca` (D3736).
+/// and the distinct reasons of `llvm-mca`.
 fn side(simulation: &Value) -> Value {
     let mut s = Map::new();
     for key in ["cycles_per_sample", "efficiency", "coverage"] {
@@ -201,11 +201,11 @@ fn level_header(level: &str, block_counts: &Value) -> anyhow::Result<Map<String,
         json!(if crate::branches::simulated_level(level) {
             "valgrind cachegrind --branch-sim=yes on the x86-64 build of the level"
         } else if level == "avx2-runtime" {
-            "not simulated: the run-time-detection build of avx2 (D2702)"
+            "not simulated: the run-time-detection build of avx2 (R016)"
         } else if level == "avx512" {
-            "not simulated: Valgrind runs no AVX-512 (I44-16)"
+            "not simulated: Valgrind runs no AVX-512"
         } else {
-            "not simulated (D1611)"
+            "not simulated (R004)"
         }),
     );
     Ok(h)
@@ -259,7 +259,7 @@ pub fn levels_of(cycles: &Value, branches: Option<&Value>) -> anyhow::Result<Map
 ///
 /// # Errors
 /// The document was made with other tools or another method (for example the other address
-/// space, D2710), or a measured level has another header (models, mode, profiler) than the
+/// space), or a measured level has another header (models, mode, profiler) than the
 /// document: its records would not be comparable, so the whole platform is to be measured
 /// again with `--all`.
 pub fn merge(
@@ -374,11 +374,11 @@ const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-memdep.patch";
 /// [`MEMDEP_PATCH`]: a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell
 /// the corrected build from one without the patch. The loop is simulated as `cargo measure`
 /// simulates a unit of its shape: with the store-to-load pairs of
-/// [`crate::memdep::store_to_load`], so the probes of D3700, D3801 and D3806 check the method as well
+/// [`crate::memdep::store_to_load`], so the memory probes check the method as well
 /// as the build.
 struct Probe {
-    /// The decision of the correction.
-    decision: &'static str,
+    /// The name of the check.
+    check: &'static str,
     /// The patch that makes the correction.
     patch: &'static str,
     /// The core model (`cortex-*`: AArch64, else x86-64).
@@ -387,7 +387,7 @@ struct Probe {
     asm: &'static str,
     /// What the body is in a program: a loop body, or code outside every loop, whose loads are
     /// paired with the stores of the repetition before only where a caller's loop enters it
-    /// (D3800, D3805: [`crate::mca::straight_shape`] of the counts of a profile).
+    /// ([`crate::mca::straight_shape`] of the counts of a profile).
     shape: Shape,
     /// The least and the most cycles per iteration of the corrected build.
     range: (f64, f64),
@@ -398,39 +398,38 @@ struct Probe {
 /// The iterations of every probe.
 const ITERATIONS: u32 = 1000;
 
-/// Four independent stores per iteration (D942).
+/// Four independent stores per iteration.
 const STORE_PROBE: &str =
     "movq %rax, (%rdi)\nmovq %rax, 8(%rdi)\nmovq %rax, 16(%rdi)\nmovq %rax, 24(%rdi)\n";
 
-/// An add on `xmm0` and a zero idiom of `xmm0` (D3353): the zero idiom breaks the chain of the
+/// An add on `xmm0` and a zero idiom of `xmm0`: the zero idiom breaks the chain of the
 /// add, so the loop is bound by its two uops, not by the latency of the add.
 const ZERO_IDIOM_PROBE: &str = "vaddpd %xmm0, %xmm0, %xmm0\nvxorps %xmm0, %xmm0, %xmm0\n";
 
-/// An add on `xmm0` and a ones idiom of `xmm0` (D3353): the ones idiom does not wait for the add,
+/// An add on `xmm0` and a ones idiom of `xmm0`: the ones idiom does not wait for the add,
 /// so the loop is bound by the two uops on the two vector ports of `skylake`, not by the latency
 /// of the add.
 const ONES_IDIOM_PROBE: &str = "vaddpd %xmm0, %xmm0, %xmm0\nvpcmpeqd %xmm0, %xmm0, %xmm0\n";
 
-/// A chain of adds through an eliminated move between vector registers (D3680): the add reads the
+/// A chain of adds through an eliminated move between vector registers: the add reads the
 /// moved value, the sum of the iteration before, so the loop is bound by the latency of the add
 /// (3 cycles on `znver3`). Without the fix of the move elimination the move's destination
 /// follows its source to the load that overwrites it, and the chain is lost (0.51).
 const VECTOR_MOVE_PROBE: &str = "movaps %xmm1, %xmm0\nmovups (%rdi), %xmm1\naddps %xmm0, %xmm1\n";
 
-/// The same chain through an eliminated move between general registers (D3680): bound by the
+/// The same chain through an eliminated move between general registers: bound by the
 /// latency of the multiply (3 cycles on `znver3`); without the fix 1.01.
 const GPR_MOVE_PROBE: &str = "movq %rax, %rcx\nmovq (%rdi), %rax\nimulq %rcx, %rax\n";
 
 /// A loop whose definition of `rdx` is also held by `rbx` after the swap, and whose two
-/// partial writes of `dl` and `bl` both merge with it (D3682): the simulation must end. With
-/// the first version of the fix of D3680 a build without assertions never ended it (the
-/// second partial write replaced the first in the one slot of the definition).
+/// partial writes of `dl` and `bl` both merge with it: the simulation must end (a fix of the move elimination that keeps one
+/// partial write per definition never ends it in a build without assertions).
 const PARTIAL_SWAP_PROBE: &str = "movb %al, %dl\nmovb %al, %bl\nxchgl %ebx, %edx\n";
 
-/// The same with an eliminated 64-bit move between two partial writes (D3682).
+/// The same with an eliminated 64-bit move between two partial writes.
 const PARTIAL_MOVE_PROBE: &str = "movw %dx, %dx\nmovq %rax, %rdx\nmovb %dl, %al\n";
 
-/// A value carried through memory from one iteration to the next (D3700): the load reads what
+/// A value carried through memory from one iteration to the next: the load reads what
 /// the store of the iteration before wrote, so the loop is bound by the chain load -> multiply
 /// -> store, the latency of the load and of the multiply (11.0 cycles on `znver3` and
 /// `alderlake`). Without the option of the third patch (or without the pairs of the method)
@@ -440,27 +439,26 @@ const PARTIAL_MOVE_PROBE: &str = "movw %dx, %dx\nmovq %rax, %rdx\nmovb %dl, %al\
 const MEMORY_CHAIN_PROBE: &str =
     "vmovss (%rdi), %xmm0\nvmulss %xmm1, %xmm0, %xmm0\nvmovss %xmm0, (%rdi)\n";
 
-/// The same chain on AArch64 (D3700): the latencies of `ldr` and `fmul` on `cortex-a72`, 9
+/// The same chain on AArch64: the latencies of `ldr` and `fmul` on `cortex-a72`, 9
 /// cycles; about one cycle without the option.
 const MEMORY_CHAIN_PROBE_AARCH64: &str = "ldr s0, [x0]\nfmul s0, s0, s1\nstr s0, [x0]\n";
 
 /// The shape of code outside every loop that runs once per call of the measured entry: 1024
-/// runs in the 1024 counted calls of `fft_64` (D3801).
+/// runs in the 1024 counted calls of `fft_64`.
 const ONCE_PER_CALL: Shape = crate::mca::straight_shape(1024.0, 1024);
 
 /// The shape of code outside every loop that a caller's loop enters once per sample: 65 536
-/// runs in the 16 counted calls of 4096 samples of `squelch`, GNU Radio's `pwr_update_state`
-/// (D3806).
+/// runs in the 16 counted calls of 4096 samples of `squelch`, GNU Radio's `pwr_update_state`.
 const ONCE_PER_SAMPLE: Shape = crate::mca::straight_shape(65_536.0, 16);
 
-/// An in-place streaming loop (D3700): the load of the next iteration reads the next block,
+/// An in-place streaming loop: the load of the next iteration reads the next block,
 /// because the pointer moves after the store, so no load waits for a store and the loop takes
 /// about one cycle. A method that ordered every load after the stores (`-noalias=false`) takes
 /// 12.0 cycles on `znver3` and 24.0 on `alderlake`.
 const IN_PLACE_PROBE: &str =
     "vmovups (%rdi), %ymm0\nvmulps %ymm1, %ymm0, %ymm0\nvmovups %ymm0, (%rdi)\naddq $32, %rdi\n";
 
-/// A spill that the iteration reloads at once (D3700, the loop of `rotate_cq15` at `avx2`):
+/// A spill that the iteration reloads at once (the loop of `rotate_cq15` at `avx2`):
 /// the load reads the store before it, and the rest of the iteration (three multiplies, a
 /// store through a moving pointer) does not feed the next spill, so the iterations overlap
 /// and the loop takes 2.012 cycles on `znver3`, 1.532 on `alderlake`: its port bound (`Block
@@ -474,7 +472,7 @@ const SPILL_PROBE: &str = "vmovss %xmm1, (%rsp)\nvmovss (%rsp), %xmm0\nvmulss %x
 /// The checks of the corrected `llvm-mca`.
 const PROBES: [Probe; 21] = [
     Probe {
-        decision: "D942",
+        check: "stores",
         patch: SCHED_PATCH,
         cpu: "znver2",
         asm: STORE_PROBE,
@@ -483,7 +481,7 @@ const PROBES: [Probe; 21] = [
         expect: "one store per cycle, 4.0 cycles per iteration (the release: three per cycle, 1.4)",
     },
     Probe {
-        decision: "D3353",
+        check: "idioms",
         patch: SCHED_PATCH,
         cpu: "alderlake",
         asm: ZERO_IDIOM_PROBE,
@@ -492,7 +490,7 @@ const PROBES: [Probe; 21] = [
         expect: "the zero idiom breaks the chain, 0.5 cycles per iteration (the release: 4.0, the latency of the add)",
     },
     Probe {
-        decision: "D3353",
+        check: "idioms",
         patch: SCHED_PATCH,
         cpu: "sapphirerapids",
         asm: ZERO_IDIOM_PROBE,
@@ -501,7 +499,7 @@ const PROBES: [Probe; 21] = [
         expect: "the zero idiom breaks the chain, 0.5 cycles per iteration (the release: 4.0, the latency of the add)",
     },
     Probe {
-        decision: "D3353",
+        check: "idioms",
         patch: SCHED_PATCH,
         cpu: "skylake",
         asm: ONES_IDIOM_PROBE,
@@ -510,7 +508,7 @@ const PROBES: [Probe; 21] = [
         expect: "the ones idiom breaks the chain, 1.0 cycles per iteration (the release: 5.0, the latencies of the add and the compare)",
     },
     Probe {
-        decision: "D3680",
+        check: "move-elim",
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: VECTOR_MOVE_PROBE,
@@ -519,7 +517,7 @@ const PROBES: [Probe; 21] = [
         expect: "the eliminated `movaps` keeps the chain of the add, 3.0 cycles per iteration (without the patch: 0.51)",
     },
     Probe {
-        decision: "D3680",
+        check: "move-elim",
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: GPR_MOVE_PROBE,
@@ -528,7 +526,7 @@ const PROBES: [Probe; 21] = [
         expect: "the eliminated `movq` keeps the chain of the multiply, 3.0 cycles per iteration (without the patch: 1.01)",
     },
     Probe {
-        decision: "D3682",
+        check: "partial-writes",
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: PARTIAL_SWAP_PROBE,
@@ -537,7 +535,7 @@ const PROBES: [Probe; 21] = [
         expect: "an end of the simulation (the first version of the patch: none)",
     },
     Probe {
-        decision: "D3682",
+        check: "partial-writes",
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: PARTIAL_MOVE_PROBE,
@@ -546,7 +544,7 @@ const PROBES: [Probe; 21] = [
         expect: "an end of the simulation (the first version of the patch: none)",
     },
     Probe {
-        decision: "D3700",
+        check: "memory-chain",
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: MEMORY_CHAIN_PROBE,
@@ -555,7 +553,7 @@ const PROBES: [Probe; 21] = [
         expect: "the load waits for the store of the iteration before, 11.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
     },
     Probe {
-        decision: "D3700",
+        check: "memory-chain",
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: MEMORY_CHAIN_PROBE,
@@ -564,7 +562,7 @@ const PROBES: [Probe; 21] = [
         expect: "the load waits for the store of the iteration before, 11.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 0.69; with -noalias=false: 23.0)",
     },
     Probe {
-        decision: "D3700",
+        check: "memory-chain",
         patch: MEMDEP_PATCH,
         cpu: "cortex-a72",
         asm: MEMORY_CHAIN_PROBE_AARCH64,
@@ -573,7 +571,7 @@ const PROBES: [Probe; 21] = [
         expect: "the load waits for the store of the iteration before, 9.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
     },
     Probe {
-        decision: "D3700",
+        check: "memory-chain",
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: IN_PLACE_PROBE,
@@ -582,7 +580,7 @@ const PROBES: [Probe; 21] = [
         expect: "no load waits for a store, 1.01 cycles per iteration (every load after the stores, -noalias=false: 12.0)",
     },
     Probe {
-        decision: "D3700",
+        check: "memory-chain",
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: IN_PLACE_PROBE,
@@ -592,7 +590,7 @@ const PROBES: [Probe; 21] = [
     },
     Probe {
         patch: MEMDEP_PATCH,
-        decision: "D3700",
+        check: "memory-chain",
         cpu: "znver3",
         asm: SPILL_PROBE,
         shape: Shape::Loop,
@@ -601,7 +599,7 @@ const PROBES: [Probe; 21] = [
     },
     Probe {
         patch: MEMDEP_PATCH,
-        decision: "D3700",
+        check: "memory-chain",
         cpu: "alderlake",
         asm: SPILL_PROBE,
         shape: Shape::Loop,
@@ -609,7 +607,7 @@ const PROBES: [Probe; 21] = [
         expect: "the paired store does not wait for the older stores, at most 2.1 cycles per iteration (in order behind them: about 18)",
     },
     Probe {
-        decision: "D3801",
+        check: "straight-once",
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: MEMORY_CHAIN_PROBE,
@@ -618,7 +616,7 @@ const PROBES: [Probe; 21] = [
         expect: "outside every loop the load does not wait for the store of the repetition before, 1.014 cycles per iteration (paired as a loop: 11.0)",
     },
     Probe {
-        decision: "D3801",
+        check: "straight-once",
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: MEMORY_CHAIN_PROBE,
@@ -627,7 +625,7 @@ const PROBES: [Probe; 21] = [
         expect: "outside every loop the load does not wait for the store of the repetition before, 0.692 cycles per iteration (paired as a loop: 11.0)",
     },
     Probe {
-        decision: "D3801",
+        check: "straight-once",
         patch: MEMDEP_PATCH,
         cpu: "cortex-a72",
         asm: MEMORY_CHAIN_PROBE_AARCH64,
@@ -636,7 +634,7 @@ const PROBES: [Probe; 21] = [
         expect: "outside every loop the load does not wait for the store of the repetition before, 1.012 cycles per iteration (paired as a loop: 9.0)",
     },
     Probe {
-        decision: "D3806",
+        check: "straight-entered",
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: MEMORY_CHAIN_PROBE,
@@ -645,7 +643,7 @@ const PROBES: [Probe; 21] = [
         expect: "outside every loop, entered once per sample, the load waits for the store of the call before, 11.0 cycles per iteration (as once per call: 1.01)",
     },
     Probe {
-        decision: "D3806",
+        check: "straight-entered",
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: MEMORY_CHAIN_PROBE,
@@ -654,7 +652,7 @@ const PROBES: [Probe; 21] = [
         expect: "outside every loop, entered once per sample, the load waits for the store of the call before, 11.0 cycles per iteration (as once per call: 0.69)",
     },
     Probe {
-        decision: "D3806",
+        check: "straight-entered",
         patch: MEMDEP_PATCH,
         cpu: "cortex-a72",
         asm: MEMORY_CHAIN_PROBE_AARCH64,
@@ -665,7 +663,7 @@ const PROBES: [Probe; 21] = [
 ];
 
 /// How long a probe may run: each takes well under a second; a build that never ends a
-/// simulation (D3682) fails the probe instead of stopping the check.
+/// simulation fails the probe instead of stopping the check.
 const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// The simulated cycles per iteration of `asm` on `cpu`; `None` if `llvm-mca` does not end
@@ -749,12 +747,12 @@ fn probe_result(got: Option<f64>) -> String {
     )
 }
 
-/// What a failed probe tells: the decision, the patch that is missing, the core model, the cycles
+/// What a failed probe tells: the check, the patch that is missing, the core model, the cycles
 /// per iteration and what the corrected build gives.
 fn missing_correction(p: &Probe, got: Option<f64>) -> String {
     format!(
         "{} ({}) on `{}`: {}, the corrected build gives {}",
-        p.decision,
+        p.check,
         p.patch,
         p.cpu,
         probe_result(got),
@@ -790,7 +788,7 @@ pub fn llvm_mca_missing_corrections(
         if print {
             println!(
                 "llvm-mca correction {} on `{}`: {} ({})",
-                p.decision,
+                p.check,
                 p.cpu,
                 probe_result(got),
                 if pass { "ok" } else { "MISSING" }
@@ -804,7 +802,7 @@ pub fn llvm_mca_missing_corrections(
     Ok((missing, missing_patches(failed)))
 }
 
-/// Fails unless the `llvm-mca` in use has the corrections of D942, D3353, D3680 and D3700: the committed
+/// Fails unless the `llvm-mca` in use has the corrections of its three patches: the committed
 /// results are made with the corrected build only.
 ///
 /// # Errors
@@ -840,12 +838,12 @@ fn lacks_corrections(mca: &Path, missing: &[String], patches: &[&str]) -> String
 }
 
 /// The tools of the records of `platform`: the `llvm-mca` build (it must have the corrections of
-/// D942, D3353, D3680 and D3700), the Rust compiler of the work tree, the compilers of the C references (from their
+/// its three patches), the Rust compiler of the work tree, the compilers of the C references (from their
 /// manifest, `benches/target/refs/<platform>/refs.json`) and the profilers of the levels of the
 /// platform (Intel SDE, Valgrind, QEMU, wasmtime).
 ///
 /// # Errors
-/// `llvm-mca` cannot run or lacks the corrections of D942, D3353, D3680 and D3700.
+/// `llvm-mca` cannot run or lacks the corrections of its three patches.
 #[allow(
     clippy::large_stack_frames,
     reason = "std::process::Command and the plan table are large; xtask is a host tool"
@@ -858,7 +856,7 @@ pub fn tools(root: &Path, platform: &str) -> anyhow::Result<Value> {
     t.insert(
         "llvm-mca".into(),
         json!(format!(
-            "{}, with the corrections of D942, D3353, D3680 and D3700",
+            "{}, with the corrections of its three patches",
             version_line(&mca, &["--version"], "LLVM version", root).unwrap_or_else(missing)
         )),
     );
@@ -1096,8 +1094,8 @@ pub struct Differences {
     /// not have, a record that was simulated in `base` and not in `fresh`, and, for a complete
     /// run, a record of `base` that `fresh` does not have.
     pub drift: Vec<String>,
-    /// For information (the gate judges the cycles, D2708): a record whose cost (cycles +
-    /// mispredictions x penalty, D1611) differs by more than the tolerance on a model.
+    /// For information (the gate judges the cycles, R001): a record whose cost (cycles +
+    /// mispredictions x penalty, R004) differs by more than the tolerance on a model.
     pub cost: Vec<String>,
 }
 
@@ -1206,9 +1204,8 @@ pub fn differences(base: &[Value], fresh: &[Value], tolerance: f64, complete: bo
     d
 }
 
-/// The reproduction check of the corrected `llvm-mca` (D942): `costas` at `neon`, ours, on the
-/// reference and the counter-model, in the two decimals of the tables (54.09 on the
-/// counter-model before the detector limit of D2554, 54.10 since, D2761).
+/// The reproduction check of the corrected `llvm-mca`: `costas` at `neon`, ours, on the
+/// reference and the counter-model, in two decimals.
 pub const REPRODUCTION: (&str, &str, &str, [f64; 2]) =
     ("aarch64", "neon", "costas", [86.13, 54.10]);
 
@@ -1235,13 +1232,13 @@ pub fn check_reproduction(dir: &Path) -> anyhow::Result<()> {
     let want: Vec<String> = want.iter().map(|x| format!("{x:.2}")).collect();
     if got != want {
         bail!(
-            "the reproduction check failed: `{entry}` at `{level}` gives {} cycles per sample, the corrected llvm-mca gives {} (D942)",
+            "the reproduction check failed: `{entry}` at `{level}` gives {} cycles per sample, the corrected llvm-mca gives {}",
             got.join(" / "),
             want.join(" / ")
         );
     }
     println!(
-        "reproduction check: `{entry}` at `{level}` {} (D942)",
+        "reproduction check: `{entry}` at `{level}` {}",
         got.join(" / ")
     );
     Ok(())
@@ -1316,12 +1313,12 @@ pub fn run(args: &[&str]) -> anyhow::Result<bool> {
 mod tests {
     use super::*;
 
-    /// The probes of the move elimination (D3680) on `znver3`, 1000 iterations: the build with
+    /// The probes of the move elimination on `znver3`, 1000 iterations: the build with
     /// both patches gives 3.011 (`movaps`) and 3.008 (`movq`), the build with the first patch
     /// only and the release 0.513 and 1.010.
     #[test]
     fn the_move_probes_tell_the_build_with_the_second_patch() {
-        let moves: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3680").collect();
+        let moves: Vec<&Probe> = PROBES.iter().filter(|p| p.check == "move-elim").collect();
         assert_eq!(moves.len(), 2);
         for (p, fixed, without) in [(moves[0], 3.011, 0.513), (moves[1], 3.008, 1.010)] {
             assert_eq!((p.cpu, p.patch), ("znver3", MOVE_ELIM_PATCH));
@@ -1335,21 +1332,28 @@ mod tests {
         assert!(
             PROBES
                 .iter()
-                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700" | "D3801" | "D3806"))
+                .filter(|p| !matches!(
+                    p.check,
+                    "move-elim"
+                        | "partial-writes"
+                        | "memory-chain"
+                        | "straight-once"
+                        | "straight-entered"
+                ))
                 .all(|p| p.patch == SCHED_PATCH)
         );
     }
 
     #[test]
     fn a_build_without_the_second_patch_is_refused_by_name() {
-        let moves: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3680").collect();
+        let moves: Vec<&Probe> = PROBES.iter().filter(|p| p.check == "move-elim").collect();
         let missing: Vec<String> = moves
             .iter()
             .zip([0.513, 1.010])
             .map(|(p, got)| missing_correction(p, Some(got)))
             .collect();
         assert!(missing[0].starts_with(
-            "D3680 (assets/llvm-mca-23.1.1-move-elim.patch) on `znver3`: 0.513 cycles per iteration"
+            "move-elim (assets/llvm-mca-23.1.1-move-elim.patch) on `znver3`: 0.513 cycles per iteration"
         ));
         let patches = missing_patches(moves.iter().copied());
         assert_eq!(patches, [MOVE_ELIM_PATCH]);
@@ -1362,7 +1366,10 @@ mod tests {
         );
         assert!(e.contains("1.010 cycles per iteration"), "{e}");
         // A simulation that does not end fails its probe and says so.
-        let partial: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3682").collect();
+        let partial: Vec<&Probe> = PROBES
+            .iter()
+            .filter(|p| p.check == "partial-writes")
+            .collect();
         assert_eq!(partial.len(), 2);
         for p in &partial {
             assert_eq!((p.cpu, p.patch), ("znver3", MOVE_ELIM_PATCH));
@@ -1371,7 +1378,7 @@ mod tests {
         }
         assert!(
             missing_correction(partial[0], None).starts_with(
-                "D3682 (assets/llvm-mca-23.1.1-move-elim.patch) on `znver3`: no result (no end within 120 s, or llvm-mca failed),"
+                "partial-writes (assets/llvm-mca-23.1.1-move-elim.patch) on `znver3`: no result (no end within 120 s, or llvm-mca failed),"
             ),
             "{}",
             missing_correction(partial[0], None)
@@ -1383,7 +1390,7 @@ mod tests {
         );
     }
 
-    /// The probes of the store-to-load dependencies (D3700), 1000 iterations: the build with the
+    /// The probes of the store-to-load dependencies, 1000 iterations: the build with the
     /// three patches gives 11.004 (`znver3`), 11.015 (`alderlake`) and 9.004 (`cortex-a72`) for
     /// the chains and 1.014 / 1.026 for the in-place loop (CI run 49408879806). The chains pass
     /// only with their latency, not with the cycles of a loop whose load does not wait (a build
@@ -1392,7 +1399,10 @@ mod tests {
     /// for its stores.
     #[test]
     fn the_memory_probes_tell_the_build_and_the_method() {
-        let memory: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3700").collect();
+        let memory: Vec<&Probe> = PROBES
+            .iter()
+            .filter(|p| p.check == "memory-chain")
+            .collect();
         assert_eq!(memory.len(), 7);
         assert!(memory.iter().all(|p| p.patch == MEMDEP_PATCH));
         assert!(memory.iter().all(|p| p.shape == Shape::Loop));
@@ -1439,14 +1449,16 @@ mod tests {
         );
     }
 
-    /// The probes of the code outside every loop (D3801, the rule of D3800): the chains of
-    /// D3700 simulated as a straight block keep no pair across their repetitions and take about
+    /// The probes of the code outside every loop: the memory chains simulated as a straight block keep no pair across their repetitions and take about
     /// one cycle (1.014 / 0.692 / 1.012 on `znver3` / `alderlake` / `cortex-a72`, CI run
     /// 49634210426); paired as a loop they take the latency of the chain and fail. The same
-    /// text as a loop keeps its pair (the probes of D3700).
+    /// text as a loop keeps its pair (the memory-chain probes).
     #[test]
     fn the_straight_probes_have_no_pair_across_the_repetitions() {
-        let straight: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3801").collect();
+        let straight: Vec<&Probe> = PROBES
+            .iter()
+            .filter(|p| p.check == "straight-once")
+            .collect();
         assert_eq!(straight.len(), 3);
         for (p, cycles) in straight.iter().zip([1.014, 0.692, 1.012]) {
             assert_eq!(p.shape, Shape::Straight);
@@ -1463,7 +1475,7 @@ mod tests {
                 [(2, 0)]
             );
             // The loop probe of the same chain on the same model is there and kept.
-            assert!(PROBES.iter().any(|q| q.decision == "D3700"
+            assert!(PROBES.iter().any(|q| q.check == "memory-chain"
                 && q.cpu == p.cpu
                 && q.asm == p.asm
                 && q.shape == Shape::Loop));
@@ -1471,12 +1483,15 @@ mod tests {
     }
 
     /// The probes of code outside every loop that a caller's loop enters once per sample
-    /// (D3806, the rule of D3805): the counts of `pwr_update_state` give the shape of a loop,
-    /// and the chain of D3700 keeps its latency, as the loop probes of the same text; simulated
+    /// the counts of `pwr_update_state` give the shape of a loop,
+    /// and the memory chain keeps its latency, as the loop probes of the same text; simulated
     /// as once per call it takes about one cycle and fails them.
     #[test]
     fn the_probes_entered_per_sample_keep_the_pair_across_the_calls() {
-        let entered: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3806").collect();
+        let entered: Vec<&Probe> = PROBES
+            .iter()
+            .filter(|p| p.check == "straight-entered")
+            .collect();
         assert_eq!(entered.len(), 3);
         assert_eq!(ONCE_PER_SAMPLE, Shape::Loop);
         for p in entered {
@@ -1492,7 +1507,7 @@ mod tests {
                 [(2, 0)]
             );
             // The probe of the same text once per call is there and kept.
-            assert!(PROBES.iter().any(|q| q.decision == "D3801"
+            assert!(PROBES.iter().any(|q| q.check == "straight-once"
                 && q.cpu == p.cpu
                 && q.asm == p.asm
                 && q.shape == Shape::Straight));
@@ -1566,7 +1581,7 @@ mod tests {
         assert_eq!(rejection_reason("note: odd"), "note: odd");
     }
 
-    /// The units that `llvm-mca` rejected are named in the record of the side (IMCA-2, D3736);
+    /// The units that `llvm-mca` rejected are named in the record of the side;
     /// a side without one keeps the three figures alone.
     #[test]
     fn a_record_names_the_extrapolated_units() {
@@ -1632,7 +1647,8 @@ mod tests {
 
     #[test]
     fn merge_changes_only_the_given_entries() {
-        let tools = json!({ "llvm-mca": "LLVM version 23.1.1, with the corrections of D942" });
+        let tools =
+            json!({ "llvm-mca": "LLVM version 23.1.1, with the corrections of its three patches" });
         let (doc, r, a) = merge(
             None,
             "x86_64",
@@ -1734,7 +1750,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(err.to_string().contains("block_counts"), "{err}");
-        // Records of another method (another address space, D2710) are not mixed into one file.
+        // Records of another method (another address space) are not mixed into one file.
         let mut randomized = method();
         randomized["address_space"] = json!("randomized");
         let err = merge(
@@ -1900,7 +1916,7 @@ mod tests {
         };
         write_costas(86.130_259, 54.104_008);
         check_reproduction(root.path()).unwrap();
-        // The value before the detector limit of D2554 no longer reproduces.
+        // An older value no longer reproduces.
         write_costas(86.131_242, 54.094_621);
         let err = check_reproduction(root.path()).unwrap_err();
         assert!(err.to_string().contains("86.13 / 54.09"), "{err}");

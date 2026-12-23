@@ -2,7 +2,7 @@
   "levels": {
     "simd128": {
       "block_counts": "valgrind callgrind on wasmtime run of the module compiled ahead of time by Cranelift (wasmtime 50.0.1, --target x86_64-unknown-linux-gnu, opt-level 2, regalloc backtracking, no inlining, the ISA flags of x86-64-v3 on and has_avx_vnni has_avx512bitalg has_avx512dq has_avx512vl has_avx512vbmi has_avx512f has_avx512vnni has_apx off), execution counts per instruction and taken jumps inside the calls into the module",
-      "branches": "not simulated (D1611)",
+      "branches": "not simulated (R004)",
       "counter_model": "alderlake",
       "cycle_mode": "whole-loop",
       "entries": {
@@ -12554,17 +12554,17 @@
     }
   },
   "method": {
-    "address_space": "fixed: the profiled processes run under setarch -R (I13.1-1)",
-    "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (D1611)",
+    "address_space": "fixed: the profiled processes run under setarch -R",
+    "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (R004)",
     "command": "cargo measure <kernel> --merge, or cargo measure --all (the cycles and, where they are simulated, the branches)",
-    "cost": "cycles + mispredictions x penalty of the core model (D1611, D1612)",
+    "cost": "cycles + mispredictions x penalty of the core model (R004)",
     "cycle_mode": "whole-loop",
-    "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (D33, D68)",
+    "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (R001, R002)",
     "note": "only the ratio of ours to the comparison on one model means something; the cycles are no hardware figures"
   },
   "platform": "wasm32",
   "tools": {
-    "llvm-mca": "LLVM version 23.1.1, with the corrections of D942, D3353, D3680 and D3700",
+    "llvm-mca": "LLVM version 23.1.1, with the corrections of its three patches",
     "references_cc": "Ubuntu clang version 21.1.8 (6ubuntu1)",
     "references_kfr_cxx": "Ubuntu clang version 21.1.8 (6ubuntu1)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

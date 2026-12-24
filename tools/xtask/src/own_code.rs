@@ -137,16 +137,17 @@ mod tests {
 
     #[test]
     fn the_stale_own_build_judgement_fails_and_history_and_information_pass() {
-        let text = crate::refs::text(b"\
-| Run-time detection (`avx2-runtime`, D2702) | ours \xe2\x89\xa4 1.02 \xc3\x97 our own fixed `avx2` build |
-| `avx2-runtime` | callgrind; judged against our own numbers at `avx2` (at most 1.02\xc3\x97) |
-- D2708: `avx2-runtime` against our own `avx2` build with `_limits.runtime` (1.02). Superseded by D2764.
-- `_limits.runtime`, `Caps::runtime` and the own-build judgement are removed (D2764).
-The column `ours / avx2 build` is ours against our own fixed `avx2` build, information only.
-Comparisons of our code with our own code are information and checks, never a status.
-`fft_64` 1.07 of the same kernel at compile-time `avx2`, limit 1.02.
-");
-        let f = lint_text(Path::new("docs/method.md"), text, false);
+        let text = [
+            crate::refs::text(b"| Run-time detection (`avx2-runtime`, D2702) | ours \xe2\x89\xa4 1.02 \xc3\x97 our own fixed `avx2` build |\n"),
+            crate::refs::text(b"| `avx2-runtime` | callgrind; judged against our own numbers at `avx2` (at most 1.02\xc3\x97) |\n"),
+            crate::refs::text(b"- D2708: `avx2-runtime` against our own `avx2` build with `_limits.runtime` (1.02). Superseded by D2764.\n"),
+            crate::refs::text(b"- `_limits.runtime`, `Caps::runtime` and the own-build judgement are removed (D2764).\n"),
+            crate::refs::text(b"The column `ours / avx2 build` is ours against our own fixed `avx2` build, information only.\n"),
+            crate::refs::text(b"Comparisons of our code with our own code are information and checks, never a status.\n"),
+            crate::refs::text(b"`fft_64` 1.07 of the same kernel at compile-time `avx2`, limit 1.02.\n"),
+        ]
+        .concat();
+        let f = lint_text(Path::new("docs/method.md"), &text, false);
         assert_eq!(lines(&f), vec![1, 2, 7], "{f:?}");
         assert!(f[0].message.contains("R016"));
     }
@@ -160,22 +161,21 @@ Comparisons of our code with our own code are information and checks, never a st
 
     #[test]
     fn milestones_are_checked_in_their_status_sections_only() {
-        let text = crate::refs::text(
-            b"\
-# M13
-## Status
-fft 64: limit 1.02 of the fixed build.
-### Status of the acceptance criteria
-judged against our own numbers.
-## Specification
-The level `avx2-runtime` with `_limits.runtime` 1.02.
-## Status
-Amended by D2764: `_limits.runtime` 1.02 no longer judges.
-",
-        );
+        let text = [
+            crate::refs::text(b"# M13\n"),
+            crate::refs::text(b"## Status\n"),
+            crate::refs::text(b"fft 64: limit 1.02 of the fixed build.\n"),
+            crate::refs::text(b"### Status of the acceptance criteria\n"),
+            crate::refs::text(b"judged against our own numbers.\n"),
+            crate::refs::text(b"## Specification\n"),
+            crate::refs::text(b"The level `avx2-runtime` with `_limits.runtime` 1.02.\n"),
+            crate::refs::text(b"## Status\n"),
+            crate::refs::text(b"Amended by D2764: `_limits.runtime` 1.02 no longer judges.\n"),
+        ]
+        .concat();
         let f = lint_text(
             Path::new(crate::refs::text(b"docs/milestones/M13.md")),
-            text,
+            &text,
             true,
         );
         assert_eq!(lines(&f), vec![3, 5], "{f:?}");

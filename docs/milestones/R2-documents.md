@@ -60,10 +60,10 @@ On `main` `d799f1c6`, size in kB.
 | --- | ---: | --- |
 | `docs/decisions-log.md`, `-obsolete.md`, `-history.md` | 1742, 368, 302 | in force → rules, K-/B- decisions, or `superseded` by code or JSON; forms tried → kernel files; deleted |
 | `docs/milestones/`: 85 finished milestone and round files, `README.md`, `RESTRUCTURE-plan.md`, `CONVENTIONS-M49-M56.md` | ~3400 | harvested, deleted |
-| `docs/milestones/`: 15 milestones not done | — | one issue each (labelled `milestone`), its body the full specification of the milestone; deleted |
+| `docs/milestones/`: 17 milestone files not done | — | 14 issues (labelled `milestone`), each body the full specification of its milestone file; the three embedded backends in the embedded issue; deleted |
 | ground rules: 77 copies in milestone files | ~15 each | the newest copy, every older difference checked, to `rules.md` as `R###`; copies deleted |
 | `docs/milestones/BACKLOG.md`, the follow-ups | — | 55 ideas → `docs/archive/ideas.md`; deleted |
-| `docs/open-items.md` | 304 | open work → the 6 issues; decided → K-/B- decisions; ideas → archive; dropped as listed in [Issues](#issues); composite parameter tables → block files; deleted |
+| `docs/open-items.md` | 304 | open work → the 7 open-work issues; decided → K-/B- decisions; ideas → archive; dropped as listed in [Issues](#issues); composite parameter tables → block files; deleted |
 | `docs/PLAN.md` | 32 | `docs/archive/PLAN.md` |
 | `docs/signal-analysis-notes.md`, `tetra-decoder-gaps.md` | 19, 18 | their to-dos → issues or archive; deleted |
 | `docs/performance.md` | 784 | method → `method.md` (nothing kernel-specific); rules → `rules.md`; kernel cases → kernel or block files; tables and history dropped; deleted |
@@ -122,7 +122,7 @@ The review reads in full every binding row and every row of a source in force (`
 
 ## Issues
 
-Exactly 21, reviewed by the maintainer; the list with problem and solution of each is attached to the pull request of this specification as a comment. Created in step 10 after his final OK.
+Exactly 21, reviewed by the maintainer; the list with problem and solution of each is attached to the pull request of this specification as a comment. Created in step 10 after his final OK of the third list (2026-12-24), which differs from the first: a seventh open-work issue (the accuracy regression guard), and no issue for the release v0.2.0, which follows R2 (step 12).
 
 | # | Title | Label |
 | --- | --- | --- |
@@ -132,7 +132,8 @@ Exactly 21, reviewed by the maintainer; the list with problem and solution of ea
 | 4 | Scalar polyphase loops do not vectorise (resample, fir_interpolate_real, fir_decimate) | `project` |
 | 5 | dot_complex C32 scalar at neon: vectorisation gain below 1.05 | `kernel:dot_complex` |
 | 6 | Dispatch the SIMD level once per block call | `project` |
-| 7–21 | the milestones not done (21: the release itself; its notes are step 12): spread, despread, code_search, code_track, pilot_equalize, fwht, TETRA downlink sync, OFDM demod, OFDM mod, OFDM sync, channel coding part 2, DAB FIC, DAB MP2, DAB+, Release v0.2.0 | `milestone` and `kernel:<name>` or `project` |
+| 7 | Accuracy regression guard for every tolerance case | `project` |
+| 8–21 | the milestones not done: spread, despread, code_search, code_track, pilot_equalize, fwht, TETRA downlink sync, OFDM demod, OFDM mod, OFDM sync, channel coding part 2, DAB FIC, DAB MP2, DAB+ | `milestone` and `kernel:<name>` or `project` |
 
 Every issue states the problem and, if known, the solution. #191 exists already. Not issues: everything decided (→ K-/B- decisions); the loose and parked ideas and follow-ups (→ `docs/archive/ideas.md`); the platform difference of golden vectors (last bit on Windows and arm64), a fact for `method.md`. Dropped entirely: publishing crates and npm, `sdrk-io` 1.0 conformance, SoapySDR gaps, `bresser_3ch`, sensor whole-chain and recordings, QAM equalizer restart, the harness-helper audit.
 
@@ -189,3 +190,5 @@ The maintainer's answers. Rows with a German quote are verbatim with a translati
 ## Progress
 
 Started on the maintainer's go of 2026-12-21. Steps 1 to 4 merged. Steps 5 to 8 integrated on one branch and reviewed together; the generic part of `blocks.md` in the README of `sdrk-blocks`; `kernels.md` and `blocks.md` removed.
+
+Step 10: the 21 issues created from the approved list, the milestone issues with the full specification of their milestone files and the shared conventions of the DSSS and OFDM series as a comment of each issue that cites them; the placeholders replaced by the issue numbers; `cargo xtask` checks the form `#<n>` offline and the open issue in CI; `open-items.md`, `BACKLOG.md`, the milestone files not done, `signal-analysis-notes.md` and `tetra-decoder-gaps.md` deleted, their content in the issues (the analysis blocks in #191 and its comment) or in `docs/archive/ideas.md`.

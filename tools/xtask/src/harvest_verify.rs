@@ -14,13 +14,15 @@
 //! - **What the place must hold** follows the rows of the unit the reference names (the
 //!   decision, the open item, the rule or ground rule of the base): a `rule` row names the
 //!   `R###` of `docs/rules.md` whose row holds its key (a section key: any rule of that
-//!   section); a `kernel` or `block` row whose key is a `K-…` or `B-…` names it; a `superseded`
-//!   row names what the end of its chain names. Every other class names no identifier, and its
+//!   section); a `kernel` or `block` row names its key where that is a `K-…` or `B-…`, else
+//!   the decision of its target file whose item holds its key; a `superseded` row names what
+//!   the end of its chain names. Every other class names no identifier, and its
 //!   reference may be removed. A unit with several rows names any of their identifiers. A row
 //!   of the class [`PLACE`] names the identifiers of one place (its unit `path:line` of the
 //!   base, its key the old reference, its target the identifiers or `-` for removed), where the
 //!   text cites the rule that states the fact at that place. Milestone and round names, names
-//!   in lower case (functions, files, anchors) and file names may always go.
+//!   in lower case (functions, files, anchors) and file names may always go. A range
+//!   (`R081 to R090`, `K-fir-2 to K-fir-5`) cites every identifier in it.
 //! - **Violations**: `forgotten` (the old reference is still at its place), `wrong-id` (the
 //!   place cites other identifiers than the row names), `wrongly-removed` (the row names an
 //!   identifier and the place cites none), `no-row` (the reference names a unit without a row,
@@ -198,11 +200,13 @@ pub enum Expect {
 }
 
 /// The rules of today's `docs/rules.md`: each `R###` with its text, each section with its
-/// rules.
+/// rules; and the decisions of today's kernel and block files: each `K-…` or `B-…` with the
+/// text of its item, by file.
 #[derive(Debug, Default)]
 pub struct Rules {
     rows: Vec<(String, String)>,
     sections: Vec<(String, BTreeSet<String>)>,
+    decisions: BTreeMap<String, Vec<(String, String)>>,
 }
 
 fn squash(s: &str) -> String {
@@ -230,6 +234,35 @@ impl Rules {
             }
         }
         r
+    }
+
+    /// Adds the decisions of the kernel or block file `path` with the text `text`: each item
+    /// that starts with its `K-…` or `B-…` (`- **K-fir-10 …`).
+    pub fn add_decisions(&mut self, path: &str, text: &str) {
+        let items = text
+            .lines()
+            .filter_map(|l| {
+                let id = l.strip_prefix("- **")?.split(' ').next()?;
+                kb_id(id).then(|| (id.to_string(), squash(l)))
+            })
+            .collect();
+        self.decisions.insert(path.to_string(), items);
+    }
+
+    /// The decisions of the kernel or block file `path` whose item holds `key`.
+    #[must_use]
+    pub fn decided(&self, path: &str, key: &str) -> BTreeSet<String> {
+        let key = squash(key);
+        if key.is_empty() {
+            return BTreeSet::new();
+        }
+        self.decisions
+            .get(path)
+            .into_iter()
+            .flatten()
+            .filter(|(_, t)| t.contains(&key))
+            .map(|(id, _)| id.clone())
+            .collect()
     }
 
     /// Whether `id` is a rule.
@@ -373,6 +406,7 @@ impl<'a> Ledger<'a> {
         match r.class.as_str() {
             "rule" => self.rules.named(&r.key),
             "kernel" | "block" if kb_id(&r.key) => BTreeSet::from([r.key.clone()]),
+            "kernel" | "block" => self.rules.decided(&r.target, &r.key),
             "superseded" => {
                 if let Some(next) = self.by_unit.get(r.target.as_str()) {
                     if !seen.insert(r.target.clone()) {
@@ -389,7 +423,7 @@ impl<'a> Ledger<'a> {
                     } else if kb_id(&r.key) {
                         BTreeSet::from([r.key.clone()])
                     } else {
-                        BTreeSet::new()
+                        self.rules.decided(file, &r.key)
                     }
                 }
             }
@@ -541,19 +575,45 @@ pub fn goes_in_step13(path: &str) -> bool {
         || path.starts_with("docs/milestones/")
 }
 
-/// The identifiers (`R###`, `K-…`, `B-…`) and the old references of `lines`.
+/// The identifiers a range `first to last` of one kind cites (`R081 to R090`,
+/// `K-fir-2 to K-fir-5`): every number from the first to the last, both included.
+fn range(first: &str, last: &str) -> Vec<String> {
+    let split = |id: &str| {
+        let digits = id.len() - id.bytes().rev().take_while(u8::is_ascii_digit).count();
+        let (head, n) = id.split_at(digits);
+        Some((head.to_string(), n.len(), n.parse::<usize>().ok()?))
+    };
+    let (Some((h1, w1, a)), Some((h2, _, b))) = (split(first), split(last)) else {
+        return Vec::new();
+    };
+    if h1 != h2 || a >= b {
+        return Vec::new();
+    }
+    let width = if h1 == "R" { w1 } else { 0 };
+    (a..=b).map(|n| format!("{h1}{n:0width$}")).collect()
+}
+
+/// The identifiers (`R###`, `K-…`, `B-…`, those of a range included) and the old references of
+/// `lines`.
 fn cited(lines: &[(usize, String)]) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut ids = BTreeSet::new();
     let mut old = BTreeSet::new();
     for (_, l) in lines {
-        for r in refs::scan_line(l) {
+        let found = refs::scan_line(l);
+        for (i, r) in found.iter().enumerate() {
             if matches!(
                 r.kind,
                 Kind::NewRule | Kind::KernelDecision | Kind::BlockDecision
             ) {
-                ids.insert(r.text);
+                ids.insert(r.text.clone());
+                if let Some(next) = found.get(i + 1)
+                    && next.kind == r.kind
+                    && l.get(r.col + r.text.len()..next.col) == Some(" to ")
+                {
+                    ids.extend(range(&r.text, &next.text));
+                }
             } else if r.kind.is_old() {
-                old.insert(r.text);
+                old.insert(r.text.clone());
             }
         }
     }
@@ -963,7 +1023,12 @@ pub fn run(root: &Path) -> anyhow::Result<(String, bool)> {
         .iter()
         .find(|(p, _)| p == crate::docs_check::RULES)
         .map_or("", |(_, t)| t.as_str());
-    let rules = Rules::parse(rules_text);
+    let mut rules = Rules::parse(rules_text);
+    for (p, t) in &today {
+        if p.starts_with("docs/kernels/") || p.starts_with("docs/blocks/") {
+            rules.add_decisions(p, t);
+        }
+    }
     let ledger = Ledger::new(&base_files, &units, &rows, &rules);
     let report = verify(&base_files, &today, &changes, &ledger);
     Ok((render(&report), report.violations.is_empty()))
@@ -1273,6 +1338,65 @@ mod tests {
             BTreeSet::from(["R001".to_string(), "R002".to_string()])
         );
         assert!(rules.named("nowhere").is_empty());
+    }
+
+    #[test]
+    fn a_kernel_row_with_a_phrase_names_the_decision_that_holds_it() {
+        let mut rules = Rules::parse(s(RULES_MD));
+        rules.add_decisions(
+            "docs/kernels/fir.md",
+            "# fir\n\n## Decisions\n\n- **K-fir-1 Taps reversed.** Stored once.\n- **K-fir-2 The ordered `f32` sums stay scalar loops.** The order is the bits.\n\n## Forms tried\n\n- the ordered `f32` sums in blocks\n",
+        );
+        assert_eq!(
+            rules.decided(
+                "docs/kernels/fir.md",
+                "The ordered `f32` sums stay scalar loops."
+            ),
+            BTreeSet::from(["K-fir-2".to_string()])
+        );
+        assert!(rules.decided("docs/kernels/fir.md", "in blocks").is_empty());
+        assert!(
+            rules
+                .decided("docs/kernels/fft.md", "Taps reversed")
+                .is_empty()
+        );
+        // The place of a reference of such a row must cite that decision.
+        let (mut base, units, mut rows) = scenario();
+        rows[1].key = "The ordered `f32` sums stay scalar loops.".into();
+        rows[1].target = "docs/kernels/fir.md".into();
+        let code = "// twiddles (D40)\n";
+        base.push(("src/lib.rs".into(), code.into()));
+        let ledger = Ledger::new(&base, &units, &rows, &rules);
+        for (today, kind) in [
+            ("// twiddles (K-fir-2)\n", None),
+            ("// twiddles (K-fir-1)\n", Some("wrong-id")),
+            ("// twiddles\n", Some("wrongly-removed")),
+        ] {
+            let files = vec![("src/lib.rs".to_string(), today.to_string())];
+            let changes = vec![change("src/lib.rs", code, today)];
+            let v = verify(&base, &files, &changes, &ledger).violations;
+            assert_eq!(v.first().map(|v| v.kind), kind, "{today}");
+        }
+    }
+
+    #[test]
+    fn a_range_cites_every_identifier_in_it() {
+        let line = |t: &str| vec![(1, t.to_string())];
+        let (ids, _) = cited(&line("the rules R001 to R003 and K-fir-2 to K-fir-4, R010"));
+        let want = [
+            "K-fir-2", "K-fir-3", "K-fir-4", "R001", "R002", "R003", "R010",
+        ];
+        assert_eq!(ids, want.iter().map(|s| (*s).to_string()).collect());
+        // Not a range: other kinds, other files, a descending pair, other words between.
+        for t in [
+            "R003 to K-fir-4",
+            "K-fir-2 to K-fft-4",
+            "R005 to R003",
+            "R001 and R003",
+        ] {
+            let (ids, _) = cited(&line(t));
+            assert_eq!(ids.len(), 2, "{t}");
+        }
     }
 
     #[test]

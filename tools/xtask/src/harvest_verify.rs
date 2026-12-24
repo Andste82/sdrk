@@ -22,15 +22,20 @@
 //!   reference may be removed. A unit with several rows names any of their identifiers. A row
 //!   of the class [`PLACE`] names the identifiers of one place (its unit `path:line` of the
 //!   base, its key the old reference, its target the identifiers or `-` for removed), where the
-//!   text cites the rule that states the fact at that place. Milestone and round names, names
+//!   text cites the rule that states the fact at that place. A row of the class [`ALSO`] names
+//!   the identifiers a place (its unit `path:line` of the base) cites besides that one, for the
+//!   other facts its line states. Milestone and round names, names
 //!   in lower case (functions, files, anchors; not `rule <n>`, which is checked against the
 //!   row of its rule) and file names may always go. A range
 //!   (`R081 to R090`, `K-fir-2 to K-fir-5`) cites every identifier in it.
 //! - **Violations**: `forgotten` (the old reference is still at its place), `wrong-id` (the
 //!   place cites other identifiers than the row names), `wrongly-removed` (the row names an
-//!   identifier and the place cites none), `no-row` (the reference names a unit without a row,
+//!   identifier and the place cites none), `extra-id` (a line of a place that cites the
+//!   identifier of its row also cites one, or a range end, that no old reference placed there
+//!   names), `no-row` (the reference names a unit without a row,
 //!   or no unit), `old-today` (an old reference in a file of today that no place accounts for),
-//!   `stale-place` (a [`PLACE`] row that matches no old reference of the base).
+//!   `stale-place` (a [`PLACE`] row that matches no old reference of the base, or an [`ALSO`]
+//!   row whose place holds no identifier of its row).
 
 #![allow(
     clippy::print_stdout,
@@ -54,6 +59,10 @@ use crate::refs::{self, Kind};
 
 /// The ledger class of a row that names the identifiers of one place.
 pub const PLACE: &str = "place";
+
+/// The ledger class of a row that names the identifiers a place cites for the other facts of
+/// its line, besides the one that replaced its old reference.
+pub const ALSO: &str = "also";
 
 /// One hunk of a diff from the base to today, with the lines it removes and adds.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -475,12 +484,16 @@ fn kb_id(key: &str) -> bool {
     })
 }
 
+/// The identifiers of the [`ALSO`] rows of one place, with the rows.
+type Also<'a> = (BTreeSet<String>, Vec<&'a Row>);
+
 /// The ledger seen from the references: the rows by unit, the units by label, the rows of
 /// the class [`PLACE`] by place and reference.
 pub struct Ledger<'a> {
     by_unit: BTreeMap<&'a str, Vec<&'a Row>>,
     by_label: BTreeMap<&'a str, Vec<&'a Unit>>,
     places: BTreeMap<(String, usize, String), &'a Row>,
+    also: BTreeMap<(String, usize), Also<'a>>,
     items: BTreeMap<String, String>,
     rules: &'a Rules,
 }
@@ -535,8 +548,21 @@ impl<'a> Ledger<'a> {
     ) -> Self {
         let mut by_unit: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
         let mut places = BTreeMap::new();
+        let mut also: BTreeMap<(String, usize), Also<'_>> = BTreeMap::new();
         for r in rows {
-            if r.class == PLACE {
+            if r.class == ALSO {
+                let (p, l) = r.unit.rsplit_once(':').unwrap_or((r.unit.as_str(), ""));
+                let e = also
+                    .entry((p.to_string(), l.parse().unwrap_or(0)))
+                    .or_default();
+                e.0.extend(
+                    r.target
+                        .split([' ', ','])
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string),
+                );
+                e.1.push(r);
+            } else if r.class == PLACE {
                 // `path:line`, or `path` for every line of the file at the base (line 0).
                 let (p, l) = match r.unit.rsplit_once(':') {
                     Some((p, l)) if l.bytes().all(|b| b.is_ascii_digit()) && !l.is_empty() => {
@@ -560,6 +586,7 @@ impl<'a> Ledger<'a> {
             by_unit,
             by_label,
             places,
+            also,
             items: item_sections(sources, units),
             rules,
         }
@@ -677,7 +704,7 @@ impl<'a> Ledger<'a> {
 /// One violation of `refs --verify`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Violation {
-    /// `forgotten`, `wrong-id`, `wrongly-removed`, `no-row`, `old-today` or `stale-place`.
+    /// `forgotten`, `wrong-id`, `wrongly-removed`, `extra-id`, `no-row`, `old-today` or `stale-place`.
     pub kind: &'static str,
     /// The place at the base, `path:line` (for `old-today` the place today).
     pub base: String,
@@ -896,6 +923,11 @@ pub fn verify(
     let mut report = Report::default();
     let mut accounted: BTreeSet<(String, usize, String)> = BTreeSet::new();
     let mut matched_places: BTreeSet<(String, usize, String)> = BTreeSet::new();
+    // The identifiers the rows of the old references allow on each line of their places today,
+    // and the lines of the places that hold one of them (path, line, text, base place, old).
+    let mut allowed: BTreeMap<(String, usize), BTreeSet<String>> = BTreeMap::new();
+    let mut named_at: Vec<(String, usize, String, String, String)> = Vec::new();
+    let mut used_also: BTreeSet<(String, usize)> = BTreeSet::new();
     // The released sections of `CHANGELOG.md` are records, exempt.
     let exempt_today = |p: &str, line: usize| {
         p == "CHANGELOG.md"
@@ -1016,9 +1048,73 @@ pub fn verify(
                         "wrong-id"
                     };
                     push(kind, expected, joined(&ids));
+                } else {
+                    // The lines of the place that hold one of its identifiers.
+                    for (l, t) in lines
+                        .iter()
+                        .filter(|(l, t)| !cited(&[(*l, t.clone())]).0.is_disjoint(e))
+                    {
+                        let ok = allowed.entry((new_path.to_string(), *l)).or_default();
+                        ok.extend(e.iter().cloned());
+                        if let Some((more, _)) = ledger.also.get(&(f.path.clone(), f.line)) {
+                            ok.extend(more.iter().cloned());
+                            used_also.insert((f.path.clone(), f.line));
+                        }
+                        named_at.push((
+                            new_path.to_string(),
+                            *l,
+                            t.clone(),
+                            format!("{}:{}", f.path, f.line),
+                            text.clone(),
+                        ));
+                    }
                 }
             }
         }
+    }
+    // Exactly: a line of a place that holds the identifier of its row cites no other
+    // identifier (a range by its ends) that none of the old references placed there names.
+    let mut extra_seen: BTreeSet<(String, usize)> = BTreeSet::new();
+    for (path, l, t, base_at, old) in named_at {
+        // The identifiers the line names itself (a range by its ends), not the one a table row
+        // defines.
+        let ids: BTreeSet<String> = refs::scan_line(&t)
+            .into_iter()
+            .filter(|r| {
+                matches!(
+                    r.kind,
+                    Kind::NewRule | Kind::KernelDecision | Kind::BlockDecision
+                ) && t.get(..r.col).is_none_or(|h| h.trim() != "|")
+            })
+            .map(|r| r.text)
+            .collect();
+        let ok = allowed.get(&(path.clone(), l)).cloned().unwrap_or_default();
+        let extra: BTreeSet<String> = ids.difference(&ok).cloned().collect();
+        if !extra.is_empty() && extra_seen.insert((path.clone(), l)) {
+            report.violations.push(Violation {
+                kind: "extra-id",
+                base: base_at,
+                today: format!("{path}:{l}"),
+                old,
+                expected: joined(&ok),
+                found: joined(&extra),
+            });
+        }
+    }
+    let unused_also = ledger
+        .also
+        .iter()
+        .filter(|(k, _)| !used_also.contains(*k))
+        .flat_map(|(_, (_, rows))| rows.iter());
+    for r in unused_also {
+        report.violations.push(Violation {
+            kind: "stale-place",
+            base: r.unit.clone(),
+            today: format!("{}:{}", harvest::LEDGER, r.line),
+            old: r.key.clone(),
+            expected: r.target.clone(),
+            found: "-".into(),
+        });
     }
     for (key, r) in &ledger.places {
         if !matched_places.contains(key) {
@@ -1310,6 +1406,65 @@ mod tests {
         assert_eq!(
             run_case(s(CODE_BASE), today, &[]),
             vec![("wrong-id", "src/lib.rs:2".into(), s(b"D32").into())]
+        );
+    }
+
+    #[test]
+    fn an_id_besides_the_one_of_the_row_fails() {
+        // Exactly the identifier of the row: one more on its line is wrong.
+        let today = s(
+            b"fn a() {}\n// like with like (R006, R008)\nfn b() {}\n// twiddles (K-fft-1)\nfn c() {}\n",
+        );
+        assert_eq!(
+            run_case(s(CODE_BASE), today, &[]),
+            vec![("extra-id", "src/lib.rs:2".into(), s(b"D32").into())]
+        );
+        // In a rewritten hunk of another length too: the line of the place that holds the
+        // identifier of the row holds no other; a new line of the hunk may cite its own.
+        let today = s(
+            b"fn a() {}\n// a new fact (R008)\n// like with like (R006, R002)\nfn b() {}\n// twiddles (K-fft-1)\nfn c() {}\n",
+        );
+        assert_eq!(
+            run_case(s(CODE_BASE), today, &[]),
+            vec![("extra-id", "src/lib.rs:2".into(), s(b"D32").into())]
+        );
+        let today = s(
+            b"fn a() {}\n// a new fact (R008)\n// like with like (R006)\nfn b() {}\n// twiddles (K-fft-1)\nfn c() {}\n",
+        );
+        assert_eq!(run_case(s(CODE_BASE), today, &[]), Vec::new());
+        // An `also` row names the identifiers of the other facts of the line.
+        let also = |unit: &str| Row {
+            line: 9,
+            unit: unit.into(),
+            class: ALSO.into(),
+            target: "R002".into(),
+            key: s(b"D32").into(),
+            note: "the line states both core models too".into(),
+        };
+        let both = s(
+            b"fn a() {}\n// like with like (R006, R002)\nfn b() {}\n// twiddles (K-fft-1)\nfn c() {}\n",
+        );
+        assert_eq!(
+            run_case(s(CODE_BASE), both, &[also("src/lib.rs:2")]),
+            Vec::new()
+        );
+        // Not another one, and not where the identifier of the row is gone.
+        let three = s(
+            b"fn a() {}\n// like with like (R006, R002, R008)\nfn b() {}\n// twiddles (K-fft-1)\nfn c() {}\n",
+        );
+        assert_eq!(
+            run_case(s(CODE_BASE), three, &[also("src/lib.rs:2")]),
+            vec![("extra-id", "src/lib.rs:2".into(), s(b"D32").into())]
+        );
+        let only = s(
+            b"fn a() {}\n// like with like (R002)\nfn b() {}\n// twiddles (K-fft-1)\nfn c() {}\n",
+        );
+        assert_eq!(
+            run_case(s(CODE_BASE), only, &[also("src/lib.rs:2")]),
+            vec![
+                ("wrong-id", "src/lib.rs:2".into(), s(b"D32").into()),
+                ("stale-place", "src/lib.rs:2".into(), s(b"D32").into()),
+            ]
         );
     }
 

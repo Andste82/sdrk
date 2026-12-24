@@ -672,7 +672,9 @@ fn shared_key(r: &Row, siblings: &[&Row]) -> bool {
 /// whole file `path`) of the base in a file whose references `harvest refs --verify` checks
 /// (not one that goes in step 13), the old reference as its key, the identifiers or `-` as its
 /// target, and a note; `harvest refs --verify` checks it against the base. A place row is no
-/// row of a unit: a harvested file that stays has its units' rows besides its place rows.
+/// row of a unit: a harvested file that stays has its units' rows besides its place rows. A row
+/// of the class [`crate::harvest_verify::ALSO`] has the same form, with a place `path:line` and
+/// identifiers as its target.
 fn place_row(r: &Row) -> Result<(), String> {
     let (p, _) = location(&r.unit);
     if p.is_empty() || crate::harvest_verify::goes_in_step13(p) {
@@ -699,7 +701,14 @@ fn place_row(r: &Row) -> Result<(), String> {
                 )
         })
     };
-    if r.target == "-" || !ids.is_empty() && ids.iter().all(|s| id(s)) {
+    let also = r.class == crate::harvest_verify::ALSO;
+    if also && location(&r.unit).1.is_none() {
+        return Err(format!(
+            "an `also` row names a place `path:line`, not `{}`",
+            r.unit
+        ));
+    }
+    if r.target == "-" && !also || !ids.is_empty() && ids.iter().all(|s| id(s)) {
         Ok(())
     } else {
         Err(format!(
@@ -738,10 +747,9 @@ pub fn check_rows(
     };
     let unit_ids: BTreeSet<&str> = units.iter().map(|u| u.id.as_str()).collect();
     let mut by_unit: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-    for r in rows
-        .iter()
-        .filter(|r| r.class != crate::harvest_verify::PLACE)
-    {
+    for r in rows.iter().filter(|r| {
+        r.class != crate::harvest_verify::PLACE && r.class != crate::harvest_verify::ALSO
+    }) {
         by_unit.entry(r.unit.as_str()).or_default().push(r);
     }
     let mut out = Vec::new();
@@ -761,7 +769,7 @@ pub fn check_rows(
     };
     let row_of = |unit: &str| by_unit.get(unit).and_then(|v| v.first().copied());
     for r in rows.iter().filter(|r| selected(location(&r.unit).0)) {
-        if r.class == crate::harvest_verify::PLACE {
+        if r.class == crate::harvest_verify::PLACE || r.class == crate::harvest_verify::ALSO {
             if let Err(message) = place_row(r) {
                 out.push(at(r.line, message));
             }
@@ -2255,6 +2263,19 @@ mod tests {
             place("src/lib.rs:2", "R008", "", "n"),
             place("src/lib.rs:2", "R008", s(b"D32"), ""),
         ];
+        assert_eq!(checked(&[], &bad, None).len(), bad.len());
+        // An `also` row: a place `path:line` and identifiers.
+        let also = |unit: &str, target: &str| {
+            row(
+                20,
+                [unit, crate::harvest_verify::ALSO, target, s(b"D32"), "n"],
+            )
+        };
+        assert_eq!(
+            checked(&[], &[also("src/lib.rs:2", "R016")], None),
+            Vec::<String>::new()
+        );
+        let bad = [also("src/lib.rs", "R016"), also("src/lib.rs:2", "-")];
         assert_eq!(checked(&[], &bad, None).len(), bad.len());
     }
 

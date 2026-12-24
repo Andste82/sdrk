@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "fm-receiver"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "num-complex",
  "sdrk",
@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "fm-transmitter"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sdrk",
  "serde_json",
@@ -1378,7 +1378,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "sdrk"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sdrk-blocks",
  "sdrk-io",
@@ -1394,7 +1394,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-blocks"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "heapless",
@@ -1409,7 +1409,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "libm",
@@ -1419,11 +1419,11 @@ dependencies = [
 
 [[package]]
 name = "sdrk-io"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "sdrk-io-files"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sdrk-io",
  "sdrk-testkit",
@@ -1433,7 +1433,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-io-hackrf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "nusb",
  "sdrk-io",
@@ -1442,7 +1442,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-io-rtlsdr"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "nusb",
  "rtl-sdr-rs",
@@ -1452,7 +1452,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-io-virtual"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "heapless",
  "libm",
@@ -1464,7 +1464,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-js"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "console_error_panic_hook",
@@ -1480,7 +1480,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-kernels"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sdrk-core",
  "sdrk-io",
@@ -1490,7 +1490,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-kernels-scalar"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "libm",
@@ -1501,7 +1501,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-kernels-simd"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "fearless_simd",
@@ -1513,7 +1513,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-pipeline"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "jsonschema",
@@ -1536,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-proto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "libm",
@@ -1546,7 +1546,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-suite"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "libm",
@@ -1567,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-system-tests"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "num-complex",
  "sdrk",
@@ -1577,7 +1577,7 @@ dependencies = [
 
 [[package]]
 name = "sdrk-testkit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "heapless",
@@ -2180,7 +2180,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "cargo_metadata",

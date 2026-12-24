@@ -29,7 +29,7 @@ The ratio is our cycles divided by the opponent's, on each model.
 
 | # | Rule |
 | --- | --- |
-| R010 | `goal` **≤ 1.00** (green). `release` **≤ 1.10**: a release entry above it fails, unless a trade of R023 and R024 holds; between 1.00 and 1.10 it is yellow. `dev` **≤ 1.50**: only while a kernel is under development; in a release only with a waiver that names its open issue (R022). `info`: not judged, no colour. |
+| R010 | `goal` **≤ 1.00** (green). `release` **≤ 1.10**: a release entry above it fails, unless a trade of R023 and R024 holds; between 1.00 and 1.10 it is yellow. `dev` **≤ 1.50**: only while a kernel is under development; in a release only with a waiver that names its open issue (R022) or a stated reason of R012. `info`: not judged, no colour. |
 | R011 | **Red**: above 1.10 without a valid reason. Red means: **make it better**. A waiver alone stays red. |
 | R012 | **Light blue**: above 1.10 for a stated reason. The reason is one of these:<br>– a `slower_because` text (`more work:`, `more accurate:` or `more robust:`);<br>– an `accuracy_trade`;<br>– a `contract_trade`.<br>The caps decide the status; the colour only shows it. |
 

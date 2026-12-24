@@ -10,7 +10,7 @@ As needed: [docs/README.md](docs/README.md) (the index of the documents), [docs/
 
 ## Project map
 
-Every top-level folder and every crate is named here (`cargo xtask check agents`). Layers and dependencies: [docs/architecture.md](docs/architecture.md). Only the host crates use `std` (R063).
+Every top-level folder and every crate is named here (`cargo xtask check agents`). Layers and dependencies: [docs/architecture.md](docs/architecture.md). The labels `std` and `no_std` follow R063.
 
 - `.cargo`: the cargo aliases of the repository.
 - `.devcontainer`: the development container, with the patched `llvm-mca`.
@@ -20,7 +20,7 @@ Every top-level folder and every crate is named here (`cargo xtask check agents`
 - `benches/cref-sys`, `benches/volk-sys`: declarations of the C opponents and of VOLK.
 - `benches/kernels`: the measurement binary, our kernels against the opponents.
 - `benches/vecprobe`: the scalar kernels instantiated for the vectorisation report.
-- `crates`: the library crates, one folder each, named as the crate.
+- `crates`: the library crates.
 - `crates/sdrk`: the facade, the one dependency for users; `no_std` with its default features.
 - `crates/sdrk-io`: the device interface: sample formats, time types, stream traits; `no_std`.
 - `crates/sdrk-core`: sample types, kernel traits and states, the reference kernels; `no_std`.
@@ -50,7 +50,7 @@ Every top-level folder and every crate is named here (`cargo xtask check agents`
 
 ## Where things go
 
-- **A kernel**: reference in `sdrk-core`, scalar in `sdrk-kernels-scalar`, SIMD paths in `sdrk-kernels-simd`, the choice of path in `sdrk-kernels`, golden cases from `tests/golden`, its case in `tests/suite`, its entries in `benches/kernels` and `benches/limits.json`; what R100 lists. `docs/kernels/<kernel>.md` only for what is specific to it (R105).
+- **A kernel**: reference in `sdrk-core`, scalar in `sdrk-kernels-scalar`, SIMD paths in `sdrk-kernels-simd`, the choice of path in `sdrk-kernels`, golden cases from `tests/golden`, its case in `tests/suite`, its entries in `benches/kernels` and `benches/limits.json`, its instantiation in `benches/vecprobe` and its entry in `benches/vectorize.json` (R019); what R100 lists. `docs/kernels/<kernel>.md` only for what is specific to it (R105).
 - **A block**: the block in `sdrk-blocks`, its kind in the registry of `sdrk-pipeline`, named by R113 to R119; `docs/blocks/<block>.md` only for what is specific to it.
 - **An opponent**: its source in `benches/refs` with its row in `benches/refs/build.sh`, its declarations in `benches/cref-sys` or `benches/volk-sys`, its comparison in `benches/kernels` (R006, R007).
 - **A round**: a GitHub issue that holds its specification and status, named by its topic (R039, R043). Open work is an issue too (R107).

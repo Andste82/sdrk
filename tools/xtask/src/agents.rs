@@ -4,7 +4,8 @@
 //! The map is the section `## Project map`. Each of its list items starts with the paths it
 //! names, in code spans separated by `,` (`` - `a`, `b`: what they are ``). A top-level folder is
 //! the first component of a tracked path in a folder; a crate is the folder of a tracked
-//! `Cargo.toml` with a `[package]` section. Every named path must be a tracked folder.
+//! `Cargo.toml` with a `[package]` section. Every named path must be a tracked folder, named
+//! once.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -69,7 +70,7 @@ fn crate_folders(
 }
 
 /// The findings: an unnamed top-level folder or crate, a named path that is no tracked folder,
-/// a missing map.
+/// a path named twice, a missing map.
 #[must_use]
 pub fn check_map(
     tracked: &BTreeSet<String>,
@@ -87,9 +88,16 @@ pub fn check_map(
             format!("no section `{MAP_HEADING}` with named paths"),
         )];
     }
-    let named: BTreeSet<&str> = entries.iter().map(|(_, p)| p.as_str()).collect();
+    let mut named: BTreeSet<&str> = BTreeSet::new();
     let mut out = Vec::new();
     for (line, path) in &entries {
+        if !named.insert(path.as_str()) {
+            out.push(finding(
+                AGENTS,
+                *line,
+                format!("the map names `{path}` twice"),
+            ));
+        }
         let prefix = format!("{path}/");
         if path.is_empty() || !tracked.iter().any(|t| t.starts_with(&prefix)) {
             out.push(finding(
@@ -223,6 +231,16 @@ mod tests {
                 "AGENTS.md:6: the map names `crates/b`, which is no tracked folder",
                 "AGENTS.md:8: the map names `top`, which is no tracked folder",
             ]
+        );
+    }
+
+    #[test]
+    fn a_path_named_twice_fails() {
+        let map = MAP.replace("- `top`: one.", "- `top`, `crates/a`: one.");
+        let f = check_map(&tracked(&GOOD), Some(&map), manifests);
+        assert_eq!(
+            messages(&f),
+            ["AGENTS.md:8: the map names `crates/a` twice"]
         );
     }
 

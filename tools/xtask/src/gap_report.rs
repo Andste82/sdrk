@@ -200,7 +200,7 @@ fn share(a: f64, b: f64) -> Option<f64> {
         clippy::cast_precision_loss,
         reason = "hundredths of cycles per sample are small numbers"
     )]
-    (b != 0).then(|| a as f64 / b as f64)
+    (b != 0).then_some(a as f64 / b as f64)
 }
 
 /// One SIMD entry and level above [`SIMD_SHARE`] of its scalar.

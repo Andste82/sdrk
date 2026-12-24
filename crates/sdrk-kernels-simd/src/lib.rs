@@ -12,7 +12,7 @@
 //!
 //! Every kernel of this crate gives the same result as the scalar of `sdrk-core` where the
 //! numeric contract says bit-exact, and stays within the contract (R090)
-//! otherwise. Each kernel's file under `docs/kernels/` says which of the two applies.
+//! otherwise. `docs/backends.md` lists, per kernel, which of the two applies.
 #![no_std]
 // `#[inline(always)]` is how `fearless_simd` carries the target features of the dispatch point
 // into the kernels (without it the vector code is not compiled with the vector instructions).

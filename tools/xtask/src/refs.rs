@@ -1,6 +1,7 @@
 //! The references to old and new identifiers in the text of the repository.
 //!
-//! The scanner of the reference part of `cargo xtask check docs`. It finds, by line:
+//! One scanner serves the reference part of `cargo xtask check docs` and `cargo xtask harvest
+//! refs`. It finds, by line:
 //! - the old identifiers, which the restructure of the documents removes: decision numbers
 //!   (`D<n>`, and `d<n>` in names and anchors), open items (`I<nn>-<n>`, `IO<n><x>-<n>`,
 //!   `I<WORD>-<n>`), milestone names (`M<nn>` with its point releases, and `m<nn>_<n>` in file
@@ -165,14 +166,6 @@ static CORTEX: LazyLock<Regex> =
 static CORE_AT_END: LazyLock<Regex> = LazyLock::new(|| re(r"M[0-9]+[A-Z+]*$"));
 static BYTE_STRING: LazyLock<Regex> =
     LazyLock::new(|| re(r#"b"(?:[^"\\]|\\.)*"|b'(?:[^'\\]|\\.)'"#));
-
-/// Whether the byte offset `at` of `line` lies inside a byte string (`b"…"`, `b'…'`).
-#[must_use]
-pub fn in_byte_string(line: &str, at: usize) -> bool {
-    BYTE_STRING
-        .find_iter(line)
-        .any(|m| m.start() <= at && at < m.end())
-}
 
 fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
@@ -549,20 +542,17 @@ pub fn rule_across(line: &str, next: &str) -> Option<Ref> {
     })
 }
 
-/// The specification of the restructure of the documents, exempt until its last step deletes
-/// it.
-pub const SPEC: &str = text(b"docs/milestones/R2-documents.md");
-
 /// Whether `path` (relative to the root, with `/`) is exempt from the reference check: the
-/// archive, the release notes, the patches of `llvm-mca` in `assets/` (no project text) and
-/// [`SPEC`].
+/// archive, the release notes, the patches of `llvm-mca` in `assets/` (no project text), the
+/// specification of the restructure and its ledger.
 #[must_use]
 pub fn exempt_path(path: &str) -> bool {
     path.starts_with("docs/archive/")
         || path.starts_with("docs/releases/")
         || (path.starts_with("assets/")
             && Path::new(path).extension().is_some_and(|e| e == "patch"))
-        || path == SPEC
+        || path == crate::harvest::SPEC
+        || path == crate::harvest::LEDGER
 }
 
 /// The first line (1-based) of the released sections of `CHANGELOG.md`, exempt from the
@@ -934,6 +924,7 @@ mod tests {
                 s(b"docs/milestones/R2-documents.md").to_string(),
                 s(b"D3").to_string(),
             ),
+            (crate::harvest::LEDGER.to_string(), s(b"D4").to_string()),
             (
                 s(b"assets/llvm-mca-23.1.1-sched.patch").to_string(),
                 s(b"D8 M13").to_string(),

@@ -8,8 +8,9 @@
 //!   harvested documents that are gone or go in step 13 (their units are the ledger's rows).
 //! - **The place** of a reference today follows its file through Git (`git diff -M` from the
 //!   base to the working tree, renames included): an unchanged line is still the line; a
-//!   changed line is its new line where a hunk replaces as many lines as it removes, else all
-//!   the new lines of its hunk; a line a hunk only removes has no place left; a file deleted
+//!   changed line is its new line where a hunk replaces as many lines as it removes (and the
+//!   line before or after it in the hunk where the words next to the reference moved there: a
+//!   rewrapped text), else all the new lines of its hunk; a line a hunk only removes has no place left; a file deleted
 //!   since the base took its references with it (reported, no violation).
 //! - **What the place must hold** follows the rows of the unit the reference names (the
 //!   decision, the open item, the rule or ground rule of the base): a `rule` row names the
@@ -186,6 +187,54 @@ pub fn place_of(change: Option<&Change>, line: usize) -> Place {
         shift += h.new.len().cast_signed() - h.old.len().cast_signed();
     }
     Place::Same(line.saturating_add_signed(shift))
+}
+
+/// The line before or after the new line `at` of the hunk of `change` that replaces the base
+/// line `line` (a hunk of as many new lines as old ones) to which the words next to the
+/// reference at `col..end` of the base text `text` moved: the up to three words before it, or
+/// after it, that line `at` no longer holds and that the line next to it holds (a rewrapped
+/// text). Empty where the words stayed or the hunk is of another kind.
+#[must_use]
+pub fn rewrapped(
+    change: Option<&Change>,
+    line: usize,
+    at: usize,
+    text: &str,
+    col: usize,
+    end: usize,
+) -> Vec<(usize, String)> {
+    let Some(h) = change.and_then(|c| {
+        c.hunks
+            .iter()
+            .find(|h| !h.old.is_empty() && h.old_start <= line && line < h.old_start + h.old.len())
+    }) else {
+        return Vec::new();
+    };
+    if h.old.len() != h.new.len() || h.new.len() < 2 {
+        return Vec::new();
+    }
+    let Some(i) = at.checked_sub(h.new_start) else {
+        return Vec::new();
+    };
+    let word = |w: &&str| w.chars().any(char::is_alphanumeric);
+    let (Some(head_text), Some(tail_text)) = (text.get(..col), text.get(end..)) else {
+        return Vec::new();
+    };
+    let before: Vec<&str> = head_text.split_whitespace().filter(word).collect();
+    let after: Vec<&str> = tail_text.split_whitespace().filter(word).collect();
+    let tail = before[before.len().saturating_sub(3)..].join(" ");
+    let head = after[..after.len().min(3)].join(" ");
+    let squashed = |j: usize| squash(&h.new[j]);
+    let mut out = Vec::new();
+    for (words, j) in [(tail, i.checked_sub(1)), (head, Some(i + 1))] {
+        let Some(j) = j.filter(|&j| j < h.new.len()) else {
+            continue;
+        };
+        if !words.is_empty() && !squashed(i).contains(&words) && squashed(j).contains(&words) {
+            out.push((h.new_start + j, h.new[j].clone()));
+        }
+    }
+    out
 }
 
 /// What the place of an old reference must hold.
@@ -794,7 +843,19 @@ pub fn verify(
                             .unwrap_or("")
                             .to_string(),
                     )],
-                    Place::Lines(v) => v.clone(),
+                    Place::Lines(v) => {
+                        let mut v = v.clone();
+                        if let ([(at, _)], Some(t)) = (
+                            v.as_slice(),
+                            base_text
+                                .get(f.path.as_str())
+                                .and_then(|t| t.lines().nth(f.line.checked_sub(1)?)),
+                        ) {
+                            let end = f.reference.col + f.reference.text.len();
+                            v.extend(rewrapped(change, f.line, *at, t, f.reference.col, end));
+                        }
+                        v
+                    }
                     Place::Removed | Place::Deleted => Vec::new(),
                 };
                 (new_path, lines)
@@ -1383,7 +1444,7 @@ mod tests {
         let (mut base, units, mut rows) = scenario();
         rows[1].key = "The ordered `f32` sums stay scalar loops.".into();
         rows[1].target = "docs/kernels/fir.md".into();
-        let code = "// twiddles (D40)\n";
+        let code = s(b"// twiddles (D40)\n");
         base.push(("src/lib.rs".into(), code.into()));
         let ledger = Ledger::new(&base, &units, &rows, &rules);
         for (today, kind) in [
@@ -1429,6 +1490,46 @@ mod tests {
         assert_eq!(place_of(None, 7), Place::Same(7));
         let gone = Change { new: None, ..c };
         assert_eq!(place_of(Some(&gone), 1), Place::Deleted);
+    }
+
+    #[test]
+    fn a_rewrapped_reference_is_found_on_the_line_its_words_moved_to() {
+        let base =
+            s(b"/// one window for every order, D40) by the fourth\n/// power of the symbols.\n");
+        let today =
+            "/// one window for every order,\n/// K-fft-1) by the fourth power of the symbols.\n";
+        let c = change("src/lib.rs", base, today);
+        let col = base.find(s(b"D40")).unwrap_or(0);
+        let line = base.lines().next().unwrap_or("");
+        assert_eq!(
+            rewrapped(Some(&c), 1, 1, line, col, col + 3),
+            vec![(
+                2,
+                "/// K-fft-1) by the fourth power of the symbols.".to_string()
+            )]
+        );
+        // The words stayed on their line: nothing else counts.
+        let kept = s(b"/// one window for every order, K-fft-1) by the fourth\n/// power.\n");
+        let k = change("src/lib.rs", base, kept);
+        assert!(rewrapped(Some(&k), 1, 1, line, col, col + 3).is_empty());
+        // A row of the ledger names the place; the rewrapped identifier satisfies it, a wrong
+        // one on the next line does not.
+        let (mut b, units, rows) = scenario();
+        b.push(("src/lib.rs".into(), base.into()));
+        let rules = Rules::parse(s(RULES_MD));
+        let ledger = Ledger::new(&b, &units, &rows, &rules);
+        for (t, kind) in [
+            (today, None),
+            (
+                "/// one window for every order,\n/// R006) by the fourth power of the symbols.\n",
+                Some("wrong-id"),
+            ),
+        ] {
+            let files = vec![("src/lib.rs".to_string(), t.to_string())];
+            let changes = vec![change("src/lib.rs", base, t)];
+            let v = verify(&b, &files, &changes, &ledger).violations;
+            assert_eq!(v.first().map(|v| v.kind), kind, "{t}");
+        }
     }
 
     #[test]

@@ -1125,7 +1125,7 @@ impl Engine {
             .get(node)
             .and_then(|kind| self.registry.factory(kind))
             .and_then(|f| f.description().params.get(usize::from(param)));
-        let name = desc.map_or_else(|| Dyn::Null, |d| Dyn::Str(d.name.to_string()));
+        let name = desc.map_or(Dyn::Null, |d| Dyn::Str(d.name.to_string()));
         let value = match value {
             ParamValue::F64(v) => Dyn::Num(v),
             ParamValue::I64(v) => Dyn::Num(v as f64),

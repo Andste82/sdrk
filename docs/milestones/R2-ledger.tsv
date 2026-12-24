@@ -5155,7 +5155,7 @@ benches/vectorize.json:141	place	-	D3904	the entry moved to `decided` above the 
 benches/vectorize.json:319	place	K-mul-2	D3901	the form of mul C32 that keeps the NaN; the runs of lanes of interleave were tried for it
 benches/vectorize.json:320	place	K-mul-2	D3901	the form of mul C32 that keeps the NaN; the runs of lanes of interleave were tried for it
 tools/xtask/src/cycle_gate.rs:14	place	R032	IDOC-2	a SIMD entry that runs the scalar: R032 on this line, R013 on the next
-tools/xtask/src/cycle_gate.rs:24	place	-	D14	D14, the cap of the counts era, has no unit; the release cap is R010 and the place names the gate
+tools/xtask/src/cycle_gate.rs:24	place	R010	D14	D14, the cap of the counts era, has no unit; the place states the release gate, which is R010
 tools/xtask/src/cycle_gate.rs:1834	place	-	D14	D14, the cap of the counts era, has no unit; the release cap is R010 and the place names the gate
 tools/xtask/src/cycle_gate.rs:2388	place	-	D14	D14, the cap of the counts era, has no unit; the release cap is R010 and the place names the gate
 tools/xtask/src/cycle_gate.rs:1036	place	-	D3624	the comparison of the lists with docs/backends.md, removed in step 3; the history "it passed until" dropped
@@ -5279,11 +5279,11 @@ crates/sdrk-kernels-simd/src/generic/convert_out.rs:43	place	K-convert_out-8	D1	
 crates/sdrk-kernels-simd/src/generic/demod.rs:42	place	K-quad_demod-3	D5	no unit at the base; the place cites what states the fact
 crates/sdrk-kernels-simd/src/generic/dot.rs:6	place	K-dot-4	D5	no unit at the base; the place cites what states the fact
 crates/sdrk-kernels-simd/src/generic/dot.rs:30	place	K-dot-4	D5	no unit at the base; the place cites what states the fact
-crates/sdrk-kernels-simd/src/generic/fir.rs:19	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
-crates/sdrk-kernels-simd/src/generic/fir.rs:234	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/generic/fir.rs:19	place	R079	D5	the use of fused multiply-add on the levels that have it is R079, which the place cites
+crates/sdrk-kernels-simd/src/generic/fir.rs:234	place	R079	D5	the use of fused multiply-add on the levels that have it is R079, which the place cites
 crates/sdrk-kernels-simd/src/generic/fir.rs:966	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
 crates/sdrk-kernels-simd/src/generic/fir.rs:3332	place	K-fir_interpolate-1	D5	no unit at the base; the place cites what states the fact
-crates/sdrk-kernels-simd/src/generic/halfband.rs:32	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/generic/halfband.rs:32	place	R079	D5	the use of fused multiply-add on the levels that have it is R079, which the place cites
 crates/sdrk-kernels-simd/src/generic/halfband.rs:103	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
 crates/sdrk-kernels-simd/src/level.rs:7	place	-	D1	no unit at the base (an item or a decision without a row); the reference goes
 crates/sdrk-pipeline/tests/bit_scramble_kinds.rs:1	place	-	I44.2-6	no unit at the base (an item or a decision without a row); the reference goes
@@ -5323,7 +5323,7 @@ tools/xtask/src/bench.rs:1165	place	-	D3	no unit at the base (an item or a decis
 tools/xtask/src/bench.rs:1171	place	-	D3	no unit at the base (an item or a decision without a row); the reference goes
 tools/xtask/src/bench.rs:1503	place	-	D3	no unit at the base (an item or a decision without a row); the reference goes
 tools/xtask/src/bench.rs:1960	place	-	D11	no unit at the base (an item or a decision without a row); the reference goes
-tools/xtask/src/count.rs:28	place	-	D14	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/count.rs:28	place	R010	D14	D14 has no unit; the release limit of the defaults is R010, which the place cites
 tools/xtask/src/count.rs:508	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
 tools/xtask/src/count.rs:515	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
 tools/xtask/src/count.rs:528	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
@@ -5338,14 +5338,14 @@ tools/xtask/src/release.rs:529	place	-	I13.1-6	no unit at the base; the place ci
 .github/workflows/measure.yml:10	place	-	D3700	the text that cited it is rewritten without that fact
 .github/workflows/measure.yml:12	place	-	D3700	the text that cited it is rewritten without that fact
 .github/workflows/measure.yml:185	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
-.github/workflows/measure.yml:215	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+.github/workflows/measure.yml:215	place	R001	D3700	the probes of the store-to-load dependency through memory of R001, which the place cites
 .github/workflows/measure.yml:219	place	-	D2554	the text that cited it is rewritten without that fact
 benches/cref-sys/src/volk_nofma.rs:6	place	-	D326	the text that cited it is rewritten without that fact
 benches/kernels/src/qam_family.rs:1792	place	-	D1422	the text that cited it is rewritten without that fact
 benches/kernels/src/rds_tx_family.rs:11	place	-	D757	the text that cited it is rewritten without that fact
 benches/kernels/src/scramble_family.rs:17	place	-	D32	the text that cited it is rewritten without that fact
 benches/kernels/src/stereo_family.rs:21	place	-	D57	a remark of figures, forms tried or a test; no rule or decision of today states it
-benches/kernels/src/stereo_tx_family.rs:13	place	-	D3644	the text that cited it is rewritten without that fact
+benches/kernels/src/stereo_tx_family.rs:13	place	R008	D3644	the entries counted against our own scalar as information: R008, which the place cites
 benches/refs/build.sh:17	place	-	D326	the text that cited it is rewritten without that fact
 crates/sdrk-blocks/src/blocks/psk_demod.rs:337	place	B-psk_demod-7	D827	the place cites what states the fact there
 crates/sdrk-blocks/src/blocks/qam_demod.rs:429	place	-	D1421	the text that cited it is rewritten without that fact
@@ -5444,15 +5444,15 @@ tests/suite/tests/qam_restart_m44.rs:38	place	-	I44-13	the text that cited it is
 tests/suite/tests/qam_restart_m44.rs:485	place	-	I44-13	the text that cited it is rewritten without that fact
 tools/xtask/src/bench.rs:63	place	-	D326	the text that cited it is rewritten without that fact
 tools/xtask/src/bench.rs:4563	place	-	D3881	the text that cited it is rewritten without that fact
-tools/xtask/src/branches.rs:8	place	-	D1611	the text that cited it is rewritten without that fact
+tools/xtask/src/branches.rs:8	place	R004	D1611	the cost of a data-dependent branch is R004, which the place cites
 tools/xtask/src/commands.rs:161	place	-	D3624	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_gate.rs:4235	place	-	IO2-17	a remark of figures, forms tried or a test; no rule or decision of today states it
 tools/xtask/src/cycle_results.rs:18	place	-	D3700	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_results.rs:378	place	-	D3700	the text that cited it is rewritten without that fact
-tools/xtask/src/cycle_results.rs:434	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:434	place	R001	D3700	the probe of the store-to-load dependency through memory of R001, which the place cites
 tools/xtask/src/cycle_results.rs:444	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
-tools/xtask/src/cycle_results.rs:457	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
-tools/xtask/src/cycle_results.rs:464	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:457	place	R001	D3700	the probe of the store-to-load dependency through memory of R001, which the place cites
+tools/xtask/src/cycle_results.rs:464	place	R001	D3700	the probe of the store-to-load dependency through memory of R001, which the place cites
 tools/xtask/src/cycle_results.rs:550	place	-	D3700	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_results.rs:559	place	-	D3700	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_results.rs:568	place	-	D3700	the text that cited it is rewritten without that fact
@@ -5466,7 +5466,7 @@ tools/xtask/src/cycle_results.rs:849	place	-	D3700	the text that cited it is rew
 tools/xtask/src/cycle_results.rs:862	place	-	D3700	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_results.rs:1212	place	-	D2554	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_results.rs:1339	place	-	D3700	the text that cited it is rewritten without that fact
-tools/xtask/src/cycle_results.rs:1387	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:1387	place	R001	D3700	the probes of the store-to-load dependency through memory of R001, which the place cites
 tools/xtask/src/cycle_results.rs:1396	place	-	D3700	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_results.rs:1444	place	-	D3700	the text that cited it is rewritten without that fact
 tools/xtask/src/cycle_results.rs:1447	place	-	D3700	the text that cited it is rewritten without that fact

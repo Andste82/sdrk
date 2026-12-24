@@ -211,7 +211,7 @@ jobs:
     # the zero idiom of `alderlake` and `sapphirerapids`, 0.5 cycles per iteration, and the
     # ones idiom of `skylake`, 1.0 cycles per iteration; the moves of `znver3` that keep
     # their dependency, about 3.0 cycles per iteration; a chain through memory that keeps
-    # its latency and an in-place streaming loop that does not wait for its stores; the
+    # its latency and an in-place streaming loop that does not wait for its stores, R001; the
     # same chain outside every loop run once per call, no pair across the repetitions,
     # and entered once per sample, the pair kept)
     # and give the committed `costas` at `neon` (86.13 / 54.10 on cortex-a72 / cortex-a76)

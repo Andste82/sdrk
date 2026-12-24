@@ -429,7 +429,7 @@ const PARTIAL_SWAP_PROBE: &str = "movb %al, %dl\nmovb %al, %bl\nxchgl %ebx, %edx
 /// The same with an eliminated 64-bit move between two partial writes.
 const PARTIAL_MOVE_PROBE: &str = "movw %dx, %dx\nmovq %rax, %rdx\nmovb %dl, %al\n";
 
-/// A value carried through memory from one iteration to the next: the load reads what
+/// A value carried through memory from one iteration to the next (R001): the load reads what
 /// the store of the iteration before wrote, so the loop is bound by the chain load -> multiply
 /// -> store, the latency of the load and of the multiply (11.0 cycles on `znver3` and
 /// `alderlake`). Without the option of the third patch (or without the pairs of the method)
@@ -451,14 +451,14 @@ const ONCE_PER_CALL: Shape = crate::mca::straight_shape(1024.0, 1024);
 /// runs in the 16 counted calls of 4096 samples of `squelch`, GNU Radio's `pwr_update_state`.
 const ONCE_PER_SAMPLE: Shape = crate::mca::straight_shape(65_536.0, 16);
 
-/// An in-place streaming loop: the load of the next iteration reads the next block,
+/// An in-place streaming loop (R001): the load of the next iteration reads the next block,
 /// because the pointer moves after the store, so no load waits for a store and the loop takes
 /// about one cycle. A method that ordered every load after the stores (`-noalias=false`) takes
 /// 12.0 cycles on `znver3` and 24.0 on `alderlake`.
 const IN_PLACE_PROBE: &str =
     "vmovups (%rdi), %ymm0\nvmulps %ymm1, %ymm0, %ymm0\nvmovups %ymm0, (%rdi)\naddq $32, %rdi\n";
 
-/// A spill that the iteration reloads at once (the loop of `rotate_cq15` at `avx2`):
+/// A spill that the iteration reloads at once (R001; the loop of `rotate_cq15` at `avx2`):
 /// the load reads the store before it, and the rest of the iteration (three multiplies, a
 /// store through a moving pointer) does not feed the next spill, so the iterations overlap
 /// and the loop takes 2.012 cycles on `znver3`, 1.532 on `alderlake`: its port bound (`Block
@@ -1390,7 +1390,7 @@ mod tests {
         );
     }
 
-    /// The probes of the store-to-load dependencies, 1000 iterations: the build with the
+    /// The probes of the store-to-load dependencies (R001), 1000 iterations: the build with the
     /// three patches gives 11.004 (`znver3`), 11.015 (`alderlake`) and 9.004 (`cortex-a72`) for
     /// the chains and 1.014 / 1.026 for the in-place loop (CI run 49408879806). The chains pass
     /// only with their latency, not with the cycles of a loop whose load does not wait (a build

@@ -25,7 +25,7 @@ pub struct Caps {
     /// Limit of a `dev` entry.
     pub dev: f64,
     /// Up to this ratio a passing `dev` entry is reported as ready to be promoted; above it a
-    /// passing entry gets a warning. With the defaults it equals the release limit, so it
+    /// passing entry gets a warning. With the defaults it equals the release limit (R010), so it
     /// only marks `dev` entries.
     pub warn: f64,
     /// The goal; results record whether an entry reaches it.

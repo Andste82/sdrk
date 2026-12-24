@@ -16,7 +16,7 @@
 //!   (the windows that reach into the history, and those that reach past the end of the input)
 //!   are computed in the same way from a copy in a scratch window, so an output is bit-identical
 //!   whichever way the input was split into blocks. The levels with fused multiply-add (AVX2,
-//!   AVX-512, NEON) use it; the others multiply and add separately.
+//!   AVX-512, NEON) use it (R079); the others multiply and add separately.
 //! - `C32` `resample` and `fir_interpolate` run every branch of the polyphase filter as such a
 //!   contiguous filter: the outputs with the same phase have their windows `M` samples apart
 //!   (see [`polyphase_f32`]), and the filter length is not limited. `f32` `resample_real` and
@@ -230,7 +230,7 @@ fn quad_sums<S: SimdToken>(a: f32x4<S>, b: f32x4<S>, c: f32x4<S>, d: f32x4<S>) -
     p.unzip_low(r) + p.unzip_high(r)
 }
 
-/// `acc + a * b`, fused on the levels with FMA. Elsewhere it is the separate
+/// `acc + a * b`, fused on the levels with FMA (R079). Elsewhere it is the separate
 /// multiplication and addition, except with the feature `relaxed-simd` on `wasm32` built with the
 /// target feature `relaxed-simd`: there it is one relaxed multiply-add (fused or not, whichever
 /// the host runs faster), within the contract (`docs/kernels/fir.md`).

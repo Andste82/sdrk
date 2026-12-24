@@ -10,8 +10,8 @@
 //! The limiter stays with the scalar on every SIMD backend (a per-sample recursion); the
 //! encoder, an oscillator without feedback whose two sines are table lookups with interpolation
 //! at a running phase, has SIMD paths at every level (K-stereo_encode-5). No library has
-//! either kernel, so both facade entries are counted against our own scalar as information at
-//! every level, as `preemph_limit` and `noise_blank`.
+//! either kernel, so both facade entries are counted against our own scalar as information (R008)
+//! at every level, as `preemph_limit` and `noise_blank`.
 //!
 //! The `preemph_limit_stereo` workload is that of `preemph_limit` with two channels: 48 kHz,
 //! pre-emphasis of 50 us, limit 0.5, hold 20 ms, release 200 ms, quiet noise of 0.05 on both

@@ -5,8 +5,7 @@
 //! reads as current.
 //!
 //! Checked: `docs/method.md`, `CHANGELOG.md` (a line that says it is superseded, or that the
-//! limit was removed, is history). The round files of `docs/milestones/` are not read: the
-//! status of a round lives in its GitHub issue.
+//! limit was removed, is history). The status of a round lives in its GitHub issue.
 
 use std::path::{Path, PathBuf};
 
@@ -173,11 +172,7 @@ mod tests {
             crate::refs::text(b"Amended by D2764: `_limits.runtime` 1.02 no longer judges.\n"),
         ]
         .concat();
-        let f = lint_text(
-            Path::new(crate::refs::text(b"docs/milestones/M13.md")),
-            &text,
-            true,
-        );
+        let f = lint_text(Path::new("docs/status.md"), &text, true);
         assert_eq!(lines(&f), vec![3, 5], "{f:?}");
     }
 

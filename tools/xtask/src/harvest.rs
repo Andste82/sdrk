@@ -21,7 +21,8 @@
 //! - `refs [--counts]` lists every reference to an old or new identifier outside the exempt files
 //!   (see [`crate::refs`]), the file names and the test functions with a milestone or round
 //!   name included, with the units or ledger rows it names; `--counts` prints the inventory: the
-//!   count of every kind per file type.
+//!   count of every kind per file type; `--verify` checks every old reference of the ledger
+//!   base at its place today (see [`crate::harvest_verify`]).
 //! - `size [PATH...]` reports the bytes of every tracked Markdown file (under `PATH`).
 
 #![allow(
@@ -114,7 +115,7 @@ pub const DOCS: [&str; 9] = [
     "tests/golden/README.md",
 ];
 
-const USAGE: &str = "usage: cargo xtask harvest <list [--base REV] [--diff] | check [--issues | --structure] [SOURCE...] | refs [--counts] | size [PATH...]>";
+const USAGE: &str = "usage: cargo xtask harvest <list [--base REV] [--diff] | check [--issues | --structure] [SOURCE...] | refs [--counts | --verify] | size [PATH...]>";
 
 /// Whether `path` is a harvested file.
 #[must_use]
@@ -667,6 +668,45 @@ fn shared_key(r: &Row, siblings: &[&Row]) -> bool {
             .any(|o| o.line != r.line && kind(&o.class) && o.target != r.target && o.key == r.key)
 }
 
+/// The form of a row of the class [`crate::harvest_verify::PLACE`]: a place `path:line` (or a
+/// whole file `path`) of the base outside the harvested files, the old reference as its key, the identifiers or `-` as its
+/// target, and a note; `harvest refs --verify` checks it against the base.
+fn place_row(r: &Row) -> Result<(), String> {
+    let (p, _) = location(&r.unit);
+    if p.is_empty() || is_source(p) {
+        return Err(format!(
+            "a `place` row names a place `path:line` or a file `path` outside the harvested \
+             files, not `{}`",
+            r.unit
+        ));
+    }
+    if r.key.is_empty() || r.note.is_empty() {
+        return Err("a `place` row has the old reference as its key and a note".into());
+    }
+    let ids: Vec<&str> = r
+        .target
+        .split([' ', ','])
+        .filter(|s| !s.is_empty())
+        .collect();
+    let id = |s: &str| {
+        refs::scan_line(s).first().is_some_and(|f| {
+            f.text == s
+                && matches!(
+                    f.kind,
+                    Kind::NewRule | Kind::KernelDecision | Kind::BlockDecision
+                )
+        })
+    };
+    if r.target == "-" || !ids.is_empty() && ids.iter().all(|s| id(s)) {
+        Ok(())
+    } else {
+        Err(format!(
+            "a `place` row targets `R###`, `K-…` or `B-…` identifiers or `-`, not `{}`",
+            r.target
+        ))
+    }
+}
+
 /// The findings of the ledger `rows` against `units`.
 ///
 /// - `read` gives the text of a file of the working tree (`None` if it does not exist);
@@ -716,6 +756,12 @@ pub fn check_rows(
     };
     let row_of = |unit: &str| by_unit.get(unit).and_then(|v| v.first().copied());
     for r in rows.iter().filter(|r| selected(location(&r.unit).0)) {
+        if r.class == crate::harvest_verify::PLACE {
+            if let Err(message) = place_row(r) {
+                out.push(at(r.line, message));
+            }
+            continue;
+        }
         // A unit may carry its parts to several targets, one row each (a decision on several
         // kernels, a section whose parts go to different files); a dropped unit drops all of it.
         let siblings = by_unit.get(r.unit.as_str()).map_or(&[][..], Vec::as_slice);
@@ -1091,6 +1137,11 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
                 Some(&kinds),
             )?;
             Ok(crate::commands::print_findings("harvest", &findings))
+        }
+        ["refs", "--verify"] => {
+            let (report, ok) = crate::harvest_verify::run(root)?;
+            print!("{report}");
+            Ok(ok)
         }
         ["refs", rest @ ..] => {
             let counts = match rest {
@@ -2160,6 +2211,32 @@ mod tests {
         );
         has(&format!("{LEDGER}:17 "), s(b"is no unit"));
         assert_eq!(f.len(), 20, "{f:#?}");
+    }
+
+    #[test]
+    fn a_place_row_names_a_place_outside_the_harvested_files_and_identifiers() {
+        let place = |unit: &str, target: &str, key: &str, note: &str| {
+            row(20, [unit, crate::harvest_verify::PLACE, target, key, note])
+        };
+        let good = [
+            place("src/lib.rs:2", "R008", s(b"D32"), "the rule at this place"),
+            place(
+                "src/lib.rs",
+                "R008 K-fft-1",
+                s(b"D32"),
+                "the rules of this file",
+            ),
+            place("src/lib.rs:3", "-", s(b"D32"), "removed here"),
+        ];
+        assert_eq!(checked(&[], &good, None), Vec::<String>::new());
+        let bad = [
+            place("docs/decisions-log.md:5", "R008", s(b"D32"), "n"),
+            place("src/lib.rs:2", "", s(b"D32"), "n"),
+            place("src/lib.rs:2", s(b"D33"), s(b"D32"), "n"),
+            place("src/lib.rs:2", "R008", "", "n"),
+            place("src/lib.rs:2", "R008", s(b"D32"), ""),
+        ];
+        assert_eq!(checked(&[], &bad, None).len(), bad.len());
     }
 
     #[test]

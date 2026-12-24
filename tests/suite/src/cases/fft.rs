@@ -186,7 +186,7 @@ pub(super) fn fft_cq15_bfp_vs_reference_1024(arena: &mut Arena<'_>) -> Result<()
     );
     let plan = FftPlan::<CQ15, _>::new(N, c.take::<CQ15>(N / 2)?)?;
     let mut rng = Pcg32::new(704, 7);
-    // The tone threshold is 58 dB: the exact algorithm reaches 59.05 dB.
+    // The tone threshold is 58 dB: the exact algorithm reaches 59.05 dB (decisions log).
     for (min, tone) in [(55.0, false), (58.0, true)] {
         if tone {
             tone_cq15(x, 37, 1.0 - libm::pow(2.0, -15.0));

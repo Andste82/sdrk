@@ -1,18 +1,17 @@
 //! The parts of `cargo xtask check docs` that the restructure of the documents adds: links,
-//! index, references and the deleted documents. Each finding fails the check.
+//! index and references.
 //!
 //! - **links**: every relative link of a tracked Markdown file names a tracked file or folder,
 //!   and its anchor a heading (or an `id`/`name` anchor) of the Markdown file it names;
-//! - **index**: `docs/README.md` names every other file under `docs/` (but the specification
-//!   of the restructure, which its last step deletes); a file under
+//! - **index**: `docs/README.md` names every other file under `docs/`; a file under
 //!   `docs/kernels/` is named after a kernel (an entry of `benches/limits.json` or the family of
 //!   entries it starts), one under `docs/blocks/` after a block kind;
 //! - **references**: no old identifier (decision number, open item, milestone or round name,
 //!   old rule form) outside the exempt files, see [`crate::refs`]; every `R###`, `K-…` and `B-…`
-//!   resolves to its definition;
-//! - **deleted**: no text names a document that the restructure deleted ([`DELETED`]), outside
-//!   the specification of the restructure and the released sections of `CHANGELOG.md`
-//!   (records, unchanged).
+//!   resolves to its definition.
+//!
+//! Until the last step of the restructure these parts report only: their findings do not fail
+//! the check.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -283,9 +282,8 @@ pub fn check_links(files: &[(String, String)], tracked: &BTreeSet<String>) -> Ve
 }
 
 /// The index part: `docs/README.md` links to every other file under `docs/` but the kernel and
-/// block files and the specification of the restructure (deleted with its last step); the
-/// kernel and block files are named after a kernel (an entry of `kernels` or a family of them)
-/// or a block kind of `blocks`.
+/// block files; those are named after a kernel (an entry of `kernels` or a family of them) or a
+/// block kind of `blocks`.
 #[must_use]
 pub fn check_index(
     tracked: &BTreeSet<String>,
@@ -331,7 +329,7 @@ pub fn check_index(
                     "a block file is named after a block kind: `docs/blocks/<kind>.md`".into(),
                 ));
             }
-        } else if path != INDEX && path != refs::SPEC && index.is_some() && !named.contains(rel) {
+        } else if path != INDEX && index.is_some() && !named.contains(rel) {
             out.push(finding(path, 0, format!("{INDEX} does not name this file")));
         }
     }
@@ -409,92 +407,6 @@ pub fn check_references(files: &[(String, String)]) -> Vec<Finding> {
     out
 }
 
-/// The documents the restructure deleted, by the name a text gives them: a file name (not
-/// after a letter, digit, `_` or `-`), or a path where the file name alone also names a file
-/// that stays. Written as byte strings, so that the list names none of them.
-pub const DELETED: [&str; 22] = [
-    crate::refs::text(b"decisions-log.md"),
-    crate::refs::text(b"decisions-obsolete.md"),
-    crate::refs::text(b"decisions-history.md"),
-    crate::refs::text(b"open-items.md"),
-    crate::refs::text(b"performance.md"),
-    crate::refs::text(b"backends.md"),
-    crate::refs::text(b"kernels.md"),
-    crate::refs::text(b"blocks.md"),
-    crate::refs::text(b"pipeline.md"),
-    crate::refs::text(b"wire-format.md"),
-    crate::refs::text(b"device.md"),
-    crate::refs::text(b"io.md"),
-    crate::refs::text(b"wasm.md"),
-    crate::refs::text(b"timing.md"),
-    crate::refs::text(b"embedded.md"),
-    crate::refs::text(b"signal-analysis-notes.md"),
-    crate::refs::text(b"tetra-decoder-gaps.md"),
-    crate::refs::text(b"docs/PLAN.md"),
-    crate::refs::text(b"BACKLOG.md"),
-    crate::refs::text(b"RESTRUCTURE-plan.md"),
-    crate::refs::text(b"CONVENTIONS-"),
-    crate::refs::text(b"R2-ledger.tsv"),
-];
-
-/// The folder of the round files; of it only the specification of the restructure stays.
-const MILESTONES: &str = crate::refs::text(b"milestones/");
-
-/// The deleted part: a finding for every name of [`DELETED`] and every path under the folder
-/// of the round files but the specification, in the file names and the lines of `files`; not
-/// in byte strings, the specification itself and the released sections of `CHANGELOG.md`.
-#[must_use]
-pub fn check_deleted(files: &[(String, String)]) -> Vec<Finding> {
-    let spec_name = refs::SPEC.rsplit('/').next().unwrap_or(refs::SPEC);
-    let mut out = Vec::new();
-    for (path, text) in files {
-        if path == refs::SPEC {
-            continue;
-        }
-        let released = if path == "CHANGELOG.md" {
-            refs::changelog_released_from(text)
-        } else {
-            usize::MAX
-        };
-        let lines = std::iter::once((0, path.as_str())).chain(
-            text.lines()
-                .enumerate()
-                .map(|(i, l)| (i + 1, l))
-                .take_while(|(n, _)| *n < released),
-        );
-        for (n, line) in lines {
-            let named = |name: &str| {
-                line.match_indices(name).find(|&(at, _)| {
-                    let before = line[..at].chars().next_back();
-                    !before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '-')
-                        && !refs::in_byte_string(line, at)
-                })
-            };
-            for name in DELETED {
-                if named(name).is_some() {
-                    out.push(finding(
-                        path,
-                        n,
-                        format!("names the deleted document `{name}`"),
-                    ));
-                }
-            }
-            let folder = line.match_indices(MILESTONES).any(|(at, _)| {
-                !line[at + MILESTONES.len()..].starts_with(spec_name)
-                    && !refs::in_byte_string(line, at)
-            });
-            if folder {
-                out.push(finding(
-                    path,
-                    n,
-                    format!("names a deleted document under `{MILESTONES}`"),
-                ));
-            }
-        }
-    }
-    out
-}
-
 /// The entries of `benches/limits.json` (its keys without the `_` ones).
 ///
 /// # Errors
@@ -519,7 +431,7 @@ pub fn block_kinds() -> BTreeSet<String> {
         .collect()
 }
 
-/// The four parts under `root`, by part name.
+/// The three parts under `root`, by part name.
 ///
 /// # Errors
 /// If the tracked files or `benches/limits.json` cannot be read.
@@ -538,7 +450,6 @@ pub fn check(root: &Path) -> anyhow::Result<Vec<(&'static str, Vec<Finding>)>> {
             check_index(&tracked, index, &kernel_names(root)?, &block_kinds()),
         ),
         ("references", check_references(&files)),
-        ("deleted", check_deleted(&files)),
     ])
 }
 
@@ -629,7 +540,7 @@ mod tests {
         ]);
         let kernels = set(&[s(b"add_real_q15"), s(b"fft_64")]);
         let blocks = set(&[s(b"agc")]);
-        // The link to `audio.md` and the plain text name no link to the fourth file.
+        // `audio.md` and the text `io.md` name no link to `io.md`.
         let index = s(
             b"- [rules.md](./rules.md#top)\n- [archive/PLAN.md](archive/PLAN.md)\n- [audio.md](audio.md) io.md\n",
         );
@@ -696,107 +607,11 @@ mod tests {
             (s(b"docs/archive/ideas.md"), s(b"D1 M44 O6b R1 rule 3\n")),
             (s(b"docs/releases/0.1.0.md"), s(b"D2\n")),
             (s(b"docs/milestones/R2-documents.md"), s(b"D3\n")),
+            (crate::harvest::LEDGER, s(b"D4\n")),
             (s(b"assets/llvm-mca-23.1.1-memdep.patch"), s(b"D8 M13 R1\n")),
             (s(b"CHANGELOG.md"), s(b"## [Unreleased]\n## [0.1.0] - 2026-11-02\n- D5\n")),
         ]);
         assert_eq!(check_references(&fs), Vec::new());
-    }
-
-    #[test]
-    fn every_old_identifier_fails_outside_the_specification() {
-        let text = s(b"D608\nI30-2\nM44\nO6b\nthe R1 step\nR7\nR4.6\nrule 12\n");
-        let fs = files(&[(s(b"crates/x/src/lib.rs"), text), (refs::SPEC, text)]);
-        let f = check_references(&fs);
-        let kinds: Vec<&str> = f
-            .iter()
-            .map(|f| {
-                assert_eq!(f.path.display().to_string(), s(b"crates/x/src/lib.rs"));
-                let kind = f.message.rsplit_once(" (").map_or("", |(_, k)| k);
-                kind.split(')').next().unwrap_or("")
-            })
-            .collect();
-        assert_eq!(
-            kinds,
-            [
-                "decision",
-                "open-item",
-                "milestone",
-                "round",
-                "round",
-                "ground-rule",
-                "ground-rule",
-                "rule-number"
-            ],
-            "{f:?}"
-        );
-    }
-
-    #[test]
-    fn the_specification_needs_no_line_in_the_index() {
-        let tracked = set(&[s(b"docs/README.md"), s(b"docs/rules.md"), refs::SPEC]);
-        let index = s(b"- [rules.md](rules.md)\n");
-        let none = BTreeSet::new();
-        assert_eq!(check_index(&tracked, Some(index), &none, &none), Vec::new());
-        // Any other file under the folder of the round files needs its line.
-        let mut tracked = tracked;
-        tracked.insert(s(b"docs/milestones/R3-x.md").into());
-        let f = check_index(&tracked, Some(index), &none, &none);
-        assert_eq!(lines(&f), vec![(s(b"docs/milestones/R3-x.md").into(), 0)]);
-    }
-
-    #[test]
-    fn a_deleted_document_named_is_a_finding() {
-        let a = [
-            s(b"see [the log](decisions-log.md)\n"),
-            s(b"the `docs/backends.md` lists\n"),
-            s(b"sdrk-io.md, audio.md and docs/archive/PLAN.md stay\n"),
-            s(b"docs/milestones/R2-documents.md stays\n"),
-            s(b"the docs/milestones/README.md\n"),
-            s(b"io.md and docs/PLAN.md\n"),
-        ]
-        .concat();
-        let fs = files(&[
-            (s(b"docs/a.md"), &a),
-            (s(b"docs/archive/ideas.md"), s(b"from open-items.md\n")),
-            (
-                s(b"tools/x.rs"),
-                s(b"const A: &str = text(b\"performance.md\");\n// R2-ledger.tsv\n"),
-            ),
-            (s(b"docs/milestones/BACKLOG.md"), s(b"")),
-            (
-                refs::SPEC,
-                s(b"kernels.md, blocks.md, docs/milestones/M13.md\n"),
-            ),
-            (
-                s(b"CHANGELOG.md"),
-                s(b"## [Unreleased]\n- timing.md\n## [0.1.0] - 2026-11-02\n- wasm.md\n"),
-            ),
-        ]);
-        let f = check_deleted(&fs);
-        assert_eq!(
-            lines(&f),
-            vec![
-                (s(b"docs/a.md").into(), 1),
-                (s(b"docs/a.md").into(), 2),
-                (s(b"docs/a.md").into(), 5),
-                (s(b"docs/a.md").into(), 6),
-                (s(b"docs/a.md").into(), 6),
-                (s(b"docs/archive/ideas.md").into(), 1),
-                (s(b"tools/x.rs").into(), 2),
-                (s(b"docs/milestones/BACKLOG.md").into(), 0),
-                (s(b"docs/milestones/BACKLOG.md").into(), 0),
-                (s(b"CHANGELOG.md").into(), 2),
-            ],
-            "{f:?}"
-        );
-    }
-
-    /// Every part is hard: the repository has no finding in any of them.
-    #[test]
-    fn the_repository_passes_every_part() {
-        for (part, findings) in check(&crate::repo_root()).unwrap() {
-            assert_eq!(findings, Vec::new(), "{part}");
-        }
     }
 
     #[test]

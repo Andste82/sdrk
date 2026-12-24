@@ -249,6 +249,7 @@ Every round is done when:
 | R109 | **Measurements are data.** Results live in the JSON records and the page generated from them; no Markdown holds measured figures. |
 | R123 | **A fact shared by a family stands once, in the family's file.** An engine that several kernels or blocks share (for example the FIR engine of `fir`, `fir_decimate`, `fir_interpolate` and `resample`) stands in the file of the family; the file of each member holds only what is specific to it. |
 | R124 | **Small files, no monoliths.** Specific content goes into the file of its kernel, block or crate. A file under `docs/kernels/` or `docs/blocks/` is named after a kernel or block kind and exists only where specific content exists; `docs/README.md` names every other file under `docs/`; every crate has a `README.md` that is its rustdoc front page and its crates.io page. |
+| R125 | **The documents stay clean by review, not by tests.** No machine check reads the documents for old identifiers and no test is written for documentation; the link, index and `AGENTS.md` map checks stay as they are. Domain names that look like our identifiers stay as they are (the radio protocol `M17`, the bit names of ADS-B Mode A/C, the names of the test digipeaters, the name of the sync byte). Released records (`docs/releases/`, the released sections of `CHANGELOG.md`) stay as released. |
 
 ## 22. Names of block kinds
 

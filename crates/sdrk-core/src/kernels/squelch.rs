@@ -110,7 +110,7 @@ impl<T: ComplexSample> SquelchState<T> {
     /// `alpha = 1 - exp(-1 / (fs * tau))` in f64 and must satisfy `0 < alpha <= 0.5`.
     /// For `CQ15` the close level must be at least [`CQ15_MIN_CLOSE_DB`] and the Q31
     /// coefficient `floor(alpha * 2^31 + 0.5)` must not be zero (`fs * tau_s` below about
-    /// `3 * 10^9` samples). Anything else, including NaN, gives `InvalidParameter`.
+    /// `4 * 10^9` samples). Anything else, including NaN, gives `InvalidParameter`.
     pub fn new(threshold_db: f64, hysteresis_db: f64, tau_s: f64, rate: Rate) -> Result<Self> {
         check_levels::<T>(threshold_db, hysteresis_db)?;
         if !(tau_s.is_finite() && tau_s > 0.0) {

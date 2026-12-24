@@ -10,7 +10,7 @@
 //! through both, two chains in flight), `CQ15` one section per pass with both components; the
 //! history is moved only by the last two samples of a buffer. An SSE2 vector form has no
 //! signed 32 x 32 -> 64-bit product (`pmuldq` is SSE4.1) and no 16-bit form of `-a1 = 32768`
-//! for `pmaddwd`, and its product with the output lies on the recursion chain, so
+//! for `pmaddwd`, and its product with the output lies on the recursion chain (K-biquad-8), so
 //! there are no lane shuffles to save: the gain of this path is that it is compiled here, as the
 //! explicit form of the level (R035), not that it is faster.
 

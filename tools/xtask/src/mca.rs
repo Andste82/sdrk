@@ -30,7 +30,7 @@
 //! In both modes the CET markers (`endbr64`) of code built with `-fcf-protection` are simulated
 //! as the `nop` they execute as, not as the microcoded instruction of the `znver3`/`znver4`
 //! models ([`cet_markers_as_nop`]), and a load that reads what a store of the unit wrote to the
-//! same address expression waits for that store ([`crate::memdep`]).
+//! same address expression waits for that store ([`crate::memdep`], R001).
 //!
 //! Every unit is simulated as if it repeated back to back with itself. That is the steady state
 //! of a loop body; for a block executed once per call it is an approximation, which the coverage

@@ -5246,7 +5246,7 @@ mod tests {
         for level in ["avx2-novec", "neon-novec"] {
             assert!(plan(level).rustflags.contains(NO_VECTORIZER), "{level}");
         }
-        // The proxy is judged; the levels with the vectorizers off are information.
+        // The proxy is judged (R009); the levels with the vectorizers off are information.
         assert!(!information_level("scalar-a72"));
         assert!(information_level("avx2-novec") && information_level("neon-novec"));
         assert!(!information_level("neon"));

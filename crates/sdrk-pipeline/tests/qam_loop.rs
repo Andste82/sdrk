@@ -8,7 +8,7 @@
 //! receiver's loops, its frequency acquisition and its blind equalizer train), then hands over
 //! the [`PACKETS`] packets, three per call, and is idle again for [`TAIL_SYMBOLS`] symbols
 //! after the last call (the frames still queued and the delay of the receiver). Whenever the
-//! encoder runs ahead of the source it fills the gap with PN9 idle bits; random-looking
+//! encoder runs ahead of the source it fills the gap with PN9 idle bits (B-frame_encode-4); random-looking
 //! 16-QAM symbols keep the timing loop and the equalizer trained, which
 //! the constant symbol of an idle preamble would not (B-frame_encode-4). The
 //! `cs16` samples are read as complex samples, passed through `Multipath::mild` (at 40 samples

@@ -5,8 +5,7 @@
 //! reads as current.
 //!
 //! Checked: `docs/method.md`, `CHANGELOG.md` (a line that says it is superseded, or that the
-//! limit was removed, is history). The round files of `docs/milestones/` are not read: the
-//! status of a round lives in its GitHub issue.
+//! limit was removed, is history). The status of a round lives in its GitHub issue.
 
 use std::path::{Path, PathBuf};
 

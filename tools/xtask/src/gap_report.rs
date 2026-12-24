@@ -17,7 +17,7 @@
 //! paths).
 //!
 //! **No foreign reference (check A).** Every kernel entry and level whose comparison is
-//! our own code (`comparison_kind` not `library`), so that the measurement order (R006)
+//! our own code (`comparison_kind` not `library`), so that the measurement order (R008)
 //! gives it no status, unless the foreign opponent of its `_scalar` entry judges it (check B,
 //! R009). Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
 //! protocol coders and the workloads of own-kernel comparisons (`halfband_ref_*`) are left out.
@@ -365,7 +365,7 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
         println!("  above {SIMD_SHARE:.2}: `{entry}`: {}", parts.join("; "));
     }
     println!(
-        "check cycles (report, no failure): {} kernel entries at {} levels have no foreign reference, only our own code as the comparison, so no status (R006; `avx2-runtime` left out; check A)",
+        "check cycles (report, no failure): {} kernel entries at {} levels have no foreign reference, only our own code as the comparison, so no status (R008; `avx2-runtime` left out; check A)",
         unreferenced.len(),
         unreferenced.values().map(Vec::len).sum::<usize>(),
     );

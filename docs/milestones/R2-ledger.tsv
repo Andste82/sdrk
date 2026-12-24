@@ -5959,7 +5959,22 @@ CHANGELOG.md:94	place	-	D1400	the [Unreleased] notes are rewritten in step 12 as
 CHANGELOG.md:95	place	-	D1209	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
 CHANGELOG.md:98	place	-	D1600	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
 CHANGELOG.md:98	place	-	I44-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+crates/sdrk-proto/src/adsb.rs:335	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/src/adsb.rs:335	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/src/adsb.rs:340	place	-	D1	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/src/adsb.rs:340	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/src/adsb.rs:340	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/src/adsb.rs:611	place	-	D1	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/src/adsb.rs:611	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/src/adsb.rs:611	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
 crates/sdrk-proto/src/sensors/fineoffset.rs:48	place	-	D4	no reference: a byte of the sync word, written in hex now
+crates/sdrk-proto/tests/adsb_parse.rs:157	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/tests/adsb_parse.rs:157	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/tests/adsb_parse.rs:169	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/tests/adsb_parse.rs:169	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D1	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
+crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
 crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D0	no reference: the call sign of a test digipeater, renamed
 crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D1	no reference: the call sign of a test digipeater, renamed
 crates/sdrk-proto/tests/ax25_adsb.rs:73	place	-	D0	no reference: the call sign of a test digipeater, renamed

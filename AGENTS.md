@@ -2,7 +2,7 @@
 
 ## Reading order
 
-1. [docs/rules.md](docs/rules.md): every rule. It binds every contributor and every agent.
+1. [docs/rules.md](docs/rules.md): every rule.
 2. [CONTRIBUTING.md](CONTRIBUTING.md): how a change reaches `main`.
 3. The GitHub issue of the task: its specification binds the work (R039).
 
@@ -10,7 +10,7 @@ As needed: [docs/README.md](docs/README.md) (the index of the documents), [docs/
 
 ## Project map
 
-Every top-level folder and every crate is named here (`cargo xtask check agents`). Layers and dependencies: [docs/architecture.md](docs/architecture.md). The labels `std` and `no_std` follow R063.
+Every top-level folder and every crate is named here (`cargo xtask check agents`). Layers and dependencies: [docs/architecture.md](docs/architecture.md). Of the library crates, the targets and the suite, only those marked `std` use `std`; the others are `no_std` (R063).
 
 - `.cargo`: the cargo aliases of the repository.
 - `.devcontainer`: the development container, with the patched `llvm-mca`.
@@ -21,29 +21,29 @@ Every top-level folder and every crate is named here (`cargo xtask check agents`
 - `benches/kernels`: the measurement binary, our kernels against the opponents.
 - `benches/vecprobe`: the scalar kernels instantiated for the vectorisation report.
 - `crates`: the library crates.
-- `crates/sdrk`: the facade, the one dependency for users; `no_std` with its default features.
-- `crates/sdrk-io`: the device interface: sample formats, time types, stream traits; `no_std`.
-- `crates/sdrk-core`: sample types, kernel traits and states, the reference kernels; `no_std`.
-- `crates/sdrk-kernels-scalar`: the portable scalar of every kernel; `no_std`.
-- `crates/sdrk-kernels-simd`: the SIMD paths per architecture and level; `no_std`.
-- `crates/sdrk-kernels`: picks the path per kernel and platform (`Sdrk`); `no_std`.
-- `crates/sdrk-proto`: protocol logic without signal processing; `no_std`.
-- `crates/sdrk-blocks`: filter design and the blocks; `no_std`.
+- `crates/sdrk`: the facade, the one dependency for users.
+- `crates/sdrk-io`: the device interface: sample formats, time types, stream traits.
+- `crates/sdrk-core`: sample types, kernel traits and states, the reference kernels.
+- `crates/sdrk-kernels-scalar`: the portable scalar of every kernel.
+- `crates/sdrk-kernels-simd`: the SIMD paths per architecture and level.
+- `crates/sdrk-kernels`: picks the path per kernel and platform (`Sdrk`).
+- `crates/sdrk-proto`: protocol logic without signal processing.
+- `crates/sdrk-blocks`: filter design and the blocks.
 - `crates/sdrk-pipeline`: JSON flows, validation, build, runner, the block registry; `std`.
 - `crates/sdrk-pipeline/fuzz`: the fuzz target of the flow parser.
 - `crates/sdrk-io-files`: raw, SigMF and WAV streams, packet files; `std`.
 - `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf`: the RTL-SDR and HackRF drivers over USB; `std`.
 - `crates/sdrk-js`: the WebAssembly bindings for JavaScript; `std`.
-- `crates/sdrk-testkit`: generators, meters, impairments, conformance checks; `no_std`.
-- `crates/sdrk-io-virtual`: the virtual devices and the loopback; `no_std`.
+- `crates/sdrk-testkit`: generators, meters, impairments, conformance checks.
+- `crates/sdrk-io-virtual`: the virtual devices and the loopback.
 - `docs`: the documents, indexed by `docs/README.md`.
 - `examples`: example programs and flows.
 - `examples/fm-receiver`, `examples/fm-transmitter`: the command-line FM receiver and transmitter.
 - `schema`: the generated JSON schema of the flows (`cargo xtask schema`).
 - `targets`: the embedded targets, each a project of its own that runs the suite in an emulator.
-- `targets/common`, `targets/esp32p4`, `targets/esp32s3`, `targets/qemu-cortex-m4`, `targets/qemu-cortex-m55`, `targets/qemu-riscv32`: the shared driver and one crate per target; `no_std`.
+- `targets/common`, `targets/esp32p4`, `targets/esp32s3`, `targets/qemu-cortex-m4`, `targets/qemu-cortex-m55`, `targets/qemu-riscv32`: the shared driver and one crate per target.
 - `tests`: golden vectors (`tests/golden`), baselines (`tests/baseline`), the suite and the system tests.
-- `tests/suite`: the test cases, end-to-end chains and the on-target runner (`sdrk-suite`); `no_std`.
+- `tests/suite`: the test cases, end-to-end chains and the on-target runner (`sdrk-suite`).
 - `tests/system`: flows over the loopback channel, burst timing, long runs.
 - `tools`: repository tools.
 - `tools/xtask`: the checks and automation (`cargo xtask`).

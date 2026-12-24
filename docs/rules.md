@@ -243,7 +243,7 @@ Every round is done when:
 | R103 | **Each fact once.** What holds project-wide stands in one generic place and is not explained again; a kernel, block or crate file holds only what is specific to it. |
 | R104 | **The valid state, not the history.** The documents state what holds now; Git keeps the history. No document holds records of rounds, measurements of their day or superseded decisions. |
 | R105 | **Two kinds of decision.** A project-wide decision is a rule `R###` of this file; a decision for one kernel or block is `K-<kernel>-<n>` in `docs/kernels/<kernel>.md` or `B-<block>-<n>` in `docs/blocks/<block>.md`, numbered per file from 1. A kernel or block file has at most the sections Contract, Decisions and Forms tried; it holds no links to code, opponents, accuracy floors, measured figures, limits, statuses, issues or history. |
-| R106 | **Identifiers are fixed.** An `R###`, `K-…` or `B-…` keeps its meaning, and a deleted one is never given again. Every `R###`, `K-…` and `B-…` named anywhere resolves to its definition (`cargo xtask check docs`). |
+| R106 | **Identifiers are fixed.** An `R###`, `K-…` or `B-…` keeps its meaning, and a deleted one is never given again. Every `R###`, `K-…` and `B-…` named anywhere resolves to its definition. |
 | R107 | **Open work is a GitHub issue.** No document lists issues. Only a waiver names an issue (a waiver of `benches/limits.json`, an open entry of `benches/vectorize.json`), and always an open one. |
 | R108 | **Code names only `R###`, `K-…` and `B-…`** (Rust sources and comments, tools, CI files, manifests, scripts), and an issue only in a waiver (R107). |
 | R109 | **Measurements are data.** Results live in the JSON records and the page generated from them; no Markdown holds measured figures. |

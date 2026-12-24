@@ -30,7 +30,7 @@ The fields, codes, limits and errors are documented on their types (`PipelineSpe
 
 ## The description
 
-`name` is required; the sections may be absent on load but are always written, the optional fields only when given, so that `to_json(config())` of an unchanged pipeline equals `to_json(from_json(input))`. Duplicate keys inside one JSON object are not detected (the last one wins): `serde_json` does not report them.
+`name` is required; the sections `settings`, `inputs`, `nodes`, `edges` and `outputs` may be absent on load but are always written (`groups` only when not empty), the optional fields only when given, so that `to_json(config())` of an unchanged pipeline equals `to_json(from_json(input))`. Duplicate keys inside one JSON object are not detected (the last one wins): `serde_json` does not report them.
 
 - **Inputs** take raw bytes in a `format` (an automatic `<input>__convert` node follows, the real variant for a real layout) or converted samples of a `type`, or packets. Inputs, nodes and outputs share one namespace; `<input>__convert`, `<output>__convert_out` and `<node>__align` are reserved.
 - **Stereo audio.** A stereo audio stream is a stream of the complex sample type of the precision: `re` is the left channel, `im` the right, the interleaved layout of sound cards and WAV files. No port type `stereo` exists: every block on complex streams treats both channels alike.

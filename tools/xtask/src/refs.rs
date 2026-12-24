@@ -1,20 +1,19 @@
-//! The references to old and new identifiers in the text of the repository.
+//! The references to old and new identifiers in a line of text.
 //!
-//! The scanner of the reference part of `cargo xtask check docs`. It finds, by line:
-//! - the old identifiers, which the restructure of the documents removes: decision numbers
-//!   (`D<n>`, and `d<n>` in names and anchors), open items (`I<nn>-<n>`, `IO<n><x>-<n>`,
-//!   `I<WORD>-<n>`), milestone names (`M<nn>` with its point releases, and `m<nn>_<n>` in file
-//!   and function names), round names (`O<n><x>`, `o<n><x>` in names, and `R<n>` as a round),
-//!   the ground rules (`R<n>`, `R<n>.<m>`) and the numbered rules (`rule <n>`, also when the
-//!   word ends one line and the number starts the next, after its comment or quote marks);
-//! - the new identifiers, which must resolve: rules `R###`, kernel decisions `K-<kernel>-<n>`,
-//!   block decisions `B-<block>-<n>`;
+//! The scanner of the waiver and decision texts (`check cycles`, `check issues`,
+//! `release-check`) and of the rules part of `cargo xtask check docs`. It finds:
+//! - the old identifiers: decision numbers (`D<n>`, and `d<n>` in names and anchors), open
+//!   items (`I<nn>-<n>`, `IO<n><x>-<n>`, `I<WORD>-<n>`), milestone names (`M<nn>` with its
+//!   point releases, and `m<nn>_<n>` in file and function names), round names (`O<n><x>`,
+//!   `o<n><x>` in names, and `R<n>` as a round), the ground rules (`R<n>`, `R<n>.<m>`) and the
+//!   numbered rules (`rule <n>`);
+//! - the new identifiers: rules `R###`, kernel decisions `K-<kernel>-<n>`, block decisions
+//!   `B-<block>-<n>`;
 //! - the forms that look like an old identifier but are none by their context ([`NON_REFS`]):
-//!   a Cortex-M core, a compiler flag `-O<n>`, the Airspy device, the CMA radius (in the files
-//!   of the equalizer, or near a word of the radius), the register and memory operands of
-//!   llvm-mca, the channel counts of golden cases, byte strings. They are returned as
-//!   [`Kind::NonRef`], so that every bare `R<n>` is classified. Test data written as byte
-//!   strings is no reference either.
+//!   a Cortex-M core, a compiler flag `-O<n>`, the Airspy device, the CMA radius (on a line
+//!   with a word of the radius), the register and memory operands of llvm-mca, the channel
+//!   counts of golden cases, byte strings. They are returned as [`Kind::NonRef`], so that every
+//!   bare `R<n>` is classified. Test data written as byte strings is no reference either.
 
 use std::path::Path;
 use std::process::Command;
@@ -48,39 +47,6 @@ pub enum Kind {
     NonRef(&'static str),
 }
 
-impl Kind {
-    /// Whether `check docs` rejects the kind once its references part is hard.
-    #[must_use]
-    pub fn is_old(self) -> bool {
-        matches!(
-            self,
-            Kind::Decision
-                | Kind::OpenItem
-                | Kind::Milestone
-                | Kind::Round
-                | Kind::OldRule
-                | Kind::RuleNumber
-        )
-    }
-
-    /// A short name of the kind for reports.
-    #[must_use]
-    pub fn name(self) -> &'static str {
-        match self {
-            Kind::Decision => "decision",
-            Kind::OpenItem => "open-item",
-            Kind::Milestone => "milestone",
-            Kind::Round => "round",
-            Kind::OldRule => "ground-rule",
-            Kind::RuleNumber => "rule-number",
-            Kind::NewRule => "R###",
-            Kind::KernelDecision => "K-",
-            Kind::BlockDecision => "B-",
-            Kind::NonRef(why) => why,
-        }
-    }
-}
-
 /// The text of a byte string, for a constant: an identifier written as a byte string is no
 /// reference.
 #[must_use]
@@ -94,24 +60,12 @@ pub const fn text(bytes: &'static [u8]) -> &'static str {
 /// The name of the radius of the constant-modulus cost in the code of the equalizer.
 const CMA_RADIUS: &str = text(b"R2");
 
-/// The files of the equalizer and its constellations, in which [`CMA_RADIUS`] names the radius
-/// of the constant-modulus cost (the constant and its uses).
-const CMA_FILES: [&str; 4] = [
-    "crates/sdrk-core/src/kernels/constellation.rs",
-    "crates/sdrk-core/src/kernels/equalize.rs",
-    "crates/sdrk-kernels-simd/src/generic/equalize/eq.rs",
-    "tests/golden/sdrk_golden/cases/equalize.py",
-];
-
-/// The words that make a line, or one of the three lines before it, a context of the CMA radius.
+/// The words that make a line a context of the CMA radius.
 const CMA_WORDS: [&str; 4] = ["radius", "cma", "godard", "e|s|"];
 
-/// The words of the constellations that make a line, or one of the three lines before it, a
-/// context of the CMA radius when its name stands alone in backticks.
+/// The words of the constellations that make a line a context of the CMA radius when its name
+/// stands alone in backticks.
 const CONSTELLATION_WORDS: [&str; 3] = ["constellation", "qam", "equaliz"];
-
-/// How many lines before a line are its context for the CMA radius.
-const CMA_LINES_BEFORE: usize = 3;
 
 /// The Cortex-M cores whose names have the form of a milestone name.
 const CORES: [&str; 4] = [text(b"M23"), text(b"M33"), text(b"M55"), text(b"M85")];
@@ -157,8 +111,6 @@ static ROUND: LazyLock<Regex> = LazyLock::new(|| re(r"O[0-9]+[a-z]?"));
 static ROUND_LOWER: LazyLock<Regex> = LazyLock::new(|| re(r"o[0-9]+[a-z]?"));
 static RULE: LazyLock<Regex> = LazyLock::new(|| re(r"R[0-9]+(?:\.[0-9]+)?"));
 static RULE_NUMBER: LazyLock<Regex> = LazyLock::new(|| re(r"[Rr]ules? [0-9]+[a-z]?"));
-static RULE_WORD_AT_END: LazyLock<Regex> = LazyLock::new(|| re(r"[Rr]ules?$"));
-static NUMBER_AT_START: LazyLock<Regex> = LazyLock::new(|| re(r"^[0-9]+[a-z]?"));
 static KB_DECISION: LazyLock<Regex> = LazyLock::new(|| re(r"[KB]-[a-z][a-z0-9_]*-[0-9]+"));
 static CORTEX: LazyLock<Regex> =
     LazyLock::new(|| re(r"(?i)cortex[-_]m[0-9]+[a-z]*(?:/m[0-9]+[a-z]*)*"));
@@ -186,49 +138,38 @@ fn bounded(line: &str, start: usize, end: usize, dash_ok: bool) -> bool {
     b && a
 }
 
-/// The context of the CMA radius that `lines` give: [`Cma::Radius`] if one names the radius by
-/// one of [`CMA_WORDS`], else [`Cma::Constellation`] if one names a constellation.
-fn cma_context<'a>(lines: impl IntoIterator<Item = &'a str>) -> Cma {
-    let mut out = Cma::None;
-    for line in lines {
-        let lower = line.to_ascii_lowercase();
-        if CMA_WORDS.iter().any(|w| lower.contains(w)) {
-            return Cma::Radius;
-        }
-        if CONSTELLATION_WORDS.iter().any(|w| lower.contains(w)) {
-            out = Cma::Constellation;
-        }
+/// The context of the CMA radius that `line` gives: [`Cma::Radius`] if it names the radius by
+/// one of [`CMA_WORDS`], else [`Cma::Constellation`] if it names a constellation.
+fn cma_context(line: &str) -> Cma {
+    let lower = line.to_ascii_lowercase();
+    if CMA_WORDS.iter().any(|w| lower.contains(w)) {
+        Cma::Radius
+    } else if CONSTELLATION_WORDS.iter().any(|w| lower.contains(w)) {
+        Cma::Constellation
+    } else {
+        Cma::None
     }
-    out
 }
 
 /// The context of the CMA radius of a line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Cma {
+enum Cma {
     /// No context: the name of the radius is a ground rule or a round.
     None,
     /// A constellation is named: the name of the radius alone in backticks is the radius.
     Constellation,
-    /// The radius is named, or the file is one of the equalizer: the name of the radius is the
-    /// radius.
+    /// The radius is named: the name of the radius is the radius.
     Radius,
 }
 
-/// The references of `line`, in the order of their offset; the context of the CMA radius is
-/// the line itself.
-#[must_use]
-pub fn scan_line(line: &str) -> Vec<Ref> {
-    scan_line_in(line, cma_context([line]))
-}
-
-/// The references of `line`, in the order of their offset; `cma` is the context of the CMA
-/// radius of the line (its file, the line and the lines before).
+/// The references of `line`, in the order of their offset.
 #[must_use]
 #[allow(
     clippy::large_stack_frames,
     reason = "the regex iterators are large; xtask is a host tool"
 )]
-pub fn scan_line_in(line: &str, cma: Cma) -> Vec<Ref> {
+pub fn scan_line(line: &str) -> Vec<Ref> {
+    let cma = cma_context(line);
     let spans = |r: &Regex| -> Vec<(usize, usize)> {
         r.find_iter(line).map(|m| (m.start(), m.end())).collect()
     };
@@ -516,53 +457,6 @@ fn round_context(line: &str, head: &str, rest: &str) -> bool {
         || (head.trim_end().ends_with('|') && rest.trim_start().starts_with('|'))
 }
 
-/// The numbered rule that breaks across `line` and `next`: `line` ends with the word rule or
-/// rules, and `next` starts with the number after its indent and its comment or quote marks
-/// (`///`, `//!`, `//`, `#`, `*`, `>`). Its offset is that of the word in `line`.
-#[must_use]
-pub fn rule_across(line: &str, next: &str) -> Option<Ref> {
-    let head = line.trim_end();
-    let word = RULE_WORD_AT_END.find(head)?;
-    if !bounded(head, word.start(), word.end(), false) {
-        return None;
-    }
-    let rest = next
-        .trim_start()
-        .trim_start_matches(['/', '!', '#', '*', '>'])
-        .trim_start();
-    let number = NUMBER_AT_START.find(rest)?;
-    if !bounded(rest, number.start(), number.end(), false) {
-        return None;
-    }
-    Some(Ref {
-        kind: Kind::RuleNumber,
-        text: format!("{} {}", word.as_str(), number.as_str()),
-        col: word.start(),
-    })
-}
-
-/// Whether `path` (relative to the root, with `/`) is exempt from the reference check: the
-/// archive, the release notes, the patches of `llvm-mca` in `assets/` (no project text) and the
-/// specification of the restructure.
-#[must_use]
-pub fn exempt_path(path: &str) -> bool {
-    path.starts_with("docs/archive/")
-        || path.starts_with("docs/releases/")
-        || (path.starts_with("assets/")
-            && Path::new(path).extension().is_some_and(|e| e == "patch"))
-        || path == text(b"docs/milestones/R2-documents.md")
-}
-
-/// The first line (1-based) of the released sections of `CHANGELOG.md`, exempt from the
-/// reference check: the first `## [` heading after `## [Unreleased]`; past the end if none.
-#[must_use]
-pub fn changelog_released_from(text: &str) -> usize {
-    text.lines()
-        .enumerate()
-        .find(|(_, l)| l.starts_with("## [") && !l.starts_with("## [Unreleased]"))
-        .map_or(usize::MAX, |(i, _)| i + 1)
-}
-
 /// The files tracked by Git under `root`, relative, with `/`.
 ///
 /// # Errors
@@ -596,64 +490,6 @@ pub fn read_texts(root: &Path, paths: &[String]) -> Vec<(String, String)> {
             Some((p.clone(), text))
         })
         .collect()
-}
-
-/// One reference found in a file.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Found {
-    /// The file, relative to the root.
-    pub path: String,
-    /// The line, 1-based; 0 for the file name itself.
-    pub line: usize,
-    /// The reference.
-    pub reference: Ref,
-}
-
-/// Every reference in the non-exempt parts of `files` (path and text), the file names
-/// included (line 0).
-#[must_use]
-pub fn scan_files(files: &[(String, String)]) -> Vec<Found> {
-    let mut out = Vec::new();
-    for (path, text) in files {
-        if exempt_path(path) {
-            continue;
-        }
-        let name = path.rsplit('/').next().unwrap_or(path);
-        for reference in scan_line(name) {
-            out.push(Found {
-                path: path.clone(),
-                line: 0,
-                reference,
-            });
-        }
-        let released = if path == "CHANGELOG.md" {
-            changelog_released_from(text)
-        } else {
-            usize::MAX
-        };
-        let cma_file = CMA_FILES.contains(&path.as_str());
-        let lines: Vec<&str> = text.lines().collect();
-        for (i, line) in lines.iter().enumerate() {
-            if i + 1 >= released {
-                break;
-            }
-            let cma = if cma_file {
-                Cma::Radius
-            } else {
-                let near = lines.get(i.saturating_sub(CMA_LINES_BEFORE)..=i);
-                cma_context(near.unwrap_or_default().iter().copied())
-            };
-            let across = lines.get(i + 1).and_then(|next| rule_across(line, next));
-            for reference in scan_line_in(line, cma).into_iter().chain(across) {
-                out.push(Found {
-                    path: path.clone(),
-                    line: i + 1,
-                    reference,
-                });
-            }
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -726,7 +562,7 @@ mod tests {
     #[test]
     fn rounds_named_r_are_told_from_ground_rules() {
         for line in [
-            s(b"Follows [R1](R1-restructure.md)"),
+            s(b"Follows [R1](R1-code.md)"),
             s(b"# R2 \xe2\x80\x94 the restructure of the documents"),
             s(b"the R2 step 4"),
             s(b"After R2 the check rejects"),
@@ -834,40 +670,6 @@ mod tests {
         }
     }
 
-    /// The CMA radius by the file of the equalizer or by the lines before; a constellation alone
-    /// makes only [`CMA_RADIUS`] in backticks the radius.
-    #[test]
-    fn the_cma_radius_needs_its_file_or_its_words_nearby() {
-        let code = s(b"        const R2: f32 = 1.0;\n        R2\n");
-        let prose = s(b"The CMA error.\nx\n`R2` of the cost\nx\nx\nx\nsee R2 here\n");
-        let qam = s(b"the 16-QAM points\n`R2` of `Qam`\nsee R2 here\n");
-        let files = vec![
-            (CMA_FILES[2].to_string(), code.to_string()),
-            (s(b"crates/x/src/lib.rs").to_string(), code.to_string()),
-            (s(b"docs/a.md").to_string(), prose.to_string()),
-            (s(b"docs/b.md").to_string(), qam.to_string()),
-        ];
-        let found: Vec<(String, usize, Kind)> = scan_files(&files)
-            .into_iter()
-            .map(|f| (f.path, f.line, f.reference.kind))
-            .collect();
-        let radius = Kind::NonRef(NON_REFS[3]);
-        assert_eq!(
-            found,
-            [
-                (CMA_FILES[2], 1, radius),
-                (CMA_FILES[2], 2, radius),
-                (s(b"crates/x/src/lib.rs"), 1, Kind::OldRule),
-                (s(b"crates/x/src/lib.rs"), 2, Kind::OldRule),
-                (s(b"docs/a.md"), 3, radius),
-                (s(b"docs/a.md"), 7, Kind::OldRule),
-                (s(b"docs/b.md"), 2, radius),
-                (s(b"docs/b.md"), 3, Kind::OldRule),
-            ]
-            .map(|(p, l, k)| (p.to_string(), l, k))
-        );
-    }
-
     /// Decision numbers and round names in lower case, as parts of names.
     #[test]
     fn lower_case_identifiers_in_names_are_found() {
@@ -905,81 +707,5 @@ mod tests {
         ] {
             assert_eq!(kinds(line), Vec::new(), "{line}");
         }
-    }
-
-    #[test]
-    fn the_exempt_files_and_the_released_changelog_are_not_scanned() {
-        let files = vec![
-            (
-                s(b"docs/archive/PLAN.md").to_string(),
-                s(b"D1 M01").to_string(),
-            ),
-            (
-                s(b"docs/releases/0.1.0.md").to_string(),
-                s(b"D2").to_string(),
-            ),
-            (
-                s(b"docs/milestones/R2-documents.md").to_string(),
-                s(b"D3").to_string(),
-            ),
-            (
-                s(b"assets/llvm-mca-23.1.1-sched.patch").to_string(),
-                s(b"D8 M13").to_string(),
-            ),
-            // Only the patches of `assets/` are exempt: its other files and a patch elsewhere
-            // are scanned.
-            (s(b"assets/README.md").to_string(), s(b"D9").to_string()),
-            (s(b"tools/x.patch").to_string(), s(b"D10").to_string()),
-            (
-                s(b"CHANGELOG.md").to_string(),
-                s(b"# Changelog\n## [Unreleased]\n- D5\n## [0.1.0] - 2026-11-02\n- D6\n")
-                    .to_string(),
-            ),
-            (s(b"docs/rules.md").to_string(), s(b"D7").to_string()),
-        ];
-        let found = scan_files(&files);
-        let texts: Vec<(&str, usize, &str)> = found
-            .iter()
-            .map(|f| (f.path.as_str(), f.line, f.reference.text.as_str()))
-            .collect();
-        assert_eq!(
-            texts,
-            vec![
-                (s(b"assets/README.md"), 1, s(b"D9")),
-                (s(b"tools/x.patch"), 1, s(b"D10")),
-                (s(b"CHANGELOG.md"), 3, s(b"D5")),
-                (s(b"docs/rules.md"), 1, s(b"D7"))
-            ]
-        );
-        assert_eq!(changelog_released_from(s(b"## [Unreleased]\n")), usize::MAX);
-    }
-
-    #[test]
-    fn a_numbered_rule_across_two_lines_is_found() {
-        let text = s(b"/// That is the only use (see rule\n    /// 26): the core\nthe rules\n> 6a and 7\nthe rule\nof thumb\nthe rule\n2D arrays\nthe subrule\n3 here\n");
-        let files = vec![(s(b"tools/x.rs").to_string(), text.to_string())];
-        let found: Vec<(usize, Kind, String)> = scan_files(&files)
-            .into_iter()
-            .map(|f| (f.line, f.reference.kind, f.reference.text))
-            .collect();
-        assert_eq!(
-            found,
-            vec![
-                (1, Kind::RuleNumber, s(b"rule 26").to_string()),
-                (3, Kind::RuleNumber, s(b"rules 6a").to_string()),
-            ]
-        );
-    }
-
-    #[test]
-    fn a_file_name_is_scanned_as_line_zero() {
-        let files = vec![(
-            s(b"tests/suite/tests/qam_m44_2.rs").to_string(),
-            String::new(),
-        )];
-        let found = scan_files(&files);
-        assert_eq!(found.len(), 1);
-        assert_eq!(found[0].line, 0);
-        assert_eq!(found[0].reference.kind, Kind::Milestone);
     }
 }

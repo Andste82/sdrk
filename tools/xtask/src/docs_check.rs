@@ -1,17 +1,12 @@
-//! The parts of `cargo xtask check docs` that the restructure of the documents adds: links,
-//! index and references.
+//! The report-only parts of `cargo xtask check docs`: links and index.
 //!
 //! - **links**: every relative link of a tracked Markdown file names a tracked file or folder,
 //!   and its anchor a heading (or an `id`/`name` anchor) of the Markdown file it names;
 //! - **index**: `docs/README.md` names every other file under `docs/`; a file under
 //!   `docs/kernels/` is named after a kernel (an entry of `benches/limits.json` or the family of
-//!   entries it starts), one under `docs/blocks/` after a block kind;
-//! - **references**: no old identifier (decision number, open item, milestone or round name,
-//!   old rule form) outside the exempt files, see [`crate::refs`]; every `R###`, `K-…` and `B-…`
-//!   resolves to its definition.
+//!   entries it starts), one under `docs/blocks/` after a block kind.
 //!
-//! Until the last step of the restructure these parts report only: their findings do not fail
-//! the check.
+//! Their findings do not fail the check.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -20,14 +15,11 @@ use std::sync::LazyLock;
 use anyhow::Context;
 use regex::Regex;
 
-use crate::refs::{self, Kind};
+use crate::refs;
 use crate::scan::Finding;
 
 /// The index of the documents.
 pub const INDEX: &str = "docs/README.md";
-
-/// The rules, where every `R###` is defined.
-pub const RULES: &str = "docs/rules.md";
 
 fn finding(path: &str, line: usize, message: String) -> Finding {
     Finding {
@@ -343,70 +335,6 @@ pub fn check_index(
     out
 }
 
-/// The references part: every old identifier in `files` (outside the exempt files) is a
-/// finding; every `R###` must be defined in `docs/rules.md` (as the number of a rule row), every
-/// `K-<kernel>-<n>` in `docs/kernels/<kernel>.md` (or the file of its twin family), every
-/// `B-<block>-<n>` in `docs/blocks/<block>.md`.
-#[must_use]
-pub fn check_references(files: &[(String, String)]) -> Vec<Finding> {
-    let texts: BTreeMap<&str, &str> = files
-        .iter()
-        .map(|(p, t)| (p.as_str(), t.as_str()))
-        .collect();
-    let rules: BTreeSet<String> = texts
-        .get(RULES)
-        .map(|t| crate::rules_doc::defined(t).into_iter().collect())
-        .unwrap_or_default();
-    let defined = |dir: &str, id: &str| {
-        // `K-<twin>-<n>` lives in `<twin>.md` or in the file of its family: `add.md` holds the
-        // decisions of `add_real`.
-        let name = &id[2..id.rfind('-').unwrap_or(id.len())];
-        let mut stem = name;
-        loop {
-            let file = format!("docs/{dir}/{stem}.md");
-            if texts
-                .get(file.as_str())
-                .is_some_and(|t| t.lines().flat_map(refs::scan_line).any(|r| r.text == id))
-            {
-                return true;
-            }
-            match stem.rfind('_') {
-                Some(i) => stem = &stem[..i],
-                None => return false,
-            }
-        }
-    };
-    let mut out = Vec::new();
-    for found in refs::scan_files(files) {
-        let r = &found.reference;
-        let message = match r.kind {
-            k if k.is_old() => format!(
-                "the old identifier `{}` ({}): write `R###`, `K-…`, `B-…` or the topic",
-                r.text,
-                k.name()
-            ),
-            Kind::NewRule if !rules.contains(&r.text) => {
-                format!("the rule `{}` is not defined in {RULES}", r.text)
-            }
-            Kind::KernelDecision if !defined("kernels", &r.text) => {
-                format!(
-                    "the kernel decision `{}` is not defined in its kernel file",
-                    r.text
-                )
-            }
-            Kind::BlockDecision if !defined("blocks", &r.text) => {
-                format!(
-                    "the block decision `{}` is not defined in its block file",
-                    r.text
-                )
-            }
-            _ => continue,
-        };
-        out.push(finding(&found.path, found.line, message));
-    }
-    out
-}
-
 /// The entries of `benches/limits.json` (its keys without the `_` ones).
 ///
 /// # Errors
@@ -431,7 +359,7 @@ pub fn block_kinds() -> BTreeSet<String> {
         .collect()
 }
 
-/// The three parts under `root`, by part name.
+/// The two parts under `root`, by part name.
 ///
 /// # Errors
 /// If the tracked files or `benches/limits.json` cannot be read.
@@ -449,7 +377,6 @@ pub fn check(root: &Path) -> anyhow::Result<Vec<(&'static str, Vec<Finding>)>> {
             "index",
             check_index(&tracked, index, &kernel_names(root)?, &block_kinds()),
         ),
-        ("references", check_references(&files)),
     ])
 }
 
@@ -481,13 +408,13 @@ mod tests {
     #[test]
     fn slugs_follow_github() {
         assert_eq!(slug(s(b"10. Process")), s(b"10-process"));
-        assert_eq!(slug(s(b"The `harvest` tool")), s(b"the-harvest-tool"));
+        assert_eq!(slug(s(b"The `xtask` tool")), s(b"the-xtask-tool"));
         assert_eq!(
             slug(s(b"After the code: the documents (2026-12-17)")),
             s(b"after-the-code-the-documents-2026-12-17")
         );
         assert_eq!(
-            slug(s(b"[R1](R1-restructure.md) \xe2\x80\x94 notes")),
+            slug(s(b"[R1](R1-code.md) \xe2\x80\x94 notes")),
             s(b"r1--notes")
         );
         let a = anchors(s(
@@ -558,59 +485,6 @@ mod tests {
         // Without the index: one finding, the index itself.
         let f = check_index(&set(&[s(b"docs/rules.md")]), None, &kernels, &blocks);
         assert_eq!(lines(&f), vec![(INDEX.into(), 0)]);
-    }
-
-    #[test]
-    fn old_identifiers_are_findings_and_new_ones_must_resolve() {
-        let fs = files(&[
-            (
-                s(b"docs/rules.md"),
-                s(b"| # | Rule |\n| --- | --- |\n| R001 | the first rule |\n\nR003 is only named.\n"),
-            ),
-            (s(b"docs/kernels/add.md"), s(b"## Decisions\n- K-add-1: twins share.\n- K-add_real-1: y\n")),
-            (s(b"docs/blocks/agc.md"), s(b"- B-agc-1: x\n")),
-            (
-                s(b"crates/x/src/lib.rs"),
-                s(b"// R001 K-add-1 K-add_real-1 B-agc-1\n// R002 K-fft-1 B-agc-2\n// D321 M44 rule 12\n// R003\n"),
-            ),
-            (s(b"docs/archive/PLAN.md"), s(b"D1 R002\n")),
-        ]);
-        let f = check_references(&fs);
-        assert_eq!(
-            lines(&f),
-            vec![
-                (s(b"docs/rules.md").into(), 5),
-                (s(b"crates/x/src/lib.rs").into(), 2),
-                (s(b"crates/x/src/lib.rs").into(), 2),
-                (s(b"crates/x/src/lib.rs").into(), 2),
-                (s(b"crates/x/src/lib.rs").into(), 3),
-                (s(b"crates/x/src/lib.rs").into(), 3),
-                (s(b"crates/x/src/lib.rs").into(), 3),
-                (s(b"crates/x/src/lib.rs").into(), 4),
-            ],
-            "{f:?}"
-        );
-        // A rule named in the text of the rules but in no rule row is not defined.
-        assert!(f[0].message.contains(s(b"R003")) && f[7].message.contains(s(b"R003")));
-        assert!(f[1].message.contains(s(b"R002")));
-        assert!(f[2].message.contains(s(b"K-fft-1")));
-        assert!(f[3].message.contains(s(b"B-agc-2")));
-    }
-
-    #[test]
-    fn the_non_references_and_exempt_files_are_no_findings() {
-        let fs = files(&[
-            (
-                s(b"crates/x/src/lib.rs"),
-                s(b"// Cortex-M4, -O3, Airspy R2, the CMA radius R2, (M64, R64), m16_l8_c32, *b\"R1\"\n"),
-            ),
-            (s(b"docs/archive/ideas.md"), s(b"D1 M44 O6b R1 rule 3\n")),
-            (s(b"docs/releases/0.1.0.md"), s(b"D2\n")),
-            (s(b"docs/milestones/R2-documents.md"), s(b"D3\n")),
-            (s(b"assets/llvm-mca-23.1.1-memdep.patch"), s(b"D8 M13 R1\n")),
-            (s(b"CHANGELOG.md"), s(b"## [Unreleased]\n## [0.1.0] - 2026-11-02\n- D5\n")),
-        ]);
-        assert_eq!(check_references(&fs), Vec::new());
     }
 
     #[test]

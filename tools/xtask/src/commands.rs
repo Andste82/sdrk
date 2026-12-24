@@ -88,24 +88,10 @@ pub fn print_findings(name: &str, findings: &[Finding]) -> bool {
     findings.is_empty()
 }
 
-/// Prints the findings of a part that reports only: links and the index in full, the
-/// references by kind.
+/// Prints the findings of a part that reports only.
 fn report_only(part: &str, findings: &[Finding]) {
-    if part == "references" {
-        let mut by_kind: std::collections::BTreeMap<String, usize> =
-            std::collections::BTreeMap::new();
-        for f in findings {
-            let kind = f.message.rsplit_once(" (").map_or("", |(_, k)| k);
-            let kind = kind.split(')').next().unwrap_or("");
-            *by_kind.entry(kind.to_string()).or_default() += 1;
-        }
-        for (kind, n) in by_kind {
-            println!("docs ({part}, report only): {n} x {kind}");
-        }
-    } else {
-        for finding in findings {
-            println!("{finding}");
-        }
+    for finding in findings {
+        println!("{finding}");
     }
     println!(
         "check docs ({part}, report only): {} finding(s)",
@@ -181,8 +167,7 @@ fn schema(root: &Path, check: bool) -> anyhow::Result<bool> {
 fn check_docs(root: &Path) -> anyhow::Result<bool> {
     // docs/rules.md names no decision: each rule states its whole content.
     let rules = print_findings("docs (rules)", &crate::rules_doc::check(root)?);
-    // The parts of the restructure of the documents, report only until its last step: their
-    // findings do not fail.
+    // Links and index report only: their findings do not fail.
     for (part, findings) in crate::docs_check::check(root)? {
         report_only(part, &findings);
     }

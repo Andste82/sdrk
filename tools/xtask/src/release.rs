@@ -15,7 +15,7 @@ use crate::wasm::workspace_version;
 /// Paths (prefixes) whose text may contain the old version: records, lock files, and the
 /// fixtures of the `xtask` tests and of this module.
 const VERSION_SCAN_SKIP: &[&str] = &[
-    "docs/milestones/",
+    crate::refs::SPEC,
     "CHANGELOG.md",
     "tools/xtask/tests/",
     "tools/xtask/src/release.rs",
@@ -359,11 +359,15 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
 mod tests {
     use super::*;
 
+    /// The decision of the kernel `a`, which does not exist, written as bytes: test data, no
+    /// reference.
+    const DECISION: &str = crate::refs::text(b"K-a-2");
+
     const LIMITS: &str = r#"{
       "_limits": { "release": 1.1 },
       "a_scalar": {
         "neon": { "status": "dev", "waiver": "slow; the FIR scalars (#20)" },
-        "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64 (K-a-2)" },
+        "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64 (DECISION)" },
         "avx2": { "status": "info", "info_reason": "information", "waiver": "no issue: info is not listed" },
         "simd128": { "status": "release" }
       },
@@ -379,7 +383,7 @@ mod tests {
             ],
             changelog: "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-11-02\n\n### Added\n\n- x\n".into(),
             release_notes: true,
-            limits_json: LIMITS.into(),
+            limits_json: LIMITS.replace("DECISION", DECISION),
             package_json: "{\n  \"name\": \"sdrk\",\n  \"version\": \"__VERSION__\"\n}\n".into(),
             files: vec![("README.md".into(), "The workspace version is 0.1.0.\n".into())],
         }
@@ -404,7 +408,7 @@ mod tests {
             rows,
             [
                 ("a_scalar neon".to_string(), vec!["#20".to_string()]),
-                ("a_scalar sse2".to_string(), vec!["K-a-2".to_string()]),
+                ("a_scalar sse2".to_string(), vec![DECISION.to_string()]),
                 ("b avx2".to_string(), vec!["#71".to_string()]),
             ]
         );

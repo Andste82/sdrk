@@ -4089,7 +4089,7 @@ mod tests {
 
     #[test]
     fn a_contract_trade_keeps_release_while_its_three_parts_are_stated_and_the_cap_holds() {
-        const FULL: &str = "less work: VOLK has no NaN rule and rounds in f32; gain: NaN gives 128 instead of 255, 243270367 inputs get the byte of the f64 formula; attempts: IO2-17 lists seven forms";
+        const FULL: &str = "less work: VOLK has no NaN rule and rounds in f32; gain: NaN gives 128 instead of 255, 243270367 inputs get the byte of the f64 formula; attempts: seven forms";
         let l = |status: &str, text: &str, extra: &str| {
             limits_with(&format!(
                 r#""k": {{"sse2": {{"status": {}, "contract_trade": "{text}"{extra}}}}}"#,

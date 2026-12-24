@@ -518,7 +518,7 @@ mod tests {
             "Cargo.lock",
             "benches/Cargo.lock",
             "CHANGELOG.md",
-            crate::harvest::LEDGER,
+            crate::refs::text(b"docs/milestones/R2-documents.md"),
             "tools/xtask/tests/release.rs",
             "tools/xtask/src/release.rs",
         ] {

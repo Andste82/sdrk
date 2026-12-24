@@ -1643,7 +1643,7 @@ Args:
         // The entry names an issue (not an old open item, not a placeholder, not only a
         // decision: that is a `decided` entry), and a stale one is a finding.
         for text in [
-            "open item IO6-1",
+            crate::refs::text(b"open item IO6-1"),
             "#I4",
             "SLP trees only",
             "accepted (K-fir-10)",

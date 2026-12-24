@@ -4,8 +4,8 @@
 //! once. The rules are the project's own text: each rule states its whole content, so that it
 //! stands when the decisions it grew from are deleted. `cargo xtask check docs` fails on a rule
 //! row without its `R###`, on a number given twice, on a reference of the old form (`rule <n>`,
-//! a ground rule `R<n>` or `R<n>.<m>`) and on every decision number (`D` followed by a digit, as
-//! in `D321` or `D3624`) in the file. Words such as `D…` and "D number" have no digit and pass.
+//! a ground rule `R<n>` or `R<n>.<m>`) and on every decision number (`D` followed by a digit) in
+//! the file. Words such as `D…` and "D number" have no digit and pass.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -151,30 +151,30 @@ mod tests {
 
     #[test]
     fn a_decision_number_is_a_finding_with_its_line() {
-        let text = "# Rules\n\n| 12 | SIMD not slower than its scalar. | D321, D3624 |\n| 13 | see D2764. |\n";
+        let text = s(b"# Rules\n\n| 12 | SIMD not slower than its scalar. | D321, D3624 |\n| 13 | see D2764. |\n");
         let f = check_text(text);
         assert_eq!(f.len(), 2, "{f:?}");
         assert_eq!(f[0].line, 3);
-        assert!(f[0].message.contains("D321, D3624"), "{}", f[0].message);
+        assert!(f[0].message.contains(s(b"D321, D3624")), "{}", f[0].message);
         assert_eq!(f[1].line, 4);
-        assert!(f[1].message.contains("D2764"), "{}", f[1].message);
+        assert!(f[1].message.contains(s(b"D2764")), "{}", f[1].message);
     }
 
     #[test]
     fn numbers_at_the_start_in_brackets_and_after_punctuation_count() {
         for line in [
-            "D14 caps",
-            "(D3648)",
-            "rules (2026-12-14, D3648)",
-            "O6b (D3405–D3407)",
-            "`D3019`",
-            "**D3019**",
+            s(b"D14 caps"),
+            s(b"(D3648)"),
+            s(b"rules (2026-12-14, D3648)"),
+            s(b"O6b (D3405\xe2\x80\x93D3407)"),
+            s(b"`D3019`"),
+            s(b"**D3019**"),
         ] {
             assert!(!check_text(line).is_empty(), "{line}");
         }
         assert_eq!(
-            decision_numbers("O6b (D3405–D3407)"),
-            vec!["D3405".to_string(), "D3407".to_string()]
+            decision_numbers(s(b"O6b (D3405\xe2\x80\x93D3407)")),
+            vec![s(b"D3405").to_string(), s(b"D3407").to_string()]
         );
     }
 
@@ -183,7 +183,7 @@ mod tests {
         for line in [
             "every judgement call becomes a decision with its D number",
             "the mark **Superseded by D…**; a note **amended by D…**",
-            "2D arrays, RD3 or x_D3, AVX512DQ, IO6d-1, O6d",
+            s(b"2D arrays, RD3 or x_D3, AVX512DQ, IO6d-1, O6d"),
             "D numbers are unique across the three files",
             "D",
         ] {

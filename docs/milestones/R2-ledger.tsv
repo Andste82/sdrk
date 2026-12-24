@@ -8,6 +8,9 @@
 # A decision on the FIR engine shared by fir, fir_decimate, fir_interpolate and resample goes to
 # docs/kernels/fir.md once; their own files hold only what is specific to them (each fact once).
 # A test or golden-case recipe (seeds, set-up, criteria) is `done` at its test or generator.
+# A `place` row names the identifiers of one place of the base (`path:line`, or `path` for the whole
+# file) where the text cites the rule that states the fact there: the old reference as its key, the
+# identifiers or `-` (removed) as its target; `cargo xtask harvest refs --verify` checks it.
 unit	class	target	key	note
 AGENTS.md:1	doc	AGENTS.md	Working on SDRk	step 11 rewrites it
 CONTRIBUTING.md:1	doc	CONTRIBUTING.md	Contributing to SDRk	
@@ -5104,3 +5107,5 @@ docs/wire-format.md:60	crate	crates/sdrk-pipeline/src/wire.rs	pub fn encode(
 docs/wire-format.md:78	crate	crates/sdrk-pipeline/src/wire.rs	The network protocol of `sdrk-remote` uses version 1 with additions this version	
 docs/wire-format.md:87	done	crates/sdrk-pipeline/src/wire.rs		the details are the rustdoc of the types
 docs/wire-format.md:91	crate	crates/sdrk-pipeline/src/wire.rs	The committed files `tests/wire/*.bin` hold one message of each type	
+tools/xtask/src/gap_report.rs:21	place	R008	D32	no status against our own code: the rule of our own comparison
+tools/xtask/src/gap_report.rs:373	place	R008	D32	no status against our own code: the rule of our own comparison

@@ -12,7 +12,7 @@
 //!
 //! [`SIMD_OWED`] names the kernels that run the scalar at every level today although a SIMD
 //! form is possible: they are not exempt (their entries fail R013 and carry a `cycle_waiver`
-//! naming the open item), the list only lets the facade test tell them from an unknown switch.
+//! naming the open issue), the list only lets the facade test tell them from an unknown switch.
 //!
 //! This file has no dependencies: the facade test `crates/sdrk-kernels/tests/facade.rs` includes
 //! it (`#[path]`) and compares `sdrk_kernels::backend_table()` with both lists.
@@ -39,7 +39,7 @@ pub struct NotAccelerated {
 }
 
 /// A kernel and sample type that runs the scalar at every level but could have a SIMD form:
-/// not exempt from R013, tracked by an open item.
+/// not exempt from R013, tracked by an open issue.
 #[derive(Clone, Copy, Debug)]
 pub struct SimdOwed {
     /// The kernel as `sdrk_kernels::backend_for` names it.
@@ -48,8 +48,8 @@ pub struct SimdOwed {
     pub sample_type: &'static str,
     /// The SIMD entries of the benchmark table.
     pub entries: &'static [&'static str],
-    /// The open item of `docs/open-items.md` that tracks the SIMD form.
-    pub open_item: &'static str,
+    /// The open GitHub issue that tracks the SIMD form (R021), its number `n` of `#<n>`.
+    pub issue: u64,
 }
 
 /// The kernels that deliberately have no SIMD path at any level (R013).

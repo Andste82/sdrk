@@ -9,10 +9,28 @@ use anyhow::{Context, bail};
 use crate::layers;
 use crate::scan::Finding;
 
-const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | features | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v] | harvest <list|check|refs|size> ...>";
+const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs|issues [--online]] | bare-metal | features | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v] | harvest <list|check|refs|size> ...>";
 
 /// The bare-metal target used to prove that heap-free crates need no allocator.
 pub const BARE_METAL_TARGET: &str = "thumbv7em-none-eabihf";
+
+/// `cargo xtask check issues [--online]`: the waivers name their issues (offline the form,
+/// online also that each issue is open).
+///
+/// # Errors
+/// Fails on an unknown option, a file that cannot be read, or `gh` failing.
+#[inline(never)]
+fn check_issues(root: &Path, rest: &[&str]) -> anyhow::Result<bool> {
+    let online = match rest {
+        [] => false,
+        ["--online"] => true,
+        _ => bail!("usage: cargo xtask check issues [--online]"),
+    };
+    Ok(print_findings(
+        "issues",
+        &crate::issues::check(root, online)?,
+    ))
+}
 
 /// Runs a command line. Returns `Ok(true)` on success and `Ok(false)` if a check found violations.
 ///
@@ -35,6 +53,7 @@ pub fn run(root: &Path, args: &[String]) -> anyhow::Result<bool> {
         )),
         ["check", "docs"] => check_docs(root),
         ["check", "own-code"] => Ok(print_findings("own-code", &crate::own_code::check(root)?)),
+        ["check", "issues", rest @ ..] => check_issues(root, rest),
         ["bare-metal"] => bare_metal(root),
         ["features"] => facade_features(root),
         ["schema"] => schema(root, false),
@@ -105,6 +124,8 @@ fn check_all(root: &Path) -> anyhow::Result<bool> {
         &crate::cycle_gate::check(root, &crate::cycle_gate::Options::default())?,
     );
     ok &= print_findings("own-code", &crate::own_code::check(root)?);
+    // The form of the waivers; that their issues are open is `check issues --online` (CI).
+    ok &= print_findings("issues", &crate::issues::check(root, false)?);
     ok &= check_docs(root)?;
     Ok(ok)
 }

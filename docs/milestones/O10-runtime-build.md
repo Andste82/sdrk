@@ -1,6 +1,6 @@
 # O10 — the run-time build
 
-> Plan: rule 12a and 12b ([rules.md](../rules.md#4-the-gates), D3650 to D3653, pull request #272), [O9](O9-remaining-waivers.md) (IO9-1) · Open items it works on: IO9-1, IRT-1, IRT-2 and the review notes of pull request #272 ([open-items.md](../open-items.md))
+> Plan: rule 12a and 12b ([rules.md](../rules.md#4-the-gates), D3650 to D3653, pull request #272), [O9](O9-remaining-waivers.md) (IO9-1) · Open items it works on: IO9-1, IRT-1, IRT-2 and the review notes of pull request #272 (open-items.md)
 
 > **Status: done, awaiting review (2026-12-14)**, the maintainer's go of 2026-12-14 ("machen") on the proposal after pull request #272. Steps 0 to 4 done (D3660 to D3665): every SIMD entry at `avx2-runtime` is at most as slow as its scalar of the run-time build on `znver3` and `alderlake`, no `cycle_waiver` of rule 12a remains; IO9-1, IRT-1 and IRT-2 are closed. Step 5 (the review) is open.
 

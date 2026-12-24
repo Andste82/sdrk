@@ -82,6 +82,10 @@ jobs:
     name: check
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    # `issues: read` for `cargo xtask check issues --online`: every waiver names an open issue.
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/rust
@@ -111,6 +115,12 @@ jobs:
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - name: Architecture checks and cargo doc (-D warnings)
         run: cargo xtask check
+      # The offline check takes the form `#<n>` of every waiver; this one asks GitHub that each
+      # issue is open (R021).
+      - name: Every waiver names an open issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: cargo xtask check issues --online
       - name: Pipeline schema is up to date
         run: cargo xtask schema --check
       # The overview page of the cycles and its checker, on a fixture and on the committed results.
@@ -139,7 +149,7 @@ jobs:
   vectorize:
     # The vectorisation report of the scalar kernels: sdrk-kernels-scalar, sdrk-core and the probe
     # benches/vecprobe compiled for avx2, neon and simd128 with LLVM's optimisation remarks; a
-    # kernel that benches/vectorize.json expects to vectorise must, unless it names its open item.
+    # kernel that benches/vectorize.json expects to vectorise must, unless it names its open issue.
     if: inputs.run_bench
     name: vectorize
     runs-on: ubuntu-24.04

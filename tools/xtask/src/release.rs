@@ -42,8 +42,6 @@ pub struct Inputs {
     pub release_notes: bool,
     /// `benches/limits.json`.
     pub limits_json: String,
-    /// `docs/open-items.md`.
-    pub open_items: String,
     /// `crates/sdrk-js/pkg-template/package.json`.
     pub package_json: String,
     /// Every tracked text file outside the records, lock files and test fixtures: `(path, text)`.
@@ -60,9 +58,11 @@ pub struct Waiver {
     /// `waiver`, `accuracy_waiver`, `cycle_waiver`, `accuracy_trade`, `contract_trade` or several
     /// of them.
     pub field: String,
-    /// The open items and issues the text names (empty: the text states why the gap is
-    /// accepted).
+    /// The issues (`#<n>`) and the `K-`/`B-` decisions the texts name.
     pub references: Vec<String>,
+    /// What is wrong with a waiver text of the entry ([`crate::issues::waiver_problem`]): one
+    /// line per field.
+    pub problems: Vec<String>,
 }
 
 /// The result of the check.
@@ -88,36 +88,28 @@ pub fn workspace_members(cargo_toml: &str) -> Vec<String> {
         .collect()
 }
 
-/// The `open item <ID>` and `issue #<N>` references of a waiver text.
+/// The issues (`#<n>`) and the kernel and block decisions (`K-…`, `B-…`) that a waiver text
+/// names, sorted, each once.
 #[must_use]
 pub fn references(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for (marker, prefix) in [("open item ", "open item "), ("issue #", "issue #")] {
-        let mut rest = text;
-        while let Some(i) = rest.find(marker) {
-            let after = &rest[i + marker.len()..];
-            let id: String = after
-                .chars()
-                .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '.')
-                .collect();
-            // Items of a point milestone carry a dot (`I13.1-6`); a dot or dash after the id
-            // ends the sentence.
-            let id = id.trim_end_matches(['-', '.']);
-            if !id.is_empty() {
-                out.push(format!("{prefix}{id}"));
-            }
-            rest = after;
-        }
-    }
+    let mut out: Vec<String> = crate::issues::named(text)
+        .into_iter()
+        .map(|n| format!("#{n}"))
+        .collect();
+    out.extend(
+        crate::refs::scan_line(text)
+            .into_iter()
+            .filter(|r| {
+                matches!(
+                    r.kind,
+                    crate::refs::Kind::KernelDecision | crate::refs::Kind::BlockDecision
+                )
+            })
+            .map(|r| r.text),
+    );
     out.sort();
     out.dedup();
     out
-}
-
-/// Whether `docs/open-items.md` has the item `id` (a table row with `<ID>:`).
-fn open_item_exists(open_items: &str, id: &str) -> bool {
-    let needle = format!("| {id}:");
-    open_items.lines().any(|line| line.contains(&needle))
 }
 
 /// Whether a line names `old` as a version (`version = "0.0.1"`, `"version": "0.0.1"`,
@@ -169,6 +161,11 @@ pub fn waivers(limits_json: &str) -> anyhow::Result<Vec<Waiver>> {
             if texts.is_empty() {
                 continue;
             }
+            let problems = texts
+                .iter()
+                .filter(|(f, _)| crate::issues::FIELDS.contains(f))
+                .filter_map(|(f, t)| crate::issues::waiver_problem(t).map(|p| format!("{f}: {p}")))
+                .collect();
             out.push(Waiver {
                 entry: format!("{kernel} {level}"),
                 status: status.to_string(),
@@ -176,6 +173,7 @@ pub fn waivers(limits_json: &str) -> anyhow::Result<Vec<Waiver>> {
                 references: references(
                     &texts.iter().map(|(_, t)| *t).collect::<Vec<_>>().join(" "),
                 ),
+                problems,
             });
         }
     }
@@ -253,15 +251,8 @@ pub fn check(inputs: &Inputs, version: &str, previous: &str) -> anyhow::Result<O
     version_problems(inputs, version, &mut problems);
     let waivers = waivers(&inputs.limits_json)?;
     for w in &waivers {
-        for r in &w.references {
-            if let Some(id) = r.strip_prefix("open item ")
-                && !open_item_exists(&inputs.open_items, id)
-            {
-                problems.push(format!(
-                    "benches/limits.json: {} names {r}, which docs/open-items.md does not have",
-                    w.entry
-                ));
-            }
+        for p in &w.problems {
+            problems.push(format!("benches/limits.json: {} {p}", w.entry));
         }
     }
     for (path, text) in &inputs.files {
@@ -319,7 +310,6 @@ impl Inputs {
                 .join(format!("{version}.md"))
                 .is_file(),
             limits_json: read("benches/limits.json")?,
-            open_items: read("docs/open-items.md")?,
             package_json: read("crates/sdrk-js/pkg-template/package.json")?,
             files,
         })
@@ -345,7 +335,7 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     );
     for w in &outcome.waivers {
         let refs = if w.references.is_empty() {
-            "accepted (no open item or issue)".to_string()
+            "no issue or decision".to_string()
         } else {
             w.references.join(", ")
         };
@@ -372,12 +362,12 @@ mod tests {
     const LIMITS: &str = r#"{
       "_limits": { "release": 1.1 },
       "a_scalar": {
-        "neon": { "status": "dev", "waiver": "slow; open item I20-1 in docs/open-items.md" },
-        "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64" },
-        "avx2": { "status": "info", "info_reason": "information, open item X9-9" },
+        "neon": { "status": "dev", "waiver": "slow; the FIR scalars (#20)" },
+        "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64 (K-a-2)" },
+        "avx2": { "status": "info", "info_reason": "information", "waiver": "no issue: info is not listed" },
         "simd128": { "status": "release" }
       },
-      "b": { "avx2": { "status": "dev", "waiver": "see issue #71" } }
+      "b": { "avx2": { "status": "dev", "waiver": "see #71", "contract_trade": "less work: x; gain: 1 dB; attempts: y" } }
     }"#;
 
     fn good() -> Inputs {
@@ -390,7 +380,6 @@ mod tests {
             changelog: "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-11-02\n\n### Added\n\n- x\n".into(),
             release_notes: true,
             limits_json: LIMITS.into(),
-            open_items: "| Milestone | Item |\n| --- | --- |\n| #20 | I20-1: FIR scalars |\n".into(),
             package_json: "{\n  \"name\": \"sdrk\",\n  \"version\": \"__VERSION__\"\n}\n".into(),
             files: vec![("README.md".into(), "The workspace version is 0.1.0.\n".into())],
         }
@@ -414,12 +403,9 @@ mod tests {
         assert_eq!(
             rows,
             [
-                (
-                    "a_scalar neon".to_string(),
-                    vec!["open item I20-1".to_string()]
-                ),
-                ("a_scalar sse2".to_string(), vec![]),
-                ("b avx2".to_string(), vec!["issue #71".to_string()]),
+                ("a_scalar neon".to_string(), vec!["#20".to_string()]),
+                ("a_scalar sse2".to_string(), vec!["K-a-2".to_string()]),
+                ("b avx2".to_string(), vec!["#71".to_string()]),
             ]
         );
     }
@@ -476,15 +462,24 @@ mod tests {
     }
 
     #[test]
-    fn a_waiver_naming_a_missing_open_item_fails() {
+    fn a_waiver_without_an_issue_or_a_decision_fails() {
         let mut i = good();
-        i.open_items = String::new();
-        assert_eq!(
-            problems(&i),
-            [
-                "benches/limits.json: a_scalar neon names open item I20-1, which docs/open-items.md does not have"
-            ]
+        i.limits_json = i.limits_json.replace("slow; the FIR scalars (#20)", "slow");
+        let p = problems(&i);
+        assert_eq!(p.len(), 1, "{p:?}");
+        assert!(
+            p[0].starts_with("benches/limits.json: a_scalar neon waiver: it names no issue"),
+            "{p:?}"
         );
+        // An old open item and a placeholder fail as well; a trade needs neither.
+        let mut i = good();
+        i.limits_json = i
+            .limits_json
+            .replace("the FIR scalars (#20)", "open item I20-1");
+        assert!(problems(&i)[0].contains("it names an open item"));
+        let mut i = good();
+        i.limits_json = i.limits_json.replace("(#20)", "(#I20)");
+        assert!(problems(&i)[0].contains("placeholder"));
     }
 
     #[test]
@@ -541,16 +536,12 @@ mod tests {
     #[test]
     fn references_and_members_are_parsed() {
         assert_eq!(
-            references("see open item I20-1 and open item M13-4; issue #71, issue #71."),
-            ["issue #71", "open item I20-1", "open item M13-4"]
+            references("see #71 and K-fir-3; #71, B-ddc-2 and #8."),
+            ["#71", "#8", "B-ddc-2", "K-fir-3"]
         );
         assert_eq!(
-            references("open item I13.1-6, until; see open item I44.4-7. And open item I13.1-5"),
-            [
-                "open item I13.1-5",
-                "open item I13.1-6",
-                "open item I44.4-7"
-            ]
+            references("open item I20-1, R013, #I7"),
+            Vec::<String>::new()
         );
         assert_eq!(workspace_members(&good().cargo_toml), ["crates/a", "xtask"]);
     }

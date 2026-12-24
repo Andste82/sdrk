@@ -17,8 +17,8 @@
 //! kernels without a SIMD path at any level, and a listed entry passes only where it runs the
 //! scalar: a listed entry that does not at some SIMD level is a finding of its own ("remove it
 //! from the list"), so a switch at some levels only never passes. A violation passes only with a
-//! `cycle_waiver` on the SIMD entry and level in `benches/limits.json` that names an open item
-//! of `docs/open-items.md`; a `cycle_waiver` where the rule holds, or on an entry and level
+//! `cycle_waiver` on the SIMD entry and level in `benches/limits.json` that names an open issue
+//! `#<n>` (R021, [`crate::issues`]); a `cycle_waiver` where the rule holds, or on an entry and level
 //! without such a pair, is a finding as well, so that no waiver outlives its gap.
 //!
 //! **The release gate (in cycles).** Every simulated entry and level is
@@ -30,8 +30,8 @@
 //! library's cycles and SNR come from the `avx2` record of the entry (the same workload on the
 //! same core models), from the committed results when judged results lack it. An entry whose
 //! `avx2` comparison is our own scalar (no library) must be `info` there, as at `avx2`.
-//! An exceedance passes only with a `waiver` whose open items exist (a waiver that names none
-//! states the reason in its text, as `release-check` accepts); a waiver of an entry within its
+//! An exceedance passes only with a `waiver` that names its open issue `#<n>` or cites the `K-`
+//! or `B-` decision that accepts it for good ([`crate::issues::waiver_problem`]); a waiver of an entry within its
 //! limit, a `dev` entry within `_limits.warn` (ready for `release`) and a ratio above
 //! `_limits.warn` are reported, not failed; `_limits.goal` is reported per entry. An entry
 //! without a record of `limits.json` on a level that is simulated fails, and so does a
@@ -40,7 +40,7 @@
 //! **The accuracy (R025).** Every judged record carries the SNR of ours and of the
 //! comparison against the f64 reference of the measurement binary, on the workload of the
 //! cycles (`snr_db`, `cargo measure`). Ours must be at least the comparison's minus
-//! [`SNR_MARGIN_DB`]; below that it passes only with an `accuracy_waiver` whose open items exist,
+//! [`SNR_MARGIN_DB`]; below that it passes only with an `accuracy_waiver` of the same form,
 //! as the count judges it. A judged record without `snr_db` fails.
 //!
 //! **The accuracy trade (R023, the maintainer's decision of 2026-11-24).** A `release` entry
@@ -59,7 +59,7 @@
 //! to make the extra work cheaper are documented (`attempts:`); (d) the ratio is at most
 //! [`TRADE_CAP`] on both models, as for the accuracy trade. The gate checks the three parts of
 //! the text ([`CONTRACT_TRADE_PARTS`]) and the ratio on every measurement; otherwise the entry
-//! is `dev` with an open item. A trade on an entry within its limit is a remark, and a
+//! is `dev` with an open issue. A trade on an entry within its limit is a remark, and a
 //! `contract_trade` beside a `waiver` or an `accuracy_trade`, or on a `dev` or `info` entry,
 //! fails. With several opponents the faster one is judged, and the differences in work are
 //! always stated.
@@ -706,20 +706,6 @@ pub fn cycle_waivers(limits_json: &str) -> anyhow::Result<BTreeMap<(String, Stri
     Ok(out)
 }
 
-/// The open items a waiver names (`open item <ID>`) that `docs/open-items.md` does not have.
-fn missing_open_items(text: &str, open_items: &str) -> (Vec<String>, Vec<String>) {
-    let items: Vec<String> = crate::release::references(text)
-        .into_iter()
-        .filter_map(|r| r.strip_prefix("open item ").map(str::to_string))
-        .collect();
-    let missing = items
-        .iter()
-        .filter(|id| !open_items.contains(&format!("| {id}:")))
-        .cloned()
-        .collect();
-    (items, missing)
-}
-
 /// The outcome of the gate of R013.
 #[derive(Debug, Default)]
 pub struct Outcome {
@@ -734,8 +720,8 @@ pub struct Outcome {
     pub not_accelerated: usize,
 }
 
-/// Judges every SIMD and scalar pair of `results` (R013), with the waivers of `limits_json`
-/// and the open items of `open_items`. `listed` tells the SIMD entries whose kernel is in
+/// Judges every SIMD and scalar pair of `results` (R013), with the waivers of `limits_json`.
+/// `listed` tells the SIMD entries whose kernel is in
 /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED)
 /// ([`crate::not_accelerated::listed`]): only they may run the scalar (R013).
 ///
@@ -748,7 +734,6 @@ pub struct Outcome {
 pub fn judge_scalars(
     results: &Results,
     limits_json: &str,
-    open_items: &str,
     listed: fn(&str) -> bool,
     block: fn(&str) -> bool,
     partial: bool,
@@ -787,7 +772,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R013, R032); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either",
+                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R013, R032); write its SIMD path, or add a `cycle_waiver` naming an open issue `#<n>` to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either",
                     pair.entry,
                     pair.level,
                     if pair.level == RUNTIME_LEVEL {
@@ -805,7 +790,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` is slower than {} in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open item to benches/limits.json (R013)",
+                    "`{}` at `{}` is slower than {} in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open issue `#<n>` to benches/limits.json (R013)",
                     pair.entry,
                     pair.level,
                     pair.scalar_name(),
@@ -813,20 +798,13 @@ pub fn judge_scalars(
                 ),
             }),
             (false, Some(text)) => {
-                let (items, missing) = missing_open_items(&text, open_items);
-                if items.is_empty() || !missing.is_empty() {
+                if let Some(problem) = crate::issues::issue_problem(&text) {
                     out.findings.push(Finding {
                         path: limits.clone(),
                         line: 0,
                         message: format!(
-                            "the `cycle_waiver` of `{}` at `{}` must name an open item of docs/open-items.md (`open item <ID>`); missing: {}",
-                            pair.entry,
-                            pair.level,
-                            if items.is_empty() {
-                                "none named".to_string()
-                            } else {
-                                missing.join(", ")
-                            }
+                            "the `cycle_waiver` of `{}` at `{}` must name its open issue `#<n>` (R021, R033): {problem}",
+                            pair.entry, pair.level
                         ),
                     });
                 } else {
@@ -891,13 +869,12 @@ pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec
 /// once; a kernel and sample type is in at most one of the lists; every kernel of
 /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED) states its reason and names its
 /// decision ([`names_decision`]), every kernel of [`SIMD_OWED`](crate::not_accelerated::SIMD_OWED)
-/// an open item of `open_items`. That a named `R###` or `K-…` is defined in its file is the check
+/// an issue (that it is open is checked by `cargo xtask check issues --online`). That a named `R###` or `K-…` is defined in its file is the check
 /// of the references of `cargo xtask check docs`.
 #[must_use]
 pub fn check_not_accelerated_lists(
     not_accelerated: &[crate::not_accelerated::NotAccelerated],
     owed: &[crate::not_accelerated::SimdOwed],
-    open_items: &str,
 ) -> Vec<Finding> {
     let path = PathBuf::from("tools/xtask/src/not_accelerated.rs");
     let mut out = Vec::new();
@@ -955,10 +932,10 @@ pub fn check_not_accelerated_lists(
         }
     }
     for k in owed {
-        if !open_items.contains(&format!("| {}:", k.open_item)) {
+        if k.issue == 0 {
             finding(format!(
-                "`{}` `{}` in `SIMD_OWED` names the open item `{}`, which docs/open-items.md does not have",
-                k.kernel, k.sample_type, k.open_item
+                "`{}` `{}` in `SIMD_OWED` names no issue: `issue` is the number `n` of its open issue `#<n>` (R021)",
+                k.kernel, k.sample_type
             ));
         }
     }
@@ -1026,7 +1003,7 @@ pub enum Verdict {
     /// both models and at least [`TRADE_DB`] more accurate, with an `accuracy_trade` (R023), or
     /// with a complete `contract_trade` (R024).
     Traded(String),
-    /// Above its limit without a waiver, a waiver that names a missing open item, or no entry
+    /// Above its limit without a waiver, a waiver that names no open issue (nor a decision), or no entry
     /// in `benches/limits.json`.
     Fail(String),
     /// `info`: not judged.
@@ -1056,15 +1033,11 @@ fn ratios(r: &Record, cap: f64) -> String {
     )
 }
 
-/// Whether a waiver text is valid: every open item it names exists (a text that names none
-/// states its reason, as `release-check` accepts); `Err` names the missing items.
-fn valid_waiver(text: &str, open_items: &str) -> Result<(), String> {
-    let (_, missing) = missing_open_items(text, open_items);
-    if missing.is_empty() {
-        Ok(())
-    } else {
-        Err(missing.join(", "))
-    }
+/// Whether a waiver text is valid: it names its open issue `#<n>` or cites the `K-` or `B-`
+/// decision that accepts the case for good (R021, [`crate::issues::waiver_problem`]); `Err` says
+/// what is wrong.
+fn valid_waiver(text: &str) -> Result<(), String> {
+    crate::issues::waiver_problem(text).map_or(Ok(()), Err)
 }
 
 /// The kinds of a `slower_because` text (the maintainer's order of 2026-11-28, R017): we do
@@ -1173,10 +1146,9 @@ fn valid_contract_trade(text: &str) -> Result<(), String> {
 }
 
 /// The accuracy part of a judgement (R025): ours at most [`SNR_MARGIN_DB`] below the
-/// comparison, else an `accuracy_waiver` with existing open items.
+/// comparison, else a valid `accuracy_waiver` ([`valid_waiver`]).
 fn judge_accuracy(
     limit: &crate::count::Limit,
-    open_items: &str,
     r: &Record,
     failing: &mut Vec<String>,
     waived: &mut Vec<String>,
@@ -1196,11 +1168,11 @@ fn judge_accuracy(
         );
         match &limit.accuracy_waiver {
             None => failing.push(text),
-            Some(w) => match valid_waiver(w, open_items) {
+            Some(w) => match valid_waiver(w) {
                 Ok(()) => waived.push(format!("{text} (accuracy waiver: {w})")),
-                Err(missing) => failing.push(format!(
-                    "{text}; the accuracy waiver names open items that docs/open-items.md does not have: {missing}"
-                )),
+                Err(why) => {
+                    failing.push(format!("{text}; the accuracy waiver is not valid: {why}"));
+                }
             },
         }
     } else if let Some(w) = &limit.accuracy_waiver {
@@ -1237,12 +1209,7 @@ fn own_comparison(r: &Record) -> Option<String> {
     clippy::large_stack_frames,
     reason = "one judgement with its three parts, in the order of the messages; the texts are built in place"
 )]
-pub fn judge_record(
-    caps: &Caps,
-    limit: Option<&crate::count::Limit>,
-    open_items: &str,
-    r: &Record,
-) -> Verdict {
+pub fn judge_record(caps: &Caps, limit: Option<&crate::count::Limit>, r: &Record) -> Verdict {
     let Some(limit) = limit else {
         return Verdict::Fail("no entry in benches/limits.json".into());
     };
@@ -1279,7 +1246,7 @@ pub fn judge_record(
     }
     let cap = match limit.status {
         Status::Info if limit.accuracy_judged() => {
-            return judge_accuracy_only(limit, open_items, r);
+            return judge_accuracy_only(limit, r);
         }
         Status::Info => return Verdict::Info,
         Status::Release => caps.release,
@@ -1304,7 +1271,7 @@ pub fn judge_record(
             (Some(t), ..) => {
                 if worst > TRADE_CAP {
                     failing.push(format!(
-                        "{text}; the contract trade holds only up to {TRADE_CAP:.2}x on both models: {}; the entry is `dev` with an open item (R024; contract trade: {t})",
+                        "{text}; the contract trade holds only up to {TRADE_CAP:.2}x on both models: {}; the entry is `dev` with an open issue (R024; contract trade: {t})",
                         ratios(r, TRADE_CAP)
                     ));
                 } else if let Err(why) = valid_contract_trade(t) {
@@ -1347,19 +1314,19 @@ pub fn judge_record(
             },
             (None, None, Some(w)) => match (
                 crate::count::waiver_above_cap(caps, limit.status, worst, w),
-                valid_waiver(w, open_items),
+                valid_waiver(w),
             ) {
                 (Err(why), _) => failing.push(format!("{text}; {why} (waiver: {w})")),
                 (Ok(()), Ok(())) => waived.push(format!("{text} (waiver: {w})")),
-                (Ok(()), Err(missing)) => failing.push(format!(
-                    "{text}; the waiver names open items that docs/open-items.md does not have: {missing}"
+                (Ok(()), Err(why)) => failing.push(format!(
+                    "{text}; the waiver is not valid: {why} (waiver: {w})"
                 )),
             },
         }
     } else {
         if worst > caps.release && !stated(limit) {
             failing.push(format!(
-                "ours / {against} {} is above {:.2}x on a model without a reason (`slower_because`, `accuracy_trade`, `contract_trade`) or a `waiver` that says why and names the open item (R017)",
+                "ours / {against} {} is above {:.2}x on a model without a reason (`slower_because`, `accuracy_trade`, `contract_trade`) or a `waiver` that says why and names the open issue (R017)",
                 ratios(r, caps.release),
                 caps.release
             ));
@@ -1409,7 +1376,7 @@ pub fn judge_record(
             ));
         }
     }
-    judge_accuracy(limit, open_items, r, &mut failing, &mut waived, &mut notes);
+    judge_accuracy(limit, r, &mut failing, &mut waived, &mut notes);
     verdict_of(failing, waived, traded, &notes)
 }
 
@@ -1446,7 +1413,7 @@ fn verdict_of(
 /// `accuracy_waiver`). An `accuracy_trade` there says that the entry keeps a slower form for its
 /// accuracy: the gate holds its accuracy part (at least [`TRADE_DB`] above an opponent below
 /// [`TRADE_SCARCE_DB`]), not its ratio.
-fn judge_accuracy_only(limit: &crate::count::Limit, open_items: &str, r: &Record) -> Verdict {
+fn judge_accuracy_only(limit: &crate::count::Limit, r: &Record) -> Verdict {
     if let Some(why) = own_comparison(r) {
         return Verdict::Fail(format!(
             "its accuracy is judged (`\"accuracy\": \"judged\"`, R026) but {why}: the accuracy is judged against a foreign opponent only"
@@ -1477,7 +1444,7 @@ fn judge_accuracy_only(limit: &crate::count::Limit, open_items: &str, r: &Record
             )),
         }
     }
-    judge_accuracy(limit, open_items, r, &mut failing, &mut waived, &mut notes);
+    judge_accuracy(limit, r, &mut failing, &mut waived, &mut notes);
     verdict_of(failing, waived, traded, &notes)
 }
 
@@ -1493,7 +1460,7 @@ fn status_name(status: Status) -> &'static str {
 /// The outcome of the release gate.
 #[derive(Debug, Default)]
 pub struct Gate {
-    /// Exceedances without a waiver, waivers with missing open items, entries without a limit
+    /// Exceedances without a waiver, waivers that name no open issue (nor a decision), entries without a limit
     /// and listed entries without a simulated record.
     pub findings: Vec<Finding>,
     /// The waived exceedances: `entry level: text`.
@@ -1703,7 +1670,6 @@ pub fn judge_release(
     results: &Results,
     committed: Option<&Results>,
     limits: &Limits,
-    open_items: &str,
     partial: bool,
 ) -> Gate {
     let caps = &limits.caps;
@@ -1721,7 +1687,7 @@ pub fn judge_release(
             let limit = limits.get(entry, level);
             let (verdict, judged) = match judged_record(results, committed, limits, entry, level, r)
             {
-                Ok(Some(j)) => (judge_record(caps, limit, open_items, &j), Some(j)),
+                Ok(Some(j)) => (judge_record(caps, limit, &j), Some(j)),
                 Ok(None) => (Verdict::Info, None),
                 Err(t) => (Verdict::Fail(t), None),
             };
@@ -2185,7 +2151,7 @@ impl Options {
 /// The findings of the list `NOT_ACCELERATED` (R013): the records of its entries
 /// ([`check_not_accelerated`]), the lists themselves ([`check_not_accelerated_lists`]), and the
 /// block entries left out of R013 ([`check_block_comparisons`], R013).
-fn not_accelerated_findings(results: &Results, open_items: &str) -> Vec<Finding> {
+fn not_accelerated_findings(results: &Results) -> Vec<Finding> {
     let mut out = check_not_accelerated(results, crate::not_accelerated::listed);
     out.extend(check_block_comparisons(
         results,
@@ -2194,7 +2160,6 @@ fn not_accelerated_findings(results: &Results, open_items: &str) -> Vec<Finding>
     out.extend(check_not_accelerated_lists(
         crate::not_accelerated::NOT_ACCELERATED,
         crate::not_accelerated::SIMD_OWED,
-        open_items,
     ));
     out
 }
@@ -2249,16 +2214,14 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         );
     }
     let limits_json = read("benches/limits.json")?;
-    let open_items = read("docs/open-items.md")?;
     let scalars = judge_scalars(
         &results,
         &limits_json,
-        &open_items,
         crate::not_accelerated::listed,
         crate::bench::is_block_entry,
         o.partial,
     )?;
-    let list_findings = not_accelerated_findings(&results, &open_items);
+    let list_findings = not_accelerated_findings(&results);
     let limits = Limits::parse(&limits_json)?;
     // No status decided by our own code, from the plan alone and from the records.
     let plan_findings = check_comparisons(&limits);
@@ -2283,13 +2246,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         Some(_) => Some(load(&crate::cycle_results::dir(root))?),
         None => None,
     };
-    let gate = judge_release(
-        &results,
-        committed.as_ref(),
-        &limits,
-        &open_items,
-        o.partial,
-    );
+    let gate = judge_release(&results, committed.as_ref(), &limits, o.partial);
     print_scalars(&dir, &scalars, list_findings.len());
     println!(
         "check cycles: {} entries and levels against their comparison: {} at the goal of {:.2}x, and {} `info` entries and levels with their accuracy judged ({PROXY_ACCURACY_RULE}); of all, {} waived, {} accuracy and contract trades, {} with remarks, {} failed (in cycles, the accuracy of R025)",
@@ -2340,7 +2297,6 @@ mod tests {
     use super::*;
     use crate::bench::VOLK_BELOW_LEVEL_JUDGED;
 
-    const OPEN: &str = "| | I30-9: a gap | why | what |\n";
     /// No kernel is in `NOT_ACCELERATED`.
     const NONE: fn(&str) -> bool = |_| false;
 
@@ -2411,7 +2367,7 @@ mod tests {
     }
 
     fn gate(r: &Results, limits: &str) -> Gate {
-        judge_release(r, None, &Limits::parse(limits).unwrap(), OPEN, false)
+        judge_release(r, None, &Limits::parse(limits).unwrap(), false)
     }
 
     #[test]
@@ -2482,10 +2438,10 @@ mod tests {
             "{:?}",
             g.findings
         );
-        // With an accuracy waiver that names an existing open item: waived.
+        // With an accuracy waiver that names an open issue: waived.
         let g = gate(
             &rec(1.0, Some((130.0, 140.0))),
-            &l(r#", "accuracy_waiver": "open item I30-9""#),
+            &l(r#", "accuracy_waiver": "see #9""#),
         );
         assert_eq!(
             (g.findings.len(), g.waived.len()),
@@ -2495,7 +2451,7 @@ mod tests {
         );
         let g = gate(
             &rec(1.0, Some((130.0, 140.0))),
-            &l(r#", "accuracy_waiver": "open item I30-99""#),
+            &l(r#", "accuracy_waiver": "no issue named""#),
         );
         assert_eq!(g.findings.len(), 1);
         // The speed of the entry never fails, however slow, and is no remark.
@@ -2565,10 +2521,8 @@ mod tests {
             1
         );
         assert_eq!(
-            findings(
-                r#""mag_q15_scalar": {"simd128": {"status": "dev", "waiver": "open item I30-9"}}"#
-            )
-            .len(),
+            findings(r#""mag_q15_scalar": {"simd128": {"status": "dev", "waiver": "see #9"}}"#)
+                .len(),
             1
         );
         // Its accuracy is judged on the proxy, not at a SIMD level (R026).
@@ -2585,7 +2539,7 @@ mod tests {
         // against our own code does not, and no other entry states it (R026).
         for bad in [
             r#""mag_scalar": {"scalar-a72": {"status": "release"}}"#,
-            r#""equalize_scalar": {"scalar-a72": {"status": "dev", "waiver": "open item I30-9"}}"#,
+            r#""equalize_scalar": {"scalar-a72": {"status": "dev", "waiver": "see #9"}}"#,
             r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009"}}"#,
             r#""noise_blank_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
             r#""costas_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
@@ -2616,7 +2570,7 @@ mod tests {
             // The code that runs at every level is judged on the proxy (R009).
             r#""crc32": {"scalar-a72": {"status": "release"}}"#,
             r#""costas_scalar": {"scalar-a72": {"status": "release"}}"#,
-            r#""stereo_pll_scalar": {"scalar-a72": {"status": "dev", "waiver": "open item I30-9"}}"#,
+            r#""stereo_pll_scalar": {"scalar-a72": {"status": "dev", "waiver": "see #9"}}"#,
         ] {
             let f = findings(ok);
             assert!(f.is_empty(), "{ok}: {f:?}");
@@ -2679,7 +2633,7 @@ mod tests {
             ("mag_q15", "avx2"),
             ("mag", "simd128"),
         ] {
-            let o = judge_scalars(&slow(k, level), "{}", OPEN, NONE, NONE, false).unwrap();
+            let o = judge_scalars(&slow(k, level), "{}", NONE, NONE, false).unwrap();
             assert_eq!(
                 (o.judged, o.findings.len()),
                 (1, 1),
@@ -2687,14 +2641,13 @@ mod tests {
                 o.findings
             );
         }
-        // A `cycle_waiver` that names its open item covers it.
-        let waived = r#"{"mag_q15": {"simd128": {"status": "info", "info_reason": "x", "cycle_waiver": "open item I30-9"}}}"#;
-        let o =
-            judge_scalars(&slow("mag_q15", "simd128"), waived, OPEN, NONE, NONE, false).unwrap();
+        // A `cycle_waiver` that names its open issue covers it.
+        let waived = r#"{"mag_q15": {"simd128": {"status": "info", "info_reason": "x", "cycle_waiver": "see #9"}}}"#;
+        let o = judge_scalars(&slow("mag_q15", "simd128"), waived, NONE, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
         assert_eq!(o.waived.len(), 1);
         // The proxy has no SIMD entries: R013 does not apply there.
-        let o = judge_scalars(&slow("mag", "scalar-a72"), "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&slow("mag", "scalar-a72"), "{}", NONE, NONE, false).unwrap();
         assert_eq!(o.judged, 0);
     }
 
@@ -2747,7 +2700,7 @@ mod tests {
     fn slower_than_the_scalar_on_either_model_is_a_violation_and_equal_passes() {
         let fb = ("k_scalar", 0.51, 0.70, 0.58, 0.91, "CMSIS-DSP");
         let judge = |simd: (&str, f64, f64, f64, f64, &str)| {
-            judge_scalars(&results(&[simd, fb], "sse2"), "{}", OPEN, NONE, NONE, false).unwrap()
+            judge_scalars(&results(&[simd, fb], "sse2"), "{}", NONE, NONE, false).unwrap()
         };
         let o = judge(("k", 0.50, 0.70, 0.57, 0.79, "volk"));
         assert_eq!((o.judged, o.findings.len()), (1, 0));
@@ -2763,7 +2716,6 @@ mod tests {
         let o = judge_scalars(
             &results(&[("k", 9.0, 0.7, 9.0, 0.79, "volk")], "sse2"),
             "{}",
-            OPEN,
             NONE,
             NONE,
             false,
@@ -2800,7 +2752,6 @@ mod tests {
         let o = judge_scalars(
             &runtime_pair((5.67, 5.62), (6.05, 5.80)),
             "{}",
-            OPEN,
             NONE,
             NONE,
             false,
@@ -2810,7 +2761,7 @@ mod tests {
         // Slower on one model (`stereo_encode` at `avx2-runtime` +5.3 % on `alderlake`)
         // fails, although the comparison of the record is our own `avx2` build.
         let slower = runtime_pair((5.67, 5.62), (6.05, 5.33));
-        let o = judge_scalars(&slower, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&slower, "{}", NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         let m = &o.findings[0].message;
         assert!(
@@ -2818,24 +2769,23 @@ mod tests {
             "{m}"
         );
         assert!(m.contains("5.62 / 5.33"), "{m}");
-        // A `cycle_waiver` naming an open item postpones it (R021) ...
-        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "slower on alderlake; open item I30-9"}}}"#;
-        let o = judge_scalars(&slower, waiver, OPEN, NONE, NONE, false).unwrap();
+        // A `cycle_waiver` naming an open issue postpones it (R021) ...
+        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "slower on alderlake; #9"}}}"#;
+        let o = judge_scalars(&slower, waiver, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.waived.len()),
             (0, 1),
             "{:?}",
             o.findings
         );
-        // ... one without an existing open item does not, and one where the pair holds is stale.
-        let bad = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "open item I30-8"}}}"#;
-        let o = judge_scalars(&slower, bad, OPEN, NONE, NONE, false).unwrap();
+        // ... one without an issue does not, and one where the pair holds is stale.
+        let bad = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "no issue named"}}}"#;
+        let o = judge_scalars(&slower, bad, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
-        assert!(o.findings[0].message.contains("I30-8"));
+        assert!(o.findings[0].message.contains("names no issue"));
         let o = judge_scalars(
             &runtime_pair((5.0, 5.0), (6.0, 6.0)),
             waiver,
-            OPEN,
             NONE,
             NONE,
             false,
@@ -2852,7 +2802,7 @@ mod tests {
             ],
             "avx2",
         ));
-        let o = judge_scalars(&both, waiver, OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&both, waiver, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.judged, o.findings.len(), o.waived.len()),
             (2, 0, 1),
@@ -2866,36 +2816,36 @@ mod tests {
         // R014: at `avx2-runtime` the comparison is our fixed `avx2` build, so a level that runs
         // the scalar shows as the cycles of `k_scalar` of the same build on both models.
         let ties = runtime_pair((7.30, 8.11), (7.30, 8.11));
-        let o = judge_scalars(&ties, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&ties, "{}", NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         let m = &o.findings[0].message;
         assert!(m.contains("runs the scalar code"), "{m}");
         assert!(m.contains("R032"), "{m}");
         assert!(m.contains("`k_scalar` in the run-time build"), "{m}");
         // A waiver postpones it.
-        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
-        let o = judge_scalars(&ties, waiver, OPEN, NONE, NONE, false).unwrap();
+        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; #9"}}}"#;
+        let o = judge_scalars(&ties, waiver, NONE, NONE, false).unwrap();
         assert_eq!((o.findings.len(), o.waived.len()), (0, 1));
         // A kernel of `NOT_ACCELERATED` passes there and is counted, a waiver on it is stale.
-        let o = judge_scalars(&ties, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&ties, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.not_accelerated),
             (0, 1),
             "{:?}",
             o.findings
         );
-        let o = judge_scalars(&ties, waiver, OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&ties, waiver, K_LISTED, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         assert!(o.findings[0].message.contains("remove the waiver"));
         // A listed kernel slower than the scalar of its build is judged by its cycles, as at
         // every level: the list does not cover it ...
         let slower = runtime_pair((7.31, 8.11), (7.30, 8.11));
-        let o = judge_scalars(&slower, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&slower, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!((o.findings.len(), o.not_accelerated), (1, 0));
         assert!(o.findings[0].message.contains("is slower than `k_scalar`"));
         // ... and one faster passes.
         let faster = runtime_pair((7.29, 8.11), (7.30, 8.11));
-        let o = judge_scalars(&faster, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&faster, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!((o.findings.len(), o.not_accelerated), (0, 0));
         // The record's comparison (`ours at avx2` at 1.00) says nothing there: a level of its own
         // with ratio 1.00 against our `avx2` build is judged by the pair alone.
@@ -2908,7 +2858,6 @@ mod tests {
                 RUNTIME_LEVEL,
             ),
             "{}",
-            OPEN,
             K_LISTED,
             NONE,
             false,
@@ -2925,7 +2874,7 @@ mod tests {
         // by the same signal against that comparison: at 1.00 / 1.00 it runs the scalar (or
         // ties with it, which cannot be told apart and brings nothing) ...
         let runs = results(&[("k", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")], "avx2");
-        let o = judge_scalars(&runs, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&runs, "{}", NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
         assert!(
             o.findings[0]
@@ -2939,11 +2888,11 @@ mod tests {
             &[("k", 0.2628, 0.2618, 0.2000, 0.2007, "sdrk scalar")],
             "avx2",
         );
-        let o = judge_scalars(&tie, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&tie, "{}", NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
-        // ... a `cycle_waiver` naming an open item postpones it, a stale one is found ...
-        let waiver = r#"{"k": {"avx2": {"status": "info", "info_reason": "x", "cycle_waiver": "ties; open item I30-9"}}}"#;
-        let o = judge_scalars(&runs, waiver, OPEN, NONE, NONE, false).unwrap();
+        // ... a `cycle_waiver` naming an open issue postpones it, a stale one is found ...
+        let waiver = r#"{"k": {"avx2": {"status": "info", "info_reason": "x", "cycle_waiver": "ties; #9"}}}"#;
+        let o = judge_scalars(&runs, waiver, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.waived.len()),
             (0, 1),
@@ -2951,21 +2900,21 @@ mod tests {
             o.findings
         );
         let fast = results(&[("k", 0.20, 0.26, 0.15, 0.20, "sdrk scalar")], "avx2");
-        let o = judge_scalars(&fast, waiver, OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&fast, waiver, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         assert!(o.findings[0].message.contains("remove the waiver"));
         // ... a listed kernel passes, a faster SIMD path passes, a slower one fails.
-        let o = judge_scalars(&runs, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&runs, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.not_accelerated),
             (0, 1),
             "{:?}",
             o.findings
         );
-        let o = judge_scalars(&fast, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&fast, "{}", NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 0), "{:?}", o.findings);
         let slow = results(&[("k", 0.28, 0.26, 0.20, 0.20, "sdrk scalar")], "avx2");
-        let o = judge_scalars(&slow, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&slow, "{}", NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         assert!(
             o.findings[0]
@@ -2975,7 +2924,7 @@ mod tests {
         // A library comparison is not this signal; a `_scalar` entry makes it a pair; the
         // levels without SIMD code are not judged.
         let lib = results(&[("k", 0.26, 0.26, 0.20, 0.20, "VOLK")], "avx2");
-        let o = judge_scalars(&lib, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&lib, "{}", NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (0, 0));
         let paired = results(
             &[
@@ -2984,13 +2933,13 @@ mod tests {
             ],
             "avx2",
         );
-        let o = judge_scalars(&paired, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&paired, "{}", NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
         let proxy = results(
             &[("k", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")],
             "scalar-a72",
         );
-        let o = judge_scalars(&proxy, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&proxy, "{}", NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (0, 0));
     }
 
@@ -2999,13 +2948,14 @@ mod tests {
         // R013: the measurement binary runs the same block code for ours and for `sdrk
         // scalar`, so a block entry is not judged by R013 ...
         let same = results(&[("b", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")], "sse2");
-        let o = judge_scalars(&same, "{}", OPEN, NONE, B_BLOCK, false).unwrap();
+        let o = judge_scalars(&same, "{}", NONE, B_BLOCK, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (0, 0), "{:?}", o.findings);
         let f = check_block_comparisons(&same, B_BLOCK);
         assert!(f.is_empty(), "{f:?}");
         // ... a `cycle_waiver` on it is stale ...
-        let waiver = r#"{"b": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "open item I30-9"}}}"#;
-        let o = judge_scalars(&same, waiver, OPEN, NONE, B_BLOCK, false).unwrap();
+        let waiver =
+            r#"{"b": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "see #9"}}}"#;
+        let o = judge_scalars(&same, waiver, NONE, B_BLOCK, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         assert!(o.findings[0].message.contains("remove the waiver"));
         // ... and a ratio other than 1.00 shows that its comparison runs other code: a
@@ -3037,7 +2987,7 @@ mod tests {
         // scalar code (R032).
         let fb = ("k_scalar", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
         let runs = results(&[("k", 0.98, 0.98, 1.03, 1.03, "sdrk scalar"), fb], "sse2");
-        let o = judge_scalars(&runs, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&runs, "{}", NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
         assert!(o.findings[0].message.contains("runs the scalar code"));
         assert!(o.findings[0].message.contains("R032"));
@@ -3050,24 +3000,24 @@ mod tests {
             ],
             "neon",
         );
-        let o = judge_scalars(&equal, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&equal, "{}", NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
-        // A `cycle_waiver` naming an open item postpones it (R021) ...
-        let waiver = r#"{"k": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
-        let o = judge_scalars(&runs, waiver, OPEN, NONE, NONE, false).unwrap();
+        // A `cycle_waiver` naming an open issue postpones it (R021) ...
+        let waiver = r#"{"k": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; #9"}}}"#;
+        let o = judge_scalars(&runs, waiver, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.waived.len()),
             (0, 1),
             "{:?}",
             o.findings
         );
-        // ... one without an existing open item does not.
-        let bad = r#"{"k": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-8"}}}"#;
-        let o = judge_scalars(&runs, bad, OPEN, NONE, NONE, false).unwrap();
+        // ... one without an issue does not.
+        let bad = r#"{"k": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; no issue named"}}}"#;
+        let o = judge_scalars(&runs, bad, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
-        assert!(o.findings[0].message.contains("I30-8"));
+        assert!(o.findings[0].message.contains("names no issue"));
         // A kernel without a SIMD path at any level passes, and is counted.
-        let o = judge_scalars(&runs, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&runs, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.not_accelerated),
             (0, 1),
@@ -3075,7 +3025,7 @@ mod tests {
             o.findings
         );
         // A `cycle_waiver` on it covers nothing and is stale.
-        let o = judge_scalars(&runs, waiver, OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&runs, waiver, K_LISTED, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         assert!(o.findings[0].message.contains("remove the waiver"));
         // Another entry does not profit from the list.
@@ -3086,7 +3036,7 @@ mod tests {
             ],
             "sse2",
         );
-        let o = judge_scalars(&other, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&other, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
     }
 
@@ -3097,7 +3047,6 @@ mod tests {
         let o = judge_scalars(
             &results(&[("k", 0.98, 0.97, 1.03, 1.02, "sdrk scalar"), fb], "sse2"),
             "{}",
-            OPEN,
             NONE,
             NONE,
             false,
@@ -3108,7 +3057,6 @@ mod tests {
         let o = judge_scalars(
             &results(&[("k", 0.90, 0.97, 1.00, 1.02, "sdrk scalar"), fb], "sse2"),
             "{}",
-            OPEN,
             NONE,
             NONE,
             false,
@@ -3135,7 +3083,7 @@ mod tests {
             ],
             "neon",
         ));
-        let o = judge_scalars(&r, "{}", OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&r, "{}", NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (2, 1), "{:?}", o.findings);
         assert!(
             o.findings[0]
@@ -3144,7 +3092,7 @@ mod tests {
         );
         // Listing the kernel does not help: it has a SIMD path at `neon`, so it is not a kernel
         // without a SIMD path at any level, and the list check names it.
-        let o = judge_scalars(&r, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&r, "{}", K_LISTED, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
         let f = check_not_accelerated(&r, K_LISTED);
         assert_eq!(f.len(), 1, "{f:?}");
@@ -3170,7 +3118,7 @@ mod tests {
             "{:?}",
             check_not_accelerated(&all, K_LISTED)
         );
-        let o = judge_scalars(&all, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        let o = judge_scalars(&all, "{}", K_LISTED, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
     }
 
@@ -3253,24 +3201,20 @@ mod tests {
         kernel: &'static str,
         sample_type: &'static str,
         entries: &'static [&'static str],
-        open_item: &'static str,
+        issue: u64,
     ) -> crate::not_accelerated::SimdOwed {
         crate::not_accelerated::SimdOwed {
             kernel,
             sample_type,
             entries,
-            open_item,
+            issue,
         }
     }
 
-    /// The open items of the tests of [`check_not_accelerated_lists`].
-    const NA_ITEMS: &str = "| docs | IDOC-3: x | y | z |\n";
-
     #[test]
-    fn the_lists_name_simd_entries_once_with_reasons_decisions_and_open_items() {
+    fn the_lists_name_simd_entries_once_with_reasons_decisions_and_issues() {
         use crate::not_accelerated::{NotAccelerated, SimdOwed};
-        let check =
-            |n: &[NotAccelerated], o: &[SimdOwed]| check_not_accelerated_lists(n, o, NA_ITEMS);
+        let check = |n: &[NotAccelerated], o: &[SimdOwed]| check_not_accelerated_lists(n, o);
         let good = [
             na(
                 "costas",
@@ -3289,20 +3233,20 @@ mod tests {
                 "R013",
             ),
         ];
-        let good_owed = [owed("rds_shape", "f32", &["rds_shape"], "IDOC-3")];
+        let good_owed = [owed("rds_shape", "f32", &["rds_shape"], 353)];
         assert!(
             check(&good, &good_owed).is_empty(),
             "{:?}",
             check(&good, &good_owed)
         );
-        // A kernel in both lists, an entry in both, an open item that does not exist.
-        let f = check(&good, &[owed("costas", "C32", &[], "IDOC-3")]);
+        // A kernel in both lists, an entry in both, no issue.
+        let f = check(&good, &[owed("costas", "C32", &[], 353)]);
         assert_eq!(f.len(), 1, "{f:?}");
-        let f = check(&good, &[owed("rds_shape", "f32", &["costas"], "IDOC-3")]);
+        let f = check(&good, &[owed("rds_shape", "f32", &["costas"], 353)]);
         assert_eq!(f.len(), 1, "{f:?}");
-        let f = check(&[], &[owed("rds_shape", "f32", &["rds_shape"], "IDOC-9")]);
+        let f = check(&[], &[owed("rds_shape", "f32", &["rds_shape"], 0)]);
         assert_eq!(f.len(), 1, "{f:?}");
-        assert!(f[0].message.contains("IDOC-9"));
+        assert!(f[0].message.contains("names no issue"));
     }
 
     #[test]
@@ -3310,9 +3254,8 @@ mod tests {
         // An old decision number, written as bytes: test data, no reference.
         const OLD: &str = crate::refs::text(b"D608");
         const COSTAS: &[&str] = &["costas_scalar"];
-        let check = |n: &[crate::not_accelerated::NotAccelerated]| {
-            check_not_accelerated_lists(n, &[], NA_ITEMS)
-        };
+        let check =
+            |n: &[crate::not_accelerated::NotAccelerated]| check_not_accelerated_lists(n, &[]);
         for (bad, what) in [
             (
                 na("costas", "C32", &["costas"], COSTAS, "", "K-costas-4"),
@@ -3394,53 +3337,34 @@ mod tests {
 
     #[test]
     fn the_committed_lists_pass_their_static_check() {
-        let root = crate::repo_root();
-        let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
         let f = check_not_accelerated_lists(
             crate::not_accelerated::NOT_ACCELERATED,
             crate::not_accelerated::SIMD_OWED,
-            &read("docs/open-items.md"),
         );
         assert!(f.is_empty(), "{f:?}");
     }
 
     #[test]
-    fn a_cycle_waiver_must_name_an_existing_open_item_and_must_not_be_stale() {
+    fn a_cycle_waiver_must_name_an_open_issue_and_must_not_be_stale() {
         let fb = ("k_scalar", 0.51, 0.70, 0.58, 0.91, "CMSIS-DSP");
         let slow = results(&[("k", 0.52, 0.70, 0.56, 0.79, "volk"), fb], "sse2");
         let w = |t: &str| {
             format!(r#"{{"k": {{"sse2": {{"status": "release", "cycle_waiver": "{t}"}}}}}}"#)
         };
-        let o = judge_scalars(
-            &slow,
-            &w("store-bound, open item I30-9"),
-            OPEN,
-            NONE,
-            NONE,
-            false,
-        )
-        .unwrap();
+        let o = judge_scalars(&slow, &w("store-bound, #9"), NONE, NONE, false).unwrap();
         assert_eq!((o.findings.len(), o.waived.len()), (0, 1));
-        let o = judge_scalars(
-            &slow,
-            &w("store-bound, open item I30-8"),
-            OPEN,
-            NONE,
-            NONE,
-            false,
-        )
-        .unwrap();
-        assert!(o.findings[0].message.contains("I30-8"));
-        let o = judge_scalars(&slow, &w("store-bound"), OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&slow, &w("store-bound, no issue named"), NONE, NONE, false).unwrap();
+        assert!(o.findings[0].message.contains("names no issue"));
+        let o = judge_scalars(&slow, &w("store-bound"), NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         let fast = results(&[("k", 0.50, 0.70, 0.56, 0.79, "volk"), fb], "sse2");
-        let o = judge_scalars(&fast, &w("open item I30-9"), OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&fast, &w("see #9"), NONE, NONE, false).unwrap();
         assert!(o.findings[0].message.contains("remove the waiver"));
         let none = results(&[("j", 0.50, 0.70, 0.56, 0.79, "volk")], "sse2");
-        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, NONE, NONE, false).unwrap();
+        let o = judge_scalars(&none, &w("see #9"), NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         // A selection judges only the pairs it has.
-        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, NONE, NONE, true).unwrap();
+        let o = judge_scalars(&none, &w("see #9"), NONE, NONE, true).unwrap();
         assert_eq!(o.findings.len(), 0);
         assert!(cycle_waivers(r#"{"k": {"sse2": {"cycle_waiver": 1}}}"#).is_err());
     }
@@ -3472,7 +3396,7 @@ mod tests {
     fn dev_is_judged_with_the_dev_limit_and_reported_when_ready_for_release() {
         // Above 1.10 a `dev` entry says why (R017).
         let l = limits_with(
-            r#""k": {"sse2": {"status": "dev", "slower_because": "more work: the NaN rule, open item I30-9"}}"#,
+            r#""k": {"sse2": {"status": "dev", "slower_because": "more work: the NaN rule, #9"}}"#,
         );
         let g = gate(&results(&[("k", 1.4, 1.0, 1.3, 1.0, "volk")], "sse2"), &l);
         assert_eq!(g.findings.len(), 0);
@@ -3499,7 +3423,7 @@ mod tests {
     }
 
     #[test]
-    fn a_waiver_covers_an_exceedance_only_with_existing_open_items() {
+    fn a_waiver_covers_an_exceedance_only_with_an_issue_or_a_decision() {
         // A `dev` entry above the dev limit, awaiting the maintainer's decision (R022).
         let slow = results(&[("k", 1.6, 1.0, 1.0, 1.0, "volk")], "sse2");
         let w = |t: &str| {
@@ -3507,22 +3431,26 @@ mod tests {
                 r#""k": {{"sse2": {{"status": "dev", "waiver": "{t}, awaiting the maintainer's decision"}}}}"#
             ))
         };
-        let g = gate(&slow, &w("slow loads, open item I30-9"));
+        let g = gate(&slow, &w("slow loads, #9"));
         assert_eq!(
             (g.findings.len(), g.waived.len()),
             (0, 1),
             "{:?}",
             g.findings
         );
-        let g = gate(&slow, &w("slow loads, open item I30-8"));
+        let g = gate(&slow, &w("slow loads, no issue named"));
         assert_eq!(g.findings.len(), 1);
-        assert!(g.findings[0].message.contains("I30-8"));
-        // A waiver without an open item keeps no entry above its cap.
+        assert!(
+            g.findings[0].message.contains("names its open issue"),
+            "{:?}",
+            g.findings
+        );
+        // A waiver without an issue keeps no entry above its cap.
         let g = gate(&slow, &w("the reference computes in f64"));
         assert_eq!((g.findings.len(), g.waived.len()), (1, 0));
         // A waiver of an entry within its limit is reported, not failed.
         let fast = results(&[("k", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2");
-        let g = gate(&fast, &w("open item I30-9"));
+        let g = gate(&fast, &w("see #9"));
         assert_eq!(g.findings.len(), 0);
         assert!(g.warnings[0].contains("no longer needed"));
     }
@@ -3567,7 +3495,7 @@ mod tests {
         assert!(!m.contains("our avx2 build"), "{m}");
         // `dev` with the dev limit, and the remark of an entry ready for release.
         let dev = limits_with(
-            r#""k": {"avx2": {"status": "release"}, "avx2-runtime": {"status": "dev", "waiver": "not faster yet, open item I30-9"}}"#,
+            r#""k": {"avx2": {"status": "release"}, "avx2-runtime": {"status": "dev", "waiver": "not faster yet, #9"}}"#,
         );
         let g = gate(&run_time((1.4, 1.0), "volk"), &dev);
         assert_eq!(g.findings.len(), 0);
@@ -3719,7 +3647,7 @@ mod tests {
         );
         // `dev` with the dev limit and its waiver; `info` is not judged.
         let dev = limits_with(&format!(
-            r#""k": {{"sse2": {{"status": "dev", "waiver": "not faster yet, open item I30-9"}}}}, "k_scalar": {{"sse2": {{"status": {INFO}}}}}"#
+            r#""k": {{"sse2": {{"status": "dev", "waiver": "not faster yet, #9"}}}}, "k_scalar": {{"sse2": {{"status": {INFO}}}}}"#
         ));
         let g = gate(&r, &dev);
         assert_eq!((g.judged, g.findings.len()), (1, 0), "{:?}", g.findings);
@@ -3854,28 +3782,23 @@ mod tests {
         alone.remove("avx2");
         let limits = Limits::parse(&l).unwrap();
         // Without an `avx2` record a judged entry fails, an `info` entry is not judged.
-        let g = judge_release(&alone, None, &limits, OPEN, true);
+        let g = judge_release(&alone, None, &limits, true);
         assert_eq!(g.findings.len(), 1);
         assert!(g.findings[0].message.contains("no simulated `avx2` record"));
         let info = Limits::parse(&limits_with(
             r#""k": {"avx2-runtime": {"status": "info", "info_reason": "x"}}"#,
         ))
         .unwrap();
-        assert_eq!(
-            judge_release(&alone, None, &info, OPEN, true)
-                .findings
-                .len(),
-            0
-        );
+        assert_eq!(judge_release(&alone, None, &info, true).findings.len(), 0);
         // The committed results give the library's cycles.
-        let g = judge_release(&alone, Some(&both), &limits, OPEN, true);
+        let g = judge_release(&alone, Some(&both), &limits, true);
         assert_eq!((g.judged, g.findings.len()), (1, 0), "{:?}", g.findings);
         // Other core models are a finding.
         let mut other = both.clone();
         if let Some(Some(a)) = other.get_mut("avx2").and_then(|rows| rows.get_mut("k")) {
             a.reference.cpu = "znver3".into();
         }
-        let g = judge_release(&alone, Some(&other), &limits, OPEN, true);
+        let g = judge_release(&alone, Some(&other), &limits, true);
         assert!(g.findings[0].message.contains("simulated on `znver3`"));
     }
 
@@ -3886,19 +3809,19 @@ mod tests {
         );
         let r = results(&[("j", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2");
         let limits = Limits::parse(&l).unwrap();
-        let g = judge_release(&r, None, &limits, OPEN, false);
+        let g = judge_release(&r, None, &limits, false);
         // `j` has no entry, `k` has no record; `m` is `info`.
         assert_eq!(g.findings.len(), 2);
         assert!(g.findings.iter().any(|f| {
             f.message
                 .contains("`k` at `sse2` has an entry but no record")
         }));
-        let g = judge_release(&r, None, &limits, OPEN, true);
+        let g = judge_release(&r, None, &limits, true);
         assert_eq!(g.findings.len(), 1);
         // A record that failed is a finding even in a selection.
         let mut failed = r.clone();
         failed.get_mut("sse2").unwrap().insert("k".into(), None);
-        let g = judge_release(&failed, None, &limits, OPEN, true);
+        let g = judge_release(&failed, None, &limits, true);
         assert!(
             g.findings
                 .iter()
@@ -3916,7 +3839,7 @@ mod tests {
         );
         let limits = Limits::parse(&l).unwrap();
         assert_eq!(
-            judge_release(&results(&[], "sse2"), None, &limits, OPEN, true)
+            judge_release(&results(&[], "sse2"), None, &limits, true)
                 .findings
                 .len(),
             0
@@ -3969,7 +3892,7 @@ mod tests {
     }
 
     #[test]
-    fn an_accuracy_waiver_covers_only_the_accuracy_and_needs_existing_open_items() {
+    fn an_accuracy_waiver_covers_only_the_accuracy_and_needs_an_issue() {
         let w = |t: &str| {
             limits_with(&format!(
                 r#""k": {{"sse2": {{"status": "release", "accuracy_waiver": "{t}"}}}}"#
@@ -3983,13 +3906,13 @@ mod tests {
                 Some((90.0, 100.0)),
             )
         };
-        let g = gate(&low(1.0), &w("open item I30-9"));
+        let g = gate(&low(1.0), &w("see #9"));
         assert_eq!((g.findings.len(), g.waived.len()), (0, 1));
-        assert!(g.waived[0].contains("accuracy waiver: open item I30-9"));
-        let g = gate(&low(1.0), &w("open item I30-8"));
-        assert!(g.findings[0].message.contains("I30-8"));
+        assert!(g.waived[0].contains("accuracy waiver: see #9"));
+        let g = gate(&low(1.0), &w("no issue named"));
+        assert!(g.findings[0].message.contains("names no issue"));
         // It does not cover the cycles.
-        let g = gate(&low(1.3), &w("open item I30-9"));
+        let g = gate(&low(1.3), &w("see #9"));
         assert_eq!(g.findings.len(), 1);
         assert!(g.findings[0].message.contains("release limit"));
         // Within the margin it is a remark.
@@ -3999,7 +3922,7 @@ mod tests {
             "k",
             Some((100.0, 100.0)),
         );
-        let g = gate(&ok, &w("open item I30-9"));
+        let g = gate(&ok, &w("see #9"));
         assert_eq!(g.findings.len(), 0);
         assert!(g.warnings[0].contains("accuracy waiver is no longer needed"));
     }
@@ -4069,7 +3992,7 @@ mod tests {
         assert!(Limits::parse(&l("info", "")).is_err());
         let g = gate(
             &rec(1.3, Some((999.0, 82.6))),
-            &l("release", r#", "waiver": "open item I30-9""#),
+            &l("release", r#", "waiver": "see #9""#),
         );
         assert!(g.findings[0].message.contains("not both"));
         // A trade does not cover an accuracy below the comparison of another entry's kind:
@@ -4102,11 +4025,11 @@ mod tests {
         assert_eq!(gate(&rec(1.10, 1.0), &l("")).findings, Vec::new());
         // Every kind of reason, and a waiver, is a text.
         for extra in [
-            r#", "slower_because": "more work: the NaN rule and the f64 rounding of the CU8 contract, open item IO2-19""#,
+            r#", "slower_because": "more work: the NaN rule and the f64 rounding of the CU8 contract, #19""#,
             r#", "slower_because": "more accurate: 57.02 dB against 23.44 dB""#,
             r#", "slower_because": "more robust: no overmodulation""#,
-            r#", "waiver": "not optimised yet, open item IO1-7""#,
-            r#", "accuracy_waiver": "the library is exact, open item IO1-7""#,
+            r#", "waiver": "not optimised yet, #7""#,
+            r#", "accuracy_waiver": "the library is exact, #7""#,
         ] {
             let g = gate(&rec(1.0, 1.25), &l(extra));
             assert!(
@@ -4138,7 +4061,7 @@ mod tests {
         // Not beside a waiver or a trade, and not on an `info` entry.
         let both = gate(
             &rec(1.0, 1.25),
-            &l(r#", "slower_because": "more work: x", "waiver": "open item IO1-7""#),
+            &l(r#", "slower_because": "more work: x", "waiver": "see #7""#),
         );
         assert!(both.findings[0].message.contains("not several"));
         let info = gate(
@@ -4197,7 +4120,7 @@ mod tests {
             let g = gate(&rec(reference, counter, "VOLK"), &l("release", FULL, ""));
             assert_eq!((g.findings.len(), g.traded.len()), (1, 0), "{reference}");
             assert!(g.findings[0].message.contains("only up to 1.20x"));
-            assert!(g.findings[0].message.contains("`dev` with an open item"));
+            assert!(g.findings[0].message.contains("`dev` with an open issue"));
         }
         // (a) to (c): every part must be stated, the gain with a figure.
         for (text, why) in [
@@ -4236,7 +4159,7 @@ mod tests {
             assert!(g.findings[0].message.contains("only for a `release` entry"));
         }
         for extra in [
-            r#", "waiver": "open item I30-9""#,
+            r#", "waiver": "see #9""#,
             r#", "accuracy_trade": "exact against 82.6 dB""#,
         ] {
             let g = gate(&rec(1.15, 1.0, "VOLK"), &l("release", FULL, extra));
@@ -4302,7 +4225,7 @@ mod tests {
         let rt = r[RUNTIME_LEVEL]["k"].as_ref().unwrap();
         let limits = Limits::parse(&l).unwrap();
         assert!(matches!(
-            judge_record(&limits.caps, limits.get("k", RUNTIME_LEVEL), OPEN, rt),
+            judge_record(&limits.caps, limits.get("k", RUNTIME_LEVEL), rt),
             Verdict::Fail(t) if t.contains("judged against our own code") && t.contains("own_build")
         ));
         // Without `judged_against`, or naming another comparison than the avx2 record, it fails.
@@ -4352,27 +4275,25 @@ mod tests {
 
     #[test]
     fn a_waiver_keeps_no_release_entry_above_the_release_limit() {
-        let open = "| M1 | I1-1: slow | why | what |\n";
         let r = results(&[("k", 1.2, 1.0, 1.0, 1.0, "volk")], "sse2");
-        let release =
-            limits_with(r#""k": {"sse2": {"status": "release", "waiver": "open item I1-1"}}"#);
-        let g = judge_release(&r, None, &Limits::parse(&release).unwrap(), open, false);
+        let release = limits_with(r#""k": {"sse2": {"status": "release", "waiver": "see #1"}}"#);
+        let g = judge_release(&r, None, &Limits::parse(&release).unwrap(), false);
         assert!(
             g.findings[0]
                 .message
                 .contains("a waiver cannot keep a `release` entry")
         );
-        let dev = limits_with(r#""k": {"sse2": {"status": "dev", "waiver": "open item I1-1"}}"#);
-        let g = judge_release(&r, None, &Limits::parse(&dev).unwrap(), open, false);
+        let dev = limits_with(r#""k": {"sse2": {"status": "dev", "waiver": "see #1"}}"#);
+        let g = judge_release(&r, None, &Limits::parse(&dev).unwrap(), false);
         assert_eq!(g.findings.len(), 0, "{:?}", g.findings);
         // Above the dev limit only while awaiting the maintainer's decision.
         let r = results(&[("k", 1.6, 1.0, 1.0, 1.0, "volk")], "sse2");
-        let g = judge_release(&r, None, &Limits::parse(&dev).unwrap(), open, false);
+        let g = judge_release(&r, None, &Limits::parse(&dev).unwrap(), false);
         assert_eq!(g.findings.len(), 1);
         let awaiting = limits_with(
-            r#""k": {"sse2": {"status": "dev", "waiver": "open item I1-1: awaiting the maintainer's decision"}}"#,
+            r#""k": {"sse2": {"status": "dev", "waiver": "see #1: awaiting the maintainer's decision"}}"#,
         );
-        let g = judge_release(&r, None, &Limits::parse(&awaiting).unwrap(), open, false);
+        let g = judge_release(&r, None, &Limits::parse(&awaiting).unwrap(), false);
         assert_eq!(
             (g.findings.len(), g.waived.len()),
             (0, 1),

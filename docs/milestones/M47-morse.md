@@ -1,6 +1,6 @@
 # M47 — Morse (CW): sender and receiver
 
-> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M39.1](M39.1-afsk-ook-adsb.md) · Next: [BACKLOG](BACKLOG.md)
+> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M39.1](M39.1-afsk-ook-adsb.md) · Next: [ideas](../archive/ideas.md)
 
 ## Goal
 

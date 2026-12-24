@@ -6,14 +6,11 @@
 //!
 //! Checked: `docs/method.md`, `CHANGELOG.md` (a line that says it is superseded, or that the
 //! limit was removed, is history). The round files of `docs/milestones/` are not read: the
-//! status of a round lives in its GitHub issue. Besides, a row of `docs/open-items.md` that says
-//! a waiver kind of `benches/limits.json` names the item (`a cycle_waiver naming this item`)
-//! needs such a waiver in `benches/limits.json`.
+//! status of a round lives in its GitHub issue.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use serde_json::Value;
 
 use crate::scan::Finding;
 
@@ -82,80 +79,6 @@ pub fn lint_text(path: &Path, text: &str, status_only: bool) -> Vec<Finding> {
     out
 }
 
-/// The waiver kinds of `benches/limits.json`, with the phrases by which an open item says that
-/// one of them names it.
-const KINDS: [(&str, [&str; 2]); 3] = [
-    (
-        "cycle_waiver",
-        [
-            "`cycle_waiver` naming this item",
-            "cycle waiver naming this item",
-        ],
-    ),
-    (
-        "accuracy_waiver",
-        [
-            "`accuracy_waiver` naming this item",
-            "accuracy waiver naming this item",
-        ],
-    ),
-    (
-        "waiver",
-        ["`waiver` naming this item", "ratio waiver naming this item"],
-    ),
-];
-
-/// The rows of `open_items` (a table row `| M.. | <ID>: ...`) that say a waiver kind names the
-/// item while no entry of `limits_json` has a waiver of that kind naming `open item <ID>`.
-///
-/// # Errors
-/// `benches/limits.json` cannot be parsed.
-pub fn lint_open_items(open_items: &str, limits_json: &str) -> anyhow::Result<Vec<Finding>> {
-    let limits: Value = serde_json::from_str(limits_json).context("benches/limits.json")?;
-    let texts = |kind: &str| -> Vec<String> {
-        limits
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter(|(k, _)| !k.starts_with('_'))
-            .filter_map(|(_, levels)| levels.as_object())
-            .flat_map(|levels| levels.values())
-            .filter_map(|e| e.get(kind).and_then(Value::as_str).map(str::to_string))
-            .collect()
-    };
-    let mut out = Vec::new();
-    for (n, line) in open_items.lines().enumerate() {
-        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
-        let Some(id) = cells
-            .get(2)
-            .and_then(|c| c.split_once(':'))
-            .map(|(id, _)| id.trim())
-            .filter(|id| !id.is_empty() && !id.contains(' '))
-        else {
-            continue;
-        };
-        for (kind, phrases) in KINDS {
-            if !phrases.iter().any(|p| line.contains(p)) {
-                continue;
-            }
-            let needle = format!("open item {id}");
-            if !texts(kind)
-                .iter()
-                .any(|t| crate::release::references(t).contains(&needle))
-            {
-                out.push(Finding {
-                    path: PathBuf::from("docs/open-items.md"),
-                    line: n + 1,
-                    message: format!(
-                        "{id} says a `{kind}` names it, but no entry of benches/limits.json has a `{kind}` naming `{needle}`: close or correct the item (R008)"
-                    ),
-                });
-            }
-        }
-    }
-    Ok(out)
-}
-
 /// The lines (1-based) of the section `## [Unreleased]` of the changelog: the released sections
 /// are history.
 #[must_use]
@@ -177,7 +100,7 @@ pub fn unreleased(changelog: &str) -> std::ops::Range<usize> {
 /// The whole check on the repository at `root`.
 ///
 /// # Errors
-/// A file cannot be read, or `benches/limits.json` cannot be parsed.
+/// A file cannot be read.
 #[allow(
     clippy::large_stack_frames,
     reason = "the Windows file system calls and the records are large; xtask is a host tool"
@@ -198,10 +121,6 @@ pub fn check(root: &Path) -> anyhow::Result<Vec<Finding>> {
             .into_iter()
             .filter(|f| range.contains(&f.line)),
     );
-    out.extend(lint_open_items(
-        &read(Path::new("docs/open-items.md"))?,
-        &read(Path::new("benches/limits.json"))?,
-    )?);
     Ok(out)
 }
 
@@ -251,27 +170,6 @@ Amended by D2764: `_limits.runtime` 1.02 no longer judges.
 ";
         let f = lint_text(Path::new("docs/milestones/M13.md"), text, true);
         assert_eq!(lines(&f), vec![3, 5], "{f:?}");
-    }
-
-    #[test]
-    fn an_open_item_that_names_a_missing_waiver_fails() {
-        let open = "\
-| Milestone | Item | Why | What |
-| --- | --- | --- | --- |
-| M30 | I30-2: accepted with a ratio waiver naming this item (D339) | x | y |
-| M30 | I30-4: each keeps a `cycle_waiver` naming this item | x | y |
-| M24 | I24-3: no waiver mentioned | x | y |
-";
-        let limits = r#"{"_limits": {}, "mag": {"neon": {"status": "release", "cycle_waiver": "a tie (open item I30-4)"}},
-            "add_real_q15": {"avx2-runtime": {"status": "release"}}}"#;
-        let f = lint_open_items(open, limits).unwrap();
-        assert_eq!(lines(&f), vec![3], "{f:?}");
-        assert!(f[0].message.contains("I30-2") && f[0].message.contains("`waiver`"));
-        // With the waiver in place, the row passes; a waiver of another kind does not count.
-        let with = r#"{"add_real_q15": {"avx2-runtime": {"status": "release", "waiver": "open item I30-2"}},
-            "mag": {"neon": {"status": "release", "waiver": "open item I30-4"}}}"#;
-        let f = lint_open_items(open, with).unwrap();
-        assert_eq!(lines(&f), vec![4], "{f:?}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # O11 — spills and the `CQ15` FFT at `neon`
 
-> Plan: the open items IMEM-1, IMEM-2 (D3706, D3707, the store-to-load dependencies of D3700) and I13.1-12 / IO2-27 ([open-items.md](../open-items.md)) · Decisions D3745 to D3769 (used: D3745 to D3748) · Open items IO11-n (none needed)
+> Plan: the open items IMEM-1, IMEM-2 (D3706, D3707, the store-to-load dependencies of D3700) and I13.1-12 / IO2-27 (open-items.md) · Decisions D3745 to D3769 (used: D3745 to D3748) · Open items IO11-n (none needed)
 
 > **Status: done, awaiting review (2026-12-15)**, the maintainer's order of 2026-12-15 ("ja, so machen", part (A) of the proposal). IMEM-1 is closed (D3745, D3746): `biquad_real` keeps the states of its `f32` pairs in registers at every x86-64 level and is faster than `biquad_real_scalar` on both models of every level. IMEM-2 stays open (D3747): four other forms of the 64-point FFT at `avx2` were measured, none is faster; `fft_64` at `avx2-runtime` stays `dev` with its waiver. I13.1-12 and IO2-27 stay open (D3748): the one form measured, the tracking maximum as a tree, is 0.2 % faster on `cortex-a72`, far from the 5.5 % the accuracy trade of `fft_cq15_1024` needs; `fft_cq15_1024` and `fft_cq15_1024_full_scale` stay `dev`.
 

@@ -1,6 +1,6 @@
 # M46 — Sensor decoders for the 433 MHz and 868 MHz bands, sensor flows
 
-> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M45.1](M45.1-ism-band-receiver.md) · Next: [BACKLOG](BACKLOG.md)
+> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M45.1](M45.1-ism-band-receiver.md) · Next: [ideas](../archive/ideas.md)
 
 ## Goal
 

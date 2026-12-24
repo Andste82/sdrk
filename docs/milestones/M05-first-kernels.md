@@ -6,7 +6,7 @@
 
 **Fully completed:** `convert` (`Convert`, `ConvertReal`, zero-copy views), `rotate` (`Nco`, `Rotate`) and `fir` (`FirState`, `Fir`) with traits, `Scalar`, `Reference` and facade delegation for `C32` and `CQ15`; build-time cosine tables (`build.rs`); golden cases (`convert`, `rotate`, `fir`) with Rust golden tests; testkit suite cases; block-size-invariance, extreme-input and exhaustive/property tests; docs and changelog. All R1.2 commands, `python tests/golden/generate.py --check` and `cargo test -p sdrk-testkit --features std` pass.
 
-**Partial / open:** nothing in the scope of this milestone. Spec deviations and judgement calls are recorded in [`decisions-log.md`](../decisions-log.md). The only open item is the CI confirmation of the golden-check job (M04 entry in [`open-items.md`](../open-items.md)); `convert_out` and decimating/interpolating FIR belong to M08 and M06/M08, SIMD to M13.
+**Partial / open:** nothing in the scope of this milestone. Spec deviations and judgement calls are recorded in [`decisions-log.md`](../decisions-log.md). The only open item is the CI confirmation of the golden-check job (M04 entry in `open-items.md`); `convert_out` and decimating/interpolating FIR belong to M08 and M06/M08, SIMD to M13.
 
 ## Goal
 

@@ -65,7 +65,7 @@ pub struct Limit {
     /// `info` entry has one, and only an `info` entry: it is no waiver, there is nothing to wave.
     pub info_reason: Option<String>,
     /// Only on a `release` or `dev` entry. If present, a cycle ratio above the limit is reported as waived: the text names
-    /// the open item in `docs/open-items.md` that tracks it. A waiver never hides the numbers,
+    /// the open issue `#<n>` that tracks it (R021). A waiver never hides the numbers,
     /// and it never covers the accuracy.
     pub waiver: Option<String>,
     /// The same for an accuracy more than [`SNR_MARGIN_DB`] below the comparison.
@@ -84,7 +84,7 @@ pub struct Limit {
     /// Why a `release` or `dev` entry is slower than its library, when it is slower for a
     /// reason (the maintainer's order of 2026-11-28, R017): `"<kind>: <text>"` with the kind
     /// `more work`, `more accurate` or `more robust` ([`crate::cycle_gate::SLOWER_KINDS`]); the
-    /// text states what we do more, the measured gain and the open item. It decides no status:
+    /// text states what we do more, the measured gain and the open issue. It decides no status:
     /// the entry stays within its limit (a `dev` entry within `_limits.dev`), and an entry above
     /// 1.10 without a reason has a `waiver` that says so instead.
     pub slower_because: Option<String>,
@@ -354,8 +354,8 @@ pub const AWAITING: &str = "awaiting the maintainer's decision";
 /// maintainer's measurement order): never for `release` above [`Caps::release`] (only an
 /// `accuracy_trade` or a `contract_trade` keeps `release` there, up to
 /// [`crate::cycle_gate::TRADE_CAP`]: the entry is
-/// `dev` with its open item), and for `dev` above [`Caps::dev`] only while the waiver names its
-/// open item and says that it is [`AWAITING`]. `Err` says why not.
+/// `dev` with its open issue), and for `dev` above [`Caps::dev`] only while the waiver names its
+/// open issue `#<n>` and says that it is [`AWAITING`]. `Err` says why not.
 ///
 /// # Errors
 /// The waiver cannot cover the ratio.
@@ -367,19 +367,17 @@ pub fn waiver_above_cap(
 ) -> Result<(), String> {
     match status {
         Status::Release if worst > caps.release => Err(format!(
-            "a waiver cannot keep a `release` entry above the release limit of {:.2}x: only an `accuracy_trade` or a `contract_trade` keeps it `release` (up to {:.2}x, R023, R024); otherwise it is `dev` with its open item (R022)",
+            "a waiver cannot keep a `release` entry above the release limit of {:.2}x: only an `accuracy_trade` or a `contract_trade` keeps it `release` (up to {:.2}x, R023, R024); otherwise it is `dev` with its open issue (R022)",
             caps.release,
             crate::cycle_gate::TRADE_CAP
         )),
         Status::Dev if worst > caps.dev => {
-            let names_item = crate::release::references(waiver)
-                .iter()
-                .any(|r| r.starts_with("open item "));
+            let names_item = !crate::issues::named(waiver).is_empty();
             if names_item && waiver.contains(AWAITING) {
                 Ok(())
             } else {
                 Err(format!(
-                    "a waiver keeps a `dev` entry above the dev limit of {:.2}x only while it names its open item and says \"{AWAITING}\" (R022)",
+                    "a waiver keeps a `dev` entry above the dev limit of {:.2}x only while it names its open issue `#<n>` and says \"{AWAITING}\" (R022)",
                     caps.dev
                 ))
             }
@@ -505,14 +503,14 @@ mod tests {
         let k = l.get("k", "avx2").unwrap();
         assert_eq!(k.info_reason.as_deref(), Some("no fair library"));
         assert_eq!(k.waiver, None);
-        assert!(parse(r#"{ "status": "dev", "waiver": "open item I1-1" }"#).is_ok());
+        assert!(parse(r#"{ "status": "dev", "waiver": "see #1" }"#).is_ok());
         // Every `info` entry says why, and no `info` entry has a waiver.
         for bad in [
             r#"{ "status": "info" }"#,
             r#"{ "status": "info", "waiver": "no fair library" }"#,
             r#"{ "status": "info", "info_reason": "x", "waiver": "y" }"#,
             r#"{ "status": "release", "info_reason": "x" }"#,
-            r#"{ "status": "dev", "info_reason": "x", "waiver": "open item I1-1" }"#,
+            r#"{ "status": "dev", "info_reason": "x", "waiver": "see #1" }"#,
         ] {
             assert!(parse(bad).is_err(), "{bad}");
         }
@@ -524,9 +522,7 @@ mod tests {
         let l = parse(r#"{ "status": "release", "unequal": "the library is scalar C" }"#).unwrap();
         let k = l.get("k", "simd128").unwrap();
         assert_eq!(k.unequal.as_deref(), Some("the library is scalar C"));
-        assert!(
-            parse(r#"{ "status": "dev", "unequal": "x", "waiver": "open item I1-1" }"#).is_ok()
-        );
+        assert!(parse(r#"{ "status": "dev", "unequal": "x", "waiver": "see #1" }"#).is_ok());
         assert_eq!(
             parse(r#"{ "status": "release" }"#)
                 .unwrap()
@@ -547,11 +543,11 @@ mod tests {
     #[test]
     fn a_waiver_keeps_no_entry_above_its_cap_except_dev_awaiting_the_maintainer() {
         let caps = Caps::default();
-        let w = "open item I1-1: slow";
+        let w = "see #1: slow";
         assert!(waiver_above_cap(&caps, Status::Release, 1.15, w).is_err());
         assert!(waiver_above_cap(&caps, Status::Dev, 1.4, w).is_ok());
         assert!(waiver_above_cap(&caps, Status::Dev, 1.6, w).is_err());
-        let awaiting = "open item I1-1: 1.6 of the library, awaiting the maintainer's decision";
+        let awaiting = "see #1: 1.6 of the library, awaiting the maintainer's decision";
         assert!(waiver_above_cap(&caps, Status::Dev, 1.6, awaiting).is_ok());
         assert!(
             waiver_above_cap(

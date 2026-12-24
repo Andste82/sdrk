@@ -65,7 +65,7 @@ The pipeline has 85 kinds (20 in 0.1.0).
 
 #### Pipeline
 
-- Nodes with two inputs: the edge field `port` (`a` or `b`) and the node field `align` (`auto` or `none`), with the diagnostics `unknown_port`, `rate_mismatch`, `clock_domain` and `misaligned_inputs`.
+- Nodes with two inputs: the edge field `port` (`a` or `b`) and the node field `align` (`auto` or `none`), with the diagnostics `unknown_port`, `rate_mismatch`, `clock_domain` and `misaligned_inputs`; `BlockFactory::inputs` lists the ports of a kind (`PortInfo`).
 - Packets: inputs and outputs of `"type": "packets"`, packet edges, `Pipeline::push_packets` and `read_packets`, packets in push and pull mode (an idle packet input makes its encoder send its idle signal).
 - Lane streams between nodes (`PortKind::Lanes`), with their width in the report.
 - The readings of the blocks in `NodeStats::readings`.
@@ -120,18 +120,20 @@ The pipeline has 85 kinds (20 in 0.1.0).
 - **Breaking**: the scalar implementation is `Scalar` (was `Fallback`) in the crate `sdrk-kernels-scalar`; `--cfg sdrk_scalar_only` replaces `--cfg sdrk_fallback_only`; `backend_for` and the WebAssembly `backends()` report `"scalar"`.
 - **Breaking**: the test kit keeps the tools for users and driver authors; the virtual devices and the loopback channel are in `sdrk-io-virtual`, and the suite runner, its cases and `VecStorage` moved to the unpublished `sdrk-suite`.
 - **Breaking**: every crate has its folder directly under `crates/`, named as its package; `xtask` is in `tools/xtask`.
-- **Breaking**: the input and output of `Block` are port types (`Ports`); `FrameBlock` is removed and `SpectrumBlock` is a `Block` with a `Frame` output. `BlockFactory::check` takes a `PortKind`.
+- **Breaking**: the input and output of `Block` are port types (`Ports`); `FrameBlock` is removed and `SpectrumBlock` is a `Block` with a `Frame` output. `BlockFactory::check` takes a `PortKind`. In `sdrk-pipeline` the trait `NodeElem` is replaced by `StreamElem` (re-exported from `sdrk-blocks`) and the trait `NodeSlice` (`NodeElem` is now the enum of the borrowed stream of one input port), and `FrameNode<B>` requires `B: Block<Out = Frame>`.
+- **Breaking**: `InputSpec::rate_hz` is an `Option<RateHz>`; `InputType`, `OutputType`, `InputData`, `NodeInput` and `NodeOutput` have the new variant `Packets`, `NodeInput` also `Two`, `Clocked` and `Lanes`, and `NodeOutput` also `Lanes`; `EdgeSpec` has the field `port`.
 - **Breaking**: `sdrk_pipeline::VecStorage` hands out boxed slices; `NodeStats` has the field `readings` and is `PartialEq` without `Eq`.
 - The static FFT and NCO tables of the SIMD backend are on by default on wasm32 too; the `C32` FFT, `rfft` and `xcorr_fft` give other bits at `simd128` within their contract.
 - `quad_demod` `C32` uses FMA on AVX2, AVX-512 and NEON (more accurate, the same contract).
 - The `C32` oscillator of `rotate` takes a second-order Taylor step from its table (more accurate; other bits within the contract).
 - `fir_interpolate` `C32` computes filters with short branches in a form of their own (the SIMD paths give other bits within the contract).
+- A pipeline stream is at least as large as the smallest output of its writer, so a block whose transform block is longer than `max_chunk` can write it.
 - `stereo_pll` switches stereo on at a lock level of 0.6 instead of 0.4, above the level that noise reaches.
 - Project: open work is tracked in GitHub issues; every waiver of `benches/limits.json` and `benches/vectorize.json` names its open issue or the `K-` or `B-` decision that accepts it; the rules are in `docs/rules.md`, the measurement method in `docs/method.md` and the contract of each kernel and block kind in `docs/kernels/` and `docs/blocks/`.
 
 ### Performance
 
-- Faster scalar and SIMD code with the same bits for `convert`, `convert_out`, `fir`, `fir_decimate`, `fir_interpolate`, `resample`, `fft`, `rfft`, `rotate`, `mag`, `mag_sq`, `dot`, `dot_real`, `biquad`, `agc`, `deemphasis`, `stereo_pll` and `stereo_matrix`.
+- Faster scalar and SIMD code, with the same bits unless stated under Changed, for `convert`, `convert_out`, `fir`, `fir_decimate`, `fir_interpolate`, `resample`, `fft`, `rfft`, `rotate`, `mag`, `mag_sq`, `dot`, `dot_real`, `biquad`, `agc`, `deemphasis`, `stereo_pll` and `stereo_matrix`.
 - SIMD paths of their own where a level ran the scalar code: `agc` `C32` on NEON, `dot` `CQ15` on NEON, `rotate` `CQ15`, `deinterleave` `CQ15` and `mag` `Q15` at `simd128`, among others.
 - The scalar code is one portable implementation per kernel that the compiler vectorises; its x86 and wasm32 intrinsics are gone.
 

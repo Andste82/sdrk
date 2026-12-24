@@ -5996,3 +5996,43 @@ tools/xtask/src/rules_doc.rs:97	place	-	D3405	test data of the check of decision
 tools/xtask/src/vectorize.rs:1586	place	-	IO6-1	test data of the check of the open entries, written as a byte string
 tools/xtask/src/vectorize.rs:1588	place	-	IO6-1	test data of the check of the open entries, written as a byte string
 tools/xtask/src/vectorize.rs:1593	place	-	IO6-1	test data of the check of the open entries, written as a byte string
+CHANGELOG.md:11	place	-	rule 6a	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:11	place	-	rule 12	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:12	place	-	rule 6a	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:12	place	-	rule 7	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:241	place	-	rule 35	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:242	place	-	rule 35	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:244	place	-	rule 35	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:245	place	-	rule 35	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	rule 12	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	rule 17	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:251	place	-	rule 12	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:251	place	-	rule 23	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:257	place	-	rules 12a	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:265	place	-	rule 12a	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	rule 29	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:407	place	-	rule 12b	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CONTRIBUTING.md:19	place	-	rules 1	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 6	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 9	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 12	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 18	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 22	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 26	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 33	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 36	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+CONTRIBUTING.md:19	place	-	rules 41	the list of the rules by number is replaced by the pointer to docs/rules.md, which holds them; the place cites the rules it states
+crates/sdrk-blocks/src/blocks/equalize.rs:315	place	B-equalize-5	rule 4	rule 4 of the naming rule of the composite parameters (derived values belong to the building block), not the old rule 4 of rules.md; the place cites B-equalize-5, the derivation in the block
+crates/sdrk-blocks/src/blocks/qam_frame_decode.rs:44	place	B-qam_frame_decode-7	rule 4	rule 4 of the naming rule of the composite parameters (derived values belong to the building block), not the old rule 4 of rules.md; the place cites B-qam_frame_decode-7, the derivation in the block
+crates/sdrk-blocks/src/blocks/qam_demod.rs:1426	place	-	rule 3	rule 3 of the naming rule of the composite parameters (a flat name by its role), not the old rule 3 of rules.md; that rule is in the README of sdrk-blocks without an identifier
+tools/xtask/src/cycle_gate.rs:177	place	-	rule 23	the constant PROXY_ACCURACY_RULE that the place documents holds R026 on the next line
+tools/xtask/src/cycle_gate.rs:214	place	-	rule 23	the message names the rule through PROXY_ACCURACY_RULE (R026)
+tools/xtask/src/names.rs:37	place	R113	rule 1	the naming rule of the block kinds, rule 1 there, not the old rule 1 of rules.md; the place cites R113, its form
+tools/xtask/src/names.rs:126	place	R113	rule 1	the naming rule of the block kinds, rule 1 there, not the old rule 1 of rules.md; the place cites R113, its form
+tools/xtask/src/names.rs:323	place	R113	rule 1	the naming rule of the block kinds, rule 1 there, not the old rule 1 of rules.md; the place cites R113, its form
+tools/xtask/src/names.rs:52	place	R121	rule 9	the naming rule of the block kinds, rule 9 there, not the old rule 9 of rules.md; the place cites R121, the Rust names
+tools/xtask/src/names.rs:134	place	R121	rule 9	the naming rule of the block kinds, rule 9 there, not the old rule 9 of rules.md; the place cites R121, the Rust names
+tools/xtask/src/names.rs:141	place	R121	rule 9	the naming rule of the block kinds, rule 9 there, not the old rule 9 of rules.md; the place cites R121, the Rust names
+tools/xtask/src/names.rs:156	place	R121	rule 9	the naming rule of the block kinds, rule 9 there, not the old rule 9 of rules.md; the place cites R121, the Rust names
+tools/xtask/src/names.rs:339	place	R121	rule 9	the naming rule of the block kinds, rule 9 there, not the old rule 9 of rules.md; the place cites R121, the Rust names
+tools/xtask/src/rules_doc.rs:5	place	-	rule 40	the module text is rewritten to what the check of rules.md does; the bookkeeping of the marks is no part of it

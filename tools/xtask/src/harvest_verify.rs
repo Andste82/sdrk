@@ -11,7 +11,8 @@
 //!   changed line is its new line where a hunk replaces as many lines as it removes (and the
 //!   line before or after it in the hunk where the words next to the reference moved there: a
 //!   rewrapped text), else all the new lines of its hunk; a line a hunk only removes has no place left; a file deleted
-//!   since the base took its references with it (reported, no violation).
+//!   since the base took its references with it (reported, no violation); a rename the diff
+//!   does not pair is named in [`RENAMED`].
 //! - **What the place must hold** follows the rows of the unit the reference names (the
 //!   decision, the open item, the rule or ground rule of the base): a `rule` row names the
 //!   `R###` of `docs/rules.md` whose row holds its key (a section key: any rule of that
@@ -22,7 +23,8 @@
 //!   of the class [`PLACE`] names the identifiers of one place (its unit `path:line` of the
 //!   base, its key the old reference, its target the identifiers or `-` for removed), where the
 //!   text cites the rule that states the fact at that place. Milestone and round names, names
-//!   in lower case (functions, files, anchors) and file names may always go. A range
+//!   in lower case (functions, files, anchors; not `rule <n>`, which is checked against the
+//!   row of its rule) and file names may always go. A range
 //!   (`R081 to R090`, `K-fir-2 to K-fir-5`) cites every identifier in it.
 //! - **Violations**: `forgotten` (the old reference is still at its place), `wrong-id` (the
 //!   place cites other identifiers than the row names), `wrongly-removed` (the row names an
@@ -137,6 +139,89 @@ pub fn parse_diff(text: &str) -> Vec<Change> {
     }
     out.extend(current);
     out
+}
+
+/// The change of the file `old_path` with the text `old` of the base to the file `new_path`
+/// with the text `new` of today, by the longest common subsequence of their lines.
+#[must_use]
+pub fn change_of(old_path: &str, new_path: &str, old: &str, new: &str) -> Change {
+    let lines = |t: &str| t.lines().map(str::to_string).collect::<Vec<_>>();
+    let mut shift: isize = 0;
+    let hunks = harvest::diff(&lines(old), &lines(new))
+        .into_iter()
+        .map(|h| {
+            let old_start = if h.old.is_empty() { h.line - 1 } else { h.line };
+            let new_start = h.line.saturating_add_signed(shift);
+            shift += h.new.len().cast_signed() - h.old.len().cast_signed();
+            Hunk {
+                old_start,
+                old: h.old,
+                new_start,
+                new: h.new,
+            }
+        })
+        .collect();
+    Change {
+        old: old_path.to_string(),
+        new: Some(new_path.to_string()),
+        hunks,
+    }
+}
+
+/// The renames of the base files whose successor `git diff -M` does not pair with them (it
+/// sees a deleted and an added file, or pairs the successor with another file): the base path
+/// and its path today.
+pub const RENAMED: &[(&str, &str)] = &[
+    (
+        refs::text(b"tests/baseline/m44_2/constants.txt"),
+        "tests/baseline/qam_kernels/constants.txt",
+    ),
+    (
+        refs::text(b"tests/suite/tests/suite_m43.rs"),
+        "tests/suite/tests/suite_dot_complex_equalize.rs",
+    ),
+];
+
+/// `changes` with each pair of `renamed` (base path, path today) as the change from the base
+/// text in `base` to today's text in `today`, in place of what the diff saw for either path.
+///
+/// # Errors
+/// If a path of a pair is missing at the base or today.
+pub fn pair_renames(
+    mut changes: Vec<Change>,
+    renamed: &[(&str, &str)],
+    base: &[(String, String)],
+    today: &[(String, String)],
+) -> anyhow::Result<Vec<Change>> {
+    let text = |files: &[(String, String)], path: &str| {
+        files
+            .iter()
+            .find(|(p, _)| p == path)
+            .map(|(_, t)| t.clone())
+    };
+    for &(old, new) in renamed {
+        let (Some(a), Some(b)) = (text(base, old), text(today, new)) else {
+            bail!("the rename {old} -> {new}: a path is missing at the base or today");
+        };
+        let mut paired_away = Vec::new();
+        changes.retain(|c| {
+            let mine = c.old == old || c.new.as_deref() == Some(new);
+            if mine && !c.old.is_empty() && c.old != old {
+                paired_away.push(c.old.clone());
+            }
+            !mine
+        });
+        // A base file the diff paired with the successor is deleted, as far as it knows.
+        for p in paired_away {
+            changes.push(Change {
+                old: p,
+                new: None,
+                hunks: Vec::new(),
+            });
+        }
+        changes.push(change_of(old, new, &a, &b));
+    }
+    Ok(changes)
 }
 
 /// Where a line of the base is today.
@@ -552,9 +637,11 @@ impl<'a> Ledger<'a> {
                 )
             };
         }
+        // A name in lower case (of a function or a file) may go; `rule <n>` is a reference to
+        // the rule its row names.
         if line == 0
             || matches!(kind, Kind::Milestone | Kind::Round)
-            || text.starts_with(|c: char| c.is_ascii_lowercase())
+            || kind != Kind::RuleNumber && text.starts_with(|c: char| c.is_ascii_lowercase())
         {
             return Expect::Removable;
         }
@@ -1112,7 +1199,12 @@ pub fn run(root: &Path) -> anyhow::Result<(String, bool)> {
     if !diff.status.success() {
         bail!("git diff {base} failed");
     }
-    let changes = parse_diff(&String::from_utf8_lossy(&diff.stdout));
+    let changes = pair_renames(
+        parse_diff(&String::from_utf8_lossy(&diff.stdout)),
+        RENAMED,
+        &base_files,
+        &today,
+    )?;
     let rules_text = today
         .iter()
         .find(|(p, _)| p == crate::docs_check::RULES)
@@ -1137,32 +1229,9 @@ mod tests {
         std::str::from_utf8(b).unwrap_or_default()
     }
 
-    fn lines(t: &str) -> Vec<String> {
-        t.lines().map(str::to_string).collect()
-    }
-
     /// The change of a file from `old` to `new` by the longest common subsequence.
     fn change(path: &str, old: &str, new: &str) -> Change {
-        let mut shift: isize = 0;
-        let hunks = harvest::diff(&lines(old), &lines(new))
-            .into_iter()
-            .map(|h| {
-                let old_start = if h.old.is_empty() { h.line - 1 } else { h.line };
-                let new_start = h.line.saturating_add_signed(shift);
-                shift += h.new.len().cast_signed() - h.old.len().cast_signed();
-                Hunk {
-                    old_start,
-                    old: h.old,
-                    new_start,
-                    new: h.new,
-                }
-            })
-            .collect();
-        Change {
-            old: path.to_string(),
-            new: Some(path.to_string()),
-            hunks,
-        }
+        change_of(path, path, old, new)
     }
 
     const RULES_MD: &[u8] = b"# The rules\n\n## 1. The measure\n\n| # | Rule |\n| --- | --- |\n| R001 | Speed is cycles per sample. |\n| R002 | Both core models. |\n\n## 2. The opponents\n\n| R006 | **Like with like.** The opponent is built for the same level. |\n| R008 | **Never a status against our own code.** |\n";
@@ -1597,5 +1666,104 @@ mod tests {
         );
         assert_eq!(place_of(Some(&c[0]), 6), Place::Same(8));
         assert_eq!(c[1].new, None);
+    }
+
+    /// The base of a numbered rule: the old `docs/rules.md` with a numbered rule, its `rule` row, and
+    /// the code that cites it; the violations of the code `today`.
+    fn run_rule_case(today: &str) -> Vec<(&'static str, String, String)> {
+        let rules_base = s(b"# Rules\n\n| # | Rule |\n| --- | --- |\n| 26 | Like with like. |\n");
+        let code_base = s(b"fn a() {}\n// the opponent of our level (rule 26)\nfn b() {}\n");
+        let base = vec![
+            ("docs/rules.md".to_string(), rules_base.to_string()),
+            ("src/lib.rs".to_string(), code_base.to_string()),
+        ];
+        let units = harvest::units(&base);
+        assert!(units.iter().any(|u| u.label == s(b"rule 26")));
+        let rows = vec![Row {
+            line: 1,
+            unit: "docs/rules.md:5".into(),
+            class: "rule".into(),
+            target: "docs/rules.md".into(),
+            key: "R006 | **Like with like.**".into(),
+            note: "n".into(),
+        }];
+        let today_files = vec![
+            ("src/lib.rs".to_string(), today.to_string()),
+            ("docs/rules.md".to_string(), s(RULES_MD).to_string()),
+        ];
+        let changes = vec![
+            change("src/lib.rs", code_base, today),
+            change("docs/rules.md", rules_base, s(RULES_MD)),
+        ];
+        let rules = Rules::parse(s(RULES_MD));
+        let ledger = Ledger::new(&base, &units, &rows, &rules);
+        verify(&base, &today_files, &changes, &ledger)
+            .violations
+            .into_iter()
+            .map(|v| (v.kind, v.base, v.old))
+            .collect()
+    }
+
+    #[test]
+    fn a_rule_number_is_checked_against_the_row_of_its_rule() {
+        let ok = s(b"fn a() {}\n// the opponent of our level (R006)\nfn b() {}\n");
+        assert_eq!(run_rule_case(ok), vec![]);
+        let at = || ("src/lib.rs:2".to_string(), s(b"rule 26").to_string());
+        let wrong = s(b"fn a() {}\n// the opponent of our level (R008)\nfn b() {}\n");
+        let (p, t) = at();
+        assert_eq!(run_rule_case(wrong), vec![("wrong-id", p, t)]);
+        let forgotten = s(b"fn a() {}\n// the opponent of our level (rule 26)\nfn b() {}\n");
+        let (p, t) = at();
+        assert_eq!(run_rule_case(forgotten), vec![("forgotten", p, t)]);
+        let removed = s(b"fn a() {}\n// the opponent of our level\nfn b() {}\n");
+        let (p, t) = at();
+        assert_eq!(run_rule_case(removed), vec![("wrongly-removed", p, t)]);
+    }
+
+    #[test]
+    fn a_rename_the_diff_does_not_pair_is_followed() {
+        let base = vec![(
+            "tests/a_old.rs".to_string(),
+            s(b"// cases of D32\nfn x() {}\n").to_string(),
+        )];
+        let today = vec![
+            (
+                "tests/b.rs".to_string(),
+                s(b"// cases of R006\nfn x() {}\n").to_string(),
+            ),
+            ("tests/c.rs".to_string(), "fn y() {}\n".to_string()),
+        ];
+        // The diff sees the base file deleted and pairs its successor with another file.
+        let diff = vec![
+            Change {
+                old: "tests/a_old.rs".into(),
+                new: None,
+                hunks: Vec::new(),
+            },
+            Change {
+                old: "tests/c_old.rs".into(),
+                new: Some("tests/b.rs".into()),
+                hunks: Vec::new(),
+            },
+        ];
+        let changes =
+            pair_renames(diff, &[("tests/a_old.rs", "tests/b.rs")], &base, &today).unwrap();
+        let ours = changes.iter().find(|c| c.old == "tests/a_old.rs").unwrap();
+        assert_eq!(ours.new.as_deref(), Some("tests/b.rs"));
+        assert_eq!(
+            place_of(Some(ours), 1),
+            Place::Lines(vec![(1, s(b"// cases of R006").to_string())])
+        );
+        let other = changes.iter().find(|c| c.old == "tests/c_old.rs").unwrap();
+        assert_eq!(other.new, None);
+        assert!(
+            pair_renames(
+                Vec::new(),
+                &[("tests/none.rs", "tests/b.rs")],
+                &base,
+                &today
+            )
+            .is_err()
+        );
     }
 }

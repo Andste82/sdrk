@@ -332,12 +332,12 @@ fn altitude_baro(field: u32) -> Option<i32> {
     gillham(field)
 }
 
-/// The Gillham (Mode C) altitude in feet of the 12 bits `c1 a1 c2 a2 c4 a4 b1 q b2 d2 b4 d4`.
+/// The Gillham (Mode C) altitude in feet of the 12 bits `C1 A1 C2 A2 C4 A4 B1 Q B2 D2 B4 D4`.
 fn gillham(field: u32) -> Option<i32> {
     let b = |i: u32| (field >> (11 - i)) & 1;
     let (c1, a1, c2, a2, c4, a4) = (b(0), b(1), b(2), b(3), b(4), b(5));
     let (b1, b2, d2, b4, d4) = (b(6), b(8), b(9), b(10), b(11));
-    // 500 ft steps: the Gray code d2 d4 a1 a2 a4 b1 b2 b4 (d1 is 0 here).
+    // 500 ft steps: the Gray code D2 D4 A1 A2 A4 B1 B2 B4 (D1 is 0 here).
     let mut g = d2 << 7 | d4 << 6 | a1 << 5 | a2 << 4 | a4 << 3 | b1 << 2 | b2 << 1 | b4;
     let mut n = 0;
     while g != 0 {
@@ -608,7 +608,7 @@ fn surface(me: u64) -> Surface {
 }
 
 fn status(me: u64) -> Status {
-    // The 13 identity bits c1 a1 c2 a2 c4 a4 (unused) b1 d1 b2 d2 b4 d4 of Mode A.
+    // The 13 identity bits C1 A1 C2 A2 C4 A4 (unused) B1 D1 B2 D2 B4 D4 of Mode A.
     let id = bits(me, 12, 13);
     let b = |i: u32| (id >> (12 - i)) & 1;
     let a = b(1) | b(3) << 1 | b(5) << 2;

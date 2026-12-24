@@ -25,7 +25,7 @@
 //! the only lane that gives `0x8000`, so a compare and an exclusive or (a masked blend on
 //! AVX-512) turn it into `32767`. SSE2 has no rounding high multiplication and computes `q15_mul`
 //! in six SSE2 instructions (`crate::util::q15_mul_sse2!`: `pmulhw`, `pmullw`, `psrlw`, `pavgw`
-//! and two saturating `paddsw`, so no fix-up).
+//! and two saturating `paddsw`, so no fix-up; K-mul-8).
 //!
 //! `CQ15` complex product, whose sums of two products reach 2^31:
 //!

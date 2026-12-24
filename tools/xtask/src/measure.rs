@@ -670,7 +670,7 @@ fn comparison_cycles(entry: &Value, model: &str) -> Option<f64> {
 
 /// The verdict of the gate of R013 (`cargo xtask check cycles`) for every simulated entry
 /// `<k>` whose `<k>_scalar` was simulated too, or that compares with `sdrk scalar` without one
-/// (not a block entry): SIMD / scalar on both models, rounded to the
+/// (not a block entry, R013): SIMD / scalar on both models, rounded to the
 /// two decimals of the published tables as the gate compares them; a SIMD entry that runs the
 /// scalar fails unless its kernel is in `NOT_ACCELERATED` (R013).
 fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {

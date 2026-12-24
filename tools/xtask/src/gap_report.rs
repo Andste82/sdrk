@@ -19,7 +19,7 @@
 //! **No foreign reference (check A).** Every kernel entry and level whose comparison is
 //! our own code (`comparison_kind` not `library`), so that the measurement order (R008)
 //! gives it no status, unless the foreign opponent of its `_scalar` entry judges it (check B,
-//! R009). Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
+//! R007). Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
 //! protocol coders and the workloads of own-kernel comparisons (`halfband_ref_*`) are left out.
 //! `avx2-runtime` is left out as well: it is judged through the library of its `avx2` record.
 #![allow(clippy::print_stdout)]
@@ -275,7 +275,7 @@ pub fn simd_shares(pairs: &[Pair], kernel: &dyn Fn(&str) -> bool) -> Vec<Share> 
 /// The kernel entries (as `kernel` accepts them) whose comparison is not a foreign library, with
 /// their levels in plan order; `avx2-runtime` and records without a simulation are left out, and
 /// so are the SIMD entries judged against the foreign opponent of their `_scalar` entry (check B,
-/// R009).
+/// R007).
 #[must_use]
 pub fn without_library(
     results: &Results,

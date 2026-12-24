@@ -298,7 +298,7 @@ impl<const B: usize> Grid<B> {
     }
 
     /// The level value of one axis, the same bits in every form, chosen per order and level by
-    /// cycles plus mispredictions: for 256-QAM and 1024-QAM [`Grid::by_index`] on every target (its
+    /// cycles plus mispredictions (R004): for 256-QAM and 1024-QAM [`Grid::by_index`] on every target (its
     /// tree of 15 or 31 selects per axis and the level table, whose bound check stays a jump,
     /// simulated slower, K-qam_soft_bits-7); for 16-QAM and 64-QAM [`Qam::decide_qam16_64`]
     /// (K-equalize-15); for 4-QAM [`Grid::by_select`] (one form on every target, K-equalize-16).

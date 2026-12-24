@@ -115,7 +115,7 @@
 //! centre-spike taps.
 //!
 //! The 64-QAM entries `costas_qam64`, `costas_qam64_scalar`, `equalize_qam64` and
-//! `equalize_qam64_scalar` are the same workloads with the constellation
+//! `equalize_qam64_scalar` (K-costas-13) are the same workloads with the constellation
 //! `qam64` and 64-QAM points, against GNU Radio's `constellation_rect` with 8 by 8 sectors of the
 //! width `2 / sqrt(42)` (the same C translations); `costas` starts at the phase 0.05 rad instead
 //! of 0.3, at which the outer 64-QAM points are decided wrongly.

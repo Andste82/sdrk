@@ -15,7 +15,7 @@
  *   `neonv8`; VOLK has no NEON kernel without fused operations in that build.
  *
  * The contract of SDRk's `mul` does not fuse the products: these are the same work in the same
- * accuracy class, information next to VOLK's dispatched kernel (fused), which is the opponent
+ * accuracy class (R006), information next to VOLK's dispatched kernel (fused), which is the opponent
  * at these levels, where the SIMD `mul` fuses as well (K-mul-4).
  *
  * The complex dot product (`sum a[i] b[i]`, not conjugated) is the gate of `dot_complex` at the

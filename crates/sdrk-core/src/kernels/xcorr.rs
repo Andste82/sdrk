@@ -384,7 +384,7 @@ where
 }
 
 /// Copies `src` to `dst` sample by sample (equal lengths; exact). An element loop instead of
-/// `copy_from_slice`, as the history copy of `channelize`: `copy_from_slice` of a
+/// `copy_from_slice`, as the history copy of `channelize` (K-channelize-6): `copy_from_slice` of a
 /// variable length is a call of `memcpy`, which glibc does with `rep movsb` for the copies of
 /// thousands of samples, counted once per byte by the counters of the cycle simulation.
 #[allow(

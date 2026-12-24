@@ -2,7 +2,7 @@
 //!
 //! The driver is the one of the scalar (`sdrk_core::kernels::xcorr::xcorr_fft_with`: the
 //! block boundaries every `B` input samples and the history copy), compiled at the dispatched
-//! level, as `channelize` does. Per block the window `[history | B new samples]` is copied
+//! level, as `channelize` does (K-channelize-5). Per block the window `[history | B new samples]` is copied
 //! into the scratch, transformed with the `C32` FFT of this backend at the same level
 //! (`fft::forward_at`), multiplied bin by bin with the tap spectrum `H` ([`spectral_product`]),
 //! transformed back with the level's inverse (`fft::inverse_at`, scaled by `1 / N`) and its
@@ -11,7 +11,7 @@
 //! **The spectral product** uses the fixed formula of the contract on whole vectors: the four
 //! products `wr hr`, `wi hi`, `wr hi`, `wi hr`, then `re = wr hr - wi hi` and
 //! `im = wr hi + wi hr`, every operation one rounded `f32` operation, **no FMA** even where the
-//! level has it (unlike `mul`). So every non-NaN result has the bits of
+//! level has it (unlike `mul`, K-mul-4). So every non-NaN result has the bits of
 //! `sdrk_core::kernels::xcorr::spectral_product_one`; a NaN result may differ in sign and payload
 //! (R090). The samples are split into a vector of real parts and one of imaginary parts and
 //! joined again with the `Split` of the level (the in-lane shuffles at AVX2 and AVX-512,

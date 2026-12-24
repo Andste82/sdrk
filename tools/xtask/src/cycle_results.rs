@@ -367,7 +367,7 @@ const SCHED_PATCH: &str = "assets/llvm-mca-23.1.1-sched.patch";
 /// The patch of the register-move elimination, applied after [`SCHED_PATCH`].
 const MOVE_ELIM_PATCH: &str = "assets/llvm-mca-23.1.1-move-elim.patch";
 
-/// The patch of the store-to-load dependencies through memory (the option `-store-to-load`), applied after [`MOVE_ELIM_PATCH`].
+/// The patch of the store-to-load dependencies through memory (R001, the option `-store-to-load`), applied after [`MOVE_ELIM_PATCH`].
 const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-memdep.patch";
 
 /// One check of the corrections of `llvm-mca` in [`SCHED_PATCH`], [`MOVE_ELIM_PATCH`] and

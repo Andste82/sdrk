@@ -162,7 +162,7 @@ const FSK868_PERIOD_S: f64 = 0.012;
 const FSK868_LEAD_S: f64 = 0.010;
 /// The level from which test 5 asks for every transmission.
 const MIN_SNR: f64 = 12.0;
-/// Regression guards of test 5: the shares of the transmissions from 12 dB on that are emitted once
+/// Regression guards of test 5 (B-band_pulse_detect-20): the shares of the transmissions from 12 dB on that are emitted once
 /// as FSK, and of those with every transition within 1 and 3 steps (measured with the symbol grid
 /// of B-band_pulse_detect-15 and the merging of B-band_pulse_detect-16: 0.968, 0.947 and 0.947).
 const FSK868_MIN_ONCE: f64 = 0.96;

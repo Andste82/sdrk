@@ -28,7 +28,7 @@
 //!   (1024-QAM);
 //! - 64-QAM on NEON: the component layout and `st3` of the generic macro;
 //! - 16-QAM on every level and 64-QAM on x86 and wasm32: the hand-written paths, which
-//!   simulated faster than the instances of `B` = 2 and 3 on at least one model.
+//!   simulated faster than the instances of `B` = 2 and 3 on at least one model (K-qam_soft_bits-3).
 //!
 //! **The hand-written paths** (K-qam_soft_bits-4):
 //!
@@ -36,7 +36,7 @@
 //! bits `s v`, `s (2 - a)` (16-QAM) or `s v`, `s (4 - a)`, `s (2 - |a - 4|)` (64-QAM), each
 //! operation one rounded `f32` operation without FMA. The paths of the levels compute the same
 //! operations on whole vectors and differ only in how the two or three soft bits of a component
-//! reach their places in the output:
+//! reach their places in the output (K-qam_soft_bits-4):
 //!
 //! - **Component layout, then interleave** (16-QAM at SSE2, SSE4.2, AVX-512, on NEON and wasm32,
 //!   and at AVX2 for the scale 1; 64-QAM at AVX-512, on NEON and wasm32): the soft bits are
@@ -296,7 +296,7 @@ macro_rules! order_entry {
 
 // The entries, one function per order and level (see `dispatch_fn!`): an entry shared by the
 // orders, with the order as an argument, cost the 64-QAM path at AVX2 0.26 instructions per
-// symbol and 3 % of cycles on `alderlake`, so every order has its own.
+// symbol and 3 % of cycles on `alderlake`, so every order has its own (K-qam_soft_bits-4).
 order_entry!(soft_bits1, run1, 1);
 order_entry!(soft_bits2, run2, 2);
 order_entry!(soft_bits3, run3, 3);

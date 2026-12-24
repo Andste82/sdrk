@@ -11,6 +11,8 @@
 # A `place` row names the identifiers of one place of the base (`path:line`, or `path` for the whole
 # file) where the text cites the rule that states the fact there: the old reference as its key, the
 # identifiers or `-` (removed) as its target; `cargo xtask harvest refs --verify` checks it.
+# An `also` row names the identifiers a place (`path:line` of the base) cites besides that one, for
+# the other facts its line states; the place cites exactly the identifiers of its rows.
 unit	class	target	key	note
 AGENTS.md:1	doc	AGENTS.md	Working on SDRk	step 11 rewrites it
 CONTRIBUTING.md:1	doc	CONTRIBUTING.md	Contributing to SDRk	
@@ -6036,3 +6038,205 @@ tools/xtask/src/names.rs:141	place	R121	rule 9	the naming rule of the block kind
 tools/xtask/src/names.rs:156	place	R121	rule 9	the naming rule of the block kinds, rule 9 there, not the old rule 9 of rules.md; the place cites R121, the Rust names
 tools/xtask/src/names.rs:339	place	R121	rule 9	the naming rule of the block kinds, rule 9 there, not the old rule 9 of rules.md; the place cites R121, the Rust names
 tools/xtask/src/rules_doc.rs:5	place	-	rule 40	the module text is rewritten to what the check of rules.md does; the bookkeeping of the marks is no part of it
+CONTRIBUTING.md:3	also	R040 R041	R9	the line states other facts too, each with the rule or decision that states it
+benches/cycles_page.py:678	also	R008	D3409	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2	also	R001 R035	D14	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:202	also	K-convert_out-5	D2823	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:206	also	K-convert_out-5	D2823	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:210	also	K-convert_out-5	D2823	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:279	also	K-convert_out-5	D2823	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:283	also	K-convert_out-5	D2823	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:287	also	K-convert_out-5	D2823	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:295	also	K-convert_out-5	D2823	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:389	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:424	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:966	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1001	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1036	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1071	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1106	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1141	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1176	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1359	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1394	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1410	also	R001	IMEM-2	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1622	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1729	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1782	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1835	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:1888	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2040	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2075	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2110	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2145	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2180	also	K-fir-10 R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2215	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2250	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2286	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2322	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2357	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2392	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2427	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2497	also	K-fir-10 R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2532	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2567	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2796	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2831	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2866	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2901	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2936	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:2972	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3007	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3042	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3077	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3112	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3147	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3182	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3217	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3252	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3287	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3322	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3357	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3392	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3427	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3462	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3497	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3532	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3567	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3602	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3637	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3672	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3707	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3742	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3777	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3812	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:3970	also	R014	D3772	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4016	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4051	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4086	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4121	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4156	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4383	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4418	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4504	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4534	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4787	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4822	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4857	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4892	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4927	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4962	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:4997	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5032	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5067	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5102	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5137	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5172	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5207	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5242	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5261	also	R014	D3471	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5398	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5428	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5458	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5564	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5599	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5618	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5648	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5678	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5708	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5842	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5872	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5902	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:5962	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6088	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6118	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6187	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6252	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6271	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6301	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6371	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6390	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6420	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6450	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6480	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6510	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6708	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6712	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6716	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6720	also	K-qam_soft_bits-4 R013 R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6724	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6728	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6732	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6738	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6742	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6746	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6750	also	K-qam_soft_bits-4 R013 R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6754	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6758	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6762	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6768	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6772	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6776	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6780	also	K-qam_soft_bits-4 R013 R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6784	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6788	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6792	also	K-qam_soft_bits-4 R013	D1503	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:6990	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7140	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7170	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7200	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7339	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7467	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7658	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7723	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7952	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:7982	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8012	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8042	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8252	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8282	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8639	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8674	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8709	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8744	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:8824	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9082	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9117	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9136	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9306	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9341	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9376	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9411	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:9446	also	R030	D3880	the line states other facts too, each with the rule or decision that states it
+benches/limits.json:10043	also	R016	D32	the line states other facts too, each with the rule or decision that states it
+benches/results/cycles/aarch64.json:24728	also	R002	D33	the line states other facts too, each with the rule or decision that states it
+benches/results/cycles/wasm32.json:12562	also	R002	D33	the line states other facts too, each with the rule or decision that states it
+benches/results/cycles/x86_64-avx512.json:12562	also	R002	D33	the line states other facts too, each with the rule or decision that states it
+benches/results/cycles/x86_64.json:80807	also	R002	D33	the line states other facts too, each with the rule or decision that states it
+benches/vectorize.json:2	also	R019	D321	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-blocks/src/blocks/psk_demod.rs:486	also	B-psk_demod-6	D686	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-blocks/src/blocks/psk_demod.rs:1003	also	B-psk_demod-6	D686	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-blocks/src/blocks/qam_demod.rs:428	also	B-qam_demod-7	I44.2-3	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-blocks/src/blocks/qam_demod.rs:535	also	B-qam_demod-38	D2421	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-blocks/src/blocks/sensor_decode.rs:26	also	B-sensor_decode-5	D1113	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-blocks/tests/qam_any_order_blocks.rs:476	also	K-equalize-11	D2530	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-kernels-simd/src/generic/agc.rs:108	also	K-agc-12	D3647	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-kernels-simd/src/generic/biquad.rs:35	also	K-biquad-15	D3533	the line states other facts too, each with the rule or decision that states it
+crates/sdrk-kernels-simd/src/x86/biquad.rs:1	also	R032	D3015	the line states other facts too, each with the rule or decision that states it
+docs/rules.md:25	also	R023 R024	rules 9	the line states other facts too, each with the rule or decision that states it
+docs/rules.md:35	also	R024	rules 20	the line states other facts too, each with the rule or decision that states it
+docs/rules.md:56	also	R023 R024 R105	rules 11	the line states other facts too, each with the rule or decision that states it
+docs/rules.md:66	also	R027	rules 22	the line states other facts too, each with the rule or decision that states it
+tests/golden/sdrk_golden/cases/equalize.py:6	also	K-equalize-10	D803	the line states other facts too, each with the rule or decision that states it
+tests/golden/vectors/auto_notch/an_tone_f32_16384.json:18	also	R025	D370	the line states other facts too, each with the rule or decision that states it
+tests/suite/tests/golden_m36.rs:8	also	R111	D34	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_gate.rs:1958	also	R006	D3690	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_gate.rs:2009	also	R006	D3690	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_gate.rs:2367	also	R006	D3690	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_gate.rs:3385	also	R013	D608	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_gate.rs:3385	also	R013	D608	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_gate.rs:3881	also	R009	D3690	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_results.rs:9	also	R026	D34	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/cycle_results.rs:46	also	R002	D33	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/measure.rs:33	also	R026	D34	the line states other facts too, each with the rule or decision that states it
+tools/xtask/src/own_code.rs:2	also	R016	D32	the line states other facts too, each with the rule or decision that states it

@@ -192,8 +192,9 @@ pub fn place_of(change: Option<&Change>, line: usize) -> Place {
 /// The line before or after the new line `at` of the hunk of `change` that replaces the base
 /// line `line` (a hunk of as many new lines as old ones) to which the words next to the
 /// reference at `col..end` of the base text `text` moved: the up to three words before it, or
-/// after it, that line `at` no longer holds and that the line next to it holds (a rewrapped
-/// text). Empty where the words stayed or the hunk is of another kind.
+/// after it (references and numbers left out), that line `at` no longer holds and that the line
+/// next to it holds (a rewrapped text); for a reference that ended its line, the next line if
+/// that starts with an identifier. Empty where the words stayed or the hunk is of another kind.
 #[must_use]
 pub fn rewrapped(
     change: Option<&Change>,
@@ -216,21 +217,40 @@ pub fn rewrapped(
     let Some(i) = at.checked_sub(h.new_start) else {
         return Vec::new();
     };
-    let word = |w: &&str| w.chars().any(char::is_alphanumeric);
     let (Some(head_text), Some(tail_text)) = (text.get(..col), text.get(end..)) else {
         return Vec::new();
     };
-    let before: Vec<&str> = head_text.split_whitespace().filter(word).collect();
-    let after: Vec<&str> = tail_text.split_whitespace().filter(word).collect();
+    let before = plain_words(head_text);
+    let after = plain_words(tail_text);
     let tail = before[before.len().saturating_sub(3)..].join(" ");
     let head = after[..after.len().min(3)].join(" ");
-    let squashed = |j: usize| squash(&h.new[j]);
+    let squashed = |j: usize| format!(" {} ", plain_words(&h.new[j]).join(" "));
     let mut out = Vec::new();
+    // A reference that ended its line: the next line of the hunk where that starts with an
+    // identifier (after the marks of a comment and a bracket).
+    if after.is_empty() && i + 1 < h.new.len() {
+        let next = &h.new[i + 1];
+        let start = next
+            .find(|c: char| !(c.is_whitespace() || "/!#*-(\"'".contains(c)))
+            .unwrap_or(next.len());
+        let first = refs::scan_line(next).into_iter().next();
+        if first.is_some_and(|r| {
+            r.col == start
+                && matches!(
+                    r.kind,
+                    Kind::NewRule | Kind::KernelDecision | Kind::BlockDecision
+                )
+        }) {
+            out.push((h.new_start + i + 1, next.clone()));
+            return out;
+        }
+    }
     for (words, j) in [(tail, i.checked_sub(1)), (head, Some(i + 1))] {
         let Some(j) = j.filter(|&j| j < h.new.len()) else {
             continue;
         };
-        if !words.is_empty() && !squashed(i).contains(&words) && squashed(j).contains(&words) {
+        let words = format!(" {words} ");
+        if words.len() > 2 && !squashed(i).contains(&words) && squashed(j).contains(&words) {
             out.push((h.new_start + j, h.new[j].clone()));
         }
     }
@@ -690,6 +710,16 @@ fn joined(s: &BTreeSet<String>) -> String {
 /// The words of a line without its references and numbers, to find a moved line: empty for a
 /// line of fewer than [`MOVED_MIN`] characters of words.
 fn words(line: &str) -> String {
+    let out = plain_words(line).join(" ");
+    if out.len() < MOVED_MIN {
+        String::new()
+    } else {
+        out
+    }
+}
+
+/// The words of `text` without its references and numbers.
+fn plain_words(text: &str) -> Vec<&str> {
     let id = |w: &str| {
         let first = w.chars().next().unwrap_or(' ');
         let rest = &w[first.len_utf8()..];
@@ -699,17 +729,10 @@ fn words(line: &str) -> String {
             || (w.starts_with("K-") || w.starts_with("B-"))
                 && w.ends_with(|c: char| c.is_ascii_digit())
     };
-    let out = line
-        .split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_' || c == '.'))
+    text.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_' || c == '.'))
         .map(|w| w.trim_matches(['.', '-']))
         .filter(|w| !w.is_empty() && !id(w))
-        .collect::<Vec<_>>()
-        .join(" ");
-    if out.len() < MOVED_MIN {
-        String::new()
-    } else {
-        out
-    }
+        .collect()
 }
 
 /// The fewest characters of words a line needs to be found where it moved.
@@ -1508,6 +1531,22 @@ mod tests {
                 "/// K-fft-1) by the fourth power of the symbols.".to_string()
             )]
         );
+        // A reference at the end of its line: the next line that starts with an identifier.
+        let end_base = s(b"/// the window of every order (D40)\n/// by the fourth power.\n");
+        let end_today = "/// the window of every order\n/// (K-fft-1) by the fourth power.\n";
+        let ended = change("src/lib.rs", end_base, end_today);
+        let first = end_base.lines().next().unwrap_or("");
+        let at = first.find(s(b"D40")).unwrap_or(0);
+        assert_eq!(
+            rewrapped(Some(&ended), 1, 1, first, at, at + 3),
+            vec![(2, "/// (K-fft-1) by the fourth power.".to_string())]
+        );
+        let plain = change(
+            "src/lib.rs",
+            end_base,
+            "/// the window\n/// by the fourth power (K-fft-1).\n",
+        );
+        assert_eq!(rewrapped(Some(&plain), 1, 1, first, at, at + 3), Vec::new());
         // The words stayed on their line: nothing else counts.
         let kept = s(b"/// one window for every order, K-fft-1) by the fourth\n/// power.\n");
         let k = change("src/lib.rs", base, kept);

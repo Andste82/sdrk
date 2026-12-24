@@ -669,14 +669,16 @@ fn shared_key(r: &Row, siblings: &[&Row]) -> bool {
 }
 
 /// The form of a row of the class [`crate::harvest_verify::PLACE`]: a place `path:line` (or a
-/// whole file `path`) of the base outside the harvested files, the old reference as its key, the identifiers or `-` as its
-/// target, and a note; `harvest refs --verify` checks it against the base.
+/// whole file `path`) of the base in a file whose references `harvest refs --verify` checks
+/// (not one that goes in step 13), the old reference as its key, the identifiers or `-` as its
+/// target, and a note; `harvest refs --verify` checks it against the base. A place row is no
+/// row of a unit: a harvested file that stays has its units' rows besides its place rows.
 fn place_row(r: &Row) -> Result<(), String> {
     let (p, _) = location(&r.unit);
-    if p.is_empty() || is_source(p) {
+    if p.is_empty() || crate::harvest_verify::goes_in_step13(p) {
         return Err(format!(
-            "a `place` row names a place `path:line` or a file `path` outside the harvested \
-             files, not `{}`",
+            "a `place` row names a place `path:line` or a file `path` outside the files that \
+             go in step 13, not `{}`",
             r.unit
         ));
     }
@@ -736,7 +738,10 @@ pub fn check_rows(
     };
     let unit_ids: BTreeSet<&str> = units.iter().map(|u| u.id.as_str()).collect();
     let mut by_unit: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-    for r in rows {
+    for r in rows
+        .iter()
+        .filter(|r| r.class != crate::harvest_verify::PLACE)
+    {
         by_unit.entry(r.unit.as_str()).or_default().push(r);
     }
     let mut out = Vec::new();
@@ -2214,7 +2219,7 @@ mod tests {
     }
 
     #[test]
-    fn a_place_row_names_a_place_outside_the_harvested_files_and_identifiers() {
+    fn a_place_row_names_a_place_outside_the_files_that_go_and_identifiers() {
         let place = |unit: &str, target: &str, key: &str, note: &str| {
             row(20, [unit, crate::harvest_verify::PLACE, target, key, note])
         };
@@ -2227,10 +2232,24 @@ mod tests {
                 "the rules of this file",
             ),
             place("src/lib.rs:3", "-", s(b"D32"), "removed here"),
+            place(
+                s(b"CONTRIBUTING.md:8"),
+                "-",
+                s(b"D32"),
+                "a harvested file that stays",
+            ),
         ];
         assert_eq!(checked(&[], &good, None), Vec::<String>::new());
+        // A place row is no row of its unit: the unit still has none.
+        let units = vec![unit_at(s(b"CONTRIBUTING.md:8"))];
+        let f = checked(&units, &good[3..], None);
+        assert!(
+            f.len() == 1 && f[0].contains(s(b"has no row in the ledger")),
+            "{f:?}"
+        );
         let bad = [
-            place("docs/decisions-log.md:5", "R008", s(b"D32"), "n"),
+            place(s(b"docs/decisions-log.md:5"), "R008", s(b"D32"), "n"),
+            place(s(b"docs/milestones/M44-qam.md:5"), "-", s(b"D32"), "n"),
             place("src/lib.rs:2", "", s(b"D32"), "n"),
             place("src/lib.rs:2", s(b"D33"), s(b"D32"), "n"),
             place("src/lib.rs:2", "R008", "", "n"),

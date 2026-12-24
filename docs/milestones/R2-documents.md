@@ -1,6 +1,6 @@
 # R2 — the restructure of the documents
 
-> Plan: [RESTRUCTURE-plan.md](RESTRUCTURE-plan.md#after-the-code-the-documents-the-maintainers-order-of-2026-12-17) · Follows [R1](R1-restructure.md)
+> Follows R1, the restructure of the code.
 
 > **Status: specified, all questions answered, not started (2026-12-21).** The maintainer's orders of 2026-12-21: "ja, r1-step9-rebased löschen und Doku-Spec schreiben", "ja, Spec so umbauen lassen" and, after his answers ([Decisions](#decisions)), "ja, Antworten in die Spec einarbeiten und mergen ... noch nicht starten!" (work the answers into the spec and merge it; do not start yet). The implementation starts on his explicit go (rule 36 of [rules.md](../rules.md#10-process)).
 

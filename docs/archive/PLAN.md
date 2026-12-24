@@ -3,9 +3,9 @@
 > Snapshot of the project plan as of 2026-10-18. The living version is the shared plan document:
 > https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1
 > If the two differ, the living document wins; update this snapshot when you notice a difference.
-> Milestones derived from this plan: [`docs/milestones/README.md`](../milestones/README.md).
+> The milestones derived from this plan are done or GitHub issues.
 >
-> Status (updated 2026-12-12 from [`docs/milestones/README.md`](../milestones/README.md), which has the state of every milestone): phases 0 to 6 are delivered (milestones M00 to M15: kernels, blocks, pipeline, I/O, the SIMD backend, the WebAssembly bindings and the emulator targets; M13.1 made simulated cycles per sample the speed measure). Phase 7 (milestones M16 to M18: ESP32-P4 PIE, RVV and Arm DSP backends) is planned. Phase 9 is delivered: M19 to M25 with M24.1 (NFM with squelch, AM, SSB, audio filters, real-sampling devices, FM stereo, block names, FM transmit audio), the release 0.1.0 (tag `v0.1.0`, milestone M25.1, [release notes](../releases/0.1.0.md)) and M26 to M36 (block ports, composition, clock drift, primitive blocks, noise reduction, multi-input pipeline, AM/SSB and FM stereo transmit). Phase 10 (digital modes) is implemented from M37 to M50: packet ports and `sdrk-proto`, symbol sync, FSK, AFSK/APRS, OOK and ADS-B, PSK, RDS receive and transmit, the equalizer, QAM (M44 to M44.4), the channelizer and the ISM-band sensor receiver (M45, M45.1, M46 partly done), Morse (M47) and the first DSSS/OFDM kernels (M48 to M50). Planned in phase 10: the DSSS/OFDM kernels M51 to M56, TETRA BSCH with `viterbi` (M57) and the DAB series M58 to M63. The optimisation rounds O1 to O7 are merged; round O8 (real SIMD paths for `equalize`) is specified. From M26 on, milestones follow their declared dependencies and may run in parallel.
+> Status (updated 2026-12-12): phases 0 to 6 are delivered (milestones M00 to M15: kernels, blocks, pipeline, I/O, the SIMD backend, the WebAssembly bindings and the emulator targets; M13.1 made simulated cycles per sample the speed measure). Phase 7 (milestones M16 to M18: ESP32-P4 PIE, RVV and Arm DSP backends) is planned. Phase 9 is delivered: M19 to M25 with M24.1 (NFM with squelch, AM, SSB, audio filters, real-sampling devices, FM stereo, block names, FM transmit audio), the release 0.1.0 (tag `v0.1.0`, milestone M25.1, [release notes](../releases/0.1.0.md)) and M26 to M36 (block ports, composition, clock drift, primitive blocks, noise reduction, multi-input pipeline, AM/SSB and FM stereo transmit). Phase 10 (digital modes) is implemented from M37 to M50: packet ports and `sdrk-proto`, symbol sync, FSK, AFSK/APRS, OOK and ADS-B, PSK, RDS receive and transmit, the equalizer, QAM (M44 to M44.4), the channelizer and the ISM-band sensor receiver (M45, M45.1, M46 partly done), Morse (M47) and the first DSSS/OFDM kernels (M48 to M50). Planned in phase 10: the DSSS/OFDM kernels M51 to M56, TETRA BSCH with `viterbi` (M57) and the DAB series M58 to M63. The optimisation rounds O1 to O7 are merged; round O8 (real SIMD paths for `equalize`) is specified. From M26 on, milestones follow their declared dependencies and may run in parallel.
 
 ## Project
 
@@ -82,7 +82,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 - Confirm name (crates.io, GitHub, domain), license, minimum Rust version; scope rule in the README
 - Workspace with the agreed folder structure: `sdrk-device`, `sdrk-core`, `sdrk`, `sdrk-testkit`
 - `xtask`: layer check (folder = layer), heap boundary, ban on global mutable state, bare-metal check (`thumbv7em-none-eabihf`)
-- `architecture.md` with principles and extensibility rules; `performance.md` with performance targets
+- `architecture.md` with principles and extensibility rules; the performance targets
 - CI for x86 with cargo deny (security advisories and dependency licenses: no GPL in the library); rustdoc with examples required for public items; semver policy, changelog and crate publishing order in CONTRIBUTING.md
 
 **Done when:** the workspace builds on x86 and as `no_std`, and all checks run in CI.
@@ -97,7 +97,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 - **Rules:** everything `Send` (compile-time check); no panics
 - **Testkit:** PRNG, `tone`, `noise`, `VirtualDevice` (RX/TX, anchors, retune events), `Compare`, block-size invariance, `suite()`
 - **Tests:** math tests, exhaustive `convert`, proptest, extreme inputs (silence, full scale, NaN)
-- **Docs:** determinism promise, first part of `timing.md`
+- **Docs:** determinism promise, the first timing rules
 
 **Done when:** the suite passes on the PC.
 
@@ -109,7 +109,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 - **Own FFT:** reference (naive DFT), radix-2 scalar in f32 and Q15 (fixed and block-floating-point scaling), complex/real/inverse, static twiddles; spectrum blocks account for the block exponent (+6.02 dB per shift)
 - **Fused kernels** with default implementation: `ddc`, `duc`, `fm_demod`. A fused variant is kept only if its simulated cycles per sample beat the chained single kernels (lesson from GNU Radio 4); otherwise the default chaining stays.
 - Every kernel declares its rate ratio (fraction, constant/variable) and group delay
-- **Golden samples** from SciPy and GNU Radio; numeric contracts in `kernels.md`
+- **Golden samples** from SciPy and GNU Radio; numeric contracts per kernel
 - **Testkit:** FM generator, `SinadMeter`, `SpectralMask`, `ToneMeter`; weak-tone test (−60 dBFS) for block-floating-point FFT
 
 **Done when:** a synthetic FM broadcast reaches the SINAD threshold in f32 and Q15, and references match the golden samples.

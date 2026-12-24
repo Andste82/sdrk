@@ -1449,7 +1449,7 @@ pub fn parse_mca(summary: &str) -> Option<BlockTiming> {
     let iterations = value("Iterations:")?;
     let cycles = value("Total Cycles:")?;
     let port_bound = value("Block RThroughput:")?;
-    (iterations > 0.0).then(|| BlockTiming {
+    (iterations > 0.0).then_some(BlockTiming {
         cycles: cycles / iterations,
         port_bound,
     })

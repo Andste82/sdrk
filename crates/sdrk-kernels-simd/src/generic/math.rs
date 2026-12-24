@@ -119,8 +119,8 @@ pub(crate) fn whole_zip<E: Copy>(
         let ((ag, ar), (bg, br), (og, or)) = (a.split_at(g), b.split_at(g), out.split_at_mut(g));
         // On wasm32 the groups run in the loop of `groups3`, whose offsets fold into the loads
         // and stores (the vectors of the token are 4, 8 or 16 lanes there).
-        let wasm = if cfg!(target_arch = "wasm32") {
-            match step {
+        let wasm = cfg!(target_arch = "wasm32")
+            && match step {
                 32 => {
                     crate::util::groups3::<_, _, _, 32, 32, 32>(ag, bg, og, |a, b, o| {
                         group(a, b, o);
@@ -134,10 +134,7 @@ pub(crate) fn whole_zip<E: Copy>(
                     true
                 }
                 _ => false,
-            }
-        } else {
-            false
-        };
+            };
         if !wasm {
             for ((a, b), o) in ag
                 .chunks_exact(step)

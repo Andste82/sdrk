@@ -21,7 +21,7 @@
 //! `#<n>` (R021, [`crate::issues`]); a `cycle_waiver` where the rule holds, or on an entry and level
 //! without such a pair, is a finding as well, so that no waiver outlives its gap.
 //!
-//! **The release gate (in cycles).** Every simulated entry and level is
+//! **The release gate (in cycles, R010).** Every simulated entry and level is
 //! judged by its entry in `benches/limits.json`: `release` needs `cycles(ours) <=
 //! _limits.release × cycles(comparison)` on **both** models of the level, `dev` the same with
 //! `_limits.dev`; `info` is not judged. The level `avx2-runtime` is judged like every level,

@@ -88,31 +88,6 @@ pub fn print_findings(name: &str, findings: &[Finding]) -> bool {
     findings.is_empty()
 }
 
-/// Prints the findings of a part that reports only: links and the index in full, the
-/// references by kind.
-fn report_only(part: &str, findings: &[Finding]) {
-    if part == "references" {
-        let mut by_kind: std::collections::BTreeMap<String, usize> =
-            std::collections::BTreeMap::new();
-        for f in findings {
-            let kind = f.message.rsplit_once(" (").map_or("", |(_, k)| k);
-            let kind = kind.split(')').next().unwrap_or("");
-            *by_kind.entry(kind.to_string()).or_default() += 1;
-        }
-        for (kind, n) in by_kind {
-            println!("docs ({part}, report only): {n} x {kind}");
-        }
-    } else {
-        for finding in findings {
-            println!("{finding}");
-        }
-    }
-    println!(
-        "check docs ({part}, report only): {} finding(s)",
-        findings.len()
-    );
-}
-
 fn check_all(root: &Path) -> anyhow::Result<bool> {
     let mut ok = print_findings("layers", &layers::check_layers(root)?);
     ok &= print_findings("heap", &layers::check_heap(root)?);
@@ -180,11 +155,10 @@ fn schema(root: &Path, check: bool) -> anyhow::Result<bool> {
 
 fn check_docs(root: &Path) -> anyhow::Result<bool> {
     // docs/rules.md names no decision: each rule states its whole content.
-    let rules = print_findings("docs (rules)", &crate::rules_doc::check(root)?);
-    // The parts of the restructure of the documents, report only until its last step: their
-    // findings do not fail.
+    let mut ok = print_findings("docs (rules)", &crate::rules_doc::check(root)?);
+    // Links, index, references and the names of the deleted documents.
     for (part, findings) in crate::docs_check::check(root)? {
-        report_only(part, &findings);
+        ok &= print_findings(&format!("docs ({part})"), &findings);
     }
     let mut cmd = cargo();
     cmd.args(["doc", "--workspace", "--no-deps"])
@@ -194,7 +168,7 @@ fn check_docs(root: &Path) -> anyhow::Result<bool> {
         cmd,
         root,
     )?;
-    Ok(rules && doc)
+    Ok(ok && doc)
 }
 
 /// `bare-metal`: every heap-free crate without its default features, and the facade with its

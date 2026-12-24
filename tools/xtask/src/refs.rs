@@ -166,6 +166,14 @@ static CORE_AT_END: LazyLock<Regex> = LazyLock::new(|| re(r"M[0-9]+[A-Z+]*$"));
 static BYTE_STRING: LazyLock<Regex> =
     LazyLock::new(|| re(r#"b"(?:[^"\\]|\\.)*"|b'(?:[^'\\]|\\.)'"#));
 
+/// Whether the byte offset `at` of `line` lies inside a byte string (`b"…"`, `b'…'`).
+#[must_use]
+pub fn in_byte_string(line: &str, at: usize) -> bool {
+    BYTE_STRING
+        .find_iter(line)
+        .any(|m| m.start() <= at && at < m.end())
+}
+
 fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }

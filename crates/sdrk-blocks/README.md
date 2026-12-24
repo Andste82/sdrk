@@ -368,13 +368,13 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `symbol_sync` | `ted_gain` | - | build | f64, 0.000001 to 1000000, default 1 | 1.0 (the detector slope per symbol: about 1.08 for gardner and 1.78 for mm on a raised-cosine 0.35 input of amplitude 1) |
 | `symbol_demap` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024 / real / fsk4, default bpsk | bpsk; real after an FSK discriminator, qpsk for QPSK, fsk4 for 4-FSK, 8psk for 8PSK, qam16 to qam1024 for QAM |
 | `symbol_demap` | `scale` | - | runtime | f64, 0.000000001 to 1000000000, default 1 | 1.0; 2 / sigma^2 for log-likelihood ratios |
-| `fsk_mod` | `levels` | - | build | integer, 2 to 4, default 2 | 2; 4 for M17 and DMR |
+| `fsk_mod` | `levels` | - | build | integer, 2 to 4, default 2 | 2; 4 for DMR |
 | `fsk_mod` | `samples_per_symbol` | - | build | integer, 2 to 64, no default | 8; 4 before a duc |
 | `fsk_mod` | `deviation_hz` | Hz | runtime | f64, 0 to 1000000000000, no default | symbol rate / 2 for 2-FSK with h = 1, symbol rate / 4 for GMSK |
 | `fsk_mod` | `bt` | - | build | f64, 0 to 1, default 0 | 0 for FSK, 0.5 for GFSK and GMSK, 0.3 for GSM |
 | `fsk_mod` | `span` | - | build | integer, 2 to 8, default 4 | 4 |
-| `fsk_demod` | `levels` | - | build | integer, 2 to 4, default 2 | 2; 4 for M17 and DMR |
-| `fsk_demod` | `symbol_rate_hz` | Hz | build | f64, 0.001 to 1000000000000, no default | 50000 for a GFSK packet link, 4800 for M17 |
+| `fsk_demod` | `levels` | - | build | integer, 2 to 4, default 2 | 2; 4 for DMR |
+| `fsk_demod` | `symbol_rate_hz` | Hz | build | f64, 0.001 to 1000000000000, no default | 50000 for a GFSK packet link, 4800 for DMR |
 | `fsk_demod` | `deviation_hz` | Hz | build | f64, 0.000001 to 1000000000000, no default | the deviation of the transmitter (its outer frequencies) |
 | `fsk_demod` | `loop_bw` | - | build | f64, 0.0001 to 0.1, default 0.01 | 0.01; 0.005 for weak signals, 0.02 for fast acquisition |
 | `afc` | `time_constant_s` | s | build | f64, 0.000001 to 1000000, default 0.5 | 0.5; 0.05 for fast acquisition |

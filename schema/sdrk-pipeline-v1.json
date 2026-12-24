@@ -2733,7 +2733,7 @@
                   },
                   "levels": {
                     "default": 2,
-                    "description": "Number of frequencies: 2 (one bit per symbol) or 4 (two bits). Typical: 2; 4 for DMR. Build-time.",
+                    "description": "Number of frequencies: 2 (one bit per symbol) or 4 (two bits). Typical: 2; 4 for M17 and DMR. Build-time.",
                     "maximum": 4,
                     "minimum": 2,
                     "type": "integer"
@@ -2746,7 +2746,7 @@
                     "type": "number"
                   },
                   "symbol_rate_hz": {
-                    "description": "Nominal symbol rate in Hz, rounded to 1/1000 Hz; the sample rate divided by it must lie between 4 and 1024. Required. Unit: Hz. Typical: 50000 for a GFSK packet link, 4800 for DMR. Build-time.",
+                    "description": "Nominal symbol rate in Hz, rounded to 1/1000 Hz; the sample rate divided by it must lie between 4 and 1024. Required. Unit: Hz. Typical: 50000 for a GFSK packet link, 4800 for M17. Build-time.",
                     "maximum": 1000000000000.0,
                     "minimum": 0.001,
                     "type": "number"
@@ -2805,7 +2805,7 @@
                   },
                   "levels": {
                     "default": 2,
-                    "description": "Number of frequencies: 2 (one bit per symbol) or 4 (two bits). Typical: 2; 4 for DMR. Build-time.",
+                    "description": "Number of frequencies: 2 (one bit per symbol) or 4 (two bits). Typical: 2; 4 for M17 and DMR. Build-time.",
                     "maximum": 4,
                     "minimum": 2,
                     "type": "integer"

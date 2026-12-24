@@ -154,7 +154,7 @@ fn gillham_field(alt: i32) -> u32 {
     let (n500, c) = ((n / 5) as u32, (n % 5) as u32 + 1);
     let c = if n500 & 1 == 1 { 6 - c } else { c };
     let cbits = [0, 0b001, 0b011, 0b010, 0b110, 0b100][c as usize];
-    let g = n500 ^ (n500 >> 1); // d2 d4 a1 a2 a4 b1 b2 b4
+    let g = n500 ^ (n500 >> 1); // D2 D4 A1 A2 A4 B1 B2 B4
     let (d2, d4, a1, a2, a4, b1, b2, b4) = (
         g >> 7 & 1,
         g >> 6 & 1,
@@ -166,7 +166,7 @@ fn gillham_field(alt: i32) -> u32 {
         g & 1,
     );
     let (c1, c2, c4) = (cbits >> 2 & 1, cbits >> 1 & 1, cbits & 1);
-    // c1 a1 c2 a2 c4 a4 b1 q b2 d2 b4 d4 with q = 0
+    // C1 A1 C2 A2 C4 A4 B1 Q B2 D2 B4 D4 with Q = 0
     c1 << 11
         | a1 << 10
         | c2 << 9
@@ -580,8 +580,8 @@ fn surface_cpr_over_a_grid_of_positions() {
     assert!(none * 10 < total, "{none} of {total}");
 }
 
-/// The 13 Mode A identity bits of a squawk written as four octal digits (c1 a1 c2 a2 c4 a4 x b1
-/// d1 b2 d2 b4 d4, the order of the identity field).
+/// The 13 Mode A identity bits of a squawk written as four octal digits (C1 A1 C2 A2 C4 A4 X B1
+/// D1 B2 D2 B4 D4, the order of the identity field).
 fn mode_a_bits(squawk: u16) -> u64 {
     let (a, b, c, d) = (
         squawk / 1000,

@@ -33,7 +33,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
     details: "Takes soft bits (one f32 per bit, above 0 is a 1, as frame_encode outputs them) \
         and maps them to levels: 2 levels give +1 for a 1 and -1 for a 0 (one bit per symbol); \
         4 levels take two bits b0 b1 per symbol (b0 first) and give 01 -> +1, 00 -> +1/3, 10 \
-        -> -1/3, 11 -> -1 (the DMR convention). The levels are shaped by \
+        -> -1/3, 11 -> -1 (the M17 and DMR convention). The levels are shaped by \
         fir_interpolate_real (factor samples_per_symbol) with a boxcar of samples_per_symbol \
         taps (bt 0) or that boxcar convolved with a Gaussian of bandwidth-time product bt over \
         span symbols (GFSK; bt 0.5 with deviation_hz = symbol rate / 4 is GMSK), scaled so \
@@ -62,7 +62,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 max: 4,
                 default: Some(2),
             },
-            typical: "2; 4 for DMR",
+            typical: "2; 4 for M17 and DMR",
             mutability: Mutability::Build,
             description: "Number of frequencies: 2 (one bit per symbol) or 4 (two bits).",
         },

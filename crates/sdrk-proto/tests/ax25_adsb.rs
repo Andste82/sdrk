@@ -70,12 +70,12 @@ fn the_known_aprs_frame_through_hdlc() {
     assert_eq!(h.to_string(), "N0CALL-7>APRS,WIDE1-1,WIDE2-1:");
 }
 
-/// A frame from `n` digipeaters named `X0` ... with the given control byte.
+/// A frame from `n` digipeaters named `D0` ... with the given control byte.
 fn frame_with(n: usize, control: u8) -> Vec<u8> {
     let mut f = APRS_FRAME[..14].to_vec();
     for k in 0..n {
         f.extend_from_slice(&[
-            b'X' << 1,
+            b'D' << 1,
             (b'0' + k as u8) << 1,
             0x40,
             0x40,
@@ -99,7 +99,7 @@ fn up_to_eight_digipeaters() {
         assert_eq!(h.digipeaters().len(), n);
         assert_eq!(h.info_offset(), f.len());
         if n == 2 {
-            assert_eq!(h.to_string(), "N0CALL-7>APRS,X0,X1:");
+            assert_eq!(h.to_string(), "N0CALL-7>APRS,D0,D1:");
         }
     }
     let mut f = frame_with(MAX_DIGIPEATERS + 1, 0x03);

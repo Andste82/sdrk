@@ -1657,7 +1657,7 @@ docs/decisions-log.md:869	done	crates/sdrk-proto/src/sensors/wh1080.rs	Pwm::new(
 docs/decisions-log.md:870	done	tools/crosscheck_rtl433.py	rtl_433 is run as an external program on IQ files	the sensors have no Python golden cases; rtl_433 is the reference
 docs/decisions-log.md:871	crate	crates/sdrk-proto/README.md	The `model` of a reading is the string `rtl_433` prints	
 docs/decisions-log.md:872	done	crates/sdrk-proto/src/sensors/ecowitt.rs	WH53	
-docs/decisions-log.md:873	crate	crates/sdrk-proto/src/sensors/fineoffset.rs	pattern `0xAA 0x2D 0xD4` and a family byte of `frames`.	
+docs/decisions-log.md:873	crate	crates/sdrk-proto/src/sensors/fineoffset.rs	pattern `AA 2D D4` and a family byte of `frames`.	
 docs/decisions-log.md:874	crate	crates/sdrk-proto/README.md	every value is checked against what `rtl_433` prints	
 docs/decisions-log.md:875	crate	crates/sdrk-proto/README.md	Not decoded: `wh43`, `wh46` and `ws68`	
 docs/decisions-log.md:876	crate	crates/sdrk-proto/src/sensors/ws90.rs	(family byte 0x90 instead of 0x80)	
@@ -5959,26 +5959,26 @@ CHANGELOG.md:94	place	-	D1400	the [Unreleased] notes are rewritten in step 12 as
 CHANGELOG.md:95	place	-	D1209	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
 CHANGELOG.md:98	place	-	D1600	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
 CHANGELOG.md:98	place	-	I44-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
-crates/sdrk-proto/src/adsb.rs:335	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/adsb.rs:335	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/adsb.rs:340	place	-	D1	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/adsb.rs:340	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/adsb.rs:340	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/adsb.rs:611	place	-	D1	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/adsb.rs:611	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/adsb.rs:611	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/src/sensors/fineoffset.rs:48	place	-	D4	no reference: a byte of the sync word, written in hex now
-crates/sdrk-proto/tests/adsb_parse.rs:157	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/tests/adsb_parse.rs:157	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/tests/adsb_parse.rs:169	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/tests/adsb_parse.rs:169	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D1	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D2	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D4	no reference: a Mode A/C bit name of the transponder code, written in lower case now
-crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D0	no reference: the call sign of a test digipeater, renamed
-crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D1	no reference: the call sign of a test digipeater, renamed
-crates/sdrk-proto/tests/ax25_adsb.rs:73	place	-	D0	no reference: the call sign of a test digipeater, renamed
-crates/sdrk-proto/tests/sensors_ecowitt.rs:732	place	-	D4	no reference: a byte of the sync word, written in hex now
+crates/sdrk-proto/src/adsb.rs:335	place	-	D2	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/adsb.rs:335	place	-	D4	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/adsb.rs:340	place	-	D1	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/adsb.rs:340	place	-	D2	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/adsb.rs:340	place	-	D4	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/adsb.rs:611	place	-	D1	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/adsb.rs:611	place	-	D2	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/adsb.rs:611	place	-	D4	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/src/sensors/fineoffset.rs:48	place	-	D4	no reference: a byte of the sync word; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/adsb_parse.rs:157	place	-	D2	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/adsb_parse.rs:157	place	-	D4	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/adsb_parse.rs:169	place	-	D2	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/adsb_parse.rs:169	place	-	D4	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D1	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D2	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/adsb_parse.rs:584	place	-	D4	no reference: a Mode A/C bit name of the transponder code; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D0	no reference: the call sign of a test digipeater; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D1	no reference: the call sign of a test digipeater; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/ax25_adsb.rs:73	place	-	D0	no reference: the call sign of a test digipeater; it stays as written (a non-reference by context, for the maintainer to decide)
+crates/sdrk-proto/tests/sensors_ecowitt.rs:732	place	-	D4	no reference: a byte of the sync word; it stays as written (a non-reference by context, for the maintainer to decide)
 tools/xtask/src/rules_doc.rs:5	place	-	D321	the example decision numbers of the module text are dropped
 tools/xtask/src/rules_doc.rs:5	place	-	D3624	the example decision numbers of the module text are dropped
 tools/xtask/src/rules_doc.rs:74	place	-	D321	test data of the check of decision numbers, written as a byte string

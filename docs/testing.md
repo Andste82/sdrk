@@ -119,7 +119,7 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 ├── build_m4_qemu                  the suite on the Cortex-M4F, quick profile (paused: input `embedded`)
 │   └── test_m4_qemu_selfcheck     a failing case must fail the run (pr: when tools/xtask/ or targets/ changed) [pr]
 ├── build_m55_qemu, build_rv32_qemu (emulator image; paused: input `embedded`; the ESP32 targets are paused in CI)
-├── test_emu                       m4 full; m55, rv32 quick and full (paused: input `embedded`)          [full]
+├── test_emu                       Cortex-M4 full; Cortex-M55, rv32 quick and full (paused: input `embedded`) [full]
 ├── count_m4_qemu                  instruction counts where no core model exists (Cortex-M4; paused: input `embedded`) [full]
 └── sweep_x64_linux (sse2 | sse4.2 | avx2), sweep_x64_linux_sde_avx512 (4 parts), sweep_arm64_linux (native),
     sweep_wasm32, sweep_scalar_int: convert_out for every f32, mag CQ15 for every raw pair                  [full]

@@ -729,7 +729,7 @@ fn bytes_of(bits: &[bool]) -> Vec<u8> {
         .collect()
 }
 
-/// The frame as `rtl_433` needs it: the row of 168 to 500 bits holds the sync `AA AA 2D D4`
+/// The frame as `rtl_433` needs it: the row of 168 to 500 bits holds the sync `0xAA 0xAA 0x2D 0xD4`
 /// with at least 256 bits after it, the family byte, the CRC and the sum at their places
 /// (seed 786).
 #[test]

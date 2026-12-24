@@ -1657,7 +1657,7 @@ docs/decisions-log.md:869	done	crates/sdrk-proto/src/sensors/wh1080.rs	Pwm::new(
 docs/decisions-log.md:870	done	tools/crosscheck_rtl433.py	rtl_433 is run as an external program on IQ files	the sensors have no Python golden cases; rtl_433 is the reference
 docs/decisions-log.md:871	crate	crates/sdrk-proto/README.md	The `model` of a reading is the string `rtl_433` prints	
 docs/decisions-log.md:872	done	crates/sdrk-proto/src/sensors/ecowitt.rs	WH53	
-docs/decisions-log.md:873	crate	crates/sdrk-proto/src/sensors/fineoffset.rs	pattern `AA 2D D4` and a family byte of `frames`.	
+docs/decisions-log.md:873	crate	crates/sdrk-proto/src/sensors/fineoffset.rs	pattern `0xAA 0x2D 0xD4` and a family byte of `frames`.	
 docs/decisions-log.md:874	crate	crates/sdrk-proto/README.md	every value is checked against what `rtl_433` prints	
 docs/decisions-log.md:875	crate	crates/sdrk-proto/README.md	Not decoded: `wh43`, `wh46` and `ws68`	
 docs/decisions-log.md:876	crate	crates/sdrk-proto/src/sensors/ws90.rs	(family byte 0x90 instead of 0x80)	
@@ -2328,6 +2328,7 @@ docs/decisions-log.md:1445	kernel	docs/kernels/auto_notch.md	The prediction and 
 docs/decisions-log.md:1445	kernel	docs/kernels/channelize.md	The ordered `f32` column sums stay scalar loops.	the proof for channelize; vectorize.json names K-channelize-9
 docs/decisions-log.md:1445	kernel	docs/kernels/fir.md	The ordered `f32` sums stay scalar loops.	the proof for the FIR engine; vectorize.json names K-fir-10
 docs/decisions-log.md:1445	kernel	docs/kernels/equalize.md	K-equalize-18	the proof for equalize; vectorize.json names K-equalize-18
+docs/decisions-log.md:1445	kernel	docs/kernels/dot.md	K-dot-1	the proof for dot and dot_real; vectorize.json names K-dot-1
 docs/decisions-log.md:1446	issue	#353	polyphase	open work
 docs/decisions-log.md:1447	kernel	docs/kernels/equalize.md	The scalar weight update in quads with the window powers in the order before	
 docs/decisions-log.md:1448	kernel	docs/kernels/interleave.md	K-interleave-3	
@@ -4282,6 +4283,7 @@ docs/milestones/M63-dab-plus.md:139	rule	docs/rules.md	Test vectors and golden s
 docs/milestones/M63-dab-plus.md:141	rule	docs/rules.md	R091 | Golden samples live in `tests/golden/vectors/<kernel>/<case>.json`	ground rule R8.1
 docs/milestones/M63-dab-plus.md:142	rule	docs/rules.md	R092 | Every case is deterministic: fixed seed via `numpy.random.default_rng(seed)`	ground rule R8.2
 docs/milestones/M63-dab-plus.md:143	rule	docs/rules.md	R093 | Expected values are computed in float64 (`cf64`/`f64`).	ground rule R8.3
+docs/milestones/M63-dab-plus.md:143	rule	docs/rules.md	R111 | **The loops fix their arithmetic.**	the exception of ground rule R8.3 for the loops: the float32 model
 docs/milestones/M63-dab-plus.md:144	rule	docs/rules.md	R094 | Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")`	ground rule R8.4; reworded: paths of today
 docs/milestones/M63-dab-plus.md:145	rule	docs/rules.md	R095 | Signal metric used everywhere: `SNR_dB = 10·log10( Σ\|ref\|² / Σ\|ref − out\|² )`	ground rule R8.5
 docs/milestones/M63-dab-plus.md:146	rule	docs/rules.md	R096 | Each case (JSON + all its `.bin` arrays) stays at or	ground rule R8.6
@@ -5108,5 +5110,874 @@ docs/wire-format.md:60	crate	crates/sdrk-pipeline/src/wire.rs	pub fn encode(
 docs/wire-format.md:78	crate	crates/sdrk-pipeline/src/wire.rs	The network protocol of `sdrk-remote` uses version 1 with additions this version	
 docs/wire-format.md:87	done	crates/sdrk-pipeline/src/wire.rs		the details are the rustdoc of the types
 docs/wire-format.md:91	crate	crates/sdrk-pipeline/src/wire.rs	The committed files `tests/wire/*.bin` hold one message of each type	
-tools/xtask/src/gap_report.rs:21	place	R008	D32	no status against our own code: the rule of our own comparison
-tools/xtask/src/gap_report.rs:373	place	R008	D32	no status against our own code: the rule of our own comparison
+# place rows of the references of step 13
+benches/limits.json:2	place	R010	D14	the comment names the range R001 to R035; D14 was the release cap, R010
+benches/limits.json:2	place	-	I13.1-7	an item removed before the base, history of the comment
+benches/limits.json:2	place	-	I13.1-8	an item removed before the base, history of the comment
+benches/limits.json:202	place	R029	IO2-17	the forms of the scalar's U8 bytes: one portable form
+benches/limits.json:206	place	R029	IO2-17	the forms of the scalar's U8 bytes: one portable form
+benches/limits.json:210	place	R029	IO2-17	the forms of the scalar's U8 bytes: one portable form
+benches/limits.json:279	place	R029	IO2-17	the forms of the scalar's U8 bytes: one portable form
+benches/limits.json:283	place	R029	IO2-17	the forms of the scalar's U8 bytes: one portable form
+benches/limits.json:287	place	R029	IO2-17	the forms of the scalar's U8 bytes: one portable form
+benches/limits.json:295	place	R029	IO2-17	the forms of the scalar's U8 bytes: one portable form
+benches/limits.json:2040	place	-	IO14-2	the quoted waiver of before the proxy rule, history, dropped from the reason
+benches/limits.json:4962	place	-	D3471	the quoted waiver of before the proxy rule, history, dropped from the reason
+benches/limits.json:6252	place	-	D3850	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7339	place	-	D3850	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7467	place	-	D3850	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7658	place	-	D3850	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7723	place	-	D3850	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:6252	place	-	IO14-1	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7339	place	-	IO14-1	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7467	place	-	IO14-1	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7658	place	-	IO14-1	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7723	place	-	IO14-1	the quoted waivers of before the proxy rule, history, dropped from the reasons
+benches/limits.json:7158	place	-	D1422	cites the bench entry qam_demod_search_block, which bench.rs defines (its done row), not the padding of B-qam_acquire-5
+benches/limits.json:7162	place	-	D1422	cites the bench entry qam_demod_search_block, which bench.rs defines (its done row), not the padding of B-qam_acquire-5
+benches/limits.json:7166	place	-	D1422	cites the bench entry qam_demod_search_block, which bench.rs defines (its done row), not the padding of B-qam_acquire-5
+benches/limits.json:7170	place	-	D1422	cites the bench entry qam_demod_search_block, which bench.rs defines (its done row), not the padding of B-qam_acquire-5
+benches/limits.json:7174	place	-	D1422	cites the bench entry qam_demod_search_block, which bench.rs defines (its done row), not the padding of B-qam_acquire-5
+benches/limits.json:7178	place	-	D1422	cites the bench entry qam_demod_search_block, which bench.rs defines (its done row), not the padding of B-qam_acquire-5
+benches/limits.json:7182	place	-	D1422	cites the bench entry qam_demod_search_block, which bench.rs defines (its done row), not the padding of B-qam_acquire-5
+benches/limits.json:9720	place	-	D1412	"no library computes these soft bits the same way" is said at the place; no decision states it
+benches/limits.json:9754	place	-	D1412	"no library computes these soft bits the same way" is said at the place; no decision states it
+benches/limits.json:9788	place	-	D1412	"no library computes these soft bits the same way" is said at the place; no decision states it
+benches/limits.json:9720	place	-	IRT-2	the item of the qam_soft_bits scalar entries, done
+benches/limits.json:9754	place	-	IRT-2	the item of the qam_soft_bits scalar entries, done
+benches/limits.json:9788	place	-	IRT-2	the item of the qam_soft_bits scalar entries, done
+benches/results/cycles/aarch64.json	place	-	D3700	the tool writes "its three patches" into the records; a record cites no rule
+benches/results/cycles/wasm32.json	place	-	D3700	the tool writes "its three patches" into the records; a record cites no rule
+benches/results/cycles/x86_64-avx512.json	place	-	D3700	the tool writes "its three patches" into the records; a record cites no rule
+benches/results/cycles/x86_64.json	place	-	D3700	the tool writes "its three patches" into the records; a record cites no rule
+benches/vectorize.json:140	place	-	D3904	the entry moved to `decided` above the line, which cites K-dot_complex-2; the diff sees a removed line
+benches/vectorize.json:141	place	-	D3904	the entry moved to `decided` above the line, which cites K-dot_complex-2; the diff sees a removed line
+benches/vectorize.json:319	place	K-mul-2	D3901	the form of mul C32 that keeps the NaN; the runs of lanes of interleave were tried for it
+benches/vectorize.json:320	place	K-mul-2	D3901	the form of mul C32 that keeps the NaN; the runs of lanes of interleave were tried for it
+tools/xtask/src/cycle_gate.rs:14	place	R032	IDOC-2	a SIMD entry that runs the scalar: R032 on this line, R013 on the next
+tools/xtask/src/cycle_gate.rs:24	place	-	D14	D14, the cap of the counts era, has no unit; the release cap is R010 and the place names the gate
+tools/xtask/src/cycle_gate.rs:1834	place	-	D14	D14, the cap of the counts era, has no unit; the release cap is R010 and the place names the gate
+tools/xtask/src/cycle_gate.rs:2388	place	-	D14	D14, the cap of the counts era, has no unit; the release cap is R010 and the place names the gate
+tools/xtask/src/cycle_gate.rs:1036	place	-	D3624	the comparison of the lists with docs/backends.md, removed in step 3; the history "it passed until" dropped
+tools/xtask/src/cycle_gate.rs:1070	place	-	D3624	the comparison of the lists with docs/backends.md, removed in step 3; the history "it passed until" dropped
+tools/xtask/src/cycle_gate.rs:1090	place	-	D3624	the comparison of the lists with docs/backends.md, removed in step 3; the history "it passed until" dropped
+tools/xtask/src/cycle_gate.rs:3130	place	-	D3624	the comparison of the lists with docs/backends.md, removed in step 3; the history "it passed until" dropped
+tools/xtask/src/cycle_gate.rs:3434	place	-	D3624	the comparison of the lists with docs/backends.md, removed in step 3; the history "it passed until" dropped
+tools/xtask/src/cycle_gate.rs:2038	place	-	D3690	the line is rewrapped; R007 is cited on the line before the hunk
+tools/xtask/src/cycle_gate.rs:2043	place	-	D3690	the line is rewrapped; R007 is cited on the line before the hunk
+tools/xtask/src/cycle_gate.rs:2363	place	-	D3882	the message names the rule through SCALAR_INFORMATION_RULE (R009)
+tools/xtask/src/cycle_gate.rs:2436	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2581	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2662	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2681	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2712	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2784	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2915	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2969	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3038	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3100	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3149	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3482	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3503	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3506	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3509	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3541	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3576	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3591	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3636	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3788	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4052	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4054	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4058	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4068	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4138	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4305	place	-	I30-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:2924	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:2927	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:3158	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:3161	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:3492	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:3499	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:3583	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:3585	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:4055	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:4056	place	-	I30-8	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:2591	place	-	I30-99	test data: a made-up open item, now a waiver without an issue
+tools/xtask/src/cycle_gate.rs:4421	place	-	I1-1	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4424	place	-	I1-1	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4431	place	-	I1-1	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:4439	place	-	I1-1	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3424	place	-	IDOC-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3426	place	-	IDOC-9	test data: a made-up open item, now an issue number
+tools/xtask/src/cycle_gate.rs:3329	place	-	IDOC-3	test data: the owed SIMD path names an issue number
+tools/xtask/src/cycle_gate.rs:3365	place	-	IDOC-3	test data: the owed SIMD path names an issue number
+tools/xtask/src/cycle_gate.rs:3420	place	-	IDOC-3	test data: the owed SIMD path names an issue number
+tools/xtask/src/cycle_gate.rs:3422	place	-	IDOC-3	test data: the owed SIMD path names an issue number
+tools/xtask/src/cycle_gate.rs:3434	place	-	IDOC-3	test data: the owed SIMD path names an issue number
+tools/xtask/src/cycle_gate.rs:3328	place	-	D110	test data: the decision of a listed kernel, any rule or decision
+tools/xtask/src/cycle_gate.rs:3362	place	-	D110	test data: the decision of a listed kernel, any rule or decision
+tools/xtask/src/cycle_gate.rs:3328	place	-	D608	test data: the decision of a listed kernel, any rule or decision
+tools/xtask/src/cycle_gate.rs:2903	place	-	IO9-1	test data: the example of a slower model in a test comment
+tools/xtask/src/cycle_gate.rs:4171	place	-	IO2-19	test data: a made-up waiver, now an issue number
+benches/limits.json:2040	place	-	D3853	the quoted waiver of before the proxy rule, history, dropped from the reason
+CHANGELOG.md:13	place	-	IRT-2	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:51	place	-	D2089	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:51	place	-	I49-2	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:66	place	-	I44.2-6	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:106	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:111	place	-	D1158	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:144	place	-	I45.1-6	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:248	place	-	D13	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:297	place	-	IO1-3	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:297	place	-	I13.1-15	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:301	place	-	I13.1-8	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:301	place	-	I13.1-6	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:303	place	-	I13.1-8	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:311	place	-	I44.4-5	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:345	place	-	I44.1-4	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:350	place	-	I44-14	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:351	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:352	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:353	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:354	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:355	place	-	I44-14	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:357	place	-	I44-4	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:359	place	-	I44-4	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:369	place	-	I43-5	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:370	place	-	I43-5	no unit at the base (an item or a decision without a row); the reference goes
+CHANGELOG.md:408	place	-	I13.1-6	no unit at the base (an item or a decision without a row); the reference goes
+benches/kernels/src/bit_scramble_family.rs:1	place	-	I44.2-6	no unit at the base (an item or a decision without a row); the reference goes
+benches/kernels/src/qam_family.rs:19	place	-	IRT-2	no unit at the base (an item or a decision without a row); the reference goes
+benches/kernels/src/qam_family.rs:1521	place	-	I44.2-6	no unit at the base (an item or a decision without a row); the reference goes
+benches/refs/build.sh:497	place	R079	D5	no unit at the base; the place cites what states the fact
+benches/refs/build.sh:679	place	R079	D5	no unit at the base; the place cites what states the fact
+benches/refs/volk-nofma.c:17	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+benches/test_cycles_page.py:72	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+benches/test_cycles_page.py:77	place	-	I1-3	no unit at the base (an item or a decision without a row); the reference goes
+benches/test_cycles_page.py:80	place	-	I1-2	no unit at the base (an item or a decision without a row); the reference goes
+benches/test_cycles_page.py:337	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+benches/test_cycles_page.py:458	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-blocks/src/blocks/bit_descramble.rs:2	place	B-bit_descramble-1	I44.2-6	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/src/blocks/bit_scramble.rs:2	place	B-bit_scramble-1	I44.2-6	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/src/blocks/qam_demod.rs:452	place	B-qam_demod-14	I44-17	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/src/blocks/qam_demod.rs:462	place	B-qam_demod-14 B-qam_demod-22	I44-17	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/src/blocks/qam_demod.rs:570	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-blocks/src/blocks/qam_demod.rs:684	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-blocks/src/blocks/qam_demod.rs:697	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-blocks/src/blocks/qam_frame_decode.rs:3	place	B-qam_frame_decode-5	I44.2-6	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/src/blocks/qam_frame_encode.rs:3	place	B-qam_frame_encode-4	I44.2-6	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/src/lock_watch.rs:107	place	B-qam_demod-22	I44-17	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/tests/band_pulse_detect.rs:15	place	-	I45.1-3	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-blocks/tests/band_pulse_detect.rs:627	place	B-band_pulse_detect-17	I45.1-3	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/tests/band_pulse_detect.rs:630	place	-	I45.1-3	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-blocks/tests/band_pulse_detect.rs:890	place	-	I45.1-3	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-blocks/tests/bit_scramble_blocks.rs:1	place	B-bit_descramble-1 B-bit_scramble-1	I44.2-6	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/tests/qam_blocks.rs:616	place	B-qam_demod-4	I44-4	no unit at the base; the place cites what states the fact
+crates/sdrk-blocks/tests/qam_blocks.rs:691	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/generic/convert.rs:11	place	K-convert-6	D1	no unit at the base; the place cites what states the fact
+crates/sdrk-kernels-simd/src/generic/convert_out.rs:43	place	K-convert_out-8	D1	no unit at the base; the place cites what states the fact
+crates/sdrk-kernels-simd/src/generic/demod.rs:42	place	K-quad_demod-3	D5	no unit at the base; the place cites what states the fact
+crates/sdrk-kernels-simd/src/generic/dot.rs:6	place	K-dot-4	D5	no unit at the base; the place cites what states the fact
+crates/sdrk-kernels-simd/src/generic/dot.rs:30	place	K-dot-4	D5	no unit at the base; the place cites what states the fact
+crates/sdrk-kernels-simd/src/generic/fir.rs:19	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/generic/fir.rs:234	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/generic/fir.rs:966	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/generic/fir.rs:3332	place	K-fir_interpolate-1	D5	no unit at the base; the place cites what states the fact
+crates/sdrk-kernels-simd/src/generic/halfband.rs:32	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/generic/halfband.rs:103	place	-	D5	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-kernels-simd/src/level.rs:7	place	-	D1	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-pipeline/tests/bit_scramble_kinds.rs:1	place	-	I44.2-6	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-pipeline/tests/qam256_flows.rs:9	place	B-bit_descramble-2 B-qam_frame_decode-8	I44.2-6	no unit at the base; the place cites what states the fact
+crates/sdrk-pipeline/tests/qam_loop.rs:69	place	-	I44-4	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-proto/src/sensors/wh31e.rs:5	place	-	D1156	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-proto/src/sensors/wh45.rs:5	place	-	D1157	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-proto/src/sensors/wh51.rs:4	place	-	D1154	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-proto/src/sensors/wh51.rs:11	place	-	D1154	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-proto/src/sensors/wn34.rs:5	place	-	D1155	no unit at the base (an item or a decision without a row); the reference goes
+crates/sdrk-proto/src/sensors/ws80.rs:4	place	-	D1158	no unit at the base (an item or a decision without a row); the reference goes
+docs/testing.md:103	place	-	I45.1-3	no unit at the base (an item or a decision without a row); the reference goes
+docs/testing.md:123	place	-	I25-2	no unit at the base (an item or a decision without a row); the reference goes
+tests/baseline/m44_1/qam_loop.txt:3	place	-	I44.3-3	no unit at the base (an item or a decision without a row); the reference goes
+tests/golden/sdrk_golden/cases/bit_scramble.py:1	place	-	I44.2-6	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/src/cases/m07.rs:163	place	K-fft-7	D10	no unit at the base; the place cites what states the fact
+tests/suite/src/cases/m07.rs:201	place	K-fft-7	D10	no unit at the base; the place cites what states the fact
+tests/suite/src/cases/m13.rs:805	place	K-fft-7	D10	no unit at the base; the place cites what states the fact
+tests/suite/tests/golden_m44_2.rs:2	place	-	I44.2-6	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/psk_ber_m43.rs:508	place	B-psk_demod-9	I43-3	no unit at the base; the place cites what states the fact
+tests/suite/tests/qam1024_mild_m44_3.rs:13	place	B-qam_demod-30 B-qam_demod-36	I44.4-2	no unit at the base; the place cites what states the fact
+tests/suite/tests/qam_baseline_m44_1.rs:17	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_ber_m44.rs:597	place	-	I44-4	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_frame_m44_1.rs:11	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_recovery_m44_1.rs:5	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_recovery_m44_1.rs:13	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_recovery_m44_1.rs:500	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_restart_m44.rs:33	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_restart_m44.rs:47	place	B-qam_demod-14 B-qam_demod-9	I44-17	no unit at the base; the place cites what states the fact
+tests/suite/tests/qam_restart_m44.rs:48	place	B-qam_demod-14 B-qam_demod-9	I44-17	no unit at the base; the place cites what states the fact
+tests/suite/tests/qam_restart_m44.rs:332	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/suite/tests/qam_restart_m44.rs:490	place	-	I44-17	no unit at the base (an item or a decision without a row); the reference goes
+tests/system/tests/loop_fm_m25.rs:159	place	-	I25-2	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/bench.rs:922	place	R013	IRT-2	no unit at the base; the place cites what states the fact
+tools/xtask/src/bench.rs:1066	place	-	D11	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/bench.rs:1165	place	-	D3	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/bench.rs:1171	place	-	D3	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/bench.rs:1503	place	-	D3	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/bench.rs:1960	place	-	D11	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/count.rs:28	place	-	D14	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/count.rs:508	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/count.rs:515	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/count.rs:528	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/count.rs:550	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/count.rs:554	place	-	I1-1	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/release.rs:98	place	-	I13.1-6	no unit at the base (an item or a decision without a row); the reference goes
+tools/xtask/src/release.rs:526	place	-	I13.1-6	no unit at the base; the place cites what states the fact
+tools/xtask/src/release.rs:526	place	-	I13.1-5	no unit at the base; the place cites what states the fact
+tools/xtask/src/release.rs:528	place	-	I13.1-5	no unit at the base; the place cites what states the fact
+tools/xtask/src/release.rs:529	place	-	I13.1-6	no unit at the base; the place cites what states the fact
+.devcontainer/Dockerfile:192	place	-	D33	a remark of figures, forms tried or a test; no rule or decision of today states it
+.github/workflows/measure.yml:10	place	-	D3700	the text that cited it is rewritten without that fact
+.github/workflows/measure.yml:12	place	-	D3700	the text that cited it is rewritten without that fact
+.github/workflows/measure.yml:185	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+.github/workflows/measure.yml:215	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+.github/workflows/measure.yml:219	place	-	D2554	the text that cited it is rewritten without that fact
+benches/cref-sys/src/volk_nofma.rs:6	place	-	D326	the text that cited it is rewritten without that fact
+benches/kernels/src/qam_family.rs:1792	place	-	D1422	the text that cited it is rewritten without that fact
+benches/kernels/src/rds_tx_family.rs:11	place	-	D757	the text that cited it is rewritten without that fact
+benches/kernels/src/scramble_family.rs:17	place	-	D32	the text that cited it is rewritten without that fact
+benches/kernels/src/stereo_family.rs:21	place	-	D57	a remark of figures, forms tried or a test; no rule or decision of today states it
+benches/kernels/src/stereo_tx_family.rs:13	place	-	D3644	the text that cited it is rewritten without that fact
+benches/refs/build.sh:17	place	-	D326	the text that cited it is rewritten without that fact
+crates/sdrk-blocks/src/blocks/psk_demod.rs:337	place	B-psk_demod-7	D827	the place cites what states the fact there
+crates/sdrk-blocks/src/blocks/qam_demod.rs:429	place	-	D1421	the text that cited it is rewritten without that fact
+crates/sdrk-blocks/src/blocks/symbol_map.rs:461	place	-	D1525	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-blocks/tests/bit_scramble_blocks.rs:19	place	-	D1536	the text that cited it is rewritten without that fact
+crates/sdrk-blocks/tests/describe.rs:267	place	-	D643	the text that cited it is rewritten without that fact
+crates/sdrk-blocks/tests/describe.rs:1860	place	B-equalize-5	D1517	the place cites what states the fact there
+crates/sdrk-blocks/tests/packet_ports.rs:443	place	B-frame_encode-5	I44-5	the place cites what states the fact there
+crates/sdrk-blocks/tests/psk_blocks.rs:56	place	-	R2	the constant R2 (the square root of 2), renamed SQRT2: no reference
+crates/sdrk-blocks/tests/psk_blocks.rs:293	place	-	R2	the constant R2 (the square root of 2), renamed SQRT2: no reference
+crates/sdrk-blocks/tests/qam_blocks.rs:103	place	-	D1414	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-blocks/tests/qam_blocks.rs:616	place	B-qam_demod-4	I44-3	the place cites what states the fact there
+crates/sdrk-blocks/tests/qam_blocks.rs:1200	place	B-qam_demod-9	I44-11	the place cites what states the fact there
+crates/sdrk-core/src/kernels/constellation.rs:277	place	-	D1611	the text that cited it is rewritten without that fact
+crates/sdrk-core/src/kernels/constellation.rs:324	place	R029	D1611	the place cites what states the fact there
+crates/sdrk-core/src/kernels/costas.rs:12	place	-	D659	the text that cited it is rewritten without that fact
+crates/sdrk-core/src/kernels/costas.rs:491	place	K-costas-10	D659	the place cites what states the fact there
+crates/sdrk-core/src/kernels/equalize.rs:196	place	K-equalize-12	D2507	the place cites what states the fact there
+crates/sdrk-core/src/num.rs:301	place	K-scramble-3	D3459	the place cites what states the fact there
+crates/sdrk-kernels-scalar/src/block.rs:34	place	-	D3518	the text is rewritten; it cites the rules and decisions of its new content
+crates/sdrk-kernels-scalar/src/convert_out.rs:160	place	R029	D2974	the place cites what states the fact there
+crates/sdrk-kernels-scalar/src/convert_out.rs:179	place	R029	D2974	the place cites what states the fact there
+crates/sdrk-kernels-scalar/src/costas.rs:139	place	R029	D1611	the place cites what states the fact there
+crates/sdrk-kernels-scalar/src/costas.rs:212	place	K-costas-13	D1525	the place cites what states the fact there
+crates/sdrk-kernels-scalar/src/fft.rs:1561	place	-	D3200	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-scalar/src/halfband.rs:93	place	-	D424	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-scalar/src/math.rs:30	place	K-interleave-4 R030	IO6e-11	the place cites what states the fact there
+crates/sdrk-kernels-scalar/src/math.rs:106	place	-	D2951	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-scalar/src/stereo.rs:271	place	K-stereo_matrix-6	D3477	the place cites what states the fact there
+crates/sdrk-kernels-scalar/tests/kernels_m30.rs:202	place	-	D295	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-scalar/tests/kernels_m30.rs:305	place	-	D3518	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-scalar/tests/kernels_m44.rs:499	place	-	I44-1	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-scalar/tests/kernels_m44_4.rs:3	place	K-equalize-11	D2530	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/aarch64/math.rs:51	place	K-add-4	D322	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/aarch64/math.rs:52	place	K-mul-8	D332	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/aarch64/qam.rs:126	place	-	D3647	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/aarch64/qam.rs:153	place	-	D3647	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/agc.rs:11	place	R032	D3362	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/am_mod.rs:11	place	K-am_mod-6	D2970	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/am_mod.rs:17	place	K-am_mod-7	D2970	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/am_mod.rs:36	place	-	D3008	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/generic/biquad.rs:568	place	-	IMEM-1	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/generic/biquad.rs:1829	place	-	D3647	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/biquad.rs:3134	place	K-biquad-15	D3015	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/equalize/eq.rs:26	place	-	D3575	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/generic/equalize/eq.rs:37	place	K-equalize-16	D608	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/equalize/eq.rs:358	place	-	D3575	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/equalize/eq.rs:399	place	-	D3575	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/equalize/eq.rs:579	place	-	D3575	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/generic/equalize/eq.rs:580	place	-	D3573	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/generic/equalize/eq.rs:580	place	-	D3575	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/math.rs:39	place	-	D3008	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/generic/math.rs:472	place	K-mul-8	D332	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/math.rs:510	place	K-mul-7	D322	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/math.rs:640	place	-	D3004	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/math.rs:640	place	-	D326	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/qam.rs:16	place	-	D3365	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/qam.rs:16	place	-	D3367	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/qam.rs:16	place	-	D3371	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/qam.rs:24	place	-	D3371	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/qam.rs:65	place	-	D3537	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/generic/qam.rs:108	place	-	D1414	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/generic/qam.rs:303	place	K-qam_soft_bits-4	D1525	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/generic/stereo.rs:63	place	K-stereo_matrix-3	D3019	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/level.rs:37	place	K-convert_out-9	D3647	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/wasm32/math.rs:182	place	K-oscillate-4	D4000	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/x86/am_mod.rs:227	place	-	D3008	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/x86/biquad.rs:2	place	-	IO2-21	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/x86/math.rs:48	place	K-mul-5	D2974	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/x86/math.rs:49	place	K-mul-5	D2823	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/x86/qam.rs:303	place	-	D1525	a remark of figures, forms tried or a test; no rule or decision of today states it
+crates/sdrk-kernels-simd/src/x86/qam.rs:399	place	-	D3371	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/x86/qam.rs:462	place	R036	D3371	the place cites what states the fact there
+crates/sdrk-kernels-simd/src/x86/qam.rs:781	place	-	D1525	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/x86/scramble.rs:620	place	-	D3647	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/x86/scramble.rs:1135	place	-	IO1-8	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/x86/scramble.rs:1138	place	-	D3494	the text that cited it is rewritten without that fact
+crates/sdrk-kernels-simd/src/x86/spectrum.rs:166	place	K-mag_sq-3	D3647	the place cites what states the fact there
+crates/sdrk-kernels-simd/tests/qam.rs:1	place	-	I44-1	the text that cited it is rewritten without that fact
+crates/sdrk-kernels/tests/facade.rs:13	place	-	IDOC-2	R013 is cited on the line before, which the rewrapped text holds
+crates/sdrk-kernels/tests/facade.rs:13	place	-	D3624	R013 is cited on the line before, which the rewrapped text holds
+crates/sdrk-pipeline/src/kinds.rs:3748	place	-	D1515	the text that cited it is rewritten without that fact
+crates/sdrk-pipeline/src/kinds.rs:3748	place	-	D1536	the text that cited it is rewritten without that fact
+crates/sdrk-pipeline/tests/constellation_m44_1_1.rs:124	place	-	D648	the text that cited it is rewritten without that fact
+crates/sdrk-pipeline/tests/ism_flows.rs:344	place	-	I45.1-2	the text that cited it is rewritten without that fact
+crates/sdrk-pipeline/tests/qam_kinds.rs:6	place	-	D1213	the text that cited it is rewritten without that fact
+tests/golden/sdrk_golden/cases/equalize.py:2	place	-	D825	the text that cited it is rewritten without that fact
+tests/golden/sdrk_golden/cases/equalize.py:2	place	-	D833	the text that cited it is rewritten without that fact
+tests/golden/sdrk_golden/cases/noise_blank.py:7	place	K-noise_blank-1 K-noise_blank-2 K-noise_blank-3	I33-1	the place cites what states the fact there
+tests/suite/tests/e2e_symbol_sync_m38.rs:305	place	-	D565	a remark of figures, forms tried or a test; no rule or decision of today states it
+tests/suite/tests/psk_ber_m43.rs:490	place	-	I43-1	a remark of figures, forms tried or a test; no rule or decision of today states it
+tests/suite/tests/qam_baseline_m44_1.rs:17	place	-	I44-3	the text that cited it is rewritten without that fact
+tests/suite/tests/qam_ber_m44.rs:574	place	-	I44-3	a remark of figures, forms tried or a test; no rule or decision of today states it
+tests/suite/tests/qam_ber_m44.rs:597	place	-	I44-3	a remark of figures, forms tried or a test; no rule or decision of today states it
+tests/suite/tests/qam_restart_m44.rs:38	place	-	I44-13	the text that cited it is rewritten without that fact
+tests/suite/tests/qam_restart_m44.rs:485	place	-	I44-13	the text that cited it is rewritten without that fact
+tools/xtask/src/bench.rs:63	place	-	D326	the text that cited it is rewritten without that fact
+tools/xtask/src/bench.rs:4563	place	-	D3881	the text that cited it is rewritten without that fact
+tools/xtask/src/branches.rs:8	place	-	D1611	the text that cited it is rewritten without that fact
+tools/xtask/src/commands.rs:161	place	-	D3624	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_gate.rs:4235	place	-	IO2-17	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:18	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:378	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:434	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:444	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:457	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:464	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:550	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:559	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:568	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:577	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:586	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:596	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:605	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:808	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:844	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:849	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:862	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1212	place	-	D2554	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1339	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1387	place	-	D3700	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/cycle_results.rs:1396	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1444	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1447	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1467	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1476	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/cycle_results.rs:1904	place	-	D2554	the text that cited it is rewritten without that fact
+tools/xtask/src/gap_report.rs:44	place	-	IDOC-4	the text is rewritten; it cites the rules and decisions of its new content
+tools/xtask/src/gap_report.rs:46	place	-	IO2-11	the text is rewritten; it cites the rules and decisions of its new content
+tools/xtask/src/gap_report.rs:46	place	-	IO2-12	the text is rewritten; it cites the rules and decisions of its new content
+tools/xtask/src/mca.rs:135	place	R002	D33	the place cites what states the fact there
+tools/xtask/src/mca.rs:149	place	R002	D33	the place cites what states the fact there
+tools/xtask/src/mca.rs:1077	place	-	D42	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/mca.rs:1088	place	-	D42	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/measure.rs:17	place	-	D68	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/measure.rs:43	place	-	D3700	the text that cited it is rewritten without that fact
+tools/xtask/src/measure.rs:680	place	-	D3627	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/measure.rs:1313	place	-	D3624	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/src/measure.rs:1340	place	-	D3627	the text that cited it is rewritten without that fact
+tools/xtask/src/not_accelerated.rs:66	place	R013	D53	the place cites what states the fact there
+tools/xtask/src/not_accelerated.rs:130	place	R013	D183	the place cites what states the fact there
+tools/xtask/src/not_accelerated.rs:138	place	R013	D183	the place cites what states the fact there
+tools/xtask/src/not_accelerated.rs:146	place	R013	D463	the place cites what states the fact there
+tools/xtask/src/not_accelerated.rs:206	place	R013	D608	the place cites what states the fact there
+tools/xtask/src/runtime_report.rs:9	place	-	IO9-1	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/tests/m20_counts.rs:2	place	-	D2768	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/tests/m20_counts.rs:2	place	-	D2769	the text that cited it is rewritten without that fact
+tools/xtask/tests/m20_counts.rs:127	place	-	D2769	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/tests/m20_counts.rs:127	place	-	D2768	a remark of figures, forms tried or a test; no rule or decision of today states it
+tools/xtask/tests/m20_counts.rs:183	place	-	D2768	a remark of figures, forms tried or a test; no rule or decision of today states it
+AGENTS.md:6	place	-	R1	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+AGENTS.md:6	place	-	R9	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:8	place	-	R2	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:9	place	-	R3	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:10	place	-	R4	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:11	place	-	R5	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:12	place	-	R6	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:13	place	-	R7	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:14	place	-	R8	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CONTRIBUTING.md:19	place	-	D321	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+assets/README.md:67	place	-	D3700	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/rules.md:8	place	-	R1	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/rules.md:8	place	-	R9	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:51	place	-	D565	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:55	place	-	D727	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:59	place	-	D904	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:67	place	-	D659	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:67	place	-	D655	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:83	place	-	D825	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:87	place	-	D1408	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:87	place	-	I44-5	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:87	place	-	D1406	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:87	place	-	D1582	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:87	place	-	I44.2-7	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:87	place	-	D1540	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:103	place	-	D1029	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:103	place	-	D1031	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:105	place	-	D1132	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:105	place	-	D1146	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+docs/testing.md:111	place	-	D771	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+examples/README.md:139	place	-	D1622	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+examples/README.md:139	place	-	I44.2-7	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+examples/README.md:139	place	-	D1540	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+examples/README.md:141	place	-	D2413	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:31	place	-	R1.3	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:39	place	-	D107	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:120	place	-	D363	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:120	place	-	D365	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:120	place	-	I33-1	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:120	place	-	D370	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:126	place	-	D431	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:130	place	-	D460	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:130	place	-	D461	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:130	place	-	D464	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:130	place	-	D34	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:134	place	-	D530	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:134	place	-	D537	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:134	place	-	D534	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:138	place	-	D565	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:142	place	-	D601	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:142	place	-	D603	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:148	place	-	D659	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:150	place	-	D642	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:154	place	-	R7	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:164	place	-	D803	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:164	place	-	D825	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:164	place	-	D801	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:166	place	-	D800	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:166	place	-	D801	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:168	place	-	I44-1	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:168	place	-	D1412	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:175	place	-	D753	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:175	place	-	D771	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:175	place	-	D34	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+tests/golden/README.md:177	place	-	D771	the text is rewritten to the valid state without that history; the rules and decisions it states are cited where they are stated
+CHANGELOG.md:100	place	-	D1215	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:101	place	-	D1213	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:104	place	-	D1408	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:104	place	-	D1409	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:104	place	-	I44-5	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:105	place	-	D1405	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:106	place	-	D1700	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:107	place	-	D1412	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:107	place	-	I44-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:108	place	-	I44-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:11	place	-	D3720	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:11	place	-	IUQ-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:114	place	-	D1128	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:114	place	-	D1130	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:115	place	-	D1132	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:118	place	-	D1146	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:12	place	-	D32	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:12	place	-	D3690	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:12	place	-	D3696	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:12	place	-	IUQ-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:124	place	-	D936	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:13	place	-	D321	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:136	place	-	D935	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:137	place	-	D941	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:137	place	-	I45-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:14	place	-	D321	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:14	place	-	D3650	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:14	place	-	IO9-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:14	place	-	Rules 12a	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:144	place	-	D964	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:144	place	-	D966	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:145	place	-	D964	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:145	place	-	D966	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:146	place	-	D964	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:146	place	-	D971	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:146	place	-	D972	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:15	place	-	D3624	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:15	place	-	IDOC-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:15	place	-	IDOC-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:154	place	-	D800	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:154	place	-	D801	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:155	place	-	D803	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:155	place	-	D809	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:155	place	-	D826	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:155	place	-	D831	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:158	place	-	D814	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:158	place	-	D825	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:158	place	-	D830	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:159	place	-	D815	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:159	place	-	D817	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:159	place	-	D825	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:159	place	-	D830	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:16	place	-	D321	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:163	place	-	D752	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:163	place	-	D753	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:163	place	-	D757	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:163	place	-	D771	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:164	place	-	D754	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:164	place	-	D757	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:166	place	-	D759	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:166	place	-	D761	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:167	place	-	D762	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:168	place	-	D767	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:18	place	-	D3164	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:182	place	-	D659	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:184	place	-	D658	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:184	place	-	D686	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:207	place	-	D565	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:21	place	-	D3100	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:22	place	-	D3013	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:22	place	-	D3019	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:22	place	-	D3021	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:223	place	-	D396	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:223	place	-	I34-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:226	place	-	D363	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:226	place	-	D365	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:226	place	-	D425	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:226	place	-	D426	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:227	place	-	D427	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:227	place	-	D430	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:228	place	-	D431	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:228	place	-	D435	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:23	place	-	D3000	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:233	place	-	D1611	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:233	place	-	I44-12	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:237	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:237	place	-	R2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:238	place	-	D4100	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:238	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:239	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:24	place	-	D2950	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:24	place	-	D2951	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:24	place	-	D2974	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:240	place	-	D4069	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:240	place	-	D4100	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:240	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:241	place	-	D4061	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:241	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:241	place	-	Rule 26	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:242	place	-	D4054	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:242	place	-	D4066	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:243	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:244	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:247	place	-	R2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:248	place	-	D3773	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:248	place	-	D4000	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:248	place	-	D4020	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:249	place	-	D3955	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:249	place	-	D3958	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:249	place	-	IO16-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:249	place	-	IO17-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:249	place	-	IO17-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	D3900	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	D3904	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	D3907	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	IO16-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	IO16-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:250	place	-	IO16-4	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:251	place	-	D3880	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:251	place	-	D3886	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:251	place	-	Rules 2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:252	place	-	D3850	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:253	place	-	D3820	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:255	place	-	IMEM-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:256	place	-	D3780	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:256	place	-	D3783	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:256	place	-	IMEM-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:258	place	-	D3771	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:258	place	-	I23-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:258	place	-	IO2-19	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:259	place	-	D3745	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:259	place	-	IMEM-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:260	place	-	D3700	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:261	place	-	D3700	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:261	place	-	D3707	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:261	place	-	IMEM-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:261	place	-	IMEM-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:265	place	-	D3662	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:265	place	-	D3663	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:265	place	-	IO9-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:266	place	-	D3647	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:267	place	-	D3645	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:267	place	-	D3646	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:268	place	-	D3644	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:268	place	-	IO9-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:269	place	-	D3643	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:269	place	-	IO8-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:269	place	-	IO8-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:27	place	-	D2779	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:270	place	-	D3640	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:270	place	-	D3642	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	D321	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	D3624	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	D3625	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	D3627	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	IDOC-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	IDOC-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	IDOC-4	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:271	place	-	IDOC-6	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:272	place	-	D3572	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:272	place	-	D3573	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:272	place	-	D3575	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:272	place	-	IO8-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:272	place	-	IO8-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:272	place	-	IO8-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D321	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3522	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3523	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3524	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3525	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3526	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3527	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3528	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3529	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3531	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3533	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3534	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3535	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	D3537	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	IO7-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	IO7-5	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:273	place	-	IO7-6	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:274	place	-	D3518	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:274	place	-	IO6e-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:275	place	-	D3515	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:275	place	-	IO6e-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:276	place	-	D3514	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:276	place	-	IO6e-10	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:276	place	-	IO6e-6	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:277	place	-	D3500	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:277	place	-	D3507	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:277	place	-	D3509	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:278	place	-	D3494	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:278	place	-	IO1-8	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:279	place	-	IO6d-7	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3416	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3451	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3456	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3457	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3459	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3461	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3462	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3463	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3464	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3471	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3476	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	D3477	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	IO6-5	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:280	place	-	IO6c-8	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:281	place	-	D3405	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:281	place	-	D3406	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:282	place	-	D3409	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:282	place	-	D3411	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:283	place	-	D3416	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:284	place	-	D3371	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:284	place	-	D3372	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:284	place	-	IO5-4	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:284	place	-	IO5-5	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:286	place	-	D3364	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:286	place	-	D3368	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:286	place	-	IO5-4	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:287	place	-	D3361	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:287	place	-	D3362	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:287	place	-	D3363	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:287	place	-	IO5-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:287	place	-	IO5-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:288	place	-	I229-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:29	place	-	D2760	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:29	place	-	D34	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:290	place	-	IO4-4	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:290	place	-	IO4-7	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:291	place	-	D3160	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:291	place	-	I24-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:293	place	-	D3161	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:293	place	-	I44.1-6	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:294	place	-	D3100	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:294	place	-	D3104	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:294	place	-	IO3-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:295	place	-	D3013	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:295	place	-	D3015	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:295	place	-	D3016	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:295	place	-	D3019	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:295	place	-	D3020	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:295	place	-	D3021	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:296	place	-	D3000	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:296	place	-	D3004	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:296	place	-	D3006	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:296	place	-	D3007	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:296	place	-	D3008	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:297	place	-	IO1-9	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:297	place	-	IO2-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:297	place	-	IO2-10	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:297	place	-	IO2-17	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:297	place	-	IO2-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:298	place	-	IO1-9	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:300	place	-	D2768	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:301	place	-	D321	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:302	place	-	D2554	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:302	place	-	I169-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:304	place	-	D32	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:304	place	-	D33	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:304	place	-	D68	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:306	place	-	D321	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:309	place	-	D2618	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:310	place	-	D2553	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:310	place	-	I169-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:311	place	-	D2530	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:312	place	-	D2525	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:313	place	-	D2507	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:313	place	-	D2509	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:313	place	-	D2511	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:314	place	-	D2518	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:314	place	-	D2522	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:315	place	-	D2413	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:317	place	-	D2094	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:318	place	-	D2105	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:322	place	-	D1515	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:322	place	-	D1536	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:323	place	-	D1537	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:325	place	-	D1527	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:325	place	-	I44.2-4	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:326	place	-	D1531	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:326	place	-	D1540	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:326	place	-	I44.2-7	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:327	place	-	D1508	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:328	place	-	D1513	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:329	place	-	D1515	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:329	place	-	I44.2-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:330	place	-	D1812	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:330	place	-	D1813	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:331	place	-	D1814	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:332	place	-	D1813	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:336	place	-	D1824	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:34	place	-	D2600	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:341	place	-	D1566	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:341	place	-	D1574	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:342	place	-	D1578	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:345	place	-	D1582	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:345	place	-	D1611	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:345	place	-	I44.1-6	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:346	place	-	D1611	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:346	place	-	I44-12	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:347	place	-	D1420	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:348	place	-	D1421	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:348	place	-	D1422	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:349	place	-	I44-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:350	place	-	D1608	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:350	place	-	I44-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:351	place	-	D1618	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:351	place	-	D1619	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:351	place	-	I44-13	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:352	place	-	D1618	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:352	place	-	D1622	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:352	place	-	I44-13	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:353	place	-	D1626	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:353	place	-	I44-13	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:354	place	-	D1618	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:354	place	-	D1626	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:354	place	-	D1700	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:355	place	-	D1602	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:355	place	-	I44-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:355	place	-	I44-12	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:356	place	-	D1412	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:356	place	-	I44-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:357	place	-	D1403	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:357	place	-	D1406	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:357	place	-	I44-3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:358	place	-	D1408	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:358	place	-	D1411	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:358	place	-	I44-5	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:359	place	-	D1406	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:360	place	-	D1400	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:360	place	-	I44-2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:362	place	-	D1100	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:362	place	-	I133-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:363	place	-	D1205	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:366	place	-	D939	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:369	place	-	D840	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:371	place	-	D729	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:371	place	-	R8.6	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:373	place	-	D648	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:376	place	-	D616	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:377	place	-	D326	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:378	place	-	D319	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:38	place	-	D2612	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:384	place	-	D1023	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:385	place	-	D1021	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:387	place	-	D1025	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:387	place	-	D1026	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:387	place	-	D1027	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:388	place	-	D1029	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:388	place	-	D1031	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:39	place	-	D2507	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:392	place	-	D4000	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:397	place	-	D2536	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:398	place	-	D1815	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:409	place	-	I133-1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:41	place	-	D2500	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:43	place	-	D2504	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:44	place	-	D2409	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:44	place	-	D2421	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:45	place	-	D2111	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:45	place	-	D2112	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:46	place	-	D2050	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:47	place	-	D2055	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:47	place	-	D2065	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:48	place	-	D2065	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:48	place	-	D2085	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:48	place	-	D2088	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:52	place	-	D2000	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:53	place	-	D2026	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:53	place	-	D2033	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:58	place	-	D1503	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:59	place	-	D1505	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:61	place	-	D1508	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:61	place	-	D1511	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:61	place	-	D1512	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:63	place	-	D1517	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:63	place	-	D1518	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:64	place	-	D1517	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:64	place	-	D1536	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:66	place	-	D1529	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:67	place	-	D1531	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:68	place	-	D1527	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:68	place	-	I44.2-4	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:69	place	-	D1537	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:74	place	-	D1812	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:75	place	-	D1813	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:9	place	-	R1	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:9	place	-	R2	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:9	place	-	R3	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:91	place	-	D1432	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:94	place	-	D1205	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:94	place	-	D1207	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:94	place	-	D1400	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:95	place	-	D1209	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:98	place	-	D1600	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+CHANGELOG.md:98	place	-	I44-11	the [Unreleased] notes are rewritten in step 12 as grouped release notes, which cite no rules or decisions
+crates/sdrk-proto/src/sensors/fineoffset.rs:48	place	-	D4	no reference: a byte of the sync word, written in hex now
+crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D0	no reference: the call sign of a test digipeater, renamed
+crates/sdrk-proto/tests/ax25_adsb.rs:102	place	-	D1	no reference: the call sign of a test digipeater, renamed
+crates/sdrk-proto/tests/ax25_adsb.rs:73	place	-	D0	no reference: the call sign of a test digipeater, renamed
+crates/sdrk-proto/tests/sensors_ecowitt.rs:732	place	-	D4	no reference: a byte of the sync word, written in hex now
+tools/xtask/src/rules_doc.rs:5	place	-	D321	the example decision numbers of the module text are dropped
+tools/xtask/src/rules_doc.rs:5	place	-	D3624	the example decision numbers of the module text are dropped
+tools/xtask/src/rules_doc.rs:74	place	-	D321	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:74	place	-	D3624	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:78	place	-	D321	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:78	place	-	D3624	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:86	place	-	D14	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:87	place	-	D3648	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:88	place	-	D3648	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:89	place	-	D3405	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:90	place	-	D3019	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:91	place	-	D3019	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:96	place	-	D3405	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/rules_doc.rs:97	place	-	D3405	test data of the check of decision numbers, written as a byte string
+tools/xtask/src/vectorize.rs:1586	place	-	IO6-1	test data of the check of the open entries, written as a byte string
+tools/xtask/src/vectorize.rs:1588	place	-	IO6-1	test data of the check of the open entries, written as a byte string
+tools/xtask/src/vectorize.rs:1593	place	-	IO6-1	test data of the check of the open entries, written as a byte string

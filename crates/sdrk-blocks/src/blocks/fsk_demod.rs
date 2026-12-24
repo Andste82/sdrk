@@ -85,7 +85,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 max: 4,
                 default: Some(2),
             },
-            typical: "2; 4 for M17 and DMR",
+            typical: "2; 4 for DMR",
             mutability: Mutability::Build,
             description: "Number of frequencies: 2 (one bit per symbol) or 4 (two bits).",
         },
@@ -97,7 +97,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 max: HZ_LIMIT,
                 default: None,
             },
-            typical: "50000 for a GFSK packet link, 4800 for M17",
+            typical: "50000 for a GFSK packet link, 4800 for DMR",
             mutability: Mutability::Build,
             description: "Nominal symbol rate in Hz, rounded to 1/1000 Hz; the sample rate \
                 divided by it must lie between 4 and 1024. Required.",

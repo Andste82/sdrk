@@ -11,11 +11,11 @@ Breaking changes are marked **Breaking**. Renamed items have no aliases.
 #### Crates
 
 - `sdrk`, the facade and the one dependency of users: the kernels at its root (`Sdrk`, `Scalar`, `kernels`, the sample types, `backend_for`, `SIMD_BACKEND`), the device interface as `sdrk::io`, and by feature the other crates as modules: `blocks` (`sdrk::blocks`, `sdrk::proto`), `pipeline`, `files` (`sdrk::io_files`), `rtlsdr` (`sdrk::io_rtlsdr`), `hackrf` (`sdrk::io_hackrf`), `testkit` and `virtual` (`sdrk::io_virtual`). `simd` (default), `relaxed-simd` and `std` forward to the crates. With its default features it is `no_std` and heap-free.
-- `sdrk-kernels-scalar`: the portable scalar implementation of every kernel (`Scalar`), `no_std` and without `unsafe`. It vectorises at every SIMD level.
+- `sdrk-kernels-scalar`: the portable scalar implementation of every kernel (`Scalar`), `no_std` and without `unsafe`. It is written for the compiler to vectorise; `benches/vectorize.json` states per kernel and type whether it vectorises or is a recursion (IIR filters, control loops, PLLs) and names the cases that are still open.
 - `sdrk-proto`: packets and protocols, heap-free (see Protocols below).
 - `sdrk-io-rtlsdr` and `sdrk-io-hackrf`, the first hardware drivers (see I/O below).
 - `sdrk-io-virtual`: the virtual devices (`VirtualRx`, `VirtualTx` and their signal sources) and the loopback channel simulator (`loopback`).
-- Every crate has a `README.md`. It is the rustdoc front page (its examples run as doctests) and the crates.io page; the npm package uses the README of `sdrk-js`; the README of `sdrk-blocks` holds the generated table of the block kinds.
+- Every published crate has a `README.md`. It is the rustdoc front page (its examples run as doctests) and the crates.io page; the npm package uses the README of `sdrk-js`; the README of `sdrk-blocks` holds the generated table of the block kinds.
 - The feature `std` of `sdrk-blocks` (run-time CPU detection for a crate that depends on `sdrk-blocks` alone).
 
 #### Kernels
@@ -59,7 +59,7 @@ The pipeline has 85 kinds (20 in 0.1.0).
 - Short-range sensors: `sensor_decode` (pulse trains to one JSON reading per packet), `sensor_encode` and `pulse_key` (OOK or FSK keying of pulse trains).
 - `morse_encode` and `morse_decode` (Morse code after ITU-R M.1677-1).
 - Composition in Rust without the pipeline and without a heap: `Chain` and `chain!` (two to eight blocks in a row, also with pairs of streams between the stages), `Fork` (two branches with automatic delay alignment) and `ParamMap` (flat parameter names of a composite block, checked on every path before any is written); `Block::check_param`.
-- Port types: pairs of streams (`Two`), packets (`Packets`, `Clocked`) and lane streams (`Lanes`); `Block::reading` gives measured values by name.
+- Port types: pairs of streams (`Two`), packets (`Packets`, `Clocked`) and lane streams (`Lanes`); `Block::reading` gives the measured values of a block with their names.
 - `DriftController`: a PI controller that keeps a buffer at a target fill by steering the `ppm` of a tunable `resample`.
 - The filter designs `design::rrc`, `design::gaussian` and `design::channelizer_prototype`.
 
@@ -102,7 +102,7 @@ The pipeline has 85 kinds (20 in 0.1.0).
 
 #### Examples
 
-- Flows with YAML twins: `aprs_receiver`, `aprs_transmitter`, `adsb_receiver`, `adsb_aircraft`, `am_transmitter`, `ssb_transmitter`, `ssb_channel_receiver`, `hf_am_receiver`, `fm_stereo_transmitter`, `fm_stereo_rds_transmitter`, `fm_stereo_receiver_primitives`, `fm_rds_receiver`, `cw_receiver`, `cw_transmitter`, `cw_tone_receiver`, `cw_tone_transmitter`, `gfsk_receiver`, `gfsk_transmitter`, `ook_receiver`, `frame_loop`, `qpsk_receiver`, `qpsk_transmitter`, `qam16_receiver`, `qam16_transmitter`, `qam256_receiver`, `qam256_transmitter`, `pmr446_monitor`, `pmr446_all_channels`, `pmr446_receiver`, `pmr446_transmitter`, `ism433_pulses`, `ism868_pulses`, `ism433_sensors` and `ism868_sensors`.
+- Flows in JSON with YAML twins: `aprs_receiver`, `aprs_transmitter`, `adsb_receiver`, `adsb_aircraft`, `am_transmitter`, `ssb_transmitter`, `hf_am_receiver`, `fm_stereo_transmitter`, `fm_stereo_rds_transmitter`, `fm_stereo_receiver_primitives`, `fm_rds_receiver`, `cw_receiver`, `cw_transmitter`, `cw_tone_receiver`, `cw_tone_transmitter`, `gfsk_receiver`, `gfsk_transmitter`, `ook_receiver`, `frame_loop`, `qpsk_receiver`, `qpsk_transmitter`, `qam16_receiver`, `qam16_transmitter`, `qam256_receiver`, `qam256_transmitter`, `pmr446_monitor`, `ism433_pulses`, `ism868_pulses`, `ism433_sensors` and `ism868_sensors`. Flows in YAML only: `ssb_channel_receiver`, `pmr446_all_channels`, `pmr446_receiver` and `pmr446_transmitter`.
 - `fm-receiver` prints the RDS programme service name and radiotext when the flow has a packets output `rds`.
 - The example `sensor_iq` of `sdrk-pipeline` (generate, decode and play sensor IQ files) and `tools/crosscheck_rtl433.py`, which checks the sensor decoders against rtl_433.
 
@@ -119,7 +119,7 @@ The pipeline has 85 kinds (20 in 0.1.0).
 - **Breaking**: the crates are renamed: `sdrk` (the kernels) is `sdrk-kernels`, `sdrk-device` is `sdrk-io`, `sdrk-io` (the files) is `sdrk-io-files`, `sdrk-backend-simd` is `sdrk-kernels-simd` and `sdrk-wasm` is `sdrk-js`; the npm package is `sdrk`. The name `sdrk` is the new facade.
 - **Breaking**: the scalar implementation is `Scalar` (was `Fallback`) in the crate `sdrk-kernels-scalar`; `--cfg sdrk_scalar_only` replaces `--cfg sdrk_fallback_only`; `backend_for` and the WebAssembly `backends()` report `"scalar"`.
 - **Breaking**: the test kit keeps the tools for users and driver authors; the virtual devices and the loopback channel are in `sdrk-io-virtual`, and the suite runner, its cases and `VecStorage` moved to the unpublished `sdrk-suite`.
-- **Breaking**: every crate has its folder directly under `crates/`, named as its package; `xtask` is in `tools/xtask`.
+- **Breaking**: every published crate has its folder directly under `crates/`, named as its package; `xtask` is in `tools/xtask`.
 - **Breaking**: the input and output of `Block` are port types (`Ports`); `FrameBlock` is removed and `SpectrumBlock` is a `Block` with a `Frame` output. `BlockFactory::check` takes a `PortKind`. In `sdrk-pipeline` the trait `NodeElem` is replaced by `StreamElem` (re-exported from `sdrk-blocks`) and the trait `NodeSlice` (`NodeElem` is now the enum of the borrowed stream of one input port), and `FrameNode<B>` requires `B: Block<Out = Frame>`.
 - **Breaking**: `InputSpec::rate_hz` is an `Option<RateHz>`; `InputType`, `OutputType`, `InputData`, `NodeInput` and `NodeOutput` have the new variant `Packets`, `NodeInput` also `Two`, `Clocked` and `Lanes`, and `NodeOutput` also `Lanes`; `EdgeSpec` has the field `port`.
 - **Breaking**: `sdrk_pipeline::VecStorage` hands out boxed slices; `NodeStats` has the field `readings` and is `PartialEq` without `Eq`.
@@ -135,7 +135,7 @@ The pipeline has 85 kinds (20 in 0.1.0).
 
 - Faster scalar and SIMD code, with the same bits unless stated under Changed, for `convert`, `convert_out`, `fir`, `fir_decimate`, `fir_interpolate`, `resample`, `fft`, `rfft`, `rotate`, `mag`, `mag_sq`, `dot`, `dot_real`, `biquad`, `agc`, `deemphasis`, `stereo_pll` and `stereo_matrix`.
 - SIMD paths of their own where a level ran the scalar code: `agc` `C32` on NEON, `dot` `CQ15` on NEON, `rotate` `CQ15`, `deinterleave` `CQ15` and `mag` `Q15` at `simd128`, among others.
-- The scalar code is one portable implementation per kernel that the compiler vectorises; its x86 and wasm32 intrinsics are gone.
+- The scalar code is one portable implementation per kernel, written for the compiler to vectorise; its x86 and wasm32 intrinsics are gone.
 
 ### Removed
 

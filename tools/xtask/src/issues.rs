@@ -1,13 +1,12 @@
 //! The GitHub issues the tools name (R107, R021): only a waiver names an issue, as `#<n>`, and
-//! always an open one. A waiver means "accepted for now, must be fixed"; a case accepted for good
-//! is no waiver and cites its `K-` or `B-` decision instead.
+//! every waiver of every kind names an open one; a decision alone does not do.
 //!
 //! The waivers are the `waiver`, `accuracy_waiver` and `cycle_waiver` texts of
 //! `benches/limits.json`, the `open` entries of `benches/vectorize.json` and the issues of
 //! [`SIMD_OWED`](crate::not_accelerated::SIMD_OWED).
 //!
 //! Offline (every check of `cargo xtask check`, `vectorize --check` and `release-check`) only the
-//! form is checked: every waiver names an issue `#<n>` or a decision, no old open item and no
+//! form is checked: every waiver names an issue `#<n>`, no old open item and no
 //! placeholder. `cargo xtask check issues --online` (CI) also asks GitHub, with one call of `gh`,
 //! which issues are open, and fails on a waiver whose issue is closed or does not exist.
 
@@ -53,20 +52,9 @@ pub fn named(text: &str) -> Vec<u64> {
     out
 }
 
-/// Whether `text` cites a kernel or block decision (`K-<kernel>-<n>`, `B-<block>-<n>`).
-#[must_use]
-pub fn cites_decision(text: &str) -> bool {
-    crate::refs::scan_line(text).iter().any(|r| {
-        matches!(
-            r.kind,
-            crate::refs::Kind::KernelDecision | crate::refs::Kind::BlockDecision
-        )
-    })
-}
-
-/// What is wrong with a waiver text, if anything: it must name an issue `#<n>` (accepted for now,
-/// R021) or cite the `K-` or `B-` decision that accepts the case for good, and it names no open
-/// item of the old list (`open item <ID>`) and no placeholder `#I<n>`.
+/// What is wrong with a waiver text, if anything: it names an issue `#<n>` (R021; a `K-` or `B-`
+/// decision alone does not do), no open item of the old list (`open item <ID>`) and no
+/// placeholder `#I<n>`.
 #[must_use]
 pub fn waiver_problem(text: &str) -> Option<String> {
     if text.contains("open item") {
@@ -80,28 +68,13 @@ pub fn waiver_problem(text: &str) -> Option<String> {
     {
         return Some("it names a placeholder `#I<n>`, not an issue `#<n>`".to_string());
     }
-    if named(text).is_empty() && !cites_decision(text) {
+    if named(text).is_empty() {
         return Some(
-            "it names no issue `#<n>` (a waiver postpones the work of an open issue, R021) and \
-             cites no `K-` or `B-` decision (a case accepted for good)"
+            "it names no issue `#<n>` (a waiver postpones the work of an open issue, R021)"
                 .to_string(),
         );
     }
     None
-}
-
-/// What is wrong with a text that must name its open issue (a `cycle_waiver`, R033; an `open`
-/// entry of `benches/vectorize.json`, R019; a `SIMD_OWED` entry): [`waiver_problem`], and a
-/// decision alone does not do.
-#[must_use]
-pub fn issue_problem(text: &str) -> Option<String> {
-    waiver_problem(text).or_else(|| {
-        named(text).is_empty().then(|| {
-            "it names no issue `#<n>` (R021); a case accepted for good is no waiver and cites its \
-             decision elsewhere"
-                .to_string()
-        })
-    })
 }
 
 /// One waiver: where it stands and its text.
@@ -114,9 +87,6 @@ pub struct Waiver {
     pub at: String,
     /// The text, or `#<n>` for an issue of `SIMD_OWED`.
     pub text: String,
-    /// It must name an issue ([`issue_problem`]); otherwise a decision does too
-    /// ([`waiver_problem`]).
-    pub needs_issue: bool,
 }
 
 /// The waiver fields of `benches/limits.json`.
@@ -145,7 +115,6 @@ pub fn waivers(limits_json: &str, vectorize_json: &str) -> anyhow::Result<Vec<Wa
                         path: PathBuf::from("benches/limits.json"),
                         at: format!("{entry}.{level}.{field}"),
                         text: text.to_string(),
-                        needs_issue: field == "cycle_waiver",
                     });
                 }
             }
@@ -168,7 +137,6 @@ pub fn waivers(limits_json: &str, vectorize_json: &str) -> anyhow::Result<Vec<Wa
                     path: PathBuf::from("benches/vectorize.json"),
                     at: format!("{kernel}.{level}"),
                     text: text.to_string(),
-                    needs_issue: true,
                 });
             }
         }
@@ -178,7 +146,6 @@ pub fn waivers(limits_json: &str, vectorize_json: &str) -> anyhow::Result<Vec<Wa
             path: PathBuf::from("tools/xtask/src/not_accelerated.rs"),
             at: format!("SIMD_OWED {} {}", k.kernel, k.sample_type),
             text: format!("#{}", k.issue),
-            needs_issue: true,
         });
     }
     Ok(out)
@@ -197,12 +164,7 @@ pub fn check_waivers(waivers: &[Waiver], open: Option<&BTreeSet<u64>>) -> Vec<Fi
                 message: format!("the waiver `{}`: {message}", w.at),
             });
         };
-        let problem = if w.needs_issue {
-            issue_problem(&w.text)
-        } else {
-            waiver_problem(&w.text)
-        };
-        if let Some(problem) = problem {
+        if let Some(problem) = waiver_problem(&w.text) {
             finding(problem);
         }
         if let Some(open) = open {
@@ -283,29 +245,31 @@ mod tests {
     }
 
     #[test]
-    fn a_waiver_names_an_issue_or_a_decision() {
+    fn a_waiver_names_an_issue() {
         assert_eq!(
             waiver_problem("SLP trees only: the polyphase loops (#353)"),
             None
         );
         assert_eq!(
-            waiver_problem("accepted by the maintainer (K-fft-19): no unsafe token"),
+            waiver_problem("no unsafe token made without detection (K-fft-19); #376"),
             None
         );
-        assert_eq!(waiver_problem("accepted for good (B-ddc-2)"), None);
         let none = waiver_problem("slow, the cause is unknown").unwrap_or_default();
         assert!(none.contains("names no issue"), "{none}");
-        // A rule is no decision that accepts a case for good.
+        // A rule or a decision alone does not do.
         assert!(waiver_problem("as R013 allows").is_some());
+        for text in [
+            "no unsafe token made without detection (K-fft-19)",
+            "the contract of the scalar (B-ddc-2)",
+        ] {
+            let dec = waiver_problem(text).unwrap_or_default();
+            assert!(dec.contains("names no issue"), "{text}: {dec}");
+        }
         let old = waiver_problem(&format!("{OLD_ITEM} (SLP trees only)")).unwrap_or_default();
         assert!(old.contains("open item"), "{old}");
         let ph = waiver_problem("the polyphase loops (#I4)").unwrap_or_default();
         assert!(ph.contains("placeholder"), "{ph}");
-        // Where an issue is needed, a decision alone does not do.
-        assert_eq!(issue_problem("a tie on both models (#353)"), None);
-        let dec = issue_problem("accepted (K-fir-10)").unwrap_or_default();
-        assert!(dec.contains("names no issue"), "{dec}");
-        assert!(issue_problem(&format!("{OLD_ITEM} (#353)")).is_some());
+        assert!(waiver_problem(&format!("{OLD_ITEM} (#353)")).is_some());
     }
 
     /// An open item of the old form, the test data of a waiver that names none of today.
@@ -314,7 +278,8 @@ mod tests {
     const LIMITS: &str = r#"{
         "_limits": {"release": 1.1},
         "a": {"avx2": {"status": "dev", "waiver": "slow, #12"},
-              "neon": {"status": "dev", "accuracy_waiver": "accepted (K-a-1)"}},
+              "neon": {"status": "dev", "accuracy_waiver": "the f64 reference (K-a-1)"},
+              "sse2": {"status": "dev", "waiver": "slow (K-a-2)"}},
         "b": {"neon": {"status": "dev", "cycle_waiver": "ties (K-b-1)"},
               "sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "ties"}}
     }"#;
@@ -333,6 +298,7 @@ mod tests {
             vec![
                 "a.avx2.waiver",
                 "a.neon.accuracy_waiver",
+                "a.sse2.waiver",
                 "b.neon.cycle_waiver",
                 "b.sse2.cycle_waiver",
                 "c C32.neon",
@@ -348,18 +314,20 @@ mod tests {
             .iter()
             .map(|f| f.message.clone())
             .collect();
-        assert_eq!(offline.len(), 3, "{offline:?}");
-        // A `cycle_waiver` needs its issue; a decision alone does not do.
-        assert!(offline[0].contains("`b.neon.cycle_waiver`: it names no issue"));
-        assert!(offline[1].contains("`b.sse2.cycle_waiver`: it names no issue"));
-        assert!(offline[2].contains("`c C32.simd128`: it names an open item"));
+        assert_eq!(offline.len(), 5, "{offline:?}");
+        // Every waiver of every kind needs its issue; a decision alone does not do.
+        assert!(offline[0].contains("`a.neon.accuracy_waiver`: it names no issue"));
+        assert!(offline[1].contains("`a.sse2.waiver`: it names no issue"));
+        assert!(offline[2].contains("`b.neon.cycle_waiver`: it names no issue"));
+        assert!(offline[3].contains("`b.sse2.cycle_waiver`: it names no issue"));
+        assert!(offline[4].contains("`c C32.simd128`: it names an open item"));
         // Online: #12 is open, #13 is closed (or does not exist).
         let open = BTreeSet::from([12]);
         let online: Vec<String> = check_waivers(&w, Some(&open))
             .iter()
             .map(|f| f.message.clone())
             .collect();
-        assert_eq!(online.len(), 4, "{online:?}");
+        assert_eq!(online.len(), 6, "{online:?}");
         assert!(
             online
                 .iter()

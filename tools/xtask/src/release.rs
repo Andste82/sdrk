@@ -363,7 +363,7 @@ mod tests {
       "_limits": { "release": 1.1 },
       "a_scalar": {
         "neon": { "status": "dev", "waiver": "slow; the FIR scalars (#20)" },
-        "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64 (K-a-2)" },
+        "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64 (K-a-2), #21" },
         "avx2": { "status": "info", "info_reason": "information", "waiver": "no issue: info is not listed" },
         "simd128": { "status": "release" }
       },
@@ -404,7 +404,10 @@ mod tests {
             rows,
             [
                 ("a_scalar neon".to_string(), vec!["#20".to_string()]),
-                ("a_scalar sse2".to_string(), vec!["K-a-2".to_string()]),
+                (
+                    "a_scalar sse2".to_string(),
+                    vec!["#21".to_string(), "K-a-2".to_string()]
+                ),
                 ("b avx2".to_string(), vec!["#71".to_string()]),
             ]
         );
@@ -462,13 +465,33 @@ mod tests {
     }
 
     #[test]
-    fn a_waiver_without_an_issue_or_a_decision_fails() {
+    fn a_waiver_without_an_issue_fails() {
         let mut i = good();
         i.limits_json = i.limits_json.replace("slow; the FIR scalars (#20)", "slow");
         let p = problems(&i);
         assert_eq!(p.len(), 1, "{p:?}");
         assert!(
             p[0].starts_with("benches/limits.json: a_scalar neon waiver: it names no issue"),
+            "{p:?}"
+        );
+        // A decision alone does not do, for a `waiver` and an `accuracy_waiver`.
+        let mut i = good();
+        i.limits_json = i
+            .limits_json
+            .replace("slow; the FIR scalars (#20)", "slow (K-a-3)")
+            .replace("(K-a-2), #21", "(K-a-2)");
+        let p = problems(&i);
+        assert_eq!(p.len(), 2, "{p:?}");
+        assert!(
+            p.iter()
+                .any(|p| p
+                    .starts_with("benches/limits.json: a_scalar neon waiver: it names no issue")),
+            "{p:?}"
+        );
+        assert!(
+            p.iter().any(|p| p.starts_with(
+                "benches/limits.json: a_scalar sse2 accuracy_waiver: it names no issue"
+            )),
             "{p:?}"
         );
         // An old open item and a placeholder fail as well; a trade needs neither.

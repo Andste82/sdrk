@@ -1407,7 +1407,7 @@
     },
     "avx2-runtime": {
       "status": "dev",
-      "waiver": "accepted by the maintainer (K-fft-19): no `unsafe` token made without detection. At `avx2-runtime` the 64-point transform is a function of the level of its own, entered through the token detected per call; its register allocation spills more than the inlined `avx2` build (35 stack stores and 29 loads against 19 and 19). With the method of R001 it takes 2.08 / 2.07 cycles per sample on `znver3` / `alderlake`, 1.101 / 1.098 of rustfft's 1.89 / 1.89, just above the release limit of 1.10x on `znver3` (CI run 49634210426, unchanged in CI run 49655497013)"
+      "waiver": "#376: no `unsafe` token made without detection (K-fft-19). At `avx2-runtime` the 64-point transform is a function of the level of its own, entered through the token detected per call; its register allocation spills more than the inlined `avx2` build (35 stack stores and 29 loads against 19 and 19). With the method of R001 it takes 2.08 / 2.07 cycles per sample on `znver3` / `alderlake`, 1.101 / 1.098 of rustfft's 1.89 / 1.89, just above the release limit of 1.10x on `znver3` (CI run 49634210426, unchanged in CI run 49655497013)"
     },
     "avx512": {
       "status": "release"
@@ -2249,7 +2249,7 @@
       "status": "info",
       "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009, R030); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged",
-      "accuracy_waiver": "133.3 dB against 134.3 dB for CMSIS-DSP's `arm_fir_decimate_f32` on the count input (SNR against the f64 model): the same accuracy class in another summation order. Both sum each output in one `f32` accumulator without FMA (CMSIS-DSP is built with `-ffp-contract=off`); CMSIS-DSP adds the products from the oldest sample on (taps descending in SDRk's order), ours in ascending tap order, which the numeric contract of the `C32` scalar fixes (accepted for good, K-fir_decimate-6). The difference is the rounding of the other order on this input; the grouped scalar has the bits of the one-at-a-time sum (unit tests), so the scalar before it had the same 133.3 dB; the f64 golden vectors give 143.3 dB (`m10_n63`, optimum 152.1 dB) and 144.3 dB (`m3_n31`, optimum 151.9 dB)"
+      "accuracy_waiver": "133.3 dB against 134.3 dB for CMSIS-DSP's `arm_fir_decimate_f32` on the count input (SNR against the f64 model): the same accuracy class in another summation order. Both sum each output in one `f32` accumulator without FMA (CMSIS-DSP is built with `-ffp-contract=off`); CMSIS-DSP adds the products from the oldest sample on (taps descending in SDRk's order), ours in ascending tap order, which the numeric contract of the `C32` scalar fixes (K-fir_decimate-6); #377. The difference is the rounding of the other order on this input; the grouped scalar has the bits of the one-at-a-time sum (unit tests), so the scalar before it had the same 133.3 dB; the f64 golden vectors give 143.3 dB (`m10_n63`, optimum 152.1 dB) and 144.3 dB (`m3_n31`, optimum 151.9 dB)"
     }
   },
   "fir_decimate_cq15_scalar": {
@@ -2935,7 +2935,7 @@
       "status": "info",
       "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009, R030); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged",
-      "accuracy_waiver": "GNU Radio's `fm_deemph` computes in double precision (double taps and accumulator, the input and output in float) and is another filter (the bilinear transform adds a zero at z = -1), so its SNR against its own f64 model (about 152 dB) is not the accuracy class of our `f32` scalar, the contract loop `y += alpha (x - y)` in `f32` (145.4 dB against the f64 golden); accepted for good (K-deemphasis-3)"
+      "accuracy_waiver": "GNU Radio's `fm_deemph` computes in double precision (double taps and accumulator, the input and output in float) and is another filter (the bilinear transform adds a zero at z = -1), so its SNR against its own f64 model (about 152 dB) is not the accuracy class of our `f32` scalar, the contract loop `y += alpha (x - y)` in `f32` (145.4 dB against the f64 golden, K-deemphasis-3); #378"
     }
   },
   "dc_block_scalar": {
@@ -9445,7 +9445,7 @@
       "status": "info",
       "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged",
-      "accuracy_waiver": "the composed opponent ends in GNU Radio's `fm_deemph`, which computes in double precision (double taps and accumulator) and is another filter (the bilinear transform adds a zero at z = -1), so its SNR against its own f64 model (143.1 dB) is not the accuracy class of our `f32` scalar, `quad_demod` and the contract loop `y += alpha (x - y)` in `f32` (140.4 dB against the f64 reference), as for `deemphasis_scalar`; accepted for good (K-deemphasis-3)"
+      "accuracy_waiver": "the composed opponent ends in GNU Radio's `fm_deemph`, which computes in double precision (double taps and accumulator) and is another filter (the bilinear transform adds a zero at z = -1), so its SNR against its own f64 model (143.1 dB) is not the accuracy class of our `f32` scalar, `quad_demod` and the contract loop `y += alpha (x - y)` in `f32` (140.4 dB against the f64 reference, K-deemphasis-3), as for `deemphasis_scalar`; #379"
     }
   },
   "fm_demod_cq15_scalar": {

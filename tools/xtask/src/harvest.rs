@@ -9,14 +9,14 @@
 //! - `check [--issues | --structure] [SOURCE...]` checks the ledger [`LEDGER`] against the units
 //!   (of the files at the `# base: REV` the ledger names, or of the working tree): a unit without a
 //!   row, a row of no unit, a class unknown, a target or `key` not found, an issue target not of
-//!   the form `#<n>` (with `--issues` not an open issue whose body holds the key, via `gh`), a
+//!   the form `#<n>` (with `--issues` not an open issue whose title, body or comments hold the
+//!   key, via `gh`), a
 //!   `superseded` chain ending in nothing, a `done` path that does not exist, a `history` row
 //!   without `note`, a unit with a `history` row among several, a target and key twice for one
 //!   unit (a unit carries its parts to several targets with one row each), one key for the rows
 //!   of a unit to several kernel or block files (each file a phrase of its own part, a section
 //!   name exempt). `--structure` checks the rows before their targets exist: the place of a
-//!   target by its class and a key, but not that the target holds it; an issue target may be the
-//!   placeholder `#I<n>`, the n-th issue of the specification until the issues are created.
+//!   target by its class and a key, but not that the target holds it.
 //!   `SOURCE` limits the check to the units of those files or folders.
 //! - `refs [--counts]` lists every reference to an old or new identifier outside the exempt files
 //!   (see [`crate::refs`]), the file names and the test functions with a milestone or round
@@ -586,20 +586,9 @@ fn location(target: &str) -> (&str, Option<usize>) {
     }
 }
 
-/// The open issue `#<n>` with its body, for `check --issues`.
+/// The issue `#<n>`: open or not, and its text (title, body and comments), for
+/// `check --issues`.
 pub type IssueLookup<'a> = dyn FnMut(u64) -> anyhow::Result<Option<(bool, String)>> + 'a;
-
-/// The number of issues of the specification, the range of the placeholders `#I1` to `#I21`.
-pub const ISSUES: u64 = 21;
-
-/// The placeholder `#I<n>` of an issue not yet created: its number `n`, 1 to [`ISSUES`].
-fn placeholder(target: &str) -> Option<u64> {
-    target
-        .strip_prefix("#I")
-        .filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        .and_then(|n| n.parse().ok())
-        .filter(|n| (1..=ISSUES).contains(n))
-}
 
 /// The names a kernel or block file may take: the kernels (the entries of `benches/limits.json`)
 /// and the block kinds, as `check docs` names the files under `docs/kernels/` and `docs/blocks/`.
@@ -685,7 +674,7 @@ fn shared_key(r: &Row, siblings: &[&Row]) -> bool {
 /// - `issue` gives the state (open or not) and body of an issue, or `None` offline (then only the
 ///   form `#<n>` is checked);
 /// - `structure` checks the rows before their targets exist: the place of a target and a key,
-///   not that the target holds the key; an issue target may be the placeholder `#I<n>`;
+///   not that the target holds the key;
 /// - `kinds` names the kernels and block kinds a `kernel` or `block` row may target (`None`: not
 ///   checked).
 ///
@@ -775,18 +764,6 @@ pub fn check_rows(
                     Ok(())
                 }
             }
-            "issue" if placeholder(&r.target).is_some() => {
-                if !structure {
-                    Err(format!(
-                        "the issue target `{}` is a placeholder; the issue is not created yet",
-                        r.target
-                    ))
-                } else if r.key.is_empty() {
-                    Err("the row has no key".into())
-                } else {
-                    Ok(())
-                }
-            }
             "issue" => match r
                 .target
                 .strip_prefix('#')
@@ -802,10 +779,7 @@ pub fn check_rows(
                     Some((true, body))
                         if !squash(&body).contains(&squash(&r.key)) || r.key.is_empty() =>
                     {
-                        Err(format!(
-                            "the body of issue #{n} does not hold the key `{}`",
-                            r.key
-                        ))
+                        Err(format!("the issue #{n} does not hold the key `{}`", r.key))
                     }
                     Some(_) => Ok(()),
                 },
@@ -955,13 +929,20 @@ impl Tree<'_> {
     }
 }
 
-/// The issue `n` via `gh issue view`: open or not, and its body.
+/// The issue `n` via `gh issue view`: open or not, and its text: the title, the body and the
+/// comments (a long specification continues in the comments).
 ///
 /// # Errors
 /// If `gh` fails or its answer cannot be parsed.
 pub fn gh_issue(n: u64) -> anyhow::Result<Option<(bool, String)>> {
     let out = Command::new("gh")
-        .args(["issue", "view", &n.to_string(), "--json", "state,body"])
+        .args([
+            "issue",
+            "view",
+            &n.to_string(),
+            "--json",
+            "state,title,body,comments",
+        ])
         .output()
         .context("cannot run gh")?;
     if !out.status.success() {
@@ -971,8 +952,22 @@ pub fn gh_issue(n: u64) -> anyhow::Result<Option<(bool, String)>> {
         );
     }
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).context("gh issue view")?;
+    Ok(Some(issue_text(&v)))
+}
+
+/// The state and the text (title, body, comments) of an issue in the JSON of `gh issue view`.
+fn issue_text(v: &serde_json::Value) -> (bool, String) {
     let open = v["state"].as_str() == Some("OPEN");
-    Ok(Some((open, v["body"].as_str().unwrap_or("").to_string())))
+    let mut text = [&v["title"], &v["body"]]
+        .iter()
+        .filter_map(|t| t.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for c in v["comments"].as_array().into_iter().flatten() {
+        text.push('\n');
+        text.push_str(c["body"].as_str().unwrap_or(""));
+    }
+    (open, text)
 }
 
 fn git(root: &Path, args: &[&str]) -> anyhow::Result<Vec<u8>> {
@@ -1069,7 +1064,19 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
                         .iter()
                         .any(|s| p == *s || p.starts_with(&format!("{}/", s.trim_end_matches('/'))))
             };
-            let mut issue = |n: u64| if online { gh_issue(n) } else { Ok(None) };
+            // One call of `gh` per issue: many rows name the same issue.
+            let mut seen: BTreeMap<u64, Option<(bool, String)>> = BTreeMap::new();
+            let mut issue = |n: u64| -> anyhow::Result<Option<(bool, String)>> {
+                if !online {
+                    return Ok(None);
+                }
+                if let Some(v) = seen.get(&n) {
+                    return Ok(v.clone());
+                }
+                let v = gh_issue(n)?;
+                seen.insert(n, v.clone());
+                Ok(v)
+            };
             let kinds = Kinds {
                 kernels: crate::docs_check::kernel_names(root)?,
                 blocks: crate::docs_check::block_kinds(),
@@ -1625,7 +1632,7 @@ mod tests {
         .collect()
     }
 
-    /// The rows of the structure tests: targets of later steps, a placeholder issue, a `doc`
+    /// The rows of the structure tests: targets of later steps, an issue, a `doc`
     /// target, and the failures the structure still finds.
     fn structure_rows() -> (Vec<Unit>, Vec<Row>) {
         let units: Vec<Unit> = (1..=14)
@@ -1644,13 +1651,7 @@ mod tests {
             ),
             row(
                 2,
-                [
-                    s(b"docs/a.md:2"),
-                    s(b"issue"),
-                    s(b"#I7"),
-                    s(b"Goal"),
-                    s(b""),
-                ],
+                [s(b"docs/a.md:2"), s(b"issue"), s(b"#7"), s(b"Goal"), s(b"")],
             ),
             row(
                 3,
@@ -1672,7 +1673,7 @@ mod tests {
                     s(b""),
                 ],
             ),
-            // the failures: no key, a wrong place, a placeholder without a number, a `doc`
+            // the failures: no key, a wrong place, an issue without a number, a `doc`
             // target that is no kept document, a `done` path that does not exist, a
             // `superseded` row that names nothing.
             row(
@@ -1724,7 +1725,7 @@ mod tests {
                 [s(b"docs/a.md:10"), s(b"superseded"), s(b""), s(b""), s(b"")],
             ),
             // a kernel file named after no kernel, a key of another file, a block file named
-            // after no block kind, a placeholder beyond the issues of the specification.
+            // after no block kind, a placeholder of an issue (`#I<n>`, no longer taken).
             row(
                 11,
                 [
@@ -1783,12 +1784,13 @@ mod tests {
     }
 
     #[test]
-    fn the_full_check_wants_the_targets_and_no_placeholder() {
-        let (units, rows) = structure_rows();
+    fn the_full_check_wants_the_targets_and_an_issue_number() {
+        let (units, mut rows) = structure_rows();
+        rows[1].target = s(b"#I7").to_string();
         let found = checked_as(&units, &rows[..4], None, false);
         let expected = [
             s(b"docs/milestones/R2-ledger.tsv:1 the target `docs/kernels/mag.md` does not exist"),
-            s(b"docs/milestones/R2-ledger.tsv:2 the issue target `#I7` is a placeholder; the issue is not created yet"),
+            s(b"docs/milestones/R2-ledger.tsv:2 the issue target `#I7` is not of the form `#<n>`"),
             s(b"docs/milestones/R2-ledger.tsv:3 the target `docs/testing.md` does not exist"),
             s(b"docs/milestones/R2-ledger.tsv:4 the target `docs/method.md` does not exist"),
         ];
@@ -2185,6 +2187,23 @@ mod tests {
         assert!(closed[0].contains(s(b"is not open")), "{closed:?}");
         let other = checked(&units, &rows, Some((true, s(b"something else"))));
         assert!(other[0].contains(s(b"does not hold the key")), "{other:?}");
+    }
+
+    #[test]
+    fn the_text_of_an_issue_is_its_title_body_and_comments() {
+        let v: serde_json::Value = serde_json::from_str(
+            r#"{"state": "OPEN", "title": "Kernel spread", "body": "Problem.",
+                "comments": [{"body": "Specification, part 2."}, {"body": "Shared conventions"}]}"#,
+        )
+        .unwrap();
+        let (open, text) = issue_text(&v);
+        assert!(open);
+        for key in ["Kernel spread", "Problem.", "part 2", "Shared conventions"] {
+            assert!(text.contains(key), "{key}: {text}");
+        }
+        let v: serde_json::Value =
+            serde_json::from_str(r#"{"state": "CLOSED", "title": "t", "body": null}"#).unwrap();
+        assert_eq!(issue_text(&v), (false, "t".to_string()));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # M44 — QAM receive and transmit (16-QAM, 64-QAM)
 
-> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M43](M43-equalizer.md) · Next: [BACKLOG](BACKLOG.md)
+> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M43](M43-equalizer.md) · Next: [ideas](../archive/ideas.md)
 
 > **Amended on 2026-11-08** (before implementation) to match the delivered M40–M43 and the maintainer's decisions: the order of `qam_demod` follows D825, the carrier loop of QAM uses GNU Radio's decision-directed phase detector, `costas` gets the parameter `constellation`, `frame_decode` the parameter `rotations` with an exact bit map for square QAM, and acceptance and deliverables include the count entries and the cycles per sample. The choices against GNU Radio's own QAM receiver are stated where they differ.
 

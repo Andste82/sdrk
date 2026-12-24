@@ -1,6 +1,6 @@
 # O12 — FFT objects choose the SIMD level once
 
-> Plan: open item IMEM-2 ([open-items.md](../open-items.md)) · Decisions D3780 to D3799 (used: D3780 to D3783) · Open items IO12-n (used: IO12-1)
+> Plan: open item IMEM-2 (open-items.md) · Decisions D3780 to D3799 (used: D3780 to D3783) · Open items IO12-n (used: IO12-1)
 
 > **Status: done, awaiting review (2026-12-15)**, the maintainer's order of 2026-12-15 ("ja, O12 so machen"). Not reached: neither form of the round makes an FFT faster, one makes `rfft_1024` at `avx2-runtime` slower. No code change stays, no record changes. IMEM-2 stays open with the figures of this round (D3783). IO12-1 is new: the method pairs the loads at the top of a straight function with the stores at its end (D3782).
 

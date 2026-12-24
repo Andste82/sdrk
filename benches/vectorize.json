@@ -1,5 +1,5 @@
 {
-  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", its scalar code is the bar of R013 at the SIMD levels, and where the kernel has no SIMD path at any level its code is judged at every level, R009). A kernel that is expected to vectorise needs an `open` entry naming its open item at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A `decided` entry takes the place of an `open` entry where a decision accepts the state for good and names it (`K-<kernel>-<n>` or `B-<block>-<n>`). A stale `open`, `decided` or `slp` entry fails the check. The report gives every loop apart, also the block loop of a block form and its remainder loop, which share the location of LLVM's remarks: their frames of `sdrk-kernels-scalar` and `sdrk-core` come from the debug locations of the IR, and a vectorised remainder loop (the samples after the last whole block, a `for` over a `tail` or `rest`) counts as little as the copy of the history. Every field of an entry is checked; whether the vector code is fast is judged by the gain in the cycle records, not here.",
+  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", its scalar code is the bar of R013 at the SIMD levels, and where the kernel has no SIMD path at any level its code is judged at every level, R009). A kernel that is expected to vectorise needs an `open` entry naming its open issue (`#<n>`, R019) at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A `decided` entry takes the place of an `open` entry where a decision accepts the state for good and names it (`K-<kernel>-<n>` or `B-<block>-<n>`). A stale `open`, `decided` or `slp` entry fails the check. The report gives every loop apart, also the block loop of a block form and its remainder loop, which share the location of LLVM's remarks: their frames of `sdrk-kernels-scalar` and `sdrk-core` come from the debug locations of the IR, and a vectorised remainder loop (the samples after the last whole block, a `for` over a `tail` or `rest`) counts as little as the copy of the history. Every field of an entry is checked; whether the vector code is fast is judged by the gain in the cycle records, not here.",
   "add C32": {
     "expect": "vectorise",
     "slp": {
@@ -141,7 +141,7 @@
       "simd128": "K-dot_complex-2"
     },
     "open": {
-      "neon": "open item IO16-1 (SLP trees only, the gain of the vectorisation of `dot_complex_scalar` below 1.05 (1.03, CI run 49846285278): the eight partial sums of interleaved samples)"
+      "neon": "#354 (SLP trees only, the gain of the vectorisation of `dot_complex_scalar` below 1.05 (1.03, CI run 49846285278): the eight partial sums of interleaved samples)"
     }
   },
   "dot_real Q15": {
@@ -204,7 +204,7 @@
   "fir_decimate CQ15": {
     "expect": "vectorise",
     "open": {
-      "simd128": "open item IO16-1 (SLP trees only: early exits and loads with a stride of the factor)"
+      "simd128": "#353 (SLP trees only: early exits and loads with a stride of the factor)"
     }
   },
   "fir_interpolate C32": {
@@ -224,8 +224,8 @@
   "fir_interpolate_real Q15": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
-      "simd128": "open item IO16-1 (no loop and no SLP tree: the polyphase loops with a running phase)"
+      "neon": "#353 (SLP trees only: the polyphase loops with a running phase)",
+      "simd128": "#353 (no loop and no SLP tree: the polyphase loops with a running phase)"
     },
     "slp": {
       "avx2": "SLP trees carry the work: gain of `fir_interpolate_real_q15_scalar` 1.65 (`avx2`)"
@@ -411,8 +411,8 @@
   "resample CQ15": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
-      "simd128": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)"
+      "neon": "#353 (SLP trees only: the polyphase loops with a running phase)",
+      "simd128": "#353 (SLP trees only: the polyphase loops with a running phase)"
     },
     "slp": {
       "avx2": "SLP trees carry the work: gain of `resample_cq15_scalar` 1.49 (`avx2`)"
@@ -421,9 +421,9 @@
   "resample_real Q15": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
-      "neon": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
-      "simd128": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)"
+      "avx2": "#353 (SLP trees only: the polyphase loops with a running phase)",
+      "neon": "#353 (SLP trees only: the polyphase loops with a running phase)",
+      "simd128": "#353 (SLP trees only: the polyphase loops with a running phase)"
     }
   },
   "resample_real f32": {

@@ -35,7 +35,7 @@
 //! the vectorisation, cycles with the vectorizers off / on of the levels `avx2-novec` and
 //! `neon-novec`, at least 1.05 on the reference model), and a loop left scalar because LLVM may
 //! not reorder its floating-point operations (an `f32` sum in order, [`ORDERED_SUM`]) needs an
-//! `open` entry naming its open item even when another loop of the kernel vectorises. A
+//! `open` entry naming its open issue `#<n>` (R019, R021) even when another loop of the kernel vectorises. A
 //! `decided` entry takes the place of an `open` entry where a decision accepts the state for
 //! good: it names that decision (`K-<kernel>-<n>` or `B-<block>-<n>`).
 //!
@@ -44,7 +44,7 @@
 //! bar of R013 at the SIMD levels, and where the kernel has no SIMD path at any level its code is
 //! judged at every level, R009). `--check` fails when a kernel that is expected to
 //! vectorise is `scalar`, is `slp` without an `slp` entry, or has a loop of an ordered `f32` sum at
-//! a level without an `open` entry naming its open item or a `decided` entry naming its decision,
+//! a level without an `open` entry naming its open issue or a `decided` entry naming its decision,
 //! when an `open`, `decided` or `slp` entry is stale, when a level has both an `open` and a
 //! `decided` entry,
 //! when a kernel of the build has no expectation, or when an expectation names no kernel of the
@@ -1142,7 +1142,7 @@ fn newest(dir: &Path, prefix: &str, suffix: &str) -> anyhow::Result<PathBuf> {
 pub struct Expectation {
     /// `vectorise` or `recursion`.
     pub expect: String,
-    /// Per level, the open item of a kernel that is expected to vectorise and does not yet
+    /// Per level, the open issue (`#<n>`) of a kernel that is expected to vectorise and does not yet
     /// (status `scalar`, `slp` without an [`Expectation::slp`] entry, or an ordered `f32` sum).
     pub open: BTreeMap<String, String>,
     /// Per level, the decision (`K-<kernel>-<n>` or `B-<block>-<n>`) that accepts for good the
@@ -1257,8 +1257,15 @@ fn decided_findings(
     }
 }
 
+/// What is wrong with the text of an `open` entry, if anything: it names its open issue `#<n>`
+/// (R019, R021), no open item of the old list and no placeholder.
+fn open_problem(text: &str) -> Option<String> {
+    crate::issues::issue_problem(text).map(|p| p.replacen("it names", "names", 1))
+}
+
 /// The findings of the check: the report of every level in `report` against `expectations`,
-/// with the open items of `open_items` (`docs/open-items.md`).
+/// Every `open` entry names its open issue `#<n>` (offline the form; that the issue is open
+/// is checked by `cargo xtask check issues --online`).
 #[must_use]
 #[allow(
     clippy::large_stack_frames,
@@ -1267,7 +1274,6 @@ fn decided_findings(
 pub fn check(
     report: &BTreeMap<String, BTreeMap<String, KernelReport>>,
     expectations: &BTreeMap<String, Expectation>,
-    open_items: &str,
 ) -> Vec<String> {
     let mut findings = Vec::new();
     let mut seen: BTreeSet<&str> = BTreeSet::new();
@@ -1316,7 +1322,7 @@ pub fn check(
                     "`{kernel}` at `{level}`: expected to vectorise, but {cause}"
                 )),
                 (None, Some(_), _) => findings.push(format!(
-                    "`{kernel}` at `{level}` vectorises now: remove its `open` entry in {EXPECTATIONS} and close the open item"
+                    "`{kernel}` at `{level}` vectorises now: remove its `open` entry in {EXPECTATIONS} and close its issue"
                 )),
                 (None, None, Some(_)) => findings.push(format!(
                     "`{kernel}` at `{level}` vectorises now: remove its `decided` entry in {EXPECTATIONS}"
@@ -1329,27 +1335,12 @@ pub fn check(
                     "`{kernel}` at `{level}` is `{status}`, not `slp`: remove its `slp` entry in {EXPECTATIONS}"
                 ));
             }
-            if let Some(text) = open {
-                let ids: Vec<&str> = text
-                    .split("open item ")
-                    .skip(1)
-                    .filter_map(|t| {
-                        t.split(|c: char| c.is_whitespace() || c == ',' || c == ')' || c == ';')
-                            .next()
-                    })
-                    .collect();
-                if ids.is_empty() {
-                    findings.push(format!(
-                        "`{kernel}` at `{level}`: the `open` entry names no open item (`open item IO6-<n>`)"
-                    ));
-                }
-                for id in ids {
-                    if !open_items.contains(&format!("{id}:")) {
-                        findings.push(format!(
-                            "`{kernel}` at `{level}`: the open item {id} is not in docs/open-items.md"
-                        ));
-                    }
-                }
+            if let Some(text) = open
+                && let Some(problem) = open_problem(text)
+            {
+                findings.push(format!(
+                    "`{kernel}` at `{level}`: the `open` entry {problem}"
+                ));
             }
         }
     }
@@ -1486,9 +1477,7 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     if !o.check {
         return Ok(true);
     }
-    let open_items = std::fs::read_to_string(root.join("docs").join("open-items.md"))
-        .context("docs/open-items.md")?;
-    let findings = check(&report, &expectations, &open_items);
+    let findings = check(&report, &expectations);
     for f in &findings {
         eprintln!("{f}");
     }
@@ -1643,25 +1632,35 @@ Args:
     }
 
     #[test]
-    fn a_kernel_expected_to_vectorise_fails_unless_it_vectorises_or_names_its_open_item() {
+    fn a_kernel_expected_to_vectorise_fails_unless_it_vectorises_or_names_its_open_issue() {
         let e = |json: &str| parse_expectations(json).unwrap();
         let ok = e(r#"{"k C32": {"expect": "vectorise"}}"#);
-        assert_eq!(check(&report("vectorised"), &ok, ""), Vec::<String>::new());
-        assert_eq!(check(&report("scalar"), &ok, "").len(), 1);
-        let open = e(r#"{"k C32": {"expect": "vectorise", "open": {"neon": "open item IO6-1"}}}"#);
-        assert_eq!(
-            check(&report("scalar"), &open, "| O6b | IO6-1: x |"),
-            Vec::<String>::new()
-        );
-        // The open item must exist, and a stale one is a finding.
-        assert_eq!(check(&report("scalar"), &open, "").len(), 1);
-        assert_eq!(check(&report("vectorised"), &open, "| IO6-1: x").len(), 1);
+        assert_eq!(check(&report("vectorised"), &ok), Vec::<String>::new());
+        assert_eq!(check(&report("scalar"), &ok).len(), 1);
+        let open =
+            e(r#"{"k C32": {"expect": "vectorise", "open": {"neon": "SLP trees only (#353)"}}}"#);
+        assert_eq!(check(&report("scalar"), &open), Vec::<String>::new());
+        // The entry names an issue (not an old open item, not a placeholder, not only a
+        // decision: that is a `decided` entry), and a stale one is a finding.
+        for text in [
+            "open item IO6-1",
+            "#I4",
+            "SLP trees only",
+            "accepted (K-fir-10)",
+        ] {
+            let json =
+                format!(r#"{{"k C32": {{"expect": "vectorise", "open": {{"neon": "{text}"}}}}}}"#);
+            let f = check(&report("scalar"), &e(&json));
+            assert_eq!(f.len(), 1, "{text}: {f:?}");
+            assert!(f[0].contains("the `open` entry"), "{f:?}");
+        }
+        assert_eq!(check(&report("vectorised"), &open).len(), 1);
         // A recursion is not judged; unknown kernels and stale expectations are findings.
         let rec = e(r#"{"k C32": {"expect": "recursion"}}"#);
-        assert_eq!(check(&report("scalar"), &rec, ""), Vec::<String>::new());
-        assert_eq!(check(&report("scalar"), &BTreeMap::new(), "").len(), 1);
+        assert_eq!(check(&report("scalar"), &rec), Vec::<String>::new());
+        assert_eq!(check(&report("scalar"), &BTreeMap::new()).len(), 1);
         let stale = e(r#"{"k C32": {"expect": "recursion"}, "gone": {"expect": "recursion"}}"#);
-        assert_eq!(check(&report("scalar"), &stale, "").len(), 1);
+        assert_eq!(check(&report("scalar"), &stale).len(), 1);
         assert!(parse_expectations(r#"{"k": {"expect": "maybe"}}"#).is_err());
         // A field that the check does not read is an error (such as a `note` entry).
         assert!(
@@ -1672,29 +1671,26 @@ Args:
     #[test]
     fn a_scalar_hot_loop_does_not_pass_behind_the_history_copy_slp_trees_or_another_loop() {
         let e = |json: &str| parse_expectations(json).unwrap();
-        let items = "| O6b | IO6-9: x |";
         let plain = e(r#"{"k C32": {"expect": "vectorise"}}"#);
         // The copy of the history alone is no vectorisation.
         assert_eq!(report("history")["neon"]["k C32"].status(), "scalar");
-        assert_eq!(check(&report("history"), &plain, items).len(), 1);
+        assert_eq!(check(&report("history"), &plain).len(), 1);
         // SLP trees pass only with an `slp` entry, or an `open` entry.
-        assert_eq!(check(&report("slp"), &plain, items).len(), 1);
+        assert_eq!(check(&report("slp"), &plain).len(), 1);
         let slp = e(r#"{"k C32": {"expect": "vectorise", "slp": {"neon": "gain 1.5"}}}"#);
-        assert_eq!(check(&report("slp"), &slp, items), Vec::<String>::new());
-        let open = e(r#"{"k C32": {"expect": "vectorise", "open": {"neon": "open item IO6-9"}}}"#);
-        assert_eq!(check(&report("slp"), &open, items), Vec::<String>::new());
+        assert_eq!(check(&report("slp"), &slp), Vec::<String>::new());
+        let open =
+            e(r#"{"k C32": {"expect": "vectorise", "open": {"neon": "SLP trees only (#353)"}}}"#);
+        assert_eq!(check(&report("slp"), &open), Vec::<String>::new());
         // A stale `slp` entry is a finding.
-        assert_eq!(check(&report("vectorised"), &slp, items).len(), 1);
+        assert_eq!(check(&report("vectorised"), &slp).len(), 1);
         // An ordered `f32` sum needs an `open` entry even when another loop vectorises.
         assert_eq!(report("ordered")["neon"]["k C32"].status(), "vectorised");
-        assert_eq!(check(&report("ordered"), &plain, items).len(), 1);
-        assert_eq!(
-            check(&report("ordered"), &open, items),
-            Vec::<String>::new()
-        );
+        assert_eq!(check(&report("ordered"), &plain).len(), 1);
+        assert_eq!(check(&report("ordered"), &open), Vec::<String>::new());
         // A recursion takes neither entry.
         let rec = e(r#"{"k C32": {"expect": "recursion", "slp": {"neon": "x"}}}"#);
-        assert_eq!(check(&report("scalar"), &rec, items).len(), 1);
+        assert_eq!(check(&report("scalar"), &rec).len(), 1);
     }
 
     #[test]
@@ -1702,33 +1698,33 @@ Args:
         let e = |json: &str| parse_expectations(json).unwrap();
         let decided =
             e(r#"{"k C32": {"expect": "vectorise", "decided": {"neon": "K-fir-10: the order"}}}"#);
-        // It satisfies every cause an `open` entry satisfies, without an open item.
+        // It satisfies every cause an `open` entry satisfies, without an issue.
         for status in ["scalar", "slp", "ordered"] {
             assert_eq!(
-                check(&report(status), &decided, ""),
+                check(&report(status), &decided),
                 Vec::<String>::new(),
                 "{status}"
             );
         }
         let block = e(r#"{"k C32": {"expect": "vectorise", "decided": {"neon": "B-ddc-2"}}}"#);
-        assert_eq!(check(&report("ordered"), &block, ""), Vec::<String>::new());
+        assert_eq!(check(&report("ordered"), &block), Vec::<String>::new());
         // A stale one is a finding.
-        assert_eq!(check(&report("vectorised"), &decided, "").len(), 1);
+        assert_eq!(check(&report("vectorised"), &decided).len(), 1);
         // It must name a decision.
         for text in ["the order", "K-fir", "K-10", "OK-fir-10", "K-Fir-1"] {
             let json = format!(
                 r#"{{"k C32": {{"expect": "vectorise", "decided": {{"neon": "{text}"}}}}}}"#
             );
-            assert_eq!(check(&report("ordered"), &e(&json), "").len(), 1, "{text}");
+            assert_eq!(check(&report("ordered"), &e(&json)).len(), 1, "{text}");
         }
         // Not both at one level.
         let both = e(
-            r#"{"k C32": {"expect": "vectorise", "open": {"neon": "open item IO6-9"}, "decided": {"neon": "K-fir-10"}}}"#,
+            r#"{"k C32": {"expect": "vectorise", "open": {"neon": "SLP trees only (#353)"}, "decided": {"neon": "K-fir-10"}}}"#,
         );
-        assert_eq!(check(&report("ordered"), &both, "| IO6-9: x |").len(), 1);
+        assert_eq!(check(&report("ordered"), &both).len(), 1);
         // A recursion takes none.
         let rec = e(r#"{"k C32": {"expect": "recursion", "decided": {"neon": "K-biquad-1"}}}"#);
-        assert_eq!(check(&report("scalar"), &rec, "").len(), 1);
+        assert_eq!(check(&report("scalar"), &rec).len(), 1);
     }
 
     #[test]

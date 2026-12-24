@@ -6,7 +6,7 @@
 
 **Fully completed:** Python golden package and CLI (`tests/golden/generate.py`, including `--check`) with pinned `requirements.txt`; the independent Python Q15 integer model with self-test; committed vectors for `q15_ops/*` and `scale/*` (17 files, byte-identical on regeneration); the Rust loader and `assert_matches` in `sdrk_testkit::golden`; Rust golden tests (`golden_basic`, `golden_env`, `golden_loader`); the `golden-check` CI job definition; `tests/golden/README.md` and the `docs/kernels.md` section. All R1.2 commands (fmt, clippy, workspace tests, `xtask check`, `xtask bare-metal`) and `generate.py --check` pass locally.
 
-**Open:** the `golden-check` CI job can only run on GitHub, so its first green run is not confirmed locally. Tracked in [`docs/open-items.md`](../open-items.md). Nothing else is partial.
+**Open:** the `golden-check` CI job can only run on GitHub, so its first green run is not confirmed locally. Tracked in `docs/open-items.md`. Nothing else is partial.
 
 ## Goal
 

@@ -1736,7 +1736,7 @@ pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
 /// - `convert_out_cu8`, `convert_out_real_ru8` at `sse2`, `sse4.2`, `avx2` and `neon`: VOLK's
 ///   `volk_32f_s32f_x2_convert_8u` of the level, the stronger opponent, although it does less
 ///   work (NaN as 255, the `f32` formula), with the extra work of ours stated in the `contract_trade`
-///   or the open item of the entry; KFR's expression of the contract (`NaN` as 0 by a select,
+///   or the open issue of the entry; KFR's expression of the contract (`NaN` as 0 by a select,
 ///   the `f64` formula `rint(x 128 + 127.5)`, clamped; 10 to 25 times slower, it stores byte by
 ///   byte) as information. At `avx512`
 ///   VOLK's machine runs its AVX2 protokernel, a lower level, which R006 does not judge; the

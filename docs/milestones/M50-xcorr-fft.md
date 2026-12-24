@@ -1,6 +1,6 @@
 # M50 — Kernel `xcorr_fft`: fast convolution / long correlator
 
-> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M07](M07-fft.md), [M43](M43-equalizer.md), [M49](M49-scramble.md) (the PRBS codes of the block) · Next: [M51](M51-spread.md)
+> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M07](M07-fft.md), [M43](M43-equalizer.md), [M49](M49-scramble.md) (the PRBS codes of the block) · Next: M51 (#357)
 
 > **Status: implemented** (2026-11-23, branch `m50-xcorr-fft`, decisions D2600 to D2621; delivered in steps: the kernel with scalar, reference and facade, golden cases, tests 1 to 6; the SIMD paths on every level and test 8; the block and kind `correlate` and test 7; the reference rows against liquid-dsp `fftfilt_cccf` and the measurements; see [Status](#status)) (written 2026-11-08, revised 2026-11-17 after an algorithm review (maintainer decision)). Kernel milestone of the DSSS/OFDM series (M48 to M56), one kernel per milestone. This is the "FFT-based fast convolution (overlap-save) as a block" item of the backlog, built now as a kernel because the sync-word correlator (`sync_detect`) needs it and any long matched filter can use it. The code-phase search (`code_search`, M53) does not call it: it computes its own circular correlation per Doppler bin and reuses only the idea.
 

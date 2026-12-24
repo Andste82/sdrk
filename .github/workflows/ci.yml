@@ -97,6 +97,10 @@ jobs:
 
   tree:
     needs: scope
+    # The check job of tree.yml reads the issues (`cargo xtask check issues --online`).
+    permissions:
+      contents: read
+      issues: read
     uses: ./.github/workflows/tree.yml
     secrets: inherit
     with:

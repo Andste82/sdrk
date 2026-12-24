@@ -90,6 +90,7 @@ The tree, with `[pr]` for every run and `[full]` for nightly and manual runs. Th
 ```text
 check                              gate: fmt · deny · clippy (x86-64, wasm32-wasip1 with SIMD128, sdrk-js on
 │                                  wasm32-unknown-unknown, thumbv7em) · xtask check (with cargo doc -D warnings) ·
+│                                  xtask check issues --online (every waiver names an open issue) ·
 │                                  schema · golden (pr: when tests/golden/ changed) · the benches workspace
 │                                  builds (pr: when kernels, benches, xtask or the toolchain changed)
 ├── check_msrv                     cargo +<rust-version> check --workspace                                    [pr]

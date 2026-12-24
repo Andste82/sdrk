@@ -2,7 +2,7 @@
 
 > Plan: [PLAN.md › Phase 9](../PLAN.md#phase-9--stabilization-and-extensions) · Depends on: [M31](M31-composite-tools.md) · Next: [M33](M33-noise-reduction.md)
 
-> Rescoped by maintainer decision D358 (2026-11-04). The original M32 ("plans": the six composite blocks rebuilt from primitive blocks with `Chain` and `Fork`, equal bit for bit) moved to the backlog ([BACKLOG.md › Phase 9](BACKLOG.md#phase-9--stabilization-and-extensions)); the file name is kept so that the links stay valid.
+> Rescoped by maintainer decision D358 (2026-11-04). The original M32 ("plans": the six composite blocks rebuilt from primitive blocks with `Chain` and `Fork`, equal bit for bit) moved to the backlog ([BACKLOG.md › Phase 9](../archive/ideas.md)); the file name is kept so that the links stay valid.
 
 ## Goal
 

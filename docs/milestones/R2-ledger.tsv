@@ -2,7 +2,7 @@
 # The ledger of round R2 (step 2): one row per unit of `cargo xtask harvest list`, or one row per
 # target where a unit carries parts to several targets (a decision on several kernels). Targets of later
 # steps do not exist yet; `cargo xtask harvest check --structure` checks the rows, the full check
-# runs once the targets exist. `#I<n>` is the n-th issue of the specification, numbered in step 10.
+# runs once the targets exist. An `issue` row names the GitHub issue `#<n>` that holds its key.
 # A section, table or decision with a part per kernel or block has one row per kernel or block file,
 # each with a phrase of its own part as the key; its generic part keeps a row at the generic target.
 # A decision on the FIR engine shared by fir, fir_decimate, fir_interpolate and resample goes to
@@ -872,7 +872,7 @@ docs/decisions-log.md:174	done	tools/xtask/src/emu.rs	softmmu
 docs/decisions-log.md:175	done	tools/xtask/src/count_embedded.rs	"implementation": "scalar",	
 docs/decisions-log.md:176	kernel	docs/kernels/convert_out.md	K-convert_out-6	
 docs/decisions-log.md:177	done	targets/qemu-cortex-m4/src/bin/count.rs	SYS_GET_CMDLINE takes a pointer to a buffer and its size and writes the length	
-docs/decisions-log.md:178	issue	#I1	PIE	open work
+docs/decisions-log.md:178	issue	#350	PIE	open work
 docs/decisions-log.md:179	done	examples/flows/nfm_receiver.yaml	with an 8 kHz channel filter	
 docs/decisions-log.md:180	kernel	docs/kernels/squelch.md	must lie in `(0, 0.5]`; every violation (also NaN and infinity) gives `InvalidParameter`	
 docs/decisions-log.md:181	kernel	docs/kernels/squelch.md	K-squelch-1	
@@ -1189,7 +1189,7 @@ docs/decisions-log.md:436	done	crates/sdrk-blocks/tests/common/mod.rs	check_bloc
 docs/decisions-log.md:437	done	crates/sdrk-blocks/tests/block_equals_kernel.rs	real_to_iq	
 docs/decisions-log.md:438	done	crates/sdrk-blocks/tests/block_equals_kernel.rs	real_to_iq	
 docs/decisions-log.md:439	block	docs/blocks/deemphasis.md	B-deemphasis-2	
-docs/decisions-log.md:440	archive	docs/archive/ideas.md	explicit-coefficient	
+docs/decisions-log.md:440	archive	docs/archive/ideas.md	biquad with explicit coefficients	
 docs/decisions-log.md:441	kernel	docs/kernels/noise_blank.md	K-noise_blank-1	
 docs/decisions-log.md:442	kernel	docs/kernels/noise_blank.md	K-noise_blank-2	
 docs/decisions-log.md:443	kernel	docs/kernels/noise_blank.md	K-noise_blank-3	
@@ -1414,7 +1414,7 @@ docs/decisions-log.md:650	block	docs/blocks/adsb_decode.md	B-adsb_decode-5
 docs/decisions-log.md:651	done	crates/sdrk-pipeline/tests/adsb_flows.rs	adsb_short_frames	
 docs/decisions-log.md:652	done	examples/flows/ook_receiver.json	cutoff_hz	
 docs/decisions-log.md:653	block	docs/blocks/ook_demod.md	B-ook_demod-4	
-docs/decisions-log.md:654	done	crates/sdrk-pipeline/tests/adsb_flows.rs	test5_frames_above_10_db_decode_and_no_false_frames	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
+docs/decisions-log.md:654	done	crates/sdrk-pipeline/tests/adsb_flows.rs	frames_above_10_db_decode_and_no_false_frames	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:655	superseded	docs/milestones/M63-dab-plus.md:146		stated by the rule
 docs/decisions-log.md:656	kernel	docs/kernels/dot_complex.md	K-dot_complex-1	
 docs/decisions-log.md:657	kernel	docs/kernels/dot_complex.md	K-dot_complex-2	
@@ -2164,7 +2164,7 @@ docs/decisions-log.md:1307	kernel	docs/kernels/equalize.md	The scalar weight upd
 docs/decisions-log.md:1308	kernel	docs/kernels/fir.md	K-fir-9	
 docs/decisions-log.md:1309	kernel	docs/kernels/dot.md	Forms tried	D3501 form tried
 docs/decisions-log.md:1310	kernel	docs/kernels/fir_interpolate.md	the sums of a column pass laid out as the outputs	D3502 form tried
-docs/decisions-log.md:1311	issue	#I5	SLP trees with a gain of only 1.03	open work
+docs/decisions-log.md:1311	issue	#354	SLP trees with a gain of only 1.03	open work
 docs/decisions-log.md:1312	kernel	docs/kernels/biquad.md	with the clamp in `i64`	D3504 form tried
 docs/decisions-log.md:1313	kernel	docs/kernels/dot.md	K-dot-2	
 docs/decisions-log.md:1314	done	crates/sdrk-kernels-scalar/src/block.rs	pub(super) fn map_pairs	
@@ -2216,7 +2216,7 @@ docs/decisions-log.md:1348	history			follow-ups of a documents cleanup, done; R2
 docs/decisions-log.md:1349	history			the cleanup of the decision files, which R2 replaces
 docs/decisions-log.md:1350	superseded	docs/rules.md:43		stated by the rule
 docs/decisions-log.md:1351	superseded	docs/rules.md:83		stated by the rule
-docs/decisions-log.md:1352	issue	#I3	where a SIMD entry spends its cycles	open work
+docs/decisions-log.md:1352	issue	#352	where a SIMD entry spends its cycles	open work
 docs/decisions-log.md:1353	superseded	docs/rules.md:43		stated by the rule
 docs/decisions-log.md:1354	kernel	docs/kernels/biquad.md	K-biquad-13	
 docs/decisions-log.md:1355	kernel	docs/kernels/add.md	K-add-4	
@@ -2310,7 +2310,7 @@ docs/decisions-log.md:1434	superseded	docs/rules.md:27		stated by the rule
 docs/decisions-log.md:1435	superseded	docs/rules.md:27		stated by the rule
 docs/decisions-log.md:1436	superseded	docs/rules.md:27		stated by the rule
 docs/decisions-log.md:1437	superseded	docs/rules.md:76		stated by the rule
-docs/decisions-log.md:1438	issue	#I1	kernel variants of their own	open work
+docs/decisions-log.md:1438	issue	#350	kernel variants of their own	open work
 docs/decisions-log.md:1439	history			notes on open items, which R2 replaces
 docs/decisions-log.md:1440	superseded	docs/rules.md:66		stated by the rule
 docs/decisions-log.md:1441	kernel	docs/kernels/convert_out.md	K-convert_out-7	
@@ -2324,7 +2324,7 @@ docs/decisions-log.md:1445	kernel	docs/kernels/auto_notch.md	The prediction and 
 docs/decisions-log.md:1445	kernel	docs/kernels/channelize.md	The ordered `f32` column sums stay scalar loops.	the proof for channelize; vectorize.json names K-channelize-9
 docs/decisions-log.md:1445	kernel	docs/kernels/fir.md	The ordered `f32` sums stay scalar loops.	the proof for the FIR engine; vectorize.json names K-fir-10
 docs/decisions-log.md:1445	kernel	docs/kernels/equalize.md	K-equalize-18	the proof for equalize; vectorize.json names K-equalize-18
-docs/decisions-log.md:1446	issue	#I4	polyphase	open work
+docs/decisions-log.md:1446	issue	#353	polyphase	open work
 docs/decisions-log.md:1447	kernel	docs/kernels/equalize.md	The scalar weight update in quads with the window powers in the order before	
 docs/decisions-log.md:1448	kernel	docs/kernels/interleave.md	K-interleave-3	
 docs/decisions-log.md:1448	kernel	docs/kernels/deinterleave.md	the ties and	D3907: the SIMD paths not switched to the scalar code
@@ -2376,7 +2376,7 @@ docs/decisions-log.md:1468	history			the go for a finished round
 docs/decisions-log.md:1469	doc	docs/testing.md	the virtual devices for the stream traits and the loopback channel simulator	the split of the test kit
 docs/decisions-log.md:1470	crate	crates/sdrk-kernels-scalar/README.md	sdrk-kernels-scalar	
 docs/decisions-log.md:1471	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-8	
-docs/decisions-log.md:1472	issue	#I6	once per block call	open work
+docs/decisions-log.md:1472	issue	#355	once per block call	open work
 docs/decisions-log.md:1473	crate	crates/sdrk/Cargo.toml	default = ["simd"]	the default features of the facade
 docs/decisions-log.md:1474	crate	crates/sdrk/README.md	`Sdrk` runs every kernel on the fastest path of the platform	
 docs/decisions-log.md:1475	doc	docs/testing.md	above `sdrk-testkit`	the dependencies of the test kit split
@@ -2395,7 +2395,7 @@ docs/decisions-log.md:1486	rule	docs/rules.md	R110 | **No tuning of the inliner 
 docs/decisions-log.md:1486	kernel	docs/kernels/fft.md	the rest is the dispatch per call around the unchanged 64-point kernel	D4100 adds to the acceptance of fft_64 at avx2-runtime: the cost of the dispatch per call around the unchanged 64-point kernel
 docs/decisions-log.md:1486	kernel	docs/kernels/fft.md	the small cost of the out-of-line stages is accepted	D4100 accepts the scalar entries as the deterministic structure of the scalar C32 FFT (D4069)
 docs/decisions-log.md:1486	kernel	docs/kernels/costas.md	its value pinned to that of `sdrk_core::num` by a test	D4100: the copy of not_finite in the scalar crate stays
-docs/decisions-log.md:1486	issue	#I6	re-checks `fft_64` at `avx2-runtime`	the round of dispatch once per block call re-checks fft_64 at avx2-runtime
+docs/decisions-log.md:1486	issue	#355	re-checks `fft_64` at `avx2-runtime`	the round of dispatch once per block call re-checks fft_64 at avx2-runtime
 docs/decisions-log.md:1487	crate	crates/sdrk-kernels-simd/README.md	one file per kernel per architecture folder with the kernel's name	
 docs/decisions-log.md:1488	crate	crates/sdrk/README.md	has no code of its own	
 docs/decisions-log.md:1489	history			a measurement of its day; benches/results hold the state
@@ -2735,7 +2735,7 @@ docs/embedded.md:59	doc	docs/testing.md	is copied by `build.rs` into `OUT_DIR`	m
 docs/embedded.md:70	doc	docs/testing.md	is the board variant	moved into testing.md
 docs/embedded.md:79	doc	docs/testing.md	The emulator is stopped once	moved into testing.md
 docs/embedded.md:98	method	docs/method.md	Cortex-M4	the instruction counts are a measure: method.md
-docs/embedded.md:110	issue	#I1	boards	not verified on boards: the embedded issue
+docs/embedded.md:110	issue	#350	boards	not verified on boards: the embedded issue
 docs/io.md:1	crate	crates/sdrk-io-files/README.md	depends on `sdrk-io` and `serde_json`	
 docs/io.md:7	crate	crates/sdrk-io-files/README.md	a partial sample at the end of the file is dropped	
 docs/io.md:11	crate	crates/sdrk-io-files/README.md	, `core:metadata_only` and `core:header_bytes` other than 0	
@@ -2844,80 +2844,80 @@ docs/kernels.md:673	doc	docs/testing.md	The suite
 docs/kernels.md:686	doc	tests/golden/README.md	Golden vectors	the platform fact (last bit on Windows and arm64) to method.md
 docs/kernels.md:690	rule	docs/rules.md	In the SIMD backend a kernel is either bit-exact with the scalar	the classes; the per-kernel exceptions to their files
 docs/milestones/BACKLOG.md:1	history			the title of the backlog
-docs/milestones/BACKLOG.md:7	issue	#I1	kernel variants of their own	Helium, ESP32-S3 PIE, RISC-V Vector, DSSS embedded paths
-docs/milestones/BACKLOG.md:17	archive	docs/archive/ideas.md	Phase 8	the heading; its bullets are units of their own
-docs/milestones/BACKLOG.md:19	archive	docs/archive/ideas.md	C bindings	an idea
+docs/milestones/BACKLOG.md:7	issue	#350	kernel variants of their own	Helium, ESP32-S3 PIE, RISC-V Vector, DSSS embedded paths
+docs/milestones/BACKLOG.md:17	history			the heading of a section; its bullets are units of their own
+docs/milestones/BACKLOG.md:19	archive	docs/archive/ideas.md	C and Python bindings	an idea
 docs/milestones/BACKLOG.md:20	archive	docs/archive/ideas.md	Python bindings	an idea
 docs/milestones/BACKLOG.md:21	doc	docs/architecture.md	The public API stays binding-friendly	
-docs/milestones/BACKLOG.md:23	archive	docs/archive/ideas.md	Phase 9	the heading; its bullets are units of their own
+docs/milestones/BACKLOG.md:23	history			the heading of a section; its bullets are units of their own
 docs/milestones/BACKLOG.md:25	method	docs/method.md	a regeneration on Windows or Linux arm64 changes the last bit	the platform fact: other last bits on Windows and Linux arm64
 docs/milestones/BACKLOG.md:27	history			dropped by the maintainer: sdrk-io 1.0 conformance (R2 Issues)
-docs/milestones/BACKLOG.md:28	archive	docs/archive/ideas.md	Kernels and blocks	an idea
-docs/milestones/BACKLOG.md:29	archive	docs/archive/ideas.md	FFT extensions	an idea
-docs/milestones/BACKLOG.md:31	archive	docs/archive/ideas.md	Spread spectrum and multicarrier	an idea
-docs/milestones/BACKLOG.md:32	archive	docs/archive/ideas.md	DSSS/OFDM kernels M49–M56 CQ15	an idea
-docs/milestones/BACKLOG.md:41	archive	docs/archive/ideas.md	One modulator and one	an idea
+docs/milestones/BACKLOG.md:28	archive	docs/archive/ideas.md	Kernel iq_balance	an idea
+docs/milestones/BACKLOG.md:29	archive	docs/archive/ideas.md	Q15 real FFT and its inverse	an idea
+docs/milestones/BACKLOG.md:31	archive	docs/archive/ideas.md	DSSS and MC-CDMA composites and code families	an idea
+docs/milestones/BACKLOG.md:32	archive	docs/archive/ideas.md	xcorr_fft CQ15 variant	an idea
+docs/milestones/BACKLOG.md:41	archive	docs/archive/ideas.md	One modulator and demodulator for every linear constellation	an idea
 docs/milestones/BACKLOG.md:42	archive	docs/archive/ideas.md	Offset modulations	an idea
 docs/milestones/BACKLOG.md:43	archive	docs/archive/ideas.md	Cross QAM and APSK	an idea
 docs/milestones/BACKLOG.md:44	history			done as a finished round; the code and its decisions hold it
-docs/milestones/BACKLOG.md:45	archive	docs/archive/ideas.md	Generic building blocks for	an idea
-docs/milestones/BACKLOG.md:56	archive	docs/archive/ideas.md	Roadmap DAB / DAB+	an idea
-docs/milestones/BACKLOG.md:63	archive	docs/archive/ideas.md	Analysis blocks	an idea
-docs/milestones/BACKLOG.md:64	archive	docs/archive/ideas.md	Digital modes after M44	an idea
-docs/milestones/BACKLOG.md:67	archive	docs/archive/ideas.md	A coherence criterion for	an idea
-docs/milestones/BACKLOG.md:68	archive	docs/archive/ideas.md	Analysis blocks	an idea
-docs/milestones/BACKLOG.md:69	archive	docs/archive/ideas.md	Digital modes after M44	an idea
-docs/milestones/BACKLOG.md:70	archive	docs/archive/ideas.md	Symmetric RDS blocks	an idea
+docs/milestones/BACKLOG.md:45	archive	docs/archive/ideas.md	Small linear block codes	an idea
+docs/milestones/BACKLOG.md:56	archive	docs/archive/ideas.md	DVB-T receive	an idea
+docs/milestones/BACKLOG.md:63	issue	#191	analysis and statistics blocks	open work: the analysis blocks
+docs/milestones/BACKLOG.md:64	archive	docs/archive/ideas.md	Constellation and eye diagram frames	an idea
+docs/milestones/BACKLOG.md:67	archive	docs/archive/ideas.md	Coherence criterion for wideband events	an idea
+docs/milestones/BACKLOG.md:68	issue	#191	analysis and statistics blocks	open work: the analysis blocks
+docs/milestones/BACKLOG.md:69	archive	docs/archive/ideas.md	Constellation and eye diagram frames	an idea
+docs/milestones/BACKLOG.md:70	archive	docs/archive/ideas.md	Symmetric RDS transmit blocks	an idea
 docs/milestones/BACKLOG.md:71	archive	docs/archive/ideas.md	Plans of the composite	an idea
 docs/milestones/BACKLOG.md:72	archive	docs/archive/ideas.md	Optimized square-root Nyquist pulse	an idea
 docs/milestones/BACKLOG.md:73	archive	docs/archive/ideas.md	biquad with explicit coefficients	an idea
 docs/milestones/BACKLOG.md:74	archive	docs/archive/ideas.md	Composition	an idea
 docs/milestones/BACKLOG.md:75	archive	docs/archive/ideas.md	AFC on random data	an idea
-docs/milestones/BACKLOG.md:76	archive	docs/archive/ideas.md	Noise reduction and audio	an idea
-docs/milestones/BACKLOG.md:77	issue	#I1	boards	open work: the targets on boards
+docs/milestones/BACKLOG.md:76	archive	docs/archive/ideas.md	Spectral noise reduction	an idea
+docs/milestones/BACKLOG.md:77	issue	#350	boards	open work: the targets on boards
 docs/milestones/BACKLOG.md:78	history			dropped by the maintainer: the SoapySDR gaps (R2 Issues)
-docs/milestones/BACKLOG.md:79	archive	docs/archive/ideas.md	Optional	an idea
+docs/milestones/BACKLOG.md:79	archive	docs/archive/ideas.md	Flow shorthand and flow compilation for MCUs	an idea
 docs/milestones/BACKLOG.md:80	history			dropped by the maintainer: publishing crates and npm (R2 Issues)
-docs/milestones/BACKLOG.md:82	issue	#I1	embedded CI	resume the paused embedded CI
-docs/milestones/BACKLOG.md:86	issue	#I1	embedded CI	
-docs/milestones/BACKLOG.md:87	issue	#I1	embedded CI	
-docs/milestones/BACKLOG.md:88	issue	#I1	embedded CI	
-docs/milestones/BACKLOG.md:89	issue	#I1	embedded CI	
+docs/milestones/BACKLOG.md:82	issue	#350	embedded CI	resume the paused embedded CI
+docs/milestones/BACKLOG.md:86	issue	#350	embedded CI	
+docs/milestones/BACKLOG.md:87	issue	#350	embedded CI	
+docs/milestones/BACKLOG.md:88	issue	#350	embedded CI	
+docs/milestones/BACKLOG.md:89	issue	#350	embedded CI	
 docs/milestones/BACKLOG.md:96	history			the heading of the parked items; each item is a unit of its own
 docs/milestones/BACKLOG.md:100	history			dropped by the maintainer: publishing crates and npm (R2 Issues)
-docs/milestones/BACKLOG.md:101	issue	#I1	emulators	open work
-docs/milestones/BACKLOG.md:102	issue	#I3	cortex-a76 misprediction penalty	open work
+docs/milestones/BACKLOG.md:101	issue	#350	emulators	open work
+docs/milestones/BACKLOG.md:102	issue	#352	cortex-a76 misprediction penalty	open work
 docs/milestones/BACKLOG.md:103	history			dropped by the maintainer: bresser_3ch (R2 Issues)
-docs/milestones/BACKLOG.md:104	issue	#I1	Cortex-M4	open work: the Cortex-M4 gate
-docs/milestones/BACKLOG.md:106	archive	docs/archive/ideas.md	Later	
-docs/milestones/BACKLOG.md:108	archive	docs/archive/ideas.md	Multi-threaded runner that sleeps	an idea
-docs/milestones/BACKLOG.md:109	archive	docs/archive/ideas.md	Data-parallel blocks for OFDM	an idea
+docs/milestones/BACKLOG.md:104	issue	#350	Cortex-M4	open work: the Cortex-M4 gate
+docs/milestones/BACKLOG.md:106	history			the heading of a section; its bullets are units of their own
+docs/milestones/BACKLOG.md:108	archive	docs/archive/ideas.md	Multithreaded runner	an idea
+docs/milestones/BACKLOG.md:109	archive	docs/archive/ideas.md	Data-parallel lane blocks	an idea
 docs/milestones/BACKLOG.md:110	archive	docs/archive/ideas.md	Repetition in flow descriptions	an idea
-docs/milestones/BACKLOG.md:111	archive	docs/archive/ideas.md	Network splits using the	an idea
+docs/milestones/BACKLOG.md:111	archive	docs/archive/ideas.md	Network splits over the wire format	an idea
 docs/milestones/BACKLOG.md:112	archive	docs/archive/ideas.md	Metrics and tracing of	an idea
 docs/milestones/BACKLOG.md:113	archive	docs/archive/ideas.md	GPU groups	an idea
 docs/milestones/BACKLOG.md:115	done	tests/golden/generate.py		the seeds stay in the case code
-docs/milestones/CONVENTIONS-M49-M56.md:1	issue	#I7	Shared conventions for M49 to M56 (revision 2026-11-17; §D.1 aligned with docs/rules.md on 2026-12-12)	conventions shared by #I7 to #I12; each issue body carries what it uses
-docs/milestones/CONVENTIONS-M49-M56.md:10	issue	#I7	0. Where each item is introduced	conventions shared by #I7 to #I12; each issue body carries what it uses
+docs/milestones/CONVENTIONS-M49-M56.md:1	issue	#357	Shared conventions for the DSSS and OFDM kernel series (revision 2026-11-17; §D.1 aligned with docs/rules.md on 2026-12-12)	conventions shared by #357 to #362; each issue body carries what it uses
+docs/milestones/CONVENTIONS-M49-M56.md:10	issue	#357	0. Where each item is introduced	conventions shared by #357 to #362; each issue body carries what it uses
 docs/milestones/CONVENTIONS-M49-M56.md:25	superseded	docs/kernels.md:554		the same text, §A, is in kernels.md
 docs/milestones/CONVENTIONS-M49-M56.md:29	superseded	docs/kernels.md:554		the same text, §A, is in kernels.md
 docs/milestones/CONVENTIONS-M49-M56.md:50	superseded	docs/kernels.md:554		the same text, §A, is in kernels.md
 docs/milestones/CONVENTIONS-M49-M56.md:59	superseded	docs/kernels.md:554		the same text, §A, is in kernels.md
 docs/milestones/CONVENTIONS-M49-M56.md:71	superseded	docs/kernels.md:554		the same text, §A, is in kernels.md
-docs/milestones/CONVENTIONS-M49-M56.md:80	issue	#I7	B. Bit-packed code format	introduced by spread; shared by #I7 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:82	issue	#I7	B.1 Chip order and value (applies to every code of M50 to M56)	introduced by spread; shared by #I7 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:88	issue	#I7	B.2 Packed form	introduced by spread; shared by #I7 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:99	issue	#I7	B.3 Length, period and position	introduced by spread; shared by #I7 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:106	issue	#I7	B.4 Types (introduced by M51 in `sdrk_core::kernels::code`)	introduced by spread; shared by #I7 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:135	issue	#I8	C. `CQ15` growth and scaling	shared by #I8 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:139	issue	#I8	C.1 Accumulations: output shift (introduced by M52; `despread`)	introduced by despread
-docs/milestones/CONVENTIONS-M49-M56.md:154	issue	#I12	C.2 Transforms: per-stage shift (introduced by M56; the M07 FFT rule)	introduced by fwht
-docs/milestones/CONVENTIONS-M49-M56.md:172	archive	docs/archive/ideas.md	Overlap-save	backlog, not built
+docs/milestones/CONVENTIONS-M49-M56.md:80	issue	#357	B. Bit-packed code format	introduced by spread; shared by #357 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:82	issue	#357	B.1 Chip order and value (applies to every code of the DSSS and OFDM kernel series)	introduced by spread; shared by #357 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:88	issue	#357	B.2 Packed form	introduced by spread; shared by #357 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:99	issue	#357	B.3 Length, period and position	introduced by spread; shared by #357 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:106	issue	#357	B.4 Types (introduced by #357 in `sdrk_core::kernels::code`)	introduced by spread; shared by #357 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:135	issue	#358	C. `CQ15` growth and scaling	shared by #358 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:139	issue	#358	C.1 Accumulations: output shift (introduced by #358; `despread`)	introduced by despread
+docs/milestones/CONVENTIONS-M49-M56.md:154	issue	#362	C.2 Transforms: per-stage shift (introduced by #362; the the FFT milestone FFT rule)	introduced by fwht
+docs/milestones/CONVENTIONS-M49-M56.md:172	archive	docs/archive/ideas.md	xcorr_fft CQ15 variant	backlog, not built
 docs/milestones/CONVENTIONS-M49-M56.md:184	superseded	docs/rules.md:43		rule 12 and rule 29 state it
 docs/milestones/CONVENTIONS-M49-M56.md:186	superseded	docs/rules.md:43		rule 12 and rule 29 state it
-docs/milestones/CONVENTIONS-M49-M56.md:207	issue	#I7	D.2 Contract patterns that keep SIMD bit-identical	shared by #I7 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:223	issue	#I7	D.3 Tolerance-class compositions (M50, M53)	shared by #I7 to #I12
-docs/milestones/CONVENTIONS-M49-M56.md:232	issue	#I7	D.4 Application per milestone	shared by #I7 to #I12
+docs/milestones/CONVENTIONS-M49-M56.md:207	issue	#357	D.2 Contract patterns that keep SIMD bit-identical	shared by #357 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:223	issue	#357	D.3 Tolerance-class compositions (the `xcorr_fft` milestone, #359)	shared by #357 to #362
+docs/milestones/CONVENTIONS-M49-M56.md:232	issue	#357	D.4 Application per milestone	shared by #357 to #362
 docs/milestones/M00-workspace-foundation.md:1	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M00-workspace-foundation.md:5	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M00-workspace-foundation.md:9	history			a finished round: the code, tests and decisions hold it
@@ -3215,78 +3215,78 @@ docs/milestones/M14-wasm-bindings.md:216	history			a finished round: the code, t
 docs/milestones/M14-wasm-bindings.md:220	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M14-wasm-bindings.md:224	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M14-wasm-bindings.md:233	history			a finished round: the code, tests and decisions hold it
-docs/milestones/M15-emulator-targets.md:1	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:5	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:12	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:16	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:144	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:150	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:152	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:161	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:176	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:181	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:185	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:189	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:197	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:201	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:208	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:212	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M15-emulator-targets.md:219	history			a finished round; its parked items M15-2 to M15-4 are #I1
-docs/milestones/M16-esp32-p4-pie-backend.md:1	issue	#I1	M16 — ESP32-P4 PIE backend (first embedded backend) and static instruction counting	the milestone M16 not done: the issue body is its full specification
-docs/milestones/M16-esp32-p4-pie-backend.md:7	issue	#I1	Goal	
-docs/milestones/M16-esp32-p4-pie-backend.md:11	issue	#I1	Why	
+docs/milestones/M15-emulator-targets.md:1	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:5	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:12	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:16	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:144	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:150	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:152	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:161	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:176	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:181	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:185	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:189	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:197	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:201	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:208	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:212	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M15-emulator-targets.md:219	history			a finished round; its parked items M15-2 to M15-4 are #350
+docs/milestones/M16-esp32-p4-pie-backend.md:1	issue	#350	ESP32-P4 PIE backend (first embedded backend) and static instruction counting	the milestone M16 not done: the issue body is its full specification
+docs/milestones/M16-esp32-p4-pie-backend.md:7	issue	#350	Goal	
+docs/milestones/M16-esp32-p4-pie-backend.md:11	issue	#350	Why	
 docs/milestones/M16-esp32-p4-pie-backend.md:21	superseded	docs/milestones/M63-dab-plus.md:36		older wording of R1.1
 docs/milestones/M16-esp32-p4-pie-backend.md:44	superseded	docs/milestones/M63-dab-plus.md:59		older wording of R2.f
 docs/milestones/M16-esp32-p4-pie-backend.md:55	superseded	docs/milestones/M63-dab-plus.md:71		older wording of R2.q
-docs/milestones/M16-esp32-p4-pie-backend.md:141	issue	#I1	Scope	
-docs/milestones/M16-esp32-p4-pie-backend.md:147	issue	#I1	Specification	
-docs/milestones/M16-esp32-p4-pie-backend.md:149	issue	#I1	1. Instruction encodings without a special toolchain	
-docs/milestones/M16-esp32-p4-pie-backend.md:159	issue	#I1	2. Crate and facade	
-docs/milestones/M16-esp32-p4-pie-backend.md:167	issue	#I1	3. Kernel contracts (unchanged from the scalar)	
-docs/milestones/M16-esp32-p4-pie-backend.md:178	issue	#I1	4. Verification	
-docs/milestones/M16-esp32-p4-pie-backend.md:184	issue	#I1	5. Comparison with ESP-DSP (static instruction count)	
-docs/milestones/M16-esp32-p4-pie-backend.md:194	issue	#I1	6. Spike results (2026-10-24)	
-docs/milestones/M16-esp32-p4-pie-backend.md:203	issue	#I1	Test vectors	
-docs/milestones/M16-esp32-p4-pie-backend.md:207	issue	#I1	Tests	
-docs/milestones/M16-esp32-p4-pie-backend.md:215	issue	#I1	Acceptance	
-docs/milestones/M16-esp32-p4-pie-backend.md:219	issue	#I1	Deliverables checklist	
-docs/milestones/M17-rvv-backend.md:1	issue	#I1	M17 — RISC-V Vector (RVV 1.0) backend with vector-length-agnostic kernels	the milestone M17 not done: the issue body is its full specification
-docs/milestones/M17-rvv-backend.md:7	issue	#I1	Goal	
-docs/milestones/M17-rvv-backend.md:11	issue	#I1	Why	
-docs/milestones/M17-rvv-backend.md:142	issue	#I1	Scope	
-docs/milestones/M17-rvv-backend.md:148	issue	#I1	Specification	
-docs/milestones/M17-rvv-backend.md:150	issue	#I1	0. Smoke test first	
-docs/milestones/M17-rvv-backend.md:154	issue	#I1	1. Crate, toolchain and unsafe policy	
-docs/milestones/M17-rvv-backend.md:163	issue	#I1	2. Vector-length-agnostic programming rules (normative)	
-docs/milestones/M17-rvv-backend.md:172	issue	#I1	3. Kernel contracts	
-docs/milestones/M17-rvv-backend.md:188	issue	#I1	4. Availability and dispatch	
-docs/milestones/M17-rvv-backend.md:194	issue	#I1	5. Tooling and targets	
-docs/milestones/M17-rvv-backend.md:201	issue	#I1	6. Verification	
-docs/milestones/M17-rvv-backend.md:208	issue	#I1	7. `xtask check rvv`	
-docs/milestones/M17-rvv-backend.md:216	issue	#I1	8. Instruction counting	
-docs/milestones/M17-rvv-backend.md:222	issue	#I1	9. CI (`.github/workflows/ci.yml`)	
-docs/milestones/M17-rvv-backend.md:232	issue	#I1	Test vectors	
-docs/milestones/M17-rvv-backend.md:236	issue	#I1	Tests	
-docs/milestones/M17-rvv-backend.md:245	issue	#I1	Acceptance	
-docs/milestones/M17-rvv-backend.md:249	issue	#I1	Deliverables checklist	
-docs/milestones/M18-arm-dsp-backend.md:1	issue	#I1	M18 — Arm DSP-extension backend (Cortex-M4/M7/M33) with CMSIS-DSP comparison	the milestone M18 not done: the issue body is its full specification
-docs/milestones/M18-arm-dsp-backend.md:7	issue	#I1	Goal	
-docs/milestones/M18-arm-dsp-backend.md:11	issue	#I1	Why	
-docs/milestones/M18-arm-dsp-backend.md:142	issue	#I1	Scope	
-docs/milestones/M18-arm-dsp-backend.md:148	issue	#I1	Specification	
-docs/milestones/M18-arm-dsp-backend.md:150	issue	#I1	0. Smoke test first	
-docs/milestones/M18-arm-dsp-backend.md:154	issue	#I1	1. Crate, toolchain and unsafe policy	
-docs/milestones/M18-arm-dsp-backend.md:163	issue	#I1	2. Kernel contracts (all bit-exact except the FFT)	
-docs/milestones/M18-arm-dsp-backend.md:175	issue	#I1	3. Facade	
-docs/milestones/M18-arm-dsp-backend.md:179	issue	#I1	4. Verification	
-docs/milestones/M18-arm-dsp-backend.md:185	issue	#I1	5. Targets (extension of M15 §2)	
-docs/milestones/M18-arm-dsp-backend.md:195	issue	#I1	6. Comparison with CMSIS-DSP	
-docs/milestones/M18-arm-dsp-backend.md:202	issue	#I1	7. CI additions	
-docs/milestones/M18-arm-dsp-backend.md:212	issue	#I1	8. Documentation	
-docs/milestones/M18-arm-dsp-backend.md:216	issue	#I1	Test vectors	
-docs/milestones/M18-arm-dsp-backend.md:220	issue	#I1	Tests	
-docs/milestones/M18-arm-dsp-backend.md:228	issue	#I1	Acceptance	
-docs/milestones/M18-arm-dsp-backend.md:232	issue	#I1	Deliverables checklist	
+docs/milestones/M16-esp32-p4-pie-backend.md:141	issue	#350	Scope	
+docs/milestones/M16-esp32-p4-pie-backend.md:147	issue	#350	Specification	
+docs/milestones/M16-esp32-p4-pie-backend.md:149	issue	#350	1. Instruction encodings without a special toolchain	
+docs/milestones/M16-esp32-p4-pie-backend.md:159	issue	#350	2. Crate and facade	
+docs/milestones/M16-esp32-p4-pie-backend.md:167	issue	#350	3. Kernel contracts (unchanged from the scalar)	
+docs/milestones/M16-esp32-p4-pie-backend.md:178	issue	#350	4. Verification	
+docs/milestones/M16-esp32-p4-pie-backend.md:184	issue	#350	5. Comparison with ESP-DSP (static instruction count)	
+docs/milestones/M16-esp32-p4-pie-backend.md:194	issue	#350	6. Spike results (2026-10-24)	
+docs/milestones/M16-esp32-p4-pie-backend.md:203	issue	#350	Test vectors	
+docs/milestones/M16-esp32-p4-pie-backend.md:207	issue	#350	Tests	
+docs/milestones/M16-esp32-p4-pie-backend.md:215	issue	#350	Acceptance	
+docs/milestones/M16-esp32-p4-pie-backend.md:219	issue	#350	Deliverables checklist	
+docs/milestones/M17-rvv-backend.md:1	issue	#350	RISC-V Vector (RVV 1.0) backend with vector-length-agnostic kernels	the milestone M17 not done: the issue body is its full specification
+docs/milestones/M17-rvv-backend.md:7	issue	#350	Goal	
+docs/milestones/M17-rvv-backend.md:11	issue	#350	Why	
+docs/milestones/M17-rvv-backend.md:142	issue	#350	Scope	
+docs/milestones/M17-rvv-backend.md:148	issue	#350	Specification	
+docs/milestones/M17-rvv-backend.md:150	issue	#350	0. Smoke test first	
+docs/milestones/M17-rvv-backend.md:154	issue	#350	1. Crate, toolchain and unsafe policy	
+docs/milestones/M17-rvv-backend.md:163	issue	#350	2. Vector-length-agnostic programming rules (normative)	
+docs/milestones/M17-rvv-backend.md:172	issue	#350	3. Kernel contracts	
+docs/milestones/M17-rvv-backend.md:188	issue	#350	4. Availability and dispatch	
+docs/milestones/M17-rvv-backend.md:194	issue	#350	5. Tooling and targets	
+docs/milestones/M17-rvv-backend.md:201	issue	#350	6. Verification	
+docs/milestones/M17-rvv-backend.md:208	issue	#350	7. `xtask check rvv`	
+docs/milestones/M17-rvv-backend.md:216	issue	#350	8. Instruction counting	
+docs/milestones/M17-rvv-backend.md:222	issue	#350	9. CI (`.github/workflows/ci.yml`)	
+docs/milestones/M17-rvv-backend.md:232	issue	#350	Test vectors	
+docs/milestones/M17-rvv-backend.md:236	issue	#350	Tests	
+docs/milestones/M17-rvv-backend.md:245	issue	#350	Acceptance	
+docs/milestones/M17-rvv-backend.md:249	issue	#350	Deliverables checklist	
+docs/milestones/M18-arm-dsp-backend.md:1	issue	#350	Arm DSP-extension backend (Cortex-M4/M7/M33) with CMSIS-DSP comparison	the milestone M18 not done: the issue body is its full specification
+docs/milestones/M18-arm-dsp-backend.md:7	issue	#350	Goal	
+docs/milestones/M18-arm-dsp-backend.md:11	issue	#350	Why	
+docs/milestones/M18-arm-dsp-backend.md:142	issue	#350	Scope	
+docs/milestones/M18-arm-dsp-backend.md:148	issue	#350	Specification	
+docs/milestones/M18-arm-dsp-backend.md:150	issue	#350	0. Smoke test first	
+docs/milestones/M18-arm-dsp-backend.md:154	issue	#350	1. Crate, toolchain and unsafe policy	
+docs/milestones/M18-arm-dsp-backend.md:163	issue	#350	2. Kernel contracts (all bit-exact except the FFT)	
+docs/milestones/M18-arm-dsp-backend.md:175	issue	#350	3. Facade	
+docs/milestones/M18-arm-dsp-backend.md:179	issue	#350	4. Verification	
+docs/milestones/M18-arm-dsp-backend.md:185	issue	#350	5. Targets (extension of the emulator targets §2)	
+docs/milestones/M18-arm-dsp-backend.md:195	issue	#350	6. Comparison with CMSIS-DSP	
+docs/milestones/M18-arm-dsp-backend.md:202	issue	#350	7. CI additions	
+docs/milestones/M18-arm-dsp-backend.md:212	issue	#350	8. Documentation	
+docs/milestones/M18-arm-dsp-backend.md:216	issue	#350	Test vectors	
+docs/milestones/M18-arm-dsp-backend.md:220	issue	#350	Tests	
+docs/milestones/M18-arm-dsp-backend.md:228	issue	#350	Acceptance	
+docs/milestones/M18-arm-dsp-backend.md:232	issue	#350	Deliverables checklist	
 docs/milestones/M19-nfm-squelch.md:1	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M19-nfm-squelch.md:5	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M19-nfm-squelch.md:13	history			a finished round: the code, tests and decisions hold it
@@ -3980,235 +3980,235 @@ docs/milestones/M50-xcorr-fft.md:276	history			a finished round: the code, tests
 docs/milestones/M50-xcorr-fft.md:289	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M50-xcorr-fft.md:293	history			a finished round: the code, tests and decisions hold it
 docs/milestones/M50-xcorr-fft.md:305	history			a finished round: the code, tests and decisions hold it
-docs/milestones/M51-spread.md:1	issue	#I7	M51 — Kernel `spread`: direct-sequence spreading	the milestone M51 not done: the issue body is its full specification
-docs/milestones/M51-spread.md:15	issue	#I7	Goal	
-docs/milestones/M51-spread.md:19	issue	#I7	Why	
-docs/milestones/M51-spread.md:23	issue	#I7	Order	
-docs/milestones/M51-spread.md:157	issue	#I7	Scope	
-docs/milestones/M51-spread.md:163	issue	#I7	Specification	
-docs/milestones/M51-spread.md:167	issue	#I7	1. Trait, state, code and indexing	
-docs/milestones/M51-spread.md:227	issue	#I7	2. Scalar and Reference	
-docs/milestones/M51-spread.md:231	issue	#I7	3. Contract	
-docs/milestones/M51-spread.md:240	issue	#I7	4. Golden vectors	
-docs/milestones/M51-spread.md:256	issue	#I7	5. Cost, SIMD plan and reference rows	
-docs/milestones/M51-spread.md:282	issue	#I7	6. Block and kind `spread`	
-docs/milestones/M51-spread.md:294	issue	#I7	Tests	
-docs/milestones/M51-spread.md:315	issue	#I7	Acceptance	
-docs/milestones/M51-spread.md:319	issue	#I7	Deliverables checklist	
-docs/milestones/M51-spread.md:331	issue	#I7	Status	
-docs/milestones/M52-despread.md:1	issue	#I8	M52 — Kernel `despread`: integrate-and-dump correlation	the milestone M52 not done: the issue body is its full specification
-docs/milestones/M52-despread.md:17	issue	#I8	Goal	
-docs/milestones/M52-despread.md:21	issue	#I8	Why	
-docs/milestones/M52-despread.md:25	issue	#I8	Order	
-docs/milestones/M52-despread.md:159	issue	#I8	Scope	
-docs/milestones/M52-despread.md:165	issue	#I8	Specification	
-docs/milestones/M52-despread.md:169	issue	#I8	1. Trait, state, indexing	
-docs/milestones/M52-despread.md:226	issue	#I8	2. Relation to `code_track` and `spread`	
-docs/milestones/M52-despread.md:235	issue	#I8	3. Contract	
-docs/milestones/M52-despread.md:248	issue	#I8	4. Golden vectors	
-docs/milestones/M52-despread.md:262	issue	#I8	5. Cost, SIMD plan and reference rows	
-docs/milestones/M52-despread.md:294	issue	#I8	6. Block and kind `despread`	
-docs/milestones/M52-despread.md:306	issue	#I8	Tests	
-docs/milestones/M52-despread.md:324	issue	#I8	Acceptance	
-docs/milestones/M52-despread.md:328	issue	#I8	Deliverables checklist	
-docs/milestones/M52-despread.md:339	issue	#I8	Status	
-docs/milestones/M53-code-search.md:1	issue	#I9	M53 — Kernel `code_search`: parallel code-phase acquisition	the milestone M53 not done: the issue body is its full specification
-docs/milestones/M53-code-search.md:28	issue	#I9	Goal	
-docs/milestones/M53-code-search.md:32	issue	#I9	Why	
-docs/milestones/M53-code-search.md:36	issue	#I9	Order	
-docs/milestones/M53-code-search.md:174	issue	#I9	Scope	
-docs/milestones/M53-code-search.md:193	issue	#I9	Specification	
-docs/milestones/M53-code-search.md:197	issue	#I9	1. Method (PCPS with double block and bin shift, after GNSS-SDR)	
-docs/milestones/M53-code-search.md:258	issue	#I9	2. State and trait	
-docs/milestones/M53-code-search.md:294	issue	#I9	3. Contract	
-docs/milestones/M53-code-search.md:306	issue	#I9	4. Golden vectors	
-docs/milestones/M53-code-search.md:323	issue	#I9	5. Cost, SIMD plan and reference rows	
-docs/milestones/M53-code-search.md:353	issue	#I9	6. Block and kind `code_search`	
-docs/milestones/M53-code-search.md:373	issue	#I9	Tests	
-docs/milestones/M53-code-search.md:406	issue	#I9	Acceptance	
-docs/milestones/M53-code-search.md:416	issue	#I9	Deliverables checklist	
-docs/milestones/M53-code-search.md:427	issue	#I9	Status	
-docs/milestones/M54-code-track.md:1	issue	#I10	M54 — Kernel `code_track`: delay-locked loop	the milestone M54 not done: the issue body is its full specification
-docs/milestones/M54-code-track.md:20	issue	#I10	Goal	
-docs/milestones/M54-code-track.md:24	issue	#I10	Why	
-docs/milestones/M54-code-track.md:28	issue	#I10	Order	
-docs/milestones/M54-code-track.md:162	issue	#I10	Scope	
-docs/milestones/M54-code-track.md:170	issue	#I10	Specification	
-docs/milestones/M54-code-track.md:176	issue	#I10	1. Positions, lag sums and the per-period interpolation *(rev. 2026-11-17)*	
-docs/milestones/M54-code-track.md:190	issue	#I10	2. Discriminator and loop	
-docs/milestones/M54-code-track.md:205	issue	#I10	3. State and trait	
-docs/milestones/M54-code-track.md:233	issue	#I10	4. Contract	
-docs/milestones/M54-code-track.md:239	issue	#I10	5. Golden vectors	
-docs/milestones/M54-code-track.md:252	issue	#I10	6. Cost, SIMD plan and reference rows *(rev. 2026-11-17)*	
-docs/milestones/M54-code-track.md:268	issue	#I10	7. Block and kind `code_track`	
-docs/milestones/M54-code-track.md:280	issue	#I10	Tests	
-docs/milestones/M54-code-track.md:294	issue	#I10	Acceptance	
-docs/milestones/M54-code-track.md:298	issue	#I10	Deliverables checklist	
-docs/milestones/M54-code-track.md:310	issue	#I10	Status	
-docs/milestones/M55-pilot-equalize.md:1	issue	#I11	M55 — Kernel `pilot_equalize`: OFDM pilot-based channel equalization	the milestone M55 not done: the issue body is its full specification
-docs/milestones/M55-pilot-equalize.md:18	issue	#I11	Goal	
-docs/milestones/M55-pilot-equalize.md:22	issue	#I11	Why	
-docs/milestones/M55-pilot-equalize.md:26	issue	#I11	Order	
-docs/milestones/M55-pilot-equalize.md:160	issue	#I11	Scope	
-docs/milestones/M55-pilot-equalize.md:166	issue	#I11	Specification	
-docs/milestones/M55-pilot-equalize.md:170	issue	#I11	1. Layout	
-docs/milestones/M55-pilot-equalize.md:177	issue	#I11	2. Per symbol	
-docs/milestones/M55-pilot-equalize.md:218	issue	#I11	3. State and trait	
-docs/milestones/M55-pilot-equalize.md:241	issue	#I11	4. Contract	
-docs/milestones/M55-pilot-equalize.md:249	issue	#I11	5. Golden vectors	
-docs/milestones/M55-pilot-equalize.md:264	issue	#I11	6. Cost, SIMD plan and reference rows	
-docs/milestones/M55-pilot-equalize.md:290	issue	#I11	7. Block and kind `pilot_equalize`	
-docs/milestones/M55-pilot-equalize.md:302	issue	#I11	Tests	
-docs/milestones/M55-pilot-equalize.md:325	issue	#I11	Acceptance	
-docs/milestones/M55-pilot-equalize.md:329	issue	#I11	Deliverables checklist	
-docs/milestones/M55-pilot-equalize.md:340	issue	#I11	Status	
-docs/milestones/M56-fwht.md:1	issue	#I12	M56 — Kernel `fwht`: fast Walsh–Hadamard transform	the milestone M56 not done: the issue body is its full specification
-docs/milestones/M56-fwht.md:20	issue	#I12	Goal	
-docs/milestones/M56-fwht.md:26	issue	#I12	Why	
-docs/milestones/M56-fwht.md:30	issue	#I12	Order	
-docs/milestones/M56-fwht.md:164	issue	#I12	Scope	
-docs/milestones/M56-fwht.md:180	issue	#I12	Specification	
-docs/milestones/M56-fwht.md:184	issue	#I12	1. Transform	
-docs/milestones/M56-fwht.md:223	issue	#I12	2. State and trait	
-docs/milestones/M56-fwht.md:258	issue	#I12	3. Contract	
-docs/milestones/M56-fwht.md:277	issue	#I12	4. Golden vectors	
-docs/milestones/M56-fwht.md:301	issue	#I12	5. Cost, SIMD plan and reference rows	
-docs/milestones/M56-fwht.md:347	issue	#I12	6. Block and kind `fwht`	
-docs/milestones/M56-fwht.md:361	issue	#I12	Tests	
-docs/milestones/M56-fwht.md:395	issue	#I12	Acceptance	
-docs/milestones/M56-fwht.md:399	issue	#I12	Deliverables checklist	
-docs/milestones/M56-fwht.md:411	issue	#I12	Status	
-docs/milestones/M57-tetra-bsch.md:1	issue	#I13	M57 — TETRA downlink synchronization: kernel `viterbi` and the BSCH	the milestone M57 not done: the issue body is its full specification
-docs/milestones/M57-tetra-bsch.md:7	issue	#I13	Goal	
-docs/milestones/M57-tetra-bsch.md:11	issue	#I13	Why	
-docs/milestones/M57-tetra-bsch.md:17	issue	#I13	Order	
-docs/milestones/M57-tetra-bsch.md:148	issue	#I13	Scope	
-docs/milestones/M57-tetra-bsch.md:161	issue	#I13	Specification	
-docs/milestones/M57-tetra-bsch.md:165	issue	#I13	1. The TETRA facts (`sdrk_proto::tetra`, constants)	
-docs/milestones/M57-tetra-bsch.md:187	issue	#I13	2. Kernel `viterbi` and encoder `convolutional_encode` (`sdrk_core::kernels::conv`)	
-docs/milestones/M57-tetra-bsch.md:230	issue	#I13	3. Generic bit helpers (`sdrk-proto`, `no_std`, no heap)	
-docs/milestones/M57-tetra-bsch.md:238	issue	#I13	4. The BSCH chain (`sdrk_proto::tetra` bit functions, the decoder in `sdrk-blocks`)	
-docs/milestones/M57-tetra-bsch.md:244	issue	#I13	5. Composite `tetra_bsch_decode` (`TetraBschDecodeBlock`, `C32` to packets)	
-docs/milestones/M57-tetra-bsch.md:258	issue	#I13	6. Kind `tetra_parse` (`TetraParseBlock`, packets to packets)	
-docs/milestones/M57-tetra-bsch.md:262	issue	#I13	7. Flow `tetra_bsch_receiver`	
-docs/milestones/M57-tetra-bsch.md:266	issue	#I13	8. Suite: synchronization burst transmitter (`sdrk_suite::tetra`)	
-docs/milestones/M57-tetra-bsch.md:270	issue	#I13	9. Golden vectors	
-docs/milestones/M57-tetra-bsch.md:287	issue	#I13	10. Cost, SIMD plan and reference rows	
-docs/milestones/M57-tetra-bsch.md:295	issue	#I13	11. Algorithm review against the goals of SDRk	
-docs/milestones/M57-tetra-bsch.md:304	issue	#I13	12. Decisions to confirm before the work starts	
-docs/milestones/M57-tetra-bsch.md:312	issue	#I13	Tests	
-docs/milestones/M57-tetra-bsch.md:327	issue	#I13	Acceptance	
-docs/milestones/M57-tetra-bsch.md:331	issue	#I13	Deliverables checklist	
-docs/milestones/M57-tetra-bsch.md:349	issue	#I13	Status	
-docs/milestones/M58-ofdm-lanes.md:1	issue	#I14	M58 — OFDM demodulator on lanes: `to_lanes`, `fft`, `differential_demod`, `subcarrier_demap`, `ofdm_demod`	the milestone M58 not done: the issue body is its full specification
-docs/milestones/M58-ofdm-lanes.md:7	issue	#I14	Goal	
-docs/milestones/M58-ofdm-lanes.md:11	issue	#I14	Why	
-docs/milestones/M58-ofdm-lanes.md:15	issue	#I14	Order	
-docs/milestones/M58-ofdm-lanes.md:146	issue	#I14	Scope	
-docs/milestones/M58-ofdm-lanes.md:159	issue	#I14	Specification	
-docs/milestones/M58-ofdm-lanes.md:163	issue	#I14	1. Kernel `differential_detect` and kind `differential_demod`	
-docs/milestones/M58-ofdm-lanes.md:173	issue	#I14	2. Lane step metadata and `Lanes` as a chain item	
-docs/milestones/M58-ofdm-lanes.md:179	issue	#I14	3. Kind `to_lanes`	
-docs/milestones/M58-ofdm-lanes.md:196	issue	#I14	4. Kind `fft` on lanes	
-docs/milestones/M58-ofdm-lanes.md:204	issue	#I14	5. Kernel `moving_sum` and kind `moving_sum`	
-docs/milestones/M58-ofdm-lanes.md:212	issue	#I14	6. Kind `subcarrier_demap`	
-docs/milestones/M58-ofdm-lanes.md:228	issue	#I14	7. `bit_order` of `symbol_demap`	
-docs/milestones/M58-ofdm-lanes.md:232	issue	#I14	8. Composite `ofdm_demod`	
-docs/milestones/M58-ofdm-lanes.md:240	issue	#I14	9. Cost, SIMD plan and reference rows	
-docs/milestones/M58-ofdm-lanes.md:246	issue	#I14	10. Decisions to confirm before the work starts	
-docs/milestones/M58-ofdm-lanes.md:252	issue	#I14	Tests	
-docs/milestones/M58-ofdm-lanes.md:263	issue	#I14	Acceptance	
-docs/milestones/M58-ofdm-lanes.md:267	issue	#I14	Deliverables checklist	
-docs/milestones/M58-ofdm-lanes.md:278	issue	#I14	Status	
-docs/milestones/M58.1-ofdm-mod.md:1	issue	#I15	M58.1 — OFDM modulator on lanes: `from_lanes`, `ifft`, `differential_mod`, `subcarrier_map`, `ofdm_mod`	the milestone M58.1 not done: the issue body is its full specification
-docs/milestones/M58.1-ofdm-mod.md:7	issue	#I15	Goal	
-docs/milestones/M58.1-ofdm-mod.md:11	issue	#I15	Why	
-docs/milestones/M58.1-ofdm-mod.md:15	issue	#I15	Order	
-docs/milestones/M58.1-ofdm-mod.md:19	issue	#I15	Naming: the mirror pairs	
-docs/milestones/M58.1-ofdm-mod.md:159	issue	#I15	Scope	
-docs/milestones/M58.1-ofdm-mod.md:170	issue	#I15	Specification	
-docs/milestones/M58.1-ofdm-mod.md:172	issue	#I15	1. `symbol_map` `bit_order`	
-docs/milestones/M58.1-ofdm-mod.md:176	issue	#I15	2. Kind `subcarrier_map`	
-docs/milestones/M58.1-ofdm-mod.md:189	issue	#I15	3. Kernel `differential_encode` and kind `differential_mod`	
-docs/milestones/M58.1-ofdm-mod.md:199	issue	#I15	4. Kinds `ifft` and `from_lanes`	
-docs/milestones/M58.1-ofdm-mod.md:205	issue	#I15	5. Composite `ofdm_mod`	
-docs/milestones/M58.1-ofdm-mod.md:212	issue	#I15	6. Golden vectors and cost	
-docs/milestones/M58.1-ofdm-mod.md:217	issue	#I15	7. Spectrum check	
-docs/milestones/M58.1-ofdm-mod.md:221	issue	#I15	8. Decisions to confirm before the work starts	
-docs/milestones/M58.1-ofdm-mod.md:229	issue	#I15	Tests	
-docs/milestones/M58.1-ofdm-mod.md:240	issue	#I15	Acceptance	
-docs/milestones/M58.1-ofdm-mod.md:244	issue	#I15	Deliverables checklist	
-docs/milestones/M58.1-ofdm-mod.md:253	issue	#I15	Status	
-docs/milestones/M59-ofdm-sync.md:1	issue	#I16	M59 — OFDM synchronisation: `ofdm_sync`	the milestone M59 not done: the issue body is its full specification
-docs/milestones/M59-ofdm-sync.md:7	issue	#I16	Goal	
-docs/milestones/M59-ofdm-sync.md:11	issue	#I16	Why	
-docs/milestones/M59-ofdm-sync.md:15	issue	#I16	Order	
-docs/milestones/M59-ofdm-sync.md:146	issue	#I16	Scope	
-docs/milestones/M59-ofdm-sync.md:152	issue	#I16	Specification	
-docs/milestones/M59-ofdm-sync.md:154	issue	#I16	1. Structure	
-docs/milestones/M59-ofdm-sync.md:165	issue	#I16	2. States	
-docs/milestones/M59-ofdm-sync.md:175	issue	#I16	3. Output	
-docs/milestones/M59-ofdm-sync.md:180	issue	#I16	4. Steering `resample` from a composite	
-docs/milestones/M59-ofdm-sync.md:184	issue	#I16	5. Test kit and suite	
-docs/milestones/M59-ofdm-sync.md:188	issue	#I16	6. Decisions to confirm before the work starts	
-docs/milestones/M59-ofdm-sync.md:194	issue	#I16	Tests	
-docs/milestones/M59-ofdm-sync.md:206	issue	#I16	Acceptance	
-docs/milestones/M59-ofdm-sync.md:210	issue	#I16	Deliverables checklist	
-docs/milestones/M59-ofdm-sync.md:220	issue	#I16	Status	
-docs/milestones/M60-channel-coding-2.md:1	issue	#I17	M60 — Channel coding, part 2: pattern puncturing, delay-line interleaving, `field_demux`	the milestone M60 not done: the issue body is its full specification
-docs/milestones/M60-channel-coding-2.md:7	issue	#I17	Goal	
-docs/milestones/M60-channel-coding-2.md:11	issue	#I17	Why	
-docs/milestones/M60-channel-coding-2.md:15	issue	#I17	Order	
-docs/milestones/M60-channel-coding-2.md:146	issue	#I17	Scope	
-docs/milestones/M60-channel-coding-2.md:158	issue	#I17	Specification	
-docs/milestones/M60-channel-coding-2.md:160	issue	#I17	1. `PatternPuncture` and the kinds `puncture`/`depuncture`	
-docs/milestones/M60-channel-coding-2.md:168	issue	#I17	2. `DelayLineInterleaver` and the rule `delay_lines`	
-docs/milestones/M60-channel-coding-2.md:176	issue	#I17	3. `field_demux` with runtime fields	
-docs/milestones/M60-channel-coding-2.md:183	issue	#I17	4. Packet tags	
-docs/milestones/M60-channel-coding-2.md:187	issue	#I17	5. Kinds `viterbi` and `additive_descramble`	
-docs/milestones/M60-channel-coding-2.md:193	issue	#I17	6. Decisions to confirm before the work starts	
-docs/milestones/M60-channel-coding-2.md:200	issue	#I17	Tests	
-docs/milestones/M60-channel-coding-2.md:211	issue	#I17	Acceptance	
-docs/milestones/M60-channel-coding-2.md:215	issue	#I17	Deliverables checklist	
-docs/milestones/M60-channel-coding-2.md:224	issue	#I17	Status	
-docs/milestones/M61-dab-fic.md:1	issue	#I18	M61 — DAB FIC and ensemble: `bitfield_parse`, `frame_clock`, `dab_demod`	the milestone M61 not done: the issue body is its full specification
-docs/milestones/M61-dab-fic.md:7	issue	#I18	Goal	
-docs/milestones/M61-dab-fic.md:11	issue	#I18	Why	
-docs/milestones/M61-dab-fic.md:15	issue	#I18	Order	
-docs/milestones/M61-dab-fic.md:146	issue	#I18	Scope	
-docs/milestones/M61-dab-fic.md:159	issue	#I18	Specification	
-docs/milestones/M61-dab-fic.md:161	issue	#I18	1. Kind `bitfield_parse`	
-docs/milestones/M61-dab-fic.md:168	issue	#I18	2. Kind `frame_clock`	
-docs/milestones/M61-dab-fic.md:175	issue	#I18	3. Composite `dab_fic_decode`	
-docs/milestones/M61-dab-fic.md:179	issue	#I18	4. Composite `dab_demod`	
-docs/milestones/M61-dab-fic.md:183	issue	#I18	5. Controller `dab_service`	
-docs/milestones/M61-dab-fic.md:190	issue	#I18	6. Decisions to confirm before the work starts	
-docs/milestones/M61-dab-fic.md:197	issue	#I18	Tests	
-docs/milestones/M61-dab-fic.md:209	issue	#I18	Acceptance	
-docs/milestones/M61-dab-fic.md:213	issue	#I18	Deliverables checklist	
-docs/milestones/M61-dab-fic.md:223	issue	#I18	Status	
-docs/milestones/M62-dab-mp2.md:1	issue	#I19	M62 — DAB audio (MP2): `dab_decode`, `mpeg_audio_parse`, `audio_decode`	the milestone M62 not done: the issue body is its full specification
-docs/milestones/M62-dab-mp2.md:7	issue	#I19	Goal	
-docs/milestones/M62-dab-mp2.md:11	issue	#I19	Why	
-docs/milestones/M62-dab-mp2.md:15	issue	#I19	Order	
-docs/milestones/M62-dab-mp2.md:146	issue	#I19	Scope	
-docs/milestones/M62-dab-mp2.md:161	issue	#I19	Specification	
-docs/milestones/M62-dab-mp2.md:163	issue	#I19	1. Composite `dab_decode`	
-docs/milestones/M62-dab-mp2.md:170	issue	#I19	2. Kind `mpeg_audio_parse`	
-docs/milestones/M62-dab-mp2.md:176	issue	#I19	3. Kernel `mpa_synthesis`	
-docs/milestones/M62-dab-mp2.md:182	issue	#I19	4. Kind `audio_decode`	
-docs/milestones/M62-dab-mp2.md:188	issue	#I19	5. Kind `pad_decode`	
-docs/milestones/M62-dab-mp2.md:193	issue	#I19	6. Long frames as packet fragments	
-docs/milestones/M62-dab-mp2.md:197	issue	#I19	7. Decisions to confirm before the work starts	
-docs/milestones/M62-dab-mp2.md:204	issue	#I19	Tests	
-docs/milestones/M62-dab-mp2.md:216	issue	#I19	Acceptance	
-docs/milestones/M62-dab-mp2.md:220	issue	#I19	Deliverables checklist	
-docs/milestones/M62-dab-mp2.md:229	issue	#I19	Status	
-docs/milestones/M63-dab-plus.md:1	issue	#I20	M63 — DAB+: Reed-Solomon, superframe, `packet_split`, AAC through FDK	the milestone M63 not done: the issue body is its full specification
-docs/milestones/M63-dab-plus.md:7	issue	#I20	Goal	
-docs/milestones/M63-dab-plus.md:11	issue	#I20	Why	
-docs/milestones/M63-dab-plus.md:15	issue	#I20	What "DAB+ variants" means here	
-docs/milestones/M63-dab-plus.md:26	issue	#I20	Order	
+docs/milestones/M51-spread.md:1	issue	#357	Kernel `spread`: direct-sequence spreading	the milestone M51 not done: the issue body is its full specification
+docs/milestones/M51-spread.md:15	issue	#357	Goal	
+docs/milestones/M51-spread.md:19	issue	#357	Why	
+docs/milestones/M51-spread.md:23	issue	#357	Order	
+docs/milestones/M51-spread.md:157	issue	#357	Scope	
+docs/milestones/M51-spread.md:163	issue	#357	Specification	
+docs/milestones/M51-spread.md:167	issue	#357	1. Trait, state, code and indexing	
+docs/milestones/M51-spread.md:227	issue	#357	2. Scalar and Reference	
+docs/milestones/M51-spread.md:231	issue	#357	3. Contract	
+docs/milestones/M51-spread.md:240	issue	#357	4. Golden vectors	
+docs/milestones/M51-spread.md:256	issue	#357	5. Cost, SIMD plan and reference rows	
+docs/milestones/M51-spread.md:282	issue	#357	6. Block and kind `spread`	
+docs/milestones/M51-spread.md:294	issue	#357	Tests	
+docs/milestones/M51-spread.md:315	issue	#357	Acceptance	
+docs/milestones/M51-spread.md:319	issue	#357	Deliverables checklist	
+docs/milestones/M51-spread.md:331	issue	#357	Status	
+docs/milestones/M52-despread.md:1	issue	#358	Kernel `despread`: integrate-and-dump correlation	the milestone M52 not done: the issue body is its full specification
+docs/milestones/M52-despread.md:17	issue	#358	Goal	
+docs/milestones/M52-despread.md:21	issue	#358	Why	
+docs/milestones/M52-despread.md:25	issue	#358	Order	
+docs/milestones/M52-despread.md:159	issue	#358	Scope	
+docs/milestones/M52-despread.md:165	issue	#358	Specification	
+docs/milestones/M52-despread.md:169	issue	#358	1. Trait, state, indexing	
+docs/milestones/M52-despread.md:226	issue	#358	2. Relation to `code_track` and `spread`	
+docs/milestones/M52-despread.md:235	issue	#358	3. Contract	
+docs/milestones/M52-despread.md:248	issue	#358	4. Golden vectors	
+docs/milestones/M52-despread.md:262	issue	#358	5. Cost, SIMD plan and reference rows	
+docs/milestones/M52-despread.md:294	issue	#358	6. Block and kind `despread`	
+docs/milestones/M52-despread.md:306	issue	#358	Tests	
+docs/milestones/M52-despread.md:324	issue	#358	Acceptance	
+docs/milestones/M52-despread.md:328	issue	#358	Deliverables checklist	
+docs/milestones/M52-despread.md:339	issue	#358	Status	
+docs/milestones/M53-code-search.md:1	issue	#359	Kernel `code_search`: parallel code-phase acquisition	the milestone M53 not done: the issue body is its full specification
+docs/milestones/M53-code-search.md:28	issue	#359	Goal	
+docs/milestones/M53-code-search.md:32	issue	#359	Why	
+docs/milestones/M53-code-search.md:36	issue	#359	Order	
+docs/milestones/M53-code-search.md:174	issue	#359	Scope	
+docs/milestones/M53-code-search.md:193	issue	#359	Specification	
+docs/milestones/M53-code-search.md:197	issue	#359	1. Method (PCPS with double block and bin shift, after GNSS-SDR)	
+docs/milestones/M53-code-search.md:258	issue	#359	2. State and trait	
+docs/milestones/M53-code-search.md:294	issue	#359	3. Contract	
+docs/milestones/M53-code-search.md:306	issue	#359	4. Golden vectors	
+docs/milestones/M53-code-search.md:323	issue	#359	5. Cost, SIMD plan and reference rows	
+docs/milestones/M53-code-search.md:353	issue	#359	6. Block and kind `code_search`	
+docs/milestones/M53-code-search.md:373	issue	#359	Tests	
+docs/milestones/M53-code-search.md:406	issue	#359	Acceptance	
+docs/milestones/M53-code-search.md:416	issue	#359	Deliverables checklist	
+docs/milestones/M53-code-search.md:427	issue	#359	Status	
+docs/milestones/M54-code-track.md:1	issue	#360	Kernel `code_track`: delay-locked loop	the milestone M54 not done: the issue body is its full specification
+docs/milestones/M54-code-track.md:20	issue	#360	Goal	
+docs/milestones/M54-code-track.md:24	issue	#360	Why	
+docs/milestones/M54-code-track.md:28	issue	#360	Order	
+docs/milestones/M54-code-track.md:162	issue	#360	Scope	
+docs/milestones/M54-code-track.md:170	issue	#360	Specification	
+docs/milestones/M54-code-track.md:176	issue	#360	1. Positions, lag sums and the per-period interpolation *(rev. 2026-11-17)*	
+docs/milestones/M54-code-track.md:190	issue	#360	2. Discriminator and loop	
+docs/milestones/M54-code-track.md:205	issue	#360	3. State and trait	
+docs/milestones/M54-code-track.md:233	issue	#360	4. Contract	
+docs/milestones/M54-code-track.md:239	issue	#360	5. Golden vectors	
+docs/milestones/M54-code-track.md:252	issue	#360	6. Cost, SIMD plan and reference rows *(rev. 2026-11-17)*	
+docs/milestones/M54-code-track.md:268	issue	#360	7. Block and kind `code_track`	
+docs/milestones/M54-code-track.md:280	issue	#360	Tests	
+docs/milestones/M54-code-track.md:294	issue	#360	Acceptance	
+docs/milestones/M54-code-track.md:298	issue	#360	Deliverables checklist	
+docs/milestones/M54-code-track.md:310	issue	#360	Status	
+docs/milestones/M55-pilot-equalize.md:1	issue	#361	Kernel `pilot_equalize`: OFDM pilot-based channel equalization	the milestone M55 not done: the issue body is its full specification
+docs/milestones/M55-pilot-equalize.md:18	issue	#361	Goal	
+docs/milestones/M55-pilot-equalize.md:22	issue	#361	Why	
+docs/milestones/M55-pilot-equalize.md:26	issue	#361	Order	
+docs/milestones/M55-pilot-equalize.md:160	issue	#361	Scope	
+docs/milestones/M55-pilot-equalize.md:166	issue	#361	Specification	
+docs/milestones/M55-pilot-equalize.md:170	issue	#361	1. Layout	
+docs/milestones/M55-pilot-equalize.md:177	issue	#361	2. Per symbol	
+docs/milestones/M55-pilot-equalize.md:218	issue	#361	3. State and trait	
+docs/milestones/M55-pilot-equalize.md:241	issue	#361	4. Contract	
+docs/milestones/M55-pilot-equalize.md:249	issue	#361	5. Golden vectors	
+docs/milestones/M55-pilot-equalize.md:264	issue	#361	6. Cost, SIMD plan and reference rows	
+docs/milestones/M55-pilot-equalize.md:290	issue	#361	7. Block and kind `pilot_equalize`	
+docs/milestones/M55-pilot-equalize.md:302	issue	#361	Tests	
+docs/milestones/M55-pilot-equalize.md:325	issue	#361	Acceptance	
+docs/milestones/M55-pilot-equalize.md:329	issue	#361	Deliverables checklist	
+docs/milestones/M55-pilot-equalize.md:340	issue	#361	Status	
+docs/milestones/M56-fwht.md:1	issue	#362	Kernel `fwht`: fast Walsh–Hadamard transform	the milestone M56 not done: the issue body is its full specification
+docs/milestones/M56-fwht.md:20	issue	#362	Goal	
+docs/milestones/M56-fwht.md:26	issue	#362	Why	
+docs/milestones/M56-fwht.md:30	issue	#362	Order	
+docs/milestones/M56-fwht.md:164	issue	#362	Scope	
+docs/milestones/M56-fwht.md:180	issue	#362	Specification	
+docs/milestones/M56-fwht.md:184	issue	#362	1. Transform	
+docs/milestones/M56-fwht.md:223	issue	#362	2. State and trait	
+docs/milestones/M56-fwht.md:258	issue	#362	3. Contract	
+docs/milestones/M56-fwht.md:277	issue	#362	4. Golden vectors	
+docs/milestones/M56-fwht.md:301	issue	#362	5. Cost, SIMD plan and reference rows	
+docs/milestones/M56-fwht.md:347	issue	#362	6. Block and kind `fwht`	
+docs/milestones/M56-fwht.md:361	issue	#362	Tests	
+docs/milestones/M56-fwht.md:395	issue	#362	Acceptance	
+docs/milestones/M56-fwht.md:399	issue	#362	Deliverables checklist	
+docs/milestones/M56-fwht.md:411	issue	#362	Status	
+docs/milestones/M57-tetra-bsch.md:1	issue	#363	TETRA downlink synchronization: kernel `viterbi` and the BSCH	the milestone M57 not done: the issue body is its full specification
+docs/milestones/M57-tetra-bsch.md:7	issue	#363	Goal	
+docs/milestones/M57-tetra-bsch.md:11	issue	#363	Why	
+docs/milestones/M57-tetra-bsch.md:17	issue	#363	Order	
+docs/milestones/M57-tetra-bsch.md:148	issue	#363	Scope	
+docs/milestones/M57-tetra-bsch.md:161	issue	#363	Specification	
+docs/milestones/M57-tetra-bsch.md:165	issue	#363	1. The TETRA facts (`sdrk_proto::tetra`, constants)	
+docs/milestones/M57-tetra-bsch.md:187	issue	#363	2. Kernel `viterbi` and encoder `convolutional_encode` (`sdrk_core::kernels::conv`)	
+docs/milestones/M57-tetra-bsch.md:230	issue	#363	3. Generic bit helpers (`sdrk-proto`, `no_std`, no heap)	
+docs/milestones/M57-tetra-bsch.md:238	issue	#363	4. The BSCH chain (`sdrk_proto::tetra` bit functions, the decoder in `sdrk-blocks`)	
+docs/milestones/M57-tetra-bsch.md:244	issue	#363	5. Composite `tetra_bsch_decode` (`TetraBschDecodeBlock`, `C32` to packets)	
+docs/milestones/M57-tetra-bsch.md:258	issue	#363	6. Kind `tetra_parse` (`TetraParseBlock`, packets to packets)	
+docs/milestones/M57-tetra-bsch.md:262	issue	#363	7. Flow `tetra_bsch_receiver`	
+docs/milestones/M57-tetra-bsch.md:266	issue	#363	8. Suite: synchronization burst transmitter (`sdrk_suite::tetra`)	
+docs/milestones/M57-tetra-bsch.md:270	issue	#363	9. Golden vectors	
+docs/milestones/M57-tetra-bsch.md:287	issue	#363	10. Cost, SIMD plan and reference rows	
+docs/milestones/M57-tetra-bsch.md:295	issue	#363	11. Algorithm review against the goals of SDRk	
+docs/milestones/M57-tetra-bsch.md:304	issue	#363	12. Decisions to confirm before the work starts	
+docs/milestones/M57-tetra-bsch.md:312	issue	#363	Tests	
+docs/milestones/M57-tetra-bsch.md:327	issue	#363	Acceptance	
+docs/milestones/M57-tetra-bsch.md:331	issue	#363	Deliverables checklist	
+docs/milestones/M57-tetra-bsch.md:349	issue	#363	Status	
+docs/milestones/M58-ofdm-lanes.md:1	issue	#364	OFDM demodulator on lanes: `to_lanes`, `fft`, `differential_demod`, `subcarrier_demap`, `ofdm_demod`	the milestone M58 not done: the issue body is its full specification
+docs/milestones/M58-ofdm-lanes.md:7	issue	#364	Goal	
+docs/milestones/M58-ofdm-lanes.md:11	issue	#364	Why	
+docs/milestones/M58-ofdm-lanes.md:15	issue	#364	Order	
+docs/milestones/M58-ofdm-lanes.md:146	issue	#364	Scope	
+docs/milestones/M58-ofdm-lanes.md:159	issue	#364	Specification	
+docs/milestones/M58-ofdm-lanes.md:163	issue	#364	1. Kernel `differential_detect` and kind `differential_demod`	
+docs/milestones/M58-ofdm-lanes.md:173	issue	#364	2. Lane step metadata and `Lanes` as a chain item	
+docs/milestones/M58-ofdm-lanes.md:179	issue	#364	3. Kind `to_lanes`	
+docs/milestones/M58-ofdm-lanes.md:196	issue	#364	4. Kind `fft` on lanes	
+docs/milestones/M58-ofdm-lanes.md:204	issue	#364	5. Kernel `moving_sum` and kind `moving_sum`	
+docs/milestones/M58-ofdm-lanes.md:212	issue	#364	6. Kind `subcarrier_demap`	
+docs/milestones/M58-ofdm-lanes.md:228	issue	#364	7. `bit_order` of `symbol_demap`	
+docs/milestones/M58-ofdm-lanes.md:232	issue	#364	8. Composite `ofdm_demod`	
+docs/milestones/M58-ofdm-lanes.md:240	issue	#364	9. Cost, SIMD plan and reference rows	
+docs/milestones/M58-ofdm-lanes.md:246	issue	#364	10. Decisions to confirm before the work starts	
+docs/milestones/M58-ofdm-lanes.md:252	issue	#364	Tests	
+docs/milestones/M58-ofdm-lanes.md:263	issue	#364	Acceptance	
+docs/milestones/M58-ofdm-lanes.md:267	issue	#364	Deliverables checklist	
+docs/milestones/M58-ofdm-lanes.md:278	issue	#364	Status	
+docs/milestones/M58.1-ofdm-mod.md:1	issue	#365	OFDM modulator on lanes: `from_lanes`, `ifft`, `differential_mod`, `subcarrier_map`, `ofdm_mod`	the milestone M58.1 not done: the issue body is its full specification
+docs/milestones/M58.1-ofdm-mod.md:7	issue	#365	Goal	
+docs/milestones/M58.1-ofdm-mod.md:11	issue	#365	Why	
+docs/milestones/M58.1-ofdm-mod.md:15	issue	#365	Order	
+docs/milestones/M58.1-ofdm-mod.md:19	issue	#365	Naming: the mirror pairs	
+docs/milestones/M58.1-ofdm-mod.md:159	issue	#365	Scope	
+docs/milestones/M58.1-ofdm-mod.md:170	issue	#365	Specification	
+docs/milestones/M58.1-ofdm-mod.md:172	issue	#365	1. `symbol_map` `bit_order`	
+docs/milestones/M58.1-ofdm-mod.md:176	issue	#365	2. Kind `subcarrier_map`	
+docs/milestones/M58.1-ofdm-mod.md:189	issue	#365	3. Kernel `differential_encode` and kind `differential_mod`	
+docs/milestones/M58.1-ofdm-mod.md:199	issue	#365	4. Kinds `ifft` and `from_lanes`	
+docs/milestones/M58.1-ofdm-mod.md:205	issue	#365	5. Composite `ofdm_mod`	
+docs/milestones/M58.1-ofdm-mod.md:212	issue	#365	6. Golden vectors and cost	
+docs/milestones/M58.1-ofdm-mod.md:217	issue	#365	7. Spectrum check	
+docs/milestones/M58.1-ofdm-mod.md:221	issue	#365	8. Decisions to confirm before the work starts	
+docs/milestones/M58.1-ofdm-mod.md:229	issue	#365	Tests	
+docs/milestones/M58.1-ofdm-mod.md:240	issue	#365	Acceptance	
+docs/milestones/M58.1-ofdm-mod.md:244	issue	#365	Deliverables checklist	
+docs/milestones/M58.1-ofdm-mod.md:253	issue	#365	Status	
+docs/milestones/M59-ofdm-sync.md:1	issue	#366	OFDM synchronisation: `ofdm_sync`	the milestone M59 not done: the issue body is its full specification
+docs/milestones/M59-ofdm-sync.md:7	issue	#366	Goal	
+docs/milestones/M59-ofdm-sync.md:11	issue	#366	Why	
+docs/milestones/M59-ofdm-sync.md:15	issue	#366	Order	
+docs/milestones/M59-ofdm-sync.md:146	issue	#366	Scope	
+docs/milestones/M59-ofdm-sync.md:152	issue	#366	Specification	
+docs/milestones/M59-ofdm-sync.md:154	issue	#366	1. Structure	
+docs/milestones/M59-ofdm-sync.md:165	issue	#366	2. States	
+docs/milestones/M59-ofdm-sync.md:175	issue	#366	3. Output	
+docs/milestones/M59-ofdm-sync.md:180	issue	#366	4. Steering `resample` from a composite	
+docs/milestones/M59-ofdm-sync.md:184	issue	#366	5. Test kit and suite	
+docs/milestones/M59-ofdm-sync.md:188	issue	#366	6. Decisions to confirm before the work starts	
+docs/milestones/M59-ofdm-sync.md:194	issue	#366	Tests	
+docs/milestones/M59-ofdm-sync.md:206	issue	#366	Acceptance	
+docs/milestones/M59-ofdm-sync.md:210	issue	#366	Deliverables checklist	
+docs/milestones/M59-ofdm-sync.md:220	issue	#366	Status	
+docs/milestones/M60-channel-coding-2.md:1	issue	#367	Channel coding, part 2: pattern puncturing, delay-line interleaving, `field_demux`	the milestone M60 not done: the issue body is its full specification
+docs/milestones/M60-channel-coding-2.md:7	issue	#367	Goal	
+docs/milestones/M60-channel-coding-2.md:11	issue	#367	Why	
+docs/milestones/M60-channel-coding-2.md:15	issue	#367	Order	
+docs/milestones/M60-channel-coding-2.md:146	issue	#367	Scope	
+docs/milestones/M60-channel-coding-2.md:158	issue	#367	Specification	
+docs/milestones/M60-channel-coding-2.md:160	issue	#367	1. `PatternPuncture` and the kinds `puncture`/`depuncture`	
+docs/milestones/M60-channel-coding-2.md:168	issue	#367	2. `DelayLineInterleaver` and the rule `delay_lines`	
+docs/milestones/M60-channel-coding-2.md:176	issue	#367	3. `field_demux` with runtime fields	
+docs/milestones/M60-channel-coding-2.md:183	issue	#367	4. Packet tags	
+docs/milestones/M60-channel-coding-2.md:187	issue	#367	5. Kinds `viterbi` and `additive_descramble`	
+docs/milestones/M60-channel-coding-2.md:193	issue	#367	6. Decisions to confirm before the work starts	
+docs/milestones/M60-channel-coding-2.md:200	issue	#367	Tests	
+docs/milestones/M60-channel-coding-2.md:211	issue	#367	Acceptance	
+docs/milestones/M60-channel-coding-2.md:215	issue	#367	Deliverables checklist	
+docs/milestones/M60-channel-coding-2.md:224	issue	#367	Status	
+docs/milestones/M61-dab-fic.md:1	issue	#368	DAB FIC and ensemble: `bitfield_parse`, `frame_clock`, `dab_demod`	the milestone M61 not done: the issue body is its full specification
+docs/milestones/M61-dab-fic.md:7	issue	#368	Goal	
+docs/milestones/M61-dab-fic.md:11	issue	#368	Why	
+docs/milestones/M61-dab-fic.md:15	issue	#368	Order	
+docs/milestones/M61-dab-fic.md:146	issue	#368	Scope	
+docs/milestones/M61-dab-fic.md:159	issue	#368	Specification	
+docs/milestones/M61-dab-fic.md:161	issue	#368	1. Kind `bitfield_parse`	
+docs/milestones/M61-dab-fic.md:168	issue	#368	2. Kind `frame_clock`	
+docs/milestones/M61-dab-fic.md:175	issue	#368	3. Composite `dab_fic_decode`	
+docs/milestones/M61-dab-fic.md:179	issue	#368	4. Composite `dab_demod`	
+docs/milestones/M61-dab-fic.md:183	issue	#368	5. Controller `dab_service`	
+docs/milestones/M61-dab-fic.md:190	issue	#368	6. Decisions to confirm before the work starts	
+docs/milestones/M61-dab-fic.md:197	issue	#368	Tests	
+docs/milestones/M61-dab-fic.md:209	issue	#368	Acceptance	
+docs/milestones/M61-dab-fic.md:213	issue	#368	Deliverables checklist	
+docs/milestones/M61-dab-fic.md:223	issue	#368	Status	
+docs/milestones/M62-dab-mp2.md:1	issue	#369	DAB audio (MP2): `dab_decode`, `mpeg_audio_parse`, `audio_decode`	the milestone M62 not done: the issue body is its full specification
+docs/milestones/M62-dab-mp2.md:7	issue	#369	Goal	
+docs/milestones/M62-dab-mp2.md:11	issue	#369	Why	
+docs/milestones/M62-dab-mp2.md:15	issue	#369	Order	
+docs/milestones/M62-dab-mp2.md:146	issue	#369	Scope	
+docs/milestones/M62-dab-mp2.md:161	issue	#369	Specification	
+docs/milestones/M62-dab-mp2.md:163	issue	#369	1. Composite `dab_decode`	
+docs/milestones/M62-dab-mp2.md:170	issue	#369	2. Kind `mpeg_audio_parse`	
+docs/milestones/M62-dab-mp2.md:176	issue	#369	3. Kernel `mpa_synthesis`	
+docs/milestones/M62-dab-mp2.md:182	issue	#369	4. Kind `audio_decode`	
+docs/milestones/M62-dab-mp2.md:188	issue	#369	5. Kind `pad_decode`	
+docs/milestones/M62-dab-mp2.md:193	issue	#369	6. Long frames as packet fragments	
+docs/milestones/M62-dab-mp2.md:197	issue	#369	7. Decisions to confirm before the work starts	
+docs/milestones/M62-dab-mp2.md:204	issue	#369	Tests	
+docs/milestones/M62-dab-mp2.md:216	issue	#369	Acceptance	
+docs/milestones/M62-dab-mp2.md:220	issue	#369	Deliverables checklist	
+docs/milestones/M62-dab-mp2.md:229	issue	#369	Status	
+docs/milestones/M63-dab-plus.md:1	issue	#370	DAB+: Reed-Solomon, superframe, `packet_split`, AAC through FDK	the milestone M63 not done: the issue body is its full specification
+docs/milestones/M63-dab-plus.md:7	issue	#370	Goal	
+docs/milestones/M63-dab-plus.md:11	issue	#370	Why	
+docs/milestones/M63-dab-plus.md:15	issue	#370	What "DAB+ variants" means here	
+docs/milestones/M63-dab-plus.md:26	issue	#370	Order	
 docs/milestones/M63-dab-plus.md:34	rule	docs/rules.md	Work order and scope	ground rule R1: a section of rules.md
 docs/milestones/M63-dab-plus.md:36	rule	docs/rules.md	R047 | Work starts when every issue it depends on is done	ground rule R1.1; reworded: issues, not milestone files
 docs/milestones/M63-dab-plus.md:37	rule	docs/rules.md	R048 | Every change leaves the repository in a state where	ground rule R1.2; reworded: commands of today
@@ -4288,19 +4288,19 @@ docs/milestones/M63-dab-plus.md:152	rule	docs/rules.md	R099 | Every new public i
 docs/milestones/M63-dab-plus.md:153	rule	docs/rules.md	R100 | New kernels have: a reference, a scalar, a facade delegation	ground rule R9.c
 docs/milestones/M63-dab-plus.md:154	rule	docs/rules.md	R101 | `CHANGELOG.md` has an entry under "Unreleased" for	ground rule R9.d
 docs/milestones/M63-dab-plus.md:155	rule	docs/rules.md	R102 | Every judgement call of the round is recorded (R043).	ground rule R9.e; reworded: every judgement call as R###/K-/B- (merged with rule 40)
-docs/milestones/M63-dab-plus.md:157	issue	#I20	Scope	
-docs/milestones/M63-dab-plus.md:172	issue	#I20	Specification	
-docs/milestones/M63-dab-plus.md:174	issue	#I20	1. `ReedSolomon` and the kinds `rs_decode`/`rs_encode`	
-docs/milestones/M63-dab-plus.md:180	issue	#I20	2. Public kind `sync_detect` (domains `crc` and `sync_word`)	
-docs/milestones/M63-dab-plus.md:186	issue	#I20	3. Kind `packet_split` and composite `dab_plus_decode`	
-docs/milestones/M63-dab-plus.md:191	issue	#I20	4. AudioSpecificConfig	
-docs/milestones/M63-dab-plus.md:195	issue	#I20	5. Codec `aac`: hook and FDK binding	
-docs/milestones/M63-dab-plus.md:201	issue	#I20	6. Error handling and concealment	
-docs/milestones/M63-dab-plus.md:205	issue	#I20	7. Decisions to confirm before the work starts	
-docs/milestones/M63-dab-plus.md:213	issue	#I20	Tests	
-docs/milestones/M63-dab-plus.md:226	issue	#I20	Acceptance	
-docs/milestones/M63-dab-plus.md:230	issue	#I20	Deliverables checklist	
-docs/milestones/M63-dab-plus.md:241	issue	#I20	Status	
+docs/milestones/M63-dab-plus.md:157	issue	#370	Scope	
+docs/milestones/M63-dab-plus.md:172	issue	#370	Specification	
+docs/milestones/M63-dab-plus.md:174	issue	#370	1. `ReedSolomon` and the kinds `rs_decode`/`rs_encode`	
+docs/milestones/M63-dab-plus.md:180	issue	#370	2. Public kind `sync_detect` (domains `crc` and `sync_word`)	
+docs/milestones/M63-dab-plus.md:186	issue	#370	3. Kind `packet_split` and composite `dab_plus_decode`	
+docs/milestones/M63-dab-plus.md:191	issue	#370	4. AudioSpecificConfig	
+docs/milestones/M63-dab-plus.md:195	issue	#370	5. Codec `aac`: hook and FDK binding	
+docs/milestones/M63-dab-plus.md:201	issue	#370	6. Error handling and concealment	
+docs/milestones/M63-dab-plus.md:205	issue	#370	7. Decisions to confirm before the work starts	
+docs/milestones/M63-dab-plus.md:213	issue	#370	Tests	
+docs/milestones/M63-dab-plus.md:226	issue	#370	Acceptance	
+docs/milestones/M63-dab-plus.md:230	issue	#370	Deliverables checklist	
+docs/milestones/M63-dab-plus.md:241	issue	#370	Status	
 docs/milestones/O1-cycle-optimisation.md:1	history			a finished round: the code, tests and decisions hold it
 docs/milestones/O1-cycle-optimisation.md:7	history			a finished round: the code, tests and decisions hold it
 docs/milestones/O1-cycle-optimisation.md:18	history			a finished round: the code, tests and decisions hold it
@@ -4622,14 +4622,14 @@ docs/milestones/R1-restructure.md:447	history			round R1, done: the code holds i
 docs/milestones/R1-restructure.md:471	kernel	docs/kernels/fft.md	the transform `#[inline]` at its caller	the scalar C32 FFT structure of step 7 (d), the same decision as D4069
 docs/milestones/R1-restructure.md:471	kernel	docs/kernels/costas.md	so that the compiler knows it in the loops across the crate boundary	the copy of not_finite in the scalar crate, the same decision as D4069
 docs/milestones/R1-restructure.md:471	rule	docs/rules.md	R110 | **No tuning of the inliner for a measurement.** Library code gets no per-caller copies or other means that steer the inliner for a measurement	D4100, recorded in step 7 (d)
-docs/milestones/R1-restructure.md:471	issue	#I6	re-checks `fft_64` at `avx2-runtime`	
+docs/milestones/R1-restructure.md:471	issue	#355	re-checks `fft_64` at `avx2-runtime`	
 docs/milestones/R1-restructure.md:582	history			round R1, done: the code holds it
 docs/milestones/R1-restructure.md:662	history			round R1, done: the code holds it
 docs/milestones/R1-restructure.md:693	history			round R1, done: the code holds it
 docs/milestones/R1-restructure.md:735	history			round R1, done: the code holds it
-docs/milestones/R1-restructure.md:753	issue	#I6	once per block call	IR1-4; the other items of R1 are decided and done
+docs/milestones/R1-restructure.md:753	issue	#355	once per block call	IR1-4; the other items of R1 are decided and done
 docs/milestones/README.md:1	history			the index of the milestone files, deleted with them
-docs/milestones/README.md:7	history			the order of the milestones; open milestones are issues #I7 to #I21
+docs/milestones/README.md:7	history			the order of the milestones; open milestones are issues #357 to #370
 docs/milestones/README.md:187	rule	docs/rules.md	R039 | A round starts with a specification in its GitHub issue	how a round works: rule 36, reworded (round spec in its issue)
 docs/milestones/README.md:199	done	tests/golden/generate.py		the seeds stay in the case code
 docs/milestones/README.md:284	history			the list of the milestone files
@@ -4644,7 +4644,7 @@ docs/milestones/RESTRUCTURE-plan.md:136	history			the plan of round R1, done
 docs/milestones/RESTRUCTURE-plan.md:144	history			the plan of round R1, done
 docs/milestones/RESTRUCTURE-plan.md:158	history			the plan of round R1, done
 docs/milestones/RESTRUCTURE-plan.md:166	history			the plan of round R1, done
-docs/milestones/RESTRUCTURE-plan.md:178	issue	#I21	v0.2.0	the order of work: the release after R2; the document plan is the R2 specification
+docs/milestones/RESTRUCTURE-plan.md:178	history			the release v0.2.0 is no issue of the approved list of 2026-12-23; it follows R2
 docs/milestones/RESTRUCTURE-plan.md:236	history			the plan of round R1, done
 docs/open-items.md:1	history			the heading of a harvested record file
 docs/open-items.md:5	superseded	docs/decisions-log.md:1422		closed by D3805
@@ -4788,7 +4788,7 @@ docs/open-items.md:224	history			closed by D3519; its closing decision is a reco
 docs/open-items.md:225	history			closed by D3519; its closing decision is a record
 docs/open-items.md:226	superseded	docs/decisions-log.md:1290		closed by D3466
 docs/open-items.md:227	superseded	docs/decisions-log.md:1334		closed by D3531
-docs/open-items.md:228	issue	#I1	kernel variants of their own	open work
+docs/open-items.md:228	issue	#350	kernel variants of their own	open work
 docs/open-items.md:229	superseded	docs/decisions-log.md:1278		closed by D3451
 docs/open-items.md:230	history			closed by D3519; its closing decision is a record
 docs/open-items.md:231	history			closed by D3519; its closing decision is a record
@@ -4834,7 +4834,7 @@ docs/open-items.md:270	crate	crates/sdrk-kernels-simd/README.md	the remaining `a
 docs/open-items.md:271	superseded	docs/decisions-log.md:1350		closed by D3624
 docs/open-items.md:272	superseded	docs/decisions-log.md:1359		closed by D3644
 docs/open-items.md:273	superseded	docs/decisions-log.md:1357		closed by D3642
-docs/open-items.md:274	issue	#I3	composed opponents	open work
+docs/open-items.md:274	issue	#352	composed opponents	open work
 docs/open-items.md:275	superseded	docs/decisions-log.md:1361		closed by D3646
 docs/open-items.md:276	method	docs/method.md	nothing is reported upstream unless the maintainer says so	parked: the patches stay ours, no upstream pull request
 docs/open-items.md:277	superseded	docs/decisions-log.md:1403		closed by D3735
@@ -4845,7 +4845,7 @@ docs/open-items.md:281	superseded	docs/decisions-log.md:1422		closed by D3805
 docs/open-items.md:282	superseded	docs/decisions-log.md:1418		closed by D3800
 docs/open-items.md:283	kernel	docs/kernels/equalize.md	the maintainer keeps this form after the trade of R031	parked: the O14 form stays (one decision with D4030)
 docs/open-items.md:284	superseded	docs/decisions-log.md:1462		closed by D4030
-docs/open-items.md:285	issue	#I4	polyphase	open work; its dot_complex part is #I5 (the row of D3503), the other loops dropped (D3955-D3958)
+docs/open-items.md:285	issue	#353	polyphase	open work; its dot_complex part is #354 (the row of D3503), the other loops dropped (D3955-D3958)
 docs/open-items.md:286	kernel	docs/kernels/equalize.md	the maintainer keeps this form after the trade of R031	parked: the O14 form stays (one decision with D4030)
 docs/open-items.md:287	superseded	docs/decisions-log.md:1451		closed by D3952
 docs/open-items.md:288	superseded	docs/decisions-log.md:1450		closed by D3951
@@ -4853,14 +4853,14 @@ docs/open-items.md:289	superseded	docs/decisions-log.md:1454		closed by D3955
 docs/open-items.md:290	superseded	docs/decisions-log.md:1455		closed by D3956
 docs/open-items.md:291	kernel	docs/kernels/deinterleave.md	the ties and the scalar copies are those	parked: the state stays as decided
 docs/open-items.md:292	history			closed by D4001; its closing decision is a record
-docs/open-items.md:293	issue	#I3	composed opponents	open work
-docs/open-items.md:294	issue	#I6	once per block call	open work
+docs/open-items.md:293	issue	#352	composed opponents	open work
+docs/open-items.md:294	issue	#355	once per block call	open work
 docs/open-items.md:295	history			closed by D4100; its closing decision is a record
 docs/open-items.md:296	history			dropped by the maintainer: the harness-helper audit
-docs/open-items.md:297	issue	#I2	FFT tables	open work
+docs/open-items.md:297	issue	#351	FFT tables	open work
 docs/open-items.md:298	superseded	docs/decisions-log.md:1390		closed by D3705
 docs/open-items.md:299	superseded	docs/decisions-log.md:1395		closed by D3720
-docs/open-items.md:300	issue	#I1	kernel variants of their own	open work
+docs/open-items.md:300	issue	#350	kernel variants of their own	open work
 docs/open-items.md:302	history			the heading of a harvested record file
 docs/open-items.md:342	history			the heading of a harvested record file
 docs/performance.md:1	method	docs/method.md	How SDRk measures speed and accuracy	the preface
@@ -5021,32 +5021,32 @@ docs/rules.md:105	rule	docs/rules.md	Form	a section of rules.md
 docs/rules.md:109	rule	docs/rules.md	R044 | Everything in the repository is in English: code, comments	rule 41
 docs/rules.md:110	rule	docs/rules.md	R045 | Commits and pull requests name no tool or assistant	rule 42
 docs/rules.md:111	rule	docs/rules.md	R046 | A kernel is always named with its variant: `<kernel>_scalar`	rule 43
-docs/signal-analysis-notes.md:1	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:6	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:15	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:19	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:27	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:35	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:43	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:48	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:57	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:65	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:74	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:82	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:94	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:107	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:115	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:122	history			the record of one analysis; its to-dos are #I13 and the archive
-docs/signal-analysis-notes.md:141	archive	docs/archive/ideas.md	Analysis and statistics blocks	
-docs/signal-analysis-notes.md:162	archive	docs/archive/ideas.md	Analysis and statistics blocks	
+docs/signal-analysis-notes.md:1	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:6	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:15	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:19	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:27	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:35	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:43	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:48	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:57	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:65	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:74	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:82	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:94	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:107	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:115	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:122	history			the record of one analysis; its to-dos are #363 and the archive
+docs/signal-analysis-notes.md:141	issue	#191	analysis and statistics blocks	open work: the analysis blocks
+docs/signal-analysis-notes.md:162	issue	#191	analysis and statistics blocks	open work: the analysis blocks
 docs/signal-analysis-notes.md:179	archive	docs/archive/ideas.md	TETRA test recording	
-docs/signal-analysis-notes.md:187	issue	#I13	BSCH	the TETRA synchronisation facts: the milestone issue
-docs/signal-analysis-notes.md:193	issue	#I13	BSCH	the TETRA synchronisation facts: the milestone issue
-docs/signal-analysis-notes.md:216	issue	#I13	BSCH	the TETRA synchronisation facts: the milestone issue
-docs/signal-analysis-notes.md:231	issue	#I13	BSCH	the TETRA synchronisation facts: the milestone issue
-docs/signal-analysis-notes.md:256	issue	#I13	BSCH	the TETRA synchronisation facts: the milestone issue
-docs/signal-analysis-notes.md:268	issue	#I13	BSCH	the TETRA synchronisation facts: the milestone issue
-docs/signal-analysis-notes.md:277	archive	docs/archive/ideas.md	Analysis and statistics blocks	
+docs/signal-analysis-notes.md:187	issue	#363	BSCH	the TETRA synchronisation facts: the milestone issue
+docs/signal-analysis-notes.md:193	issue	#363	BSCH	the TETRA synchronisation facts: the milestone issue
+docs/signal-analysis-notes.md:216	issue	#363	BSCH	the TETRA synchronisation facts: the milestone issue
+docs/signal-analysis-notes.md:231	issue	#363	BSCH	the TETRA synchronisation facts: the milestone issue
+docs/signal-analysis-notes.md:256	issue	#363	BSCH	the TETRA synchronisation facts: the milestone issue
+docs/signal-analysis-notes.md:268	issue	#363	BSCH	the TETRA synchronisation facts: the milestone issue
+docs/signal-analysis-notes.md:277	issue	#191	analysis and statistics blocks	open work: the analysis blocks
 docs/testing.md:1	doc	docs/testing.md	Testing with virtual devices and the loopback channel	
 docs/testing.md:11	doc	docs/testing.md	Virtual devices	
 docs/testing.md:16	doc	docs/testing.md	Loopback channel	
@@ -5061,11 +5061,11 @@ docs/testing.md:115	doc	docs/testing.md	System tests
 docs/testing.md:131	doc	docs/testing.md	The SIMD backend in the suite and in CI	
 docs/testing.md:145	doc	docs/testing.md	CI	the job list comes from ci.yml; slimmed
 docs/testing.md:235	doc	docs/testing.md	The suite on microcontrollers	
-docs/tetra-decoder-gaps.md:1	history			the gap analysis of its day; its to-dos are #I13 and the archive
-docs/tetra-decoder-gaps.md:11	history			the gap analysis of its day; its to-dos are #I13 and the archive
-docs/tetra-decoder-gaps.md:31	issue	#I13	BSCH	the missing pieces of the downlink sync
-docs/tetra-decoder-gaps.md:65	issue	#I13	BSCH	the missing pieces of the downlink sync
-docs/tetra-decoder-gaps.md:86	history			the gap analysis of its day; its to-dos are #I13 and the archive
+docs/tetra-decoder-gaps.md:1	history			the gap analysis of its day; its to-dos are #363 and the archive
+docs/tetra-decoder-gaps.md:11	history			the gap analysis of its day; its to-dos are #363 and the archive
+docs/tetra-decoder-gaps.md:31	issue	#363	BSCH	the missing pieces of the downlink sync
+docs/tetra-decoder-gaps.md:65	issue	#363	BSCH	the missing pieces of the downlink sync
+docs/tetra-decoder-gaps.md:86	history			the gap analysis of its day; its to-dos are #363 and the archive
 docs/tetra-decoder-gaps.md:102	archive	docs/archive/ideas.md	TETRA broadcast channels	the items beyond BSCH are ideas
 docs/tetra-decoder-gaps.md:117	archive	docs/archive/ideas.md	TETRA broadcast channels	the items beyond BSCH are ideas
 docs/tetra-decoder-gaps.md:150	archive	docs/archive/ideas.md	TETRA broadcast channels	the items beyond BSCH are ideas

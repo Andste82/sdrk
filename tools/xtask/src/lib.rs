@@ -17,6 +17,7 @@ pub mod docs_check;
 pub mod emu;
 pub mod gap_report;
 pub mod harvest;
+pub mod issues;
 pub mod layers;
 pub mod mca;
 pub mod measure;

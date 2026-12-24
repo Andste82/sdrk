@@ -69,15 +69,15 @@ def fixture():
             own = v.get("comparison_kind", "library") != "library"
             limits.setdefault(n, {})[lvl] = {"status": "info" if own else "release"}
     limits["mag_sq"]["avx2"] = {"status": "release", "accuracy_trade": "SNR 60 dB against 50 dB; at 1.15 of its cycles"}
-    limits["mag_sq_scalar"]["avx2"] = {"status": "dev", "waiver": "1.15 of the library; open item I1-1 " + "w " * 150}
+    limits["mag_sq_scalar"]["avx2"] = {"status": "dev", "waiver": "1.15 of the library; #1 " + "w " * 150}
     limits["scale"]["avx2"] = {"status": "dev", "contract_trade": "less work: x; gain: 1; attempts: y"}
     limits["scale_scalar"]["avx2"] = {"status": "info", "info_reason": "reference does different work " + "w " * 150}
     limits["mag"]["avx2-runtime"] = {"status": "info"}
     limits["rotate"]["avx2"] = {"status": "dev", "slower_because": "more robust: a NaN rule that the library lacks",
-                                "waiver": "open item I1-3"}
+                                "waiver": "slow loads (#3)"}
     limits["add"]["avx2"] = {"status": "dev"}
     # No SIMD opponent at the level: VOLK's generic build judges, marked `unequal` (R007).
-    limits["mag"]["simd128"] = {"status": "dev", "waiver": "open item I1-2",
+    limits["mag"]["simd128"] = {"status": "dev", "waiver": "slow (#2)",
                                 "unequal": "VOLK's wasm32 build is portable C"}
     return cycles, wasm, limits
 
@@ -334,7 +334,7 @@ class PageTest(unittest.TestCase):
         self.assertNotIn("reference does different work", why)
         # A long justification shows its head, the full text on a click.
         waived = self.tr("avx2", "mag_sq_scalar")
-        self.assertIn("<b>waiver:</b> <span class=\"h\">1.15 of the library; open item I1-1", waived)
+        self.assertIn("<b>waiver:</b> <span class=\"h\">1.15 of the library; #1", waived)
         self.assertIn('<span class="m">…</span><span class="t">', waived)
         runtime = self.tr("avx2-runtime", "mod_block")
         self.assertIn("ours / own avx2 build 1.00 / 1.00 (information)", runtime)
@@ -455,7 +455,7 @@ class PageTest(unittest.TestCase):
         self.assertIn("page avx2 mag_sq_scalar: ratio cell colour", out)
 
     def test_the_checker_finds_a_changed_justification(self):
-        code, out = self.broken("open item I1-1", "accepted")
+        code, out = self.broken("1.15 of the library; #1", "1.15 of the library; accepted")
         self.assertEqual(code, 1)
         self.assertIn("page avx2 mag_sq_scalar: justification", out)
 

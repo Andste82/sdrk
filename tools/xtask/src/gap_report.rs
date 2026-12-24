@@ -292,7 +292,7 @@ pub fn without_library(
     for (level, rows) in results {
         for (entry, r) in rows {
             if let Some(r) = r {
-                // Judged against the foreign opponent of its `_scalar` entry (check B, R009).
+                // Judged against the foreign opponent of its `_scalar` entry (check B, R007).
                 let kind = crate::cycle_gate::scalar_opponent(results, None, level, entry, r)
                     .map_or(r.comparison_kind, |s| s.comparison_kind);
                 add(entry, level, kind);
@@ -626,7 +626,7 @@ mod tests {
         assert_eq!(
             got,
             [
-                // At `sse2` the library of `k_scalar` judges `k` (check B, R009).
+                // At `sse2` the library of `k_scalar` judges `k` (check B, R007).
                 ("k", vec!["avx2", "neon"]),
                 ("q", vec!["simd128"]),
                 ("q_scalar", vec!["simd128"]),

@@ -952,6 +952,7 @@ docs/decisions-log.md:244	code	benches/refs/build.sh:45	no strawman	why KFR on w
 docs/decisions-log.md:245	done	targets/qemu-cortex-m4/.cargo/config.toml	`target-cpu=cortex-m4`: the code is tuned for the CPU it runs on	
 docs/decisions-log.md:246	history			an open item withdrawn; the Cortex-M4 report holds the ratios
 docs/decisions-log.md:247	superseded	docs/rules.md:24		stated by the rule
+docs/decisions-log.md:247	superseded	docs/rules.md:26		stated by the rule: a SIMD branch against our own scalar is information
 docs/decisions-log.md:248	superseded	docs/rules.md:14		stated by the rule
 docs/decisions-log.md:249	superseded	docs/rules.md:65		stated by the rule
 docs/decisions-log.md:250	done	tools/xtask/src/mca.rs	llvm-mca	

@@ -1511,7 +1511,7 @@ mod tests {
         // The words stayed on their line: nothing else counts.
         let kept = s(b"/// one window for every order, K-fft-1) by the fourth\n/// power.\n");
         let k = change("src/lib.rs", base, kept);
-        assert!(rewrapped(Some(&k), 1, 1, line, col, col + 3).is_empty());
+        assert_eq!(rewrapped(Some(&k), 1, 1, line, col, col + 3), Vec::new());
         // A row of the ledger names the place; the rewrapped identifier satisfies it, a wrong
         // one on the next line does not.
         let (mut b, units, rows) = scenario();

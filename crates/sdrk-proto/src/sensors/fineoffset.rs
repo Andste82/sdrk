@@ -45,7 +45,7 @@ pub(super) fn sum8(bytes: &[u8]) -> u8 {
 }
 
 /// Decodes `train` for a device of `frames` at `bit_us` per bit: every row is searched for the
-/// pattern `AA 2D D4` and a family byte of `frames`.
+/// pattern `0xAA 0x2D 0xD4` and a family byte of `frames`.
 pub(super) fn decode(
     train: &PulseTrain<'_>,
     out: &mut ReadingSink,

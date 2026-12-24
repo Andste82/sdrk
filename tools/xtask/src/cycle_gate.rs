@@ -30,8 +30,8 @@
 //! library's cycles and SNR come from the `avx2` record of the entry (the same workload on the
 //! same core models), from the committed results when judged results lack it. An entry whose
 //! `avx2` comparison is our own scalar (no library) must be `info` there, as at `avx2`.
-//! An exceedance passes only with a `waiver` that names its open issue `#<n>` or cites the `K-`
-//! or `B-` decision that accepts it for good ([`crate::issues::waiver_problem`]); a waiver of an entry within its
+//! An exceedance passes only with a `waiver` that names its open issue `#<n>`
+//! ([`crate::issues::waiver_problem`]); a waiver of an entry within its
 //! limit, a `dev` entry within `_limits.warn` (ready for `release`) and a ratio above
 //! `_limits.warn` are reported, not failed; `_limits.goal` is reported per entry. An entry
 //! without a record of `limits.json` on a level that is simulated fails, and so does a
@@ -798,7 +798,7 @@ pub fn judge_scalars(
                 ),
             }),
             (false, Some(text)) => {
-                if let Some(problem) = crate::issues::issue_problem(&text) {
+                if let Some(problem) = crate::issues::waiver_problem(&text) {
                     out.findings.push(Finding {
                         path: limits.clone(),
                         line: 0,
@@ -1003,7 +1003,7 @@ pub enum Verdict {
     /// both models and at least [`TRADE_DB`] more accurate, with an `accuracy_trade` (R023), or
     /// with a complete `contract_trade` (R024).
     Traded(String),
-    /// Above its limit without a waiver, a waiver that names no open issue (nor a decision), or no entry
+    /// Above its limit without a waiver, a waiver that names no open issue, or no entry
     /// in `benches/limits.json`.
     Fail(String),
     /// `info`: not judged.
@@ -1033,9 +1033,8 @@ fn ratios(r: &Record, cap: f64) -> String {
     )
 }
 
-/// Whether a waiver text is valid: it names its open issue `#<n>` or cites the `K-` or `B-`
-/// decision that accepts the case for good (R021, [`crate::issues::waiver_problem`]); `Err` says
-/// what is wrong.
+/// Whether a waiver text is valid: it names its open issue `#<n>` (R021,
+/// [`crate::issues::waiver_problem`]); `Err` says what is wrong.
 fn valid_waiver(text: &str) -> Result<(), String> {
     crate::issues::waiver_problem(text).map_or(Ok(()), Err)
 }
@@ -1460,7 +1459,7 @@ fn status_name(status: Status) -> &'static str {
 /// The outcome of the release gate.
 #[derive(Debug, Default)]
 pub struct Gate {
-    /// Exceedances without a waiver, waivers that name no open issue (nor a decision), entries without a limit
+    /// Exceedances without a waiver, waivers that name no open issue, entries without a limit
     /// and listed entries without a simulated record.
     pub findings: Vec<Finding>,
     /// The waived exceedances: `entry level: text`.
@@ -3423,7 +3422,7 @@ mod tests {
     }
 
     #[test]
-    fn a_waiver_covers_an_exceedance_only_with_an_issue_or_a_decision() {
+    fn a_waiver_covers_an_exceedance_only_with_an_issue() {
         // A `dev` entry above the dev limit, awaiting the maintainer's decision (R022).
         let slow = results(&[("k", 1.6, 1.0, 1.0, 1.0, "volk")], "sse2");
         let w = |t: &str| {
@@ -3448,6 +3447,14 @@ mod tests {
         // A waiver without an issue keeps no entry above its cap.
         let g = gate(&slow, &w("the reference computes in f64"));
         assert_eq!((g.findings.len(), g.waived.len()), (1, 0));
+        // A decision alone does not do.
+        let g = gate(&slow, &w("no unsafe token made without detection (K-k-1)"));
+        assert_eq!((g.findings.len(), g.waived.len()), (1, 0));
+        assert!(
+            g.findings[0].message.contains("names its open issue"),
+            "{:?}",
+            g.findings
+        );
         // A waiver of an entry within its limit is reported, not failed.
         let fast = results(&[("k", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2");
         let g = gate(&fast, &w("see #9"));
@@ -3910,6 +3917,8 @@ mod tests {
         assert_eq!((g.findings.len(), g.waived.len()), (0, 1));
         assert!(g.waived[0].contains("accuracy waiver: see #9"));
         let g = gate(&low(1.0), &w("no issue named"));
+        assert!(g.findings[0].message.contains("names no issue"));
+        let g = gate(&low(1.0), &w("the contract fixes the order (K-k-1)"));
         assert!(g.findings[0].message.contains("names no issue"));
         // It does not cover the cycles.
         let g = gate(&low(1.3), &w("see #9"));

@@ -50,7 +50,7 @@ The ratio is our cycles divided by the opponent's, on each model.
 
 | # | Rule |
 | --- | --- |
-| R021 | **A waiver only postpones the work.** It names an open issue, and the work is done in a later round. It is not an acceptance. A case accepted for good is no waiver: it cites its `K-` or `B-` decision (R105). Justified slowness (R012, R023, R024) and waivers are separate categories. |
+| R021 | **A waiver only postpones the work.** Every waiver of every kind names an open issue `#<n>`; a `K-` or `B-` decision alone does not do. The work is done in a later round. It is not an acceptance. Justified slowness (R012, R023, R024) and waivers are separate categories. |
 | R022 | A plain `waiver` never keeps a `release` entry above 1.10. It keeps a `dev` entry above 1.50 only while it names its open issue and says "awaiting the maintainer's decision". |
 | R023 | `accuracy_trade`: a `release` entry may go up to **1.20** while all three hold:<br>– ours is at least 3 dB more accurate;<br>– the opponent is below 100 dB;<br>– the ratio is at most 1.20 on both models. |
 | R024 | `contract_trade`: a `release` entry may go up to **1.20** only if all three are stated:<br>– the library provably does less work (`less work:`);<br>– the gain of the extra work, with figures (`gain:`);<br>– the attempts to make the extra work cheaper (`attempts:`). |

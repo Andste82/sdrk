@@ -129,7 +129,7 @@ The pipeline has 85 kinds (20 in 0.1.0).
 - `fir_interpolate` `C32` computes filters with short branches in a form of their own (the SIMD paths give other bits within the contract).
 - A pipeline stream is at least as large as the smallest output of its writer, so a block whose transform block is longer than `max_chunk` can write it.
 - `stereo_pll` switches stereo on at a lock level of 0.6 instead of 0.4, above the level that noise reaches.
-- Project: open work is tracked in GitHub issues; every waiver of `benches/limits.json` and `benches/vectorize.json` names its open issue or the `K-` or `B-` decision that accepts it; the rules are in `docs/rules.md`, the measurement method in `docs/method.md` and the contract of each kernel and block kind in `docs/kernels/` and `docs/blocks/`.
+- Project: open work is tracked in GitHub issues; every waiver of `benches/limits.json` and `benches/vectorize.json` names its open issue; the rules are in `docs/rules.md`, the measurement method in `docs/method.md` and the contract of each kernel and block kind in `docs/kernels/` and `docs/blocks/`.
 
 ### Performance
 

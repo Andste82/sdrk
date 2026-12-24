@@ -1260,7 +1260,7 @@ fn decided_findings(
 /// What is wrong with the text of an `open` entry, if anything: it names its open issue `#<n>`
 /// (R019, R021), no open item of the old list and no placeholder.
 fn open_problem(text: &str) -> Option<String> {
-    crate::issues::issue_problem(text).map(|p| p.replacen("it names", "names", 1))
+    crate::issues::waiver_problem(text).map(|p| p.replacen("it names", "names", 1))
 }
 
 /// The findings of the check: the report of every level in `report` against `expectations`,

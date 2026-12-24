@@ -3254,9 +3254,6 @@ mod tests {
         // An old decision number, written as bytes: test data, no reference.
         const OLD: &str = crate::refs::text(b"D608");
         const COSTAS: &[&str] = &["costas_scalar"];
-        // A decision of a kernel that does not exist, written as bytes: test data, no reference.
-        const NO_KERNEL: &str = crate::refs::text(b"K-cost-4");
-        const NO_KERNEL_QUOTED: &str = crate::refs::text(b"`K-cost-4`");
         let check =
             |n: &[crate::not_accelerated::NotAccelerated]| check_not_accelerated_lists(n, &[]);
         for (bad, what) in [
@@ -3276,8 +3273,8 @@ mod tests {
                 "`K-fft-3`",
             ),
             (
-                na("costas", "C32", &["costas"], COSTAS, "r", NO_KERNEL),
-                NO_KERNEL_QUOTED,
+                na("costas", "C32", &["costas"], COSTAS, "r", "K-cost-4"),
+                "`K-cost-4`",
             ),
             (
                 na("costas", "C32", &["costas"], COSTAS, "r", "B-costas-1"),

@@ -17,6 +17,8 @@ pub mod cycle_results;
 pub mod docs_check;
 pub mod emu;
 pub mod gap_report;
+pub mod harvest;
+pub mod harvest_verify;
 pub mod issues;
 pub mod layers;
 pub mod mca;

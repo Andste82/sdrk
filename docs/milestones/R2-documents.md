@@ -1,6 +1,6 @@
 # R2 — the restructure of the documents
 
-> Follows R1, the restructure of the code.
+> Plan: [RESTRUCTURE-plan.md](RESTRUCTURE-plan.md#after-the-code-the-documents-the-maintainers-order-of-2026-12-17) · Follows [R1](R1-restructure.md)
 
 > **Status: specified, all questions answered, not started (2026-12-21).** The maintainer's orders of 2026-12-21: "ja, r1-step9-rebased löschen und Doku-Spec schreiben", "ja, Spec so umbauen lassen" and, after his answers ([Decisions](#decisions)), "ja, Antworten in die Spec einarbeiten und mergen ... noch nicht starten!" (work the answers into the spec and merge it; do not start yet). The implementation starts on his explicit go (rule 36 of [rules.md](../rules.md#10-process)).
 
@@ -192,5 +192,3 @@ The maintainer's answers. Rows with a German quote are verbatim with a translati
 Started on the maintainer's go of 2026-12-21. Steps 1 to 4 merged. Steps 5 to 8 integrated on one branch and reviewed together; the generic part of `blocks.md` in the README of `sdrk-blocks`; `kernels.md` and `blocks.md` removed.
 
 Step 10: the 21 issues created from the approved list, the milestone issues with the full specification of their milestone files and the shared conventions of the DSSS and OFDM series as a comment of each issue that cites them; the placeholders replaced by the issue numbers; `cargo xtask` checks the form `#<n>` offline and the open issue in CI; `open-items.md`, `BACKLOG.md`, the milestone files not done, `signal-analysis-notes.md` and `tetra-decoder-gaps.md` deleted, their content in the issues (the analysis blocks in #191 and its comment) or in `docs/archive/ideas.md`.
-
-Step 13: `harvest check` and `harvest refs --verify` green on the parent commit `2ea32a4c` (every unit at its target; 15236 old references of the ledger base checked at their places, 41 in 4 files deleted since the base, 0 violations). Then deleted: the decision files, `performance.md`, `backends.md`, `docs/milestones/` but this file, the ledger and `harvest`. Every part of `check docs` is hard: links, index, references (every old identifier fails outside the exempt files) and the deleted documents (no text names one, but this file and the released sections of `CHANGELOG.md`).

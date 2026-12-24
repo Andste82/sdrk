@@ -311,23 +311,11 @@ mod tests {
     /// An open item of the old form, the test data of a waiver that names none of today.
     const OLD_ITEM: &str = crate::refs::text(b"open item IO16-1");
 
-    /// The decisions of the kernels `a` and `b`, which do not exist, written as bytes: test
-    /// data, no reference.
-    const DECISION_A: &str = crate::refs::text(b"K-a-1");
-    const DECISION_B: &str = crate::refs::text(b"K-b-1");
-
-    /// [`LIMITS_TEMPLATE`] with its decisions.
-    fn limits() -> String {
-        LIMITS_TEMPLATE
-            .replace("DECISION_A", DECISION_A)
-            .replace("DECISION_B", DECISION_B)
-    }
-
-    const LIMITS_TEMPLATE: &str = r#"{
+    const LIMITS: &str = r#"{
         "_limits": {"release": 1.1},
         "a": {"avx2": {"status": "dev", "waiver": "slow, #12"},
-              "neon": {"status": "dev", "accuracy_waiver": "accepted (DECISION_A)"}},
-        "b": {"neon": {"status": "dev", "cycle_waiver": "ties (DECISION_B)"},
+              "neon": {"status": "dev", "accuracy_waiver": "accepted (K-a-1)"}},
+        "b": {"neon": {"status": "dev", "cycle_waiver": "ties (K-b-1)"},
               "sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "ties"}}
     }"#;
     const VECTORIZE: &str = r#"{
@@ -338,7 +326,7 @@ mod tests {
 
     #[test]
     fn the_waivers_are_read_from_both_files() {
-        let w = waivers(&limits(), &VECTORIZE.replace("OLD_ITEM", OLD_ITEM)).unwrap();
+        let w = waivers(LIMITS, &VECTORIZE.replace("OLD_ITEM", OLD_ITEM)).unwrap();
         let at: Vec<&str> = w.iter().map(|w| w.at.as_str()).collect();
         assert_eq!(
             at,
@@ -355,7 +343,7 @@ mod tests {
 
     #[test]
     fn offline_the_form_and_online_the_open_issue_is_checked() {
-        let w = waivers(&limits(), &VECTORIZE.replace("OLD_ITEM", OLD_ITEM)).unwrap();
+        let w = waivers(LIMITS, &VECTORIZE.replace("OLD_ITEM", OLD_ITEM)).unwrap();
         let offline: Vec<String> = check_waivers(&w, None)
             .iter()
             .map(|f| f.message.clone())

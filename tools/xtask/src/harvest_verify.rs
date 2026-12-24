@@ -207,6 +207,7 @@ pub struct Rules {
     rows: Vec<(String, String)>,
     sections: Vec<(String, BTreeSet<String>)>,
     decisions: BTreeMap<String, Vec<(String, String)>>,
+    headings: BTreeSet<(String, String)>,
 }
 
 fn squash(s: &str) -> String {
@@ -237,23 +238,32 @@ impl Rules {
     }
 
     /// Adds the decisions of the kernel or block file `path` with the text `text`: each item
-    /// that starts with its `K-…` or `B-…` (`- **K-fir-10 …`).
+    /// that starts with its `K-…` or `B-…` (`- **K-fir-10 …`, or the row `| K-fft-8 | …`), and the
+    /// headings of the file.
     pub fn add_decisions(&mut self, path: &str, text: &str) {
+        for l in text.lines() {
+            if let Some(h) = l.strip_prefix('#') {
+                let h = h.trim_start_matches('#').trim();
+                self.headings.insert((path.to_string(), h.to_string()));
+            }
+        }
         let items = text
             .lines()
             .filter_map(|l| {
-                let id = l.strip_prefix("- **")?.split(' ').next()?;
+                let rest = l.strip_prefix("- **").or_else(|| l.strip_prefix("| "))?;
+                let id = rest.split(' ').next()?;
                 kb_id(id).then(|| (id.to_string(), squash(l)))
             })
             .collect();
         self.decisions.insert(path.to_string(), items);
     }
 
-    /// The decisions of the kernel or block file `path` whose item holds `key`.
+    /// The decisions of the kernel or block file `path` whose item holds `key`; none for a
+    /// heading of the file (a section such as "Forms tried", which names no decision).
     #[must_use]
     pub fn decided(&self, path: &str, key: &str) -> BTreeSet<String> {
         let key = squash(key);
-        if key.is_empty() {
+        if key.is_empty() || self.headings.contains(&(path.to_string(), key.clone())) {
             return BTreeSet::new();
         }
         self.decisions
@@ -1345,7 +1355,7 @@ mod tests {
         let mut rules = Rules::parse(s(RULES_MD));
         rules.add_decisions(
             "docs/kernels/fir.md",
-            "# fir\n\n## Decisions\n\n- **K-fir-1 Taps reversed.** Stored once.\n- **K-fir-2 The ordered `f32` sums stay scalar loops.** The order is the bits.\n\n## Forms tried\n\n- the ordered `f32` sums in blocks\n",
+            "# fir\n\n## Decisions\n\n- **K-fir-1 Taps reversed.** Stored once.\n- **K-fir-2 The ordered `f32` sums stay scalar loops.** The order is the bits (Forms tried).\n\n| # | Decision |\n| --- | --- |\n| K-fir-3 | **Taps in a table.** |\n\n## Forms tried\n\n- the ordered `f32` sums in blocks\n",
         );
         assert_eq!(
             rules.decided(
@@ -1355,6 +1365,15 @@ mod tests {
             BTreeSet::from(["K-fir-2".to_string()])
         );
         assert!(rules.decided("docs/kernels/fir.md", "in blocks").is_empty());
+        assert!(
+            rules
+                .decided("docs/kernels/fir.md", "Forms tried")
+                .is_empty()
+        );
+        assert_eq!(
+            rules.decided("docs/kernels/fir.md", "Taps in a table."),
+            BTreeSet::from(["K-fir-3".to_string()])
+        );
         assert!(
             rules
                 .decided("docs/kernels/fft.md", "Taps reversed")

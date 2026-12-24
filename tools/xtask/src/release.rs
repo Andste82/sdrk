@@ -15,7 +15,6 @@ use crate::wasm::workspace_version;
 /// Paths (prefixes) whose text may contain the old version: records, lock files, and the
 /// fixtures of the `xtask` tests and of this module.
 const VERSION_SCAN_SKIP: &[&str] = &[
-    "docs/milestones/R2-documents.md",
     "CHANGELOG.md",
     "tools/xtask/tests/",
     "tools/xtask/src/release.rs",
@@ -518,7 +517,6 @@ mod tests {
             "Cargo.lock",
             "benches/Cargo.lock",
             "CHANGELOG.md",
-            "docs/milestones/R2-documents.md",
             "tools/xtask/tests/release.rs",
             "tools/xtask/src/release.rs",
         ] {

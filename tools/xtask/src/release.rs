@@ -473,9 +473,10 @@ mod tests {
         );
         // An old open item and a placeholder fail as well; a trade needs neither.
         let mut i = good();
-        i.limits_json = i
-            .limits_json
-            .replace("the FIR scalars (#20)", "open item I20-1");
+        i.limits_json = i.limits_json.replace(
+            "the FIR scalars (#20)",
+            crate::refs::text(b"open item I20-1"),
+        );
         assert!(problems(&i)[0].contains("it names an open item"));
         let mut i = good();
         i.limits_json = i.limits_json.replace("(#20)", "(#I20)");
@@ -517,7 +518,7 @@ mod tests {
             "Cargo.lock",
             "benches/Cargo.lock",
             "CHANGELOG.md",
-            "docs/milestones/R2-ledger.tsv",
+            crate::harvest::LEDGER,
             "tools/xtask/tests/release.rs",
             "tools/xtask/src/release.rs",
         ] {
@@ -540,7 +541,7 @@ mod tests {
             ["#71", "#8", "B-ddc-2", "K-fir-3"]
         );
         assert_eq!(
-            references("open item I20-1, R013, #I7"),
+            references(crate::refs::text(b"open item I20-1, R013, #I7")),
             Vec::<String>::new()
         );
         assert_eq!(workspace_members(&good().cargo_toml), ["crates/a", "xtask"]);

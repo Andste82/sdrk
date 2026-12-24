@@ -328,31 +328,31 @@
   "rotate_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15`, `arm_sin_q15` and `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `rotate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "rotate_scalar": {
@@ -638,31 +638,31 @@
   "resample_cq15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_cq15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "fir_interpolate_real": {
@@ -746,31 +746,31 @@
   "resample_real_q15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `resample_real_q15_scalar`, CMSIS-DSP's `arm_fir_interpolate_q15` by 3 with the same 192 taps (CMSIS-DSP has no rational resampler), does other work: its outputs of one phase have consecutive windows while those of the 3 / 2 resampler are 2 samples apart, another access pattern (information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "mag_sq": {
@@ -799,31 +799,31 @@
   "mag_sq_q15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "window": {
@@ -852,31 +852,31 @@
   "window_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "power_db": {
@@ -905,31 +905,31 @@
   "power_db_q15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "mag_sq_scalar": {
@@ -1238,31 +1238,31 @@
   "quad_demod_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `quad_demod_cq15_scalar` (`arm_cmplx_mult_cmplx_q15`, `arm_atan2_q15`, `arm_scale_q15`) is portable C compiled for the level, the opponent of `quad_demod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fm_mod": {
@@ -1298,31 +1298,31 @@
   "fm_mod_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample of an integer phase accumulator is portable C compiled for the level, the opponent of `fm_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fm_mod_scalar": {
@@ -2629,31 +2629,31 @@
   "dot_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (twice, on the planar re and im) is portable C compiled for the level, the opponent of `dot_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "dot_real": {
@@ -2682,31 +2682,31 @@
   "dot_real_q15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_dot_prod_q15` (the exact Q34.30 sum) is portable C compiled for the level, the opponent of `dot_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "scale": {
@@ -2735,31 +2735,31 @@
   "scale_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_scale_q15` is portable C compiled for the level, the opponent of `scale_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "quad_demod_scalar": {
@@ -4322,31 +4322,31 @@
   "stereo_matrix_cq15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "stereo_matrix_scalar": {
@@ -5246,61 +5246,61 @@
   "mul_cq15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well (R014); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well (R014); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (K-mul-3); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "mul_real_q15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_mult_q15` is portable C compiled for the level, the opponent of `mul_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "interleave_cq15": {
@@ -5347,37 +5347,37 @@
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_sin_cos_f32` per sample (SLEEF, the SIMD opponent of `oscillate` at the other levels, has no WebAssembly build) is portable C compiled for the level, the opponent of `oscillate_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_sin_cos_f32` per sample (SLEEF, the SIMD opponent of `oscillate` at the other levels, has no WebAssembly build) is portable C compiled for the level, the opponent of `oscillate_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "oscillate_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_cos_q15` and `arm_sin_q15` per sample is portable C compiled for the level, the opponent of `oscillate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "noise_blank": {
@@ -5473,61 +5473,61 @@
   "am_mod": {
     "sse2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_scalar` (`arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` and the carrier product; liquid-dsp's `ampmodem` does less work) is portable C compiled for the level, the opponent of `am_mod_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "am_mod_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `am_mod_cq15_scalar` (`arm_scale_q15`, `arm_offset_q15` and the carrier product) is portable C compiled for the level, the opponent of `am_mod_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "am_mod_scalar": {
@@ -5917,31 +5917,31 @@
   "symbol_sync": {
     "sse2": {
       "status": "release",
-      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `symbol_sync_cc` (Gardner, its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) is a scalar loop compiled with GNU Radio's generic flags, the opponent of `symbol_sync_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     }
   },
   "symbol_sync_real": {
@@ -6010,31 +6010,31 @@
   "costas": {
     "sse2": {
       "status": "release",
-      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `costas_loop_cc` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     }
   },
   "costas_scalar": {
@@ -6215,7 +6215,7 @@
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "equalize_scalar": {
@@ -7215,31 +7215,31 @@
   "costas_qam16": {
     "sse2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 16-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam16_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     }
   },
   "costas_qam16_scalar": {
@@ -7302,7 +7302,7 @@
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam16_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 16-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam16_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 16-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "equalize_qam16_scalar": {
@@ -7343,31 +7343,31 @@
   "costas_qam64": {
     "sse2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 64-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam64_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     }
   },
   "costas_qam64_scalar": {
@@ -7430,7 +7430,7 @@
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam64_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 64-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam64_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 64-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "equalize_qam64_scalar": {
@@ -7471,31 +7471,31 @@
   "costas_qam256": {
     "sse2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 256-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam256_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     }
   },
   "costas_qam256_scalar": {
@@ -7534,31 +7534,31 @@
   "costas_qam1024": {
     "sse2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R009); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
+      "unequal": "GNU Radio's `constellation_receiver_cb` on a 1024-QAM `constellation_rect` is a scalar loop compiled with GNU Radio's generic flags, the opponent of `costas_qam1024_scalar`, which the measurement binary of the level runs on the same workload (check B, R007); no library has a SIMD path for this loop, and the entry runs our scalar at every level (a symbol-by-symbol recursion, `NOT_ACCELERATED`): the best available opponent judges it at every level, like the scalar code that runs everywhere (R007)"
     }
   },
   "costas_qam1024_scalar": {
@@ -7597,31 +7597,31 @@
   "equalize_qam256": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam256_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 256-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "equalize_qam256_scalar": {
@@ -7662,31 +7662,31 @@
   "equalize_qam1024": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `equalize_qam1024_scalar`, GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a 1024-QAM `constellation_rect` (VOLK's generic dot products, `benches/refs/gr-equalizer.c` and `benches/refs/gr-constellation.c`), does other work: it updates every tap in every aligned copy of `fir_filter`, while the SIMD backend runs a loop of its own (K-equalize-19); so it does not judge the entry, which is information (check B, R007; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "equalize_qam1024_scalar": {
@@ -9919,31 +9919,31 @@
   "ddc_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "duc": {
@@ -9975,31 +9975,31 @@
   "duc_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fm_demod": {

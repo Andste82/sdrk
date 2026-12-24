@@ -1494,7 +1494,7 @@ pub fn against_library(rt: &Record, avx2: &Record) -> Result<Record, String> {
 }
 
 /// The record of a SIMD entry `simd` against the foreign opponent of its `_scalar` entry at the
-/// same level (check B, R009): our cycles and SNR of `simd`, the opponent's of `scalar`, the
+/// same level (check B, R007): our cycles and SNR of `simd`, the opponent's of `scalar`, the
 /// record of `<entry>_scalar`, whose comparison the measurement binary of the level runs on the
 /// same workload as for the SIMD entry. The comparison of `simd` with our own scalar is the
 /// side of R013 and is not used here.
@@ -1539,7 +1539,7 @@ fn with_comparison_of(ours: &Record, lib: &Record) -> Result<Record, (String, St
 }
 
 /// The record of `<entry>_scalar` at `level` whose foreign opponent judges the SIMD record `r`
-/// of `entry` (check B, R009): where `r` compares with our own scalar and the `_scalar` record
+/// of `entry` (check B, R007): where `r` compares with our own scalar and the `_scalar` record
 /// with a foreign library; taken from `results`, else from `committed`. `None` otherwise.
 #[must_use]
 pub fn scalar_opponent<'a>(
@@ -1578,7 +1578,7 @@ fn through_scalar(
 /// The record that the release gate judges for `entry` at `level`: `r` itself, or at
 /// `avx2-runtime` the record against the library of the `avx2` record (from `results`, else
 /// from `committed`); a SIMD record compared with our own scalar whose `_scalar` entry
-/// has a foreign opponent is judged against that opponent ([`scalar_opponent`], check B, R009),
+/// has a foreign opponent is judged against that opponent ([`scalar_opponent`], check B, R007),
 /// at `avx2-runtime` through the `avx2` record judged so. `Err` says why there is none; `None` for an `info` entry without
 /// one (it is not judged). A judged `avx2-runtime` entry needs a library at `avx2` and a judged
 /// status there (`info` at `avx2` is `info` at `avx2-runtime`), and its record must name
@@ -1615,7 +1615,7 @@ fn judged_record(
         };
     };
     // The `avx2` record as check B judges it: against the opponent of its `_scalar` entry where
-    // it compares with our own scalar (R009).
+    // it compares with our own scalar (R007).
     let avx2 = &through_scalar(results, committed, RUNTIME_LIBRARY_LEVEL, entry, measured)?;
     if judged {
         if let Some(why) = own_comparison(avx2) {
@@ -1633,7 +1633,7 @@ fn judged_record(
             ));
         }
         // The record names the comparison of the `avx2` record as measured: the library, or
-        // our scalar where check B takes the opponent of the `_scalar` entry (R009).
+        // our scalar where check B takes the opponent of the `_scalar` entry (R007).
         match &r.judged_against {
             Some((name, kind))
                 if *name == measured.compared_with
@@ -1767,7 +1767,7 @@ pub fn judge_release(
 /// results: for every level of [`PLANS`] and every entry of [`KERNELS`] measured there,
 /// a `release` or `dev` entry whose judged comparison ([`judged_comparison`]: that of
 /// [`comparisons`], or for a SIMD entry compared with our scalar the foreign opponent of its
-/// `_scalar` entry, check B, R009) is our own code (our scalar, our build of another level, our
+/// `_scalar` entry, check B, R007) is our own code (our scalar, our build of another level, our
 /// kernel) is a finding. A level with a baseline (`avx2-runtime`) is judged against the
 /// library of the baseline level's record: there the baseline level's judged comparison must
 /// be a library and the entry must be judged at the baseline level as well (an entry that is
@@ -1875,7 +1875,7 @@ fn check_reference_levels_with(
                 continue;
             }
             // The opponent of the `_scalar` entry judges a SIMD entry compared with our scalar
-            // (check B, R009); its build is that entry's.
+            // (check B, R007); its build is that entry's.
             let (gate, opponent) = judged_comparison(judged_plan, spec);
             let Some(built) = level_of(gate, judged_plan, &opponent) else {
                 continue;
@@ -3599,7 +3599,7 @@ mod tests {
 
     #[test]
     fn check_b_judges_a_simd_entry_against_the_opponent_of_its_scalar_entry() {
-        // R009: `k` compares with our scalar; the library of `k_scalar` at the level judges it,
+        // R007: `k` compares with our scalar; the library of `k_scalar` at the level judges it,
         // with the cycles and the SNR of the `_scalar` record.
         let lim = |status: &str| {
             limits_with(&format!(
@@ -4302,7 +4302,7 @@ mod tests {
         );
     }
 
-    /// The entry of the table at `level`, with its judged comparison (check B included, R009).
+    /// The entry of the table at `level`, with its judged comparison (check B included, R007).
     fn plan_entry(
         level: &str,
         pick: impl Fn(&crate::bench::KernelSpec, crate::bench::Reference) -> bool,

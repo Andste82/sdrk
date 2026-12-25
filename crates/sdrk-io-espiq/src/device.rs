@@ -40,6 +40,8 @@ pub struct DeviceInfo {
     pub serial: String,
     /// The port, as it was opened.
     pub port: String,
+    /// The rate of a UART, in baud; `None` on the chip's own USB port.
+    pub line_rate: Option<u32>,
 }
 
 fn random() -> u64 {
@@ -151,13 +153,24 @@ impl Espiq {
     /// `Unsupported` on other platforms; the errors of the port and of
     /// [`Espiq::with_transport`].
     pub fn open(path: &str) -> Result<Espiq> {
-        let port = SerialPort::open(path)?;
+        Espiq::open_at(path, None)
+    }
+
+    /// The same with a line rate the user fixed for a UART (ignored on the
+    /// chip's own USB port).
+    ///
+    /// # Errors
+    /// As [`Espiq::open`]; `InvalidArgument` if the line, the port or the
+    /// device cannot do the rate.
+    pub fn open_at(path: &str, baud: Option<u32>) -> Result<Espiq> {
+        let port = SerialPort::open_at(path, baud)?;
         Espiq::with_transport(Box::new(port), path)
     }
 
     /// Connects to the device behind `transport` (2.3): `PING`, `GET_INFO`,
-    /// `STOP`, and one `SET` with every setting the driver uses. `port`
-    /// names it for display.
+    /// `STOP`, and one `SET` with every setting the driver uses. On a line
+    /// with a rate (a UART), first the device is found and the rate raised
+    /// with `LINK_BAUD` (2.4). `port` names it for display.
     ///
     /// # Errors
     /// `Timeout` if the device does not answer, `Unsupported` for another
@@ -165,8 +178,10 @@ impl Espiq {
     pub fn with_transport(transport: Box<dyn Transport>, port: &str) -> Result<Espiq> {
         let r = random();
         let conn = Arc::new(Connection::new(transport, r as u16));
+        conn.link(r)?;
         let info = handshake(&conn, port, r)?;
         let mut d = Espiq::new(conn, info, port, (r >> 32) as u32);
+        d.device.line_rate = d.conn.line_rate();
         d.set(&d.initial_settings())?;
         Ok(d)
     }
@@ -186,6 +201,7 @@ impl Espiq {
                 firmware: info.firmware.clone(),
                 serial: info.serial.clone(),
                 port: port.to_owned(),
+                line_rate: None,
             },
             info,
             settings: [Settings::default(); 2],

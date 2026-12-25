@@ -38,4 +38,33 @@ pub trait Transport: Send {
     /// # Errors
     /// `Disconnected` when the device went away, `Io` for other failures.
     fn exchange(&mut self, out: &[u8], input: &mut [u8], timeout: Duration) -> Result<Progress>;
+
+    /// The line rate, where the interface has one.
+    fn line(&mut self) -> Option<&mut dyn LineRate> {
+        None
+    }
+}
+
+/// The rate of a line that has one (a UART), as host and device agree on it
+/// (2.4).
+pub trait LineRate {
+    /// The rate now, in baud.
+    fn rate(&self) -> u32;
+
+    /// Sets the rate of the host's side. `Unsupported` if the port or its
+    /// bridge cannot do it; then the rate is unchanged.
+    ///
+    /// # Errors
+    /// `Unsupported`, or the error of the port.
+    fn set_rate(&mut self, baud: u32) -> Result<()>;
+
+    /// The rates to raise the line to, the best first, as far as the bridge
+    /// is known to do them; only the fixed one if the user fixed it.
+    fn candidates(&self) -> Vec<u32>;
+
+    /// Whether the user fixed the rate.
+    fn fixed(&self) -> bool;
+
+    /// Discards the bytes in the buffers of the port.
+    fn flush(&mut self);
 }

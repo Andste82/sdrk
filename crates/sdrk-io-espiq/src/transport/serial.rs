@@ -463,14 +463,11 @@ mod os {
         }
 
         fn candidates(&self) -> Vec<u32> {
-            match self.fixed {
-                Some(b) => vec![b],
-                None => super::candidates(self.usb),
-            }
+            super::candidates(self.usb)
         }
 
-        fn fixed(&self) -> bool {
-            self.fixed.is_some()
+        fn fixed(&self) -> Option<u32> {
+            self.fixed
         }
 
         fn flush(&mut self) {

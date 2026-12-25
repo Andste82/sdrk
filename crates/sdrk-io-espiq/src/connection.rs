@@ -30,6 +30,8 @@ const SILENCE: Duration = Duration::from_millis(10);
 /// A running stream without a report for this long is asked with a `PING`
 /// (6.2).
 const REPORT_TIMEOUT: Duration = Duration::from_secs(1);
+/// The error of a stream without reports whose device still answers (6.2).
+pub(crate) const LOST: &str = "the stream was lost: no report for 1 s";
 /// A port that takes no byte for this long has failed.
 const WRITE_TIMEOUT: Duration = Duration::from_secs(1);
 /// How long one pump of the I/O thread waits for the line.
@@ -295,7 +297,21 @@ impl State {
         self.cmd = None;
         match origin {
             Origin::Caller => self.reply = Some((seq, result)),
-            Origin::Ping => self.last_report = Some(now),
+            // The device lives, but a report that came meanwhile is all
+            // that keeps the stream (6.2).
+            Origin::Ping => {
+                if self
+                    .last_report
+                    .is_none_or(|t| now.duration_since(t) >= REPORT_TIMEOUT)
+                {
+                    if let Some(rx) = &mut self.rx {
+                        rx.lose();
+                    }
+                    if let Some(tx) = &mut self.tx {
+                        tx.lose();
+                    }
+                }
+            }
             Origin::TxStart => {
                 let started = result.and_then(|r| match r.status {
                     wire::status::OK => Ok(()),
@@ -680,8 +696,11 @@ impl Connection {
         };
         let mut noise = Noise(seed | 1);
         let token = noise.bytes(8);
+        // The device may sit at 921 600 baud, at a rate this host would
+        // choose or at the fixed one (2.2); the fixed rate is the only target.
+        let targets = fixed.map_or_else(|| candidates.clone(), |b| vec![b]);
         let mut search = vec![START_RATE];
-        for c in &candidates {
+        for c in candidates.iter().chain(&targets) {
             if !search.contains(c) {
                 search.push(*c);
             }
@@ -691,7 +710,7 @@ impl Connection {
         if stopped.status != wire::status::OK {
             return Err(crate::error::status_error("STOP", stopped.status));
         }
-        for &to in &candidates {
+        for &to in &targets {
             if to == now {
                 return Ok(());
             }
@@ -721,9 +740,9 @@ impl Connection {
             std::thread::sleep(BACK_TIME);
             now = self.find(&search, &token)?;
         }
-        if fixed {
+        if fixed.is_some() {
             return Err(Error::InvalidArgument(format!(
-                "the line, the port or the device cannot do {candidates:?} baud"
+                "the line, the port or the device cannot do {targets:?} baud"
             )));
         }
         Ok(())
@@ -755,6 +774,22 @@ mod tests {
         // The I/O thread takes the free slot before the caller wakes.
         st.submit(op::PING, &[], COMMAND_TIMEOUT, Origin::Ping);
         assert!(st.take_reply(seq).is_some_and(|r| r.is_ok()));
+    }
+
+    #[test]
+    fn an_answered_ping_without_a_report_loses_the_stream() {
+        let rate = sdrk_io::Rate::hz(1_000_000).unwrap();
+        let mut st = State {
+            rx: Some(crate::rx::RxRun::new(1, rate, 4)),
+            last_report: Instant::now().checked_sub(REPORT_TIMEOUT),
+            ..State::default()
+        };
+        let mut out = Vec::new();
+        st.outgoing(&mut out, 0, 0, Instant::now());
+        let seq = st.cmd.as_ref().map(|c| c.seq).unwrap();
+        answer(&mut st, seq, op::PING);
+        assert!(st.failed.is_none());
+        assert!(!st.reporting());
     }
 
     #[test]

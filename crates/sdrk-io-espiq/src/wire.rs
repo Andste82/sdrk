@@ -669,4 +669,101 @@ pub(crate) mod tests {
         rx.feed(&f, true, &mut |_| n += 1);
         assert_eq!(n, 1);
     }
+
+    /// The fields of a `payloads.txt` line in their wire form.
+    fn fields(v: &[&str]) -> Vec<u8> {
+        let mut out = Vec::new();
+        for f in &v[1..] {
+            let (_, typed) = f.split_once(':').unwrap();
+            let (ty, val) = typed.split_once('=').unwrap();
+            match ty {
+                "u8" => out.push(val.parse::<u8>().unwrap()),
+                "u16" => out.extend_from_slice(&val.parse::<u16>().unwrap().to_le_bytes()),
+                "u32" => out.extend_from_slice(&val.parse::<u32>().unwrap().to_le_bytes()),
+                "i32" => out.extend_from_slice(&val.parse::<i32>().unwrap().to_le_bytes()),
+                "u64" => out.extend_from_slice(&val.parse::<u64>().unwrap().to_le_bytes()),
+                _ => out.extend_from_slice(val.as_bytes()),
+            }
+        }
+        out
+    }
+
+    fn field(v: &[&str], name: &str) -> u64 {
+        let f = v[1..]
+            .iter()
+            .find(|f| f.starts_with(&format!("{name}:")))
+            .unwrap();
+        f.split_once('=').unwrap().1.parse().unwrap()
+    }
+
+    #[test]
+    fn the_payload_vectors_have_the_layouts_of_start_and_the_reports() {
+        let mut seen = 0;
+        for v in lines(include_str!("../tests/vectors/payloads.txt")) {
+            let bytes = fields(&v);
+            match v[0] {
+                // The driver starts only continuous streams.
+                "cmd_start_rx" | "cmd_start_tx" => {
+                    let mut want = op::START.to_le_bytes().to_vec();
+                    want.extend(start_args(
+                        field(&v, "sid") as u8,
+                        field(&v, "tag") as u32,
+                        field(&v, "prebuf") as u32,
+                    ));
+                    assert_eq!(want, bytes, "{}", v[0]);
+                }
+                "sinfo" | "sinfo_ended" => {
+                    let r = Report::parse(kind::SINFO, &bytes).unwrap();
+                    assert_eq!(u64::from(r.tag), field(&v, "tag"));
+                    assert_eq!(u64::from(r.state), field(&v, "state"));
+                    assert_eq!(r.index, field(&v, "index"));
+                    assert_eq!(r.second, field(&v, "freq"));
+                }
+                "txstat" | "txstat_silent" => {
+                    let r = Report::parse(kind::TXSTAT, &bytes).unwrap();
+                    assert_eq!(u64::from(r.tag), field(&v, "tag"));
+                    assert_eq!(u64::from(r.state), field(&v, "state"));
+                    assert_eq!(r.index, field(&v, "play"));
+                    assert_eq!(r.second, field(&v, "credit"));
+                    assert_eq!(r.underrun, field(&v, "underrun"));
+                    assert_eq!(r.lost, field(&v, "lost"));
+                }
+                _ => continue,
+            }
+            seen += 1;
+        }
+        assert_eq!(seen, 6);
+    }
+
+    #[test]
+    fn the_tx_sequence_has_the_start_and_reports_of_the_driver() {
+        let mut frames = Vec::new();
+        for v in lines(include_str!("../tests/vectors/sequence_tx.txt")) {
+            let mut rx = Receiver::new(4096);
+            rx.feed(&hex(v[2]), true, &mut |f| {
+                frames.push((v[1].to_owned(), f.kind, f.payload.to_vec()));
+            });
+        }
+        let (_, k, start) = frames.iter().find(|f| f.0 == "cmd_start").unwrap();
+        assert_eq!(*k, kind::CMD);
+        let mut want = op::START.to_le_bytes().to_vec();
+        want.extend(start_args(
+            1,
+            u32_at(start, 3).unwrap(),
+            u32_at(start, 15).unwrap(),
+        ));
+        assert_eq!(&want, start);
+        let tag = u32_at(start, 3).unwrap();
+        let reports: Vec<Report> = frames
+            .iter()
+            .filter(|f| f.1 == kind::TXSTAT)
+            .map(|f| Report::parse(kind::TXSTAT, &f.2).unwrap())
+            .collect();
+        assert_eq!(reports.len(), 5);
+        assert!(reports.iter().all(|r| r.tag == tag));
+        assert_eq!(reports[0].state, state::PREBUF);
+        assert_eq!(reports.last().unwrap().state, 0, "idle");
+        // The credit only grows.
+        assert!(reports.windows(2).all(|w| w[0].second <= w[1].second));
+    }
 }

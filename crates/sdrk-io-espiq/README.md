@@ -8,6 +8,8 @@ Everything about the device comes from what it reports when it is opened: rates,
 
 Transmitting: the transmitter switches on with the first samples written, never when the device is opened. A transmission ends with a write that carries `BURST_END` (`poll_status` reports `BURST_END` once the burst has played), or by itself once the writer has been silent for 50 ms and the samples have played; the next write starts a new one. Stopping or dropping the stream sends `STOP`. Underruns of the device come out of `poll_status` as `UNDERRUN`; timed bursts (`tx_time_ns`) are `Unsupported`.
 
+A stream that sends no report for 1 s is asked with a `PING`: if the device does not answer, the connection fails with `Disconnected`; if it answers, the stream fails with `Device` ("the stream was lost"), for example after the board reset.
+
 Feature `hw-tests`: the tests that need a device on a serial port (also `#[ignore]`d). The TX tests transmit only with `ESPIQ_TX_HZ` (a frequency in the 2.4 GHz band) and `ESPIQ_TX_DB` (the digital level) set.
 
 ```rust,no_run

@@ -58,12 +58,13 @@ pub trait LineRate {
     /// `Unsupported`, or the error of the port.
     fn set_rate(&mut self, baud: u32) -> Result<()>;
 
-    /// The rates to raise the line to, the best first, as far as the bridge
-    /// is known to do them; only the fixed one if the user fixed it.
+    /// The rates the host would raise the line to, the best first, as far
+    /// as the bridge is known to do them; also with a fixed rate, since an
+    /// earlier host may have left the device at one of them (2.2).
     fn candidates(&self) -> Vec<u32>;
 
-    /// Whether the user fixed the rate.
-    fn fixed(&self) -> bool;
+    /// The rate the user fixed, if any: then the only rate to raise to.
+    fn fixed(&self) -> Option<u32>;
 
     /// Discards the bytes in the buffers of the port.
     fn flush(&mut self);

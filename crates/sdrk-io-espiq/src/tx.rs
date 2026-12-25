@@ -250,6 +250,14 @@ impl TxRun {
         }
     }
 
+    /// The device answers but sent no report for 1 s: the transmission is
+    /// lost (6.2).
+    pub(crate) fn lose(&mut self) {
+        if self.active.take().is_some() {
+            self.error = Some(Error::Device(crate::connection::LOST.to_owned()));
+        }
+    }
+
     /// The answer to the own `STOP`: the transmission is over, unless its
     /// final report ended it already.
     pub(crate) fn stopped(&mut self) {

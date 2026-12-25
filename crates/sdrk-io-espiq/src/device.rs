@@ -118,7 +118,6 @@ pub struct Espiq {
     bandwidths: [Vec<Range>; 2],
     bands: [Vec<Range>; 2],
     stages: [Vec<(&'static str, Range)>; 2],
-    tag: u32,
 }
 
 impl core::fmt::Debug for Espiq {
@@ -177,16 +176,16 @@ impl Espiq {
     /// major version of the protocol, the errors of the transport.
     pub fn with_transport(transport: Box<dyn Transport>, port: &str) -> Result<Espiq> {
         let r = random();
-        let conn = Arc::new(Connection::new(transport, r as u16));
+        let conn = Arc::new(Connection::new(transport, r as u16, (r >> 32) as u32));
         conn.link(r)?;
         let info = handshake(&conn, port, r)?;
-        let mut d = Espiq::new(conn, info, port, (r >> 32) as u32);
+        let mut d = Espiq::new(conn, info, port);
         d.device.line_rate = d.conn.line_rate();
         d.set(&d.initial_settings())?;
         Ok(d)
     }
 
-    fn new(conn: Arc<Connection>, info: Box<Info>, port: &str, tag: u32) -> Espiq {
+    fn new(conn: Arc<Connection>, info: Box<Info>, port: &str) -> Espiq {
         let [rx, tx] = &info.streams;
         Espiq {
             conn,
@@ -205,7 +204,6 @@ impl Espiq {
             },
             info,
             settings: [Settings::default(); 2],
-            tag,
         }
     }
 
@@ -338,8 +336,7 @@ impl Espiq {
         // A stream that the device ended (or that failed) is cleaned up.
         let generation = self.conn.state().generation;
         end_stream(&self.conn, generation);
-        self.tag = self.tag.wrapping_add(1);
-        Ok(self.tag)
+        Ok(self.conn.state().next_tag())
     }
 
     /// Starts the RX stream with the current settings.
@@ -383,14 +380,14 @@ impl Espiq {
     /// profile.
     pub fn start_tx(&mut self) -> Result<EspiqTx> {
         let (format, rate) = self.stream_mode(Direction::Tx)?;
-        let tag = self.prepare()?;
+        self.prepare()?;
         let bytes = format.bytes_for_samples(1).unwrap_or(4);
         let checked = self.conn.with_io(|io| io.transport.properties().checked)?;
         let max_payload = usize::from(self.info.max_payload);
         let generation = {
             let mut st = self.conn.state();
             st.begin();
-            st.tx = Some(TxRun::new(tag, rate, bytes, max_payload, checked));
+            st.tx = Some(TxRun::new(rate, bytes, max_payload, checked));
             st.generation
         };
         if let Err(e) = self.conn.spawn(&format!("espiq-tx-{}", self.device.serial)) {

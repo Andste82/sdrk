@@ -81,7 +81,7 @@ fn text_ok(what: &str, s: &str) {
 }
 
 #[test]
-fn there_are_sixty_one_unique_kinds() {
+fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
     assert_eq!(kinds.len(), 85);
     assert_eq!(all_descriptions().len(), 85);

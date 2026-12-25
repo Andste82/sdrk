@@ -257,22 +257,21 @@ pub const EXACT_DB: f64 = 999.0;
 pub const SNR_DROP_DB: f64 = 1.0;
 
 /// The drop of the SNR of ours from `before` to `now`, in dB, where it is more than
-/// [`SNR_DROP_DB`] (R025). An SNR that is not finite or exact ([`EXACT_DB`], a bit-exact entry)
-/// on either side is not compared. The drop is compared in hundredths of a dB, the precision of
-/// the records, so that a drop of exactly 1 dB passes.
+/// [`SNR_DROP_DB`] (R025), of a pair that [`snr_compared`] compares: an exact entry
+/// ([`EXACT_DB`]) that becomes inexact drops from 999. The drop is compared in hundredths of a
+/// dB, the precision of the records, so that a drop of exactly 1 dB passes.
 #[must_use]
 pub fn snr_drop(before: f64, now: f64) -> Option<f64> {
     let drop = before - now;
-    (snr_measured(before)
-        && snr_measured(now)
-        && (drop * 100.0).round() > (SNR_DROP_DB * 100.0).round())
-    .then_some(drop)
+    (snr_compared(before, now) && (drop * 100.0).round() > (SNR_DROP_DB * 100.0).round())
+        .then_some(drop)
 }
 
-/// Whether an SNR is a measured figure that [`snr_drop`] compares: finite and not exact.
+/// Whether [`snr_drop`] compares the SNR of ours `before` and `now`: both are finite and not
+/// both exact ([`EXACT_DB`]).
 #[must_use]
-pub fn snr_measured(db: f64) -> bool {
-    db.is_finite() && db < EXACT_DB
+pub fn snr_compared(before: f64, now: f64) -> bool {
+    before.is_finite() && now.is_finite() && !(before >= EXACT_DB && now >= EXACT_DB)
 }
 
 /// An SNR in dB for the messages and tables: `exact` for [`EXACT_DB`], else one decimal.
@@ -2181,7 +2180,8 @@ impl Options {
 /// The outcome of the accuracy regression guard ([`check_snr_drops`]).
 #[derive(Debug, Default)]
 pub struct SnrDrops {
-    /// The entries and levels compared: both sides hold a measured SNR of ours ([`snr_measured`]).
+    /// The entries and levels compared: both sides hold an SNR of ours that [`snr_compared`]
+    /// compares.
     pub compared: usize,
     /// A drop of more than [`SNR_DROP_DB`] without a valid `accuracy_waiver`.
     pub findings: Vec<Finding>,
@@ -2195,7 +2195,8 @@ pub struct SnrDrops {
 /// carries an `accuracy_waiver` that names its open issue (R021). A record that holds `snr_db`
 /// in `main` and none now fails, waiver or not: the measurement is lost, not lower. A raise is
 /// no finding; an entry that one side does not simulate, an entry without `snr_db` in `main`,
-/// and an SNR that is not finite or exact ([`snr_drop`]), are left out.
+/// and a pair that [`snr_compared`] does not compare (not finite, or exact on both sides), are
+/// left out.
 #[must_use]
 pub fn check_snr_drops(
     results: &Results,
@@ -2222,7 +2223,7 @@ pub fn check_snr_drops(
                 });
                 continue;
             };
-            if snr_measured(was.ours) && snr_measured(now.ours) {
+            if snr_compared(was.ours, now.ours) {
                 out.compared += 1;
             }
             let Some(drop) = snr_drop(was.ours, now.ours) else {
@@ -4087,8 +4088,8 @@ mod tests {
         let d = drops(&main, none);
         assert_eq!((d.compared, d.findings.len(), d.waived.len()), (3, 0, 0));
         // `a` 1.01 dB lower fails, `b` exactly 1 dB lower and the raise of `c` pass, and so
-        // does `x`, exact on main.
-        let now = snr(rows(), [118.99, 119.0, 140.0, 50.0]);
+        // does `x`, exact on both sides.
+        let now = snr(rows(), [118.99, 119.0, 140.0, 999.0]);
         let d = drops(&now, none);
         assert_eq!(d.findings.len(), 1, "{:?}", d.findings);
         let m = &d.findings[0].message;
@@ -4151,17 +4152,66 @@ mod tests {
             snr_drop(120.0, 118.99).map(|d| (d * 100.0).round()),
             Some(101.0)
         );
+        assert_eq!(snr_drop(999.0, 50.0), Some(949.0));
         for (before, now) in [
             (120.0, 119.0),
             (119.3, 118.3),
             (100.0, 130.0),
-            (999.0, 50.0),
             (50.0, 999.0),
+            (999.0, 999.0),
+            (999.0, 998.0),
             (f64::INFINITY, 50.0),
             (50.0, f64::NAN),
         ] {
             assert_eq!(snr_drop(before, now), None, "{before} -> {now}");
         }
+    }
+
+    #[test]
+    fn an_exact_entry_that_becomes_inexact_drops_from_999() {
+        let snr = |dbs: [f64; 2]| {
+            let r = results(
+                &[
+                    ("a", 1.0, 1.0, 1.0, 1.0, "volk"),
+                    ("x", 1.0, 1.0, 1.0, 1.0, "volk"),
+                ],
+                "sse2",
+            );
+            ["a", "x"]
+                .iter()
+                .zip(dbs)
+                .fold(r, |r, (e, db)| with_snr(r, "sse2", e, Some((db, 100.0))))
+        };
+        let main = snr([120.0, 999.0]);
+        let drops = |now: &Results, limits: &str| {
+            check_snr_drops(
+                now,
+                &main,
+                "origin/main",
+                &Limits::parse(&limits_with(limits)).unwrap(),
+            )
+        };
+        let none = r#""k": {"sse2": {"status": "release"}}"#;
+        // Exact on both sides, `x` is not compared.
+        let d = drops(&main, none);
+        assert_eq!((d.compared, d.findings.len()), (1, 0), "{:?}", d.findings);
+        // An exact entry that becomes inexact drops from 999 and fails unless waived; an entry
+        // that becomes exact is a raise.
+        let inexact = snr([999.0, 60.0]);
+        let d = drops(&inexact, none);
+        assert_eq!((d.compared, d.findings.len()), (2, 1), "{:?}", d.findings);
+        let m = &d.findings[0].message;
+        assert!(m.starts_with("`x` at `sse2`: the SNR of ours is 60.00 dB, 939.00 dB below the 999.00 dB of the records of `origin/main`"), "{m}");
+        let d = drops(
+            &inexact,
+            r#""x": {"sse2": {"status": "release", "accuracy_waiver": "see #12"}}"#,
+        );
+        assert_eq!(
+            (d.findings.len(), d.waived.len()),
+            (0, 1),
+            "{:?}",
+            d.findings
+        );
     }
 
     #[test]

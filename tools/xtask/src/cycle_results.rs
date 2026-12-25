@@ -1902,7 +1902,8 @@ mod tests {
             ("d", 999.0),
             ("e", 120.0),
         ]);
-        // `a` 1.01 dB lower, `b` exactly 1 dB lower, `c` raised, `d` exact before, `e` exact now.
+        // `a` 1.01 dB lower, `b` exactly 1 dB lower, `c` raised, `d` exact before and 60 dB now
+        // (a drop from 999), `e` exact now (a raise).
         let mut fresh = with_snr(&[
             ("a", 118.99),
             ("b", 119.0),
@@ -1918,7 +1919,10 @@ mod tests {
         );
         assert_eq!(
             d.drift,
-            ["x86_64 sse2 a: snr_db ours 120.00 -> 118.99 dB (-1.01 dB)"],
+            [
+                "x86_64 sse2 a: snr_db ours 120.00 -> 118.99 dB (-1.01 dB)",
+                "x86_64 sse2 d: snr_db ours 999.00 -> 60.00 dB (-939.00 dB)"
+            ],
             "{d:?}"
         );
         // A record that lost the SNR the committed one holds is named, the exact one too.
@@ -1939,6 +1943,7 @@ mod tests {
             [
                 "x86_64 sse2 a: snr_db ours 120.00 -> 118.99 dB (-1.01 dB)",
                 "x86_64 sse2 b: snr_db ours: missing",
+                "x86_64 sse2 d: snr_db ours 999.00 -> 60.00 dB (-939.00 dB)",
                 "x86_64 sse2 e: snr_db ours: missing"
             ],
             "{d:?}"

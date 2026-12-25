@@ -27581,7 +27581,7 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 140.51,
-            "ours": 140.33
+            "ours": 140.51
           }
         },
         "channel_select_block": {
@@ -29681,7 +29681,7 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 139.93,
-            "ours": 139.79
+            "ours": 139.93
           }
         },
         "ddc_cq15": {
@@ -30353,7 +30353,7 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 131.41,
-            "ours": 135.0
+            "ours": 131.41
           }
         },
         "dot_real_q15": {
@@ -37013,7 +37013,7 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 142.16,
-            "ours": 142.34
+            "ours": 142.16
           }
         },
         "resample_cq15": {
@@ -37349,7 +37349,7 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 138.65,
-            "ours": 138.31
+            "ours": 138.65
           }
         },
         "rfft_1024_scalar": {
@@ -37433,7 +37433,7 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 144.3,
-            "ours": 143.97
+            "ours": 144.3
           }
         },
         "rotate_cq15": {
@@ -39662,7 +39662,7 @@
           "samples": 49184,
           "snr_db": {
             "comparison": 133.55,
-            "ours": 133.56
+            "ours": 133.55
           }
         },
         "xcorr_fft_n4096_scalar": {
@@ -39746,7 +39746,7 @@
           "samples": 61760,
           "snr_db": {
             "comparison": 134.69,
-            "ours": 134.46
+            "ours": 134.69
           }
         },
         "xcorr_fft_n512_scalar": {

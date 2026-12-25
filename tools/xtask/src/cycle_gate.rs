@@ -43,6 +43,12 @@
 //! [`SNR_MARGIN_DB`]; below that it passes only with an `accuracy_waiver` of the same form,
 //! as the count judges it. A judged record without `snr_db` fails.
 //!
+//! **The accuracy regression guard (R025).** Every entry and level whose SNR of ours lies more
+//! than [`SNR_DROP_DB`] below the committed records of `main` (`--main`, default `origin/main`)
+//! fails, unless it carries an `accuracy_waiver` that names its open issue ([`check_snr_drops`]);
+//! records equal to those of `main` pass, so the guard acts on a change of the records. Without
+//! the records of `main` it is not made, as the report of R015.
+//!
 //! **The accuracy trade (R023, the maintainer's decision of 2026-11-24).** A `release` entry
 //! above the release limit in cycles whose SNR is at least [`TRADE_DB`] above the comparison's
 //! stays `release` with an `accuracy_trade` text that names both SNR figures: it passes while
@@ -244,6 +250,29 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
 
 /// The SNR the measurement binary reports for an exact result.
 pub const EXACT_DB: f64 = 999.0;
+
+/// How far the SNR of ours may fall below the committed record of the same entry and level, in
+/// dB (R025): the accuracy regression guard of `results compare` and of `check cycles`.
+pub const SNR_DROP_DB: f64 = 1.0;
+
+/// The drop of the SNR of ours from `before` to `now`, in dB, where it is more than
+/// [`SNR_DROP_DB`] (R025). An SNR that is not finite or exact ([`EXACT_DB`], a bit-exact entry)
+/// on either side is not compared. The drop is compared in hundredths of a dB, the precision of
+/// the records, so that a drop of exactly 1 dB passes.
+#[must_use]
+pub fn snr_drop(before: f64, now: f64) -> Option<f64> {
+    let drop = before - now;
+    (snr_measured(before)
+        && snr_measured(now)
+        && (drop * 100.0).round() > (SNR_DROP_DB * 100.0).round())
+    .then_some(drop)
+}
+
+/// Whether an SNR is a measured figure that [`snr_drop`] compares: finite and not exact.
+#[must_use]
+pub fn snr_measured(db: f64) -> bool {
+    db.is_finite() && db < EXACT_DB
+}
 
 /// An SNR in dB for the messages and tables: `exact` for [`EXACT_DB`], else one decimal.
 #[must_use]
@@ -2147,6 +2176,71 @@ impl Options {
     }
 }
 
+/// The outcome of the accuracy regression guard ([`check_snr_drops`]).
+#[derive(Debug, Default)]
+pub struct SnrDrops {
+    /// The entries and levels compared: both sides hold a measured SNR of ours ([`snr_measured`]).
+    pub compared: usize,
+    /// A drop of more than [`SNR_DROP_DB`] without a valid `accuracy_waiver`.
+    pub findings: Vec<Finding>,
+    /// A drop covered by an `accuracy_waiver` that names its open issue (R021).
+    pub waived: Vec<String>,
+}
+
+/// The accuracy regression guard on a change of the records (R025): every entry and level of
+/// `results` whose SNR of ours lies more than [`SNR_DROP_DB`] below that of the same entry and
+/// level in `main` (the committed records of `main_rev`) fails, unless its entry of `limits`
+/// carries an `accuracy_waiver` that names its open issue (R021). A raise is no finding; an
+/// entry that one side does not simulate or measure, and an SNR that is not finite or exact
+/// ([`snr_drop`]), are left out.
+#[must_use]
+pub fn check_snr_drops(
+    results: &Results,
+    main: &Results,
+    main_rev: &str,
+    limits: &Limits,
+) -> SnrDrops {
+    let mut out = SnrDrops::default();
+    for (level, rows) in results {
+        for (entry, record) in rows {
+            let Some(r) = record else { continue };
+            let Some(Some(before)) = main.get(level).and_then(|m| m.get(entry)) else {
+                continue;
+            };
+            let (Some(now), Some(was)) = (r.snr, before.snr) else {
+                continue;
+            };
+            if snr_measured(was.ours) && snr_measured(now.ours) {
+                out.compared += 1;
+            }
+            let Some(drop) = snr_drop(was.ours, now.ours) else {
+                continue;
+            };
+            let text = format!(
+                "`{entry}` at `{level}`: the SNR of ours is {:.2} dB, {drop:.2} dB below the {:.2} dB of the records of `{main_rev}`, more than {SNR_DROP_DB:.0} dB (R025)",
+                now.ours, was.ours
+            );
+            let finding = |message: String| Finding {
+                path: r.file.clone(),
+                line: 0,
+                message,
+            };
+            match limits.get(entry, level).and_then(|l| l.accuracy_waiver.as_ref()) {
+                None => out.findings.push(finding(format!(
+                    "{text}; fix the drop, or the entry and level carry an `accuracy_waiver` that names its open issue (R021)"
+                ))),
+                Some(w) => match valid_waiver(w) {
+                    Ok(()) => out.waived.push(format!("{text} (accuracy waiver: {w})")),
+                    Err(why) => out.findings.push(finding(format!(
+                        "{text}; the accuracy waiver is not valid: {why}"
+                    ))),
+                },
+            }
+        }
+    }
+    out
+}
+
 /// The findings of the list `NOT_ACCELERATED` (R013): the records of its entries
 /// ([`check_not_accelerated`]), the lists themselves ([`check_not_accelerated_lists`]), and the
 /// block entries left out of R013 ([`check_block_comparisons`], R013).
@@ -2182,6 +2276,47 @@ fn print_scalars(dir: &Path, scalars: &Outcome, list_findings: usize) {
             pair.describe()
         );
     }
+}
+
+/// The report of R015 and the accuracy regression guard ([`check_snr_drops`]) of `results`
+/// (the results in `dir`) against the committed records of `main_rev`; a line saying why when
+/// the revision has no records. Returns the findings of the guard.
+///
+/// # Errors
+/// `dir` cannot be read.
+fn against_main(
+    root: &Path,
+    dir: &Path,
+    main_rev: &str,
+    results: &Results,
+    limits: &Limits,
+) -> anyhow::Result<Vec<Finding>> {
+    let main = match crate::runtime_report::main_records(
+        root,
+        main_rev,
+        &crate::runtime_report::results_files(dir)?,
+    ) {
+        Ok(main) => main,
+        Err(e) => {
+            println!(
+                "check cycles: the report of `{}` (R015) and the accuracy guard against the committed records of main (R025) are not made: {e:#}",
+                crate::runtime_report::LEVEL
+            );
+            return Ok(Vec::new());
+        }
+    };
+    crate::runtime_report::print(results, &main, main_rev);
+    let drops = check_snr_drops(results, &main, main_rev, limits);
+    println!(
+        "check cycles: the SNR of ours against the committed records of main ({main_rev}): {} entries and levels compared, {} more than {SNR_DROP_DB:.0} dB lower, {} of them waived (R025)",
+        drops.compared,
+        drops.findings.len() + drops.waived.len(),
+        drops.waived.len()
+    );
+    for w in &drops.waived {
+        println!("  waived: {w}");
+    }
+    Ok(drops.findings)
 }
 
 /// Runs both gates on the results of `o` (default: the committed results of the repository at
@@ -2273,13 +2408,14 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     let mut reported = results.clone();
     reported.retain(|level, _| !crate::bench::information_level(level));
     crate::gap_report::report(root, &results, &reported, &kernel)?;
-    // The report of R015: `avx2-runtime` against the committed records of main;
-    // never a finding.
-    crate::runtime_report::report(
+    // Against the committed records of main: the report of R015 (`avx2-runtime`, never a
+    // finding) and the accuracy regression guard (R025).
+    let drop_findings = against_main(
         root,
         &dir,
         o.main.as_deref().unwrap_or(crate::runtime_report::MAIN),
         &results,
+        &limits,
     )?;
     let mut findings = scalars.findings;
     findings.extend(list_findings);
@@ -2288,6 +2424,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     findings.extend(level_findings);
     findings.extend(scalar_findings);
     findings.extend(gate.findings);
+    findings.extend(drop_findings);
     Ok(findings)
 }
 
@@ -3896,6 +4033,98 @@ mod tests {
         // A judged record without the accuracy fails.
         let g = gate(&with_snr(fast(), "sse2", "k", None), &l);
         assert!(g.findings[0].message.contains("no accuracy"));
+    }
+
+    #[test]
+    fn a_drop_of_the_snr_of_ours_below_main_fails_unless_an_accuracy_waiver_names_an_issue() {
+        let rows = || {
+            results(
+                &[
+                    ("a", 1.0, 1.0, 1.0, 1.0, "volk"),
+                    ("b", 1.0, 1.0, 1.0, 1.0, "volk"),
+                    ("c", 1.0, 1.0, 1.0, 1.0, "volk"),
+                    ("x", 1.0, 1.0, 1.0, 1.0, "volk"),
+                ],
+                "sse2",
+            )
+        };
+        let snr = |r: Results, dbs: [f64; 4]| {
+            ["a", "b", "c", "x"]
+                .iter()
+                .zip(dbs)
+                .fold(r, |r, (e, db)| with_snr(r, "sse2", e, Some((db, 100.0))))
+        };
+        let main = snr(rows(), [120.0, 120.0, 120.0, 999.0]);
+        let drops = |now: &Results, limits: &str| {
+            check_snr_drops(
+                now,
+                &main,
+                "origin/main",
+                &Limits::parse(&limits_with(limits)).unwrap(),
+            )
+        };
+        let none = r#""k": {"sse2": {"status": "release"}}"#;
+        // The records of main pass; the exact `x` is compared on neither side.
+        let d = drops(&main, none);
+        assert_eq!((d.compared, d.findings.len(), d.waived.len()), (3, 0, 0));
+        // `a` 1.01 dB lower fails, `b` exactly 1 dB lower and the raise of `c` pass, and so
+        // does `x`, exact on main.
+        let now = snr(rows(), [118.99, 119.0, 140.0, 50.0]);
+        let d = drops(&now, none);
+        assert_eq!(d.findings.len(), 1, "{:?}", d.findings);
+        let m = &d.findings[0].message;
+        assert!(m.starts_with("`a` at `sse2`: the SNR of ours is 118.99 dB, 1.01 dB below the 120.00 dB of the records of `origin/main`"), "{m}");
+        assert!(m.contains("R025") && m.contains("accuracy_waiver"), "{m}");
+        // An `accuracy_waiver` that names an issue covers the drop; one that names none does not.
+        let w = |t: &str| {
+            format!(r#""a": {{"sse2": {{"status": "release", "accuracy_waiver": "{t}"}}}}"#)
+        };
+        let d = drops(&now, &w("the drop of #12"));
+        assert_eq!((d.findings.len(), d.waived.len()), (0, 1));
+        assert!(
+            d.waived[0].contains("accuracy waiver: the drop of #12"),
+            "{:?}",
+            d.waived
+        );
+        let d = drops(&now, &w("no issue named"));
+        assert_eq!((d.findings.len(), d.waived.len()), (1, 0));
+        assert!(
+            d.findings[0].message.contains("names no issue"),
+            "{:?}",
+            d.findings
+        );
+        // The waiver of another level covers nothing.
+        let d = drops(
+            &now,
+            r#""a": {"neon": {"status": "release", "accuracy_waiver": "see #12"}}"#,
+        );
+        assert_eq!(d.findings.len(), 1);
+        // An entry that main does not have, or without an SNR, is left out.
+        let d = check_snr_drops(
+            &now,
+            &Results::new(),
+            "origin/main",
+            &Limits::parse(&limits_with(none)).unwrap(),
+        );
+        assert_eq!((d.compared, d.findings.len()), (0, 0));
+        let d = drops(&with_snr(now.clone(), "sse2", "a", None), none);
+        assert_eq!((d.compared, d.findings.len()), (2, 0));
+        // The drop itself, in hundredths of a dB.
+        assert_eq!(
+            snr_drop(120.0, 118.99).map(|d| (d * 100.0).round()),
+            Some(101.0)
+        );
+        for (before, now) in [
+            (120.0, 119.0),
+            (119.3, 118.3),
+            (100.0, 130.0),
+            (999.0, 50.0),
+            (50.0, 999.0),
+            (f64::INFINITY, 50.0),
+            (50.0, f64::NAN),
+        ] {
+            assert_eq!(snr_drop(before, now), None, "{before} -> {now}");
+        }
     }
 
     #[test]

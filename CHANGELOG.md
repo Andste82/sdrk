@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Fixed
+
+- `cargo measure` runs the accuracy of `avx2-runtime` under Intel SDE `-hsw`: on a runner with AVX-512 the run-time detection took the AVX-512 paths, so the recorded `snr_db` of ours changed with the runner (for example `dot` 137.19 or 138.70 dB) and did not belong to the profiled code.
+
 ### Added
 
 - The accuracy regression guard (R025): the recorded `snr_db` of ours of every entry and level. `cargo xtask results compare` fails a record more than 1 dB below the committed one, and `cargo xtask check cycles` fails records more than 1 dB below those of `origin/main` unless the entry and level carry an `accuracy_waiver` that names its open issue. Both fail a record that lost the `snr_db` the committed one holds, and `check cycles` fails when the records of `origin/main` cannot be read. Exact results (999) are not compared.

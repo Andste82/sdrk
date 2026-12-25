@@ -2282,10 +2282,18 @@ impl Session {
         cmd
     }
 
-    /// The emulator in front of the binary: program and arguments.
+    /// The emulator in front of the binary: program and arguments. A level with run-time
+    /// detection runs under SDE `-hsw`: on a host with AVX-512 the detection would take paths
+    /// of another level than the one the cycles are profiled on (callgrind runs no AVX-512),
+    /// and the accuracy would depend on the runner.
     fn launcher(&self) -> anyhow::Result<(PathBuf, Vec<std::ffi::OsString>)> {
         let mut args: Vec<std::ffi::OsString> = Vec::new();
         let program = match self.plan.runner {
+            Runner::Host if self.plan.runtime_detect => {
+                args.extend(self.sde_cpu_args()?);
+                args.push("--".into());
+                sde()
+            }
             Runner::Host => return Ok((self.binary.clone(), Vec::new())),
             Runner::Sde(_) => {
                 args.extend(self.sde_cpu_args()?);
@@ -2311,7 +2319,7 @@ impl Session {
 
     /// The CPU options of SDE for this level: `-spr` for `avx512`, the CPUID definition of
     /// `sse2` and `sse4.2` with its check, and `-hsw` for a level that runs on the host (the
-    /// validation of the SDE profile).
+    /// validation of the SDE profile, and the plain runs of the level with run-time detection).
     fn sde_cpu_args(&self) -> anyhow::Result<Vec<std::ffi::OsString>> {
         let mut args: Vec<std::ffi::OsString> = Vec::new();
         match (self.plan.runner, &self.cpuid) {

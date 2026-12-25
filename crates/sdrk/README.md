@@ -12,6 +12,7 @@ Software-defined radio kernels, blocks and pipelines for desktops, browsers and 
 | `files` | `io_files` | `sdrk-io-files` |
 | `rtlsdr` | `io_rtlsdr` | `sdrk-io-rtlsdr` |
 | `hackrf` | `io_hackrf` | `sdrk-io-hackrf` |
+| `espiq` | `io_espiq` | `sdrk-io-espiq` |
 | `testkit` | `testkit` | `sdrk-testkit` |
 | `virtual` | `io_virtual` (and `testkit`) | `sdrk-io-virtual` |
 

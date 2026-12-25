@@ -24,6 +24,7 @@ sdrk-pipeline = { path = "../sdrk-pipeline", optional = true }
 sdrk-io-files = { path = "../sdrk-io-files", optional = true }
 sdrk-io-rtlsdr = { path = "../sdrk-io-rtlsdr", optional = true }
 sdrk-io-hackrf = { path = "../sdrk-io-hackrf", optional = true }
+sdrk-io-espiq = { path = "../sdrk-io-espiq", optional = true }
 sdrk-testkit = { path = "../sdrk-testkit", optional = true }
 sdrk-io-virtual = { path = "../sdrk-io-virtual", optional = true }
 
@@ -52,6 +53,8 @@ files = ["dep:sdrk-io-files"]
 rtlsdr = ["dep:sdrk-io-rtlsdr"]
 # The HackRF driver (`sdrk-io-hackrf`).
 hackrf = ["dep:sdrk-io-hackrf"]
+# The driver of ESP32 boards with the ESPIQ firmware (`sdrk-io-espiq`).
+espiq = ["dep:sdrk-io-espiq"]
 # The test tools (`sdrk-testkit`).
 testkit = ["dep:sdrk-testkit"]
 # The virtual devices and the `Loopback` channel with `std` (`sdrk-io-virtual`), with the test

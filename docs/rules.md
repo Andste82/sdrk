@@ -88,6 +88,7 @@ The ratio is our cycles divided by the opponent's, on each model.
 | R036 | **Normal code over `asm!`**: plain Rust, intrinsics or `fearless_simd`, even if they measure slightly slower. Never add `asm!` for speed. `core::hint::black_box` is normal code and may serve as a compiler barrier that keeps a measured form; every use carries a comment naming the transformation it prevents, and it is measured like any form. |
 | R037 | No special cases by input class or entry name. |
 | R038 | **No backward compatibility before 1.0.0.** Renames and API changes are hard breaks: no aliases, no deprecated names, no compatibility shims, even if an issue or a specification asks for them. |
+| R126 | **`unsafe` in a driver only for the operating system.** `sdrk-io-espiq` is `#![deny(unsafe_code)]`, and only its module of the serial port (`transport::serial`) allows `unsafe`: for the calls of Linux that `std` lacks (`ioctl`, `poll`), declared in Rust. Every `unsafe` block there has a `SAFETY` comment, and the interface of the module is safe. Any other `unsafe` in a driver needs a new rule of the maintainer. |
 | R110 | **No tuning of the inliner for a measurement.** Library code gets no per-caller copies or other means that steer the inliner for a measurement. |
 
 ## 10. Process
@@ -141,7 +142,7 @@ The layers of R052:
 | `proto` | `sdrk-proto` | `io` | yes |
 | `blocks` | `sdrk-blocks` | `io`, `core`, `kernels`, `proto` | yes |
 | `pipeline` | `sdrk-pipeline` | `io`, `core`, `kernels`, `proto`, `blocks` | no (`std` and heap allowed) |
-| `io-impl` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no |
+| `io-impl` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf`, `sdrk-io-espiq` | `io` | no |
 | `testkit` | `sdrk-testkit` | `io`, `core`, `proto` | `no_std` by default; feature `std` adds file I/O |
 | `io-virtual` | `sdrk-io-virtual` | `io`, `core`, `testkit` | `no_std` by default; feature `std` adds the `Loopback` |
 | `facade` | `sdrk` | every layer above | yes with its default features |
@@ -159,7 +160,7 @@ R058 to R063 apply to every crate of a layer marked "yes" in the table of R052.
 | R060 | Fixed-capacity containers come from `heapless` when needed. |
 | R061 | No function may keep more than 4 KiB on its stack (WASM and MCU stacks are small). Large buffers belong in caller-provided storage. `clippy.toml` sets `stack-size-threshold = 4096` and the workspace enables `clippy::large_stack_frames` and `clippy::large_stack_arrays` as errors. |
 | R062 | Math functions come from `libm` (e.g. `libm::sinf`, `libm::atan2f`, `libm::log10f`), never from `f32::sin()` & co. This keeps code `no_std` **and** makes results identical on every platform because `libm` is pure Rust. |
-| R063 | Only the crates for desktop and server hosts (Windows, Linux, macOS) use `std` and allocate: `sdrk-pipeline`, `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` and `sdrk-js`. Every other crate also runs on microcontrollers and is `no_std`, every interface and trait included (`sdrk-io`, `sdrk-core`, the kernel crates, `sdrk-proto`, `sdrk-blocks`, the facade `sdrk`, and for tests `sdrk-testkit`, `sdrk-io-virtual`, `sdrk-suite`). Their optional feature `std` never allocates and does only this: the square root of `sdrk-core` (R029), the runtime CPU-feature detection of `sdrk-kernels-simd`, JSON in the test code of `sdrk-testkit`, and forwarding these. The pipeline allocates only while *building*; after `build()` returns, processing must not allocate (tested with a counting global allocator). |
+| R063 | Only the crates for desktop and server hosts (Windows, Linux, macOS) use `std` and allocate: `sdrk-pipeline`, `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf`, `sdrk-io-espiq` and `sdrk-js`. Every other crate also runs on microcontrollers and is `no_std`, every interface and trait included (`sdrk-io`, `sdrk-core`, the kernel crates, `sdrk-proto`, `sdrk-blocks`, the facade `sdrk`, and for tests `sdrk-testkit`, `sdrk-io-virtual`, `sdrk-suite`). Their optional feature `std` never allocates and does only this: the square root of `sdrk-core` (R029), the runtime CPU-feature detection of `sdrk-kernels-simd`, JSON in the test code of `sdrk-testkit`, and forwarding these. The pipeline allocates only while *building*; after `build()` returns, processing must not allocate (tested with a counting global allocator). |
 
 ## 15. Clean interfaces
 

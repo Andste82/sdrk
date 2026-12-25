@@ -13,6 +13,7 @@ members = [
     "crates/sdrk-io-files",
     "crates/sdrk-io-rtlsdr",
     "crates/sdrk-io-hackrf",
+    "crates/sdrk-io-espiq",
     "crates/sdrk-js",
     "examples/fm-receiver",
     "examples/fm-transmitter",

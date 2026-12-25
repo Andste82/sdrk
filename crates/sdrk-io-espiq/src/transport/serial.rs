@@ -1,0 +1,479 @@
+//! The transport `serial`: a serial port of the operating system, Linux
+//! only. The USB Serial/JTAG controller of a chip (USB vendor id `303a`), or
+//! a UART behind a USB bridge.
+//!
+//! This is the one module with `unsafe` code: the calls of Linux that `std`
+//! lacks (`ioctl` for the terminal settings, `poll`), declared here. Every
+//! call has a `SAFETY` comment; the interface of the module is safe.
+
+use crate::transport::{Progress, Properties, Transport};
+use crate::{Error, Result};
+use std::time::Duration;
+
+/// The USB vendor id of Espressif: the chip's own USB port, where the line
+/// rate has no meaning.
+pub const VID_ESPRESSIF: u16 = 0x303a;
+
+/// The USB ids of the ports that [`ports`] offers, in the order of the
+/// search: Espressif (any product), `CP210x`, WCH (any product), `FT232R`.
+const SEARCH: [(u16, Option<u16>); 4] = [
+    (VID_ESPRESSIF, None),
+    (0x10c4, Some(0xea60)),
+    (0x1a86, None),
+    (0x0403, Some(0x6001)),
+];
+
+/// Bytes per write on the chip's own USB port.
+#[cfg(target_os = "linux")]
+const USB_WRITE: usize = 16384;
+
+/// A serial port that may have an ESPIQ device.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PortInfo {
+    /// The path of the device file, for example `/dev/ttyACM0`.
+    pub path: String,
+    /// USB vendor id.
+    pub vendor_id: u16,
+    /// USB product id.
+    pub product_id: u16,
+}
+
+fn search_rank(vid: u16, pid: u16) -> Option<usize> {
+    SEARCH
+        .iter()
+        .position(|(v, p)| *v == vid && p.is_none_or(|p| p == pid))
+}
+
+/// The serial ports with the USB id of Espressif or of a usual bridge
+/// (`CP210x` `10c4:ea60`, WCH `1a86`, `FT232R` `0403:6001`), Espressif first,
+/// without opening them. Other ports are never probed; they work when named.
+/// Empty on other platforms than Linux.
+pub fn ports() -> Vec<PortInfo> {
+    let mut found: Vec<(usize, PortInfo)> = Vec::new();
+    let Ok(dir) = std::fs::read_dir("/sys/class/tty") else {
+        return Vec::new();
+    };
+    for entry in dir.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !(name.starts_with("ttyACM") || name.starts_with("ttyUSB")) {
+            continue;
+        }
+        let Some((vid, pid)) = usb_ids(&name) else {
+            continue;
+        };
+        if let Some(rank) = search_rank(vid, pid) {
+            found.push((
+                rank,
+                PortInfo {
+                    path: format!("/dev/{name}"),
+                    vendor_id: vid,
+                    product_id: pid,
+                },
+            ));
+        }
+    }
+    found.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.path.cmp(&b.1.path)));
+    found.into_iter().map(|(_, p)| p).collect()
+}
+
+fn read_hex(path: &str) -> Option<u16> {
+    let text = std::fs::read_to_string(path).ok()?;
+    u16::from_str_radix(text.trim(), 16).ok()
+}
+
+/// The USB ids of a tty: one level above the interface of a CDC port, two
+/// above the port of a bridge.
+fn usb_ids(tty: &str) -> Option<(u16, u16)> {
+    ["..", "../.."].iter().find_map(|up| {
+        let base = format!("/sys/class/tty/{tty}/device/{up}");
+        Some((
+            read_hex(&format!("{base}/idVendor"))?,
+            read_hex(&format!("{base}/idProduct"))?,
+        ))
+    })
+}
+
+/// The USB ids of a port given by its path (also a link such as
+/// `/dev/serial/by-id/...`); `None` if it is no USB port.
+#[cfg(target_os = "linux")]
+fn usb_ids_of(path: &str) -> Option<(u16, u16)> {
+    let real = std::fs::canonicalize(path).ok()?;
+    usb_ids(&real.file_name()?.to_string_lossy())
+}
+
+pub use os::SerialPort;
+
+#[cfg(target_os = "linux")]
+mod os {
+    use super::{Duration, Error, Progress, Properties, Result, Transport, USB_WRITE};
+    use core::ffi::{c_int, c_ulong};
+    use std::fs::File;
+    use std::io::{ErrorKind, Read, Write};
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+
+    const O_NOCTTY: c_int = 0o400;
+    const O_NONBLOCK: c_int = 0o4000;
+
+    // ioctl requests of x86_64 and aarch64 (asm-generic).
+    const TCGETS2: c_ulong = 0x802C_542A;
+    const TCSETS2: c_ulong = 0x402C_542B;
+    const TCFLSH: c_ulong = 0x540B;
+    const TCIOFLUSH: c_int = 2;
+
+    // c_cflag
+    const CBAUD: u32 = 0o010_017;
+    const BOTHER: u32 = 0o010_000;
+    const CSIZE: u32 = 0o60;
+    const CS8: u32 = 0o60;
+    const CSTOPB: u32 = 0o100;
+    const CREAD: u32 = 0o200;
+    const PARENB: u32 = 0o400;
+    const HUPCL: u32 = 0o2000;
+    const CLOCAL: u32 = 0o4000;
+    const CIBAUD: u32 = 0o2_003_600_000;
+    const CRTSCTS: u32 = 0o20_000_000_000;
+    const VTIME: usize = 5;
+    const VMIN: usize = 6;
+
+    const POLLIN: i16 = 0x1;
+    const POLLOUT: i16 = 0x4;
+    const POLLERR: i16 = 0x8;
+    const POLLHUP: i16 = 0x10;
+    const POLLNVAL: i16 = 0x20;
+
+    /// The UART rate of every device after a reset (2.1).
+    const START_RATE: u32 = 921_600;
+
+    /// `struct termios2` of Linux.
+    #[repr(C)]
+    #[derive(Debug, Clone, Copy, Default)]
+    struct Termios2 {
+        iflag: u32,
+        oflag: u32,
+        cflag: u32,
+        lflag: u32,
+        line: u8,
+        cc: [u8; 19],
+        ispeed: u32,
+        ospeed: u32,
+    }
+
+    #[repr(C)]
+    struct PollFd {
+        fd: c_int,
+        events: i16,
+        revents: i16,
+    }
+
+    unsafe extern "C" {
+        fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
+        fn poll(fds: *mut PollFd, nfds: c_ulong, timeout: c_int) -> c_int;
+    }
+
+    fn os_error(what: &str, e: &std::io::Error) -> Error {
+        match e.raw_os_error() {
+            // EIO, ENXIO, ENODEV: the port went away.
+            Some(5 | 6 | 19) => Error::Disconnected(format!("{what}: {e}")),
+            Some(16) => Error::Busy(format!("{what}: {e}")),
+            _ if e.kind() == ErrorKind::NotFound => Error::NotFound(format!("{what}: {e}")),
+            _ => Error::Io(format!("{what}: {e}")),
+        }
+    }
+
+    /// An open serial port in raw mode, locked against other programs.
+    #[derive(Debug)]
+    pub struct SerialPort {
+        file: File,
+        path: String,
+        usb: Option<(u16, u16)>,
+    }
+
+    impl SerialPort {
+        /// Opens and locks the port at `path`, raw 8N1, `HUPCL` off (closing
+        /// does not reset a board). A UART starts at 921 600 baud.
+        ///
+        /// # Errors
+        /// `NotFound`, `Busy` (another program holds it), `Io`.
+        pub fn open(path: &str) -> Result<SerialPort> {
+            let file = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .custom_flags(O_NOCTTY | O_NONBLOCK)
+                .open(path)
+                .map_err(|e| os_error(path, &e))?;
+            file.try_lock().map_err(|e| match e {
+                std::fs::TryLockError::WouldBlock => {
+                    Error::Busy(format!("{path} is in use by another program"))
+                }
+                std::fs::TryLockError::Error(e) => os_error(path, &e),
+            })?;
+            let port = SerialPort {
+                file,
+                path: path.to_owned(),
+                usb: super::usb_ids_of(path),
+            };
+            let mut t = port.termios()?;
+            t.iflag = 0;
+            t.oflag = 0;
+            t.lflag = 0;
+            t.cflag &= !(CSIZE | PARENB | CSTOPB | CRTSCTS | HUPCL);
+            t.cflag |= CS8 | CREAD | CLOCAL;
+            t.cc[VMIN] = 0;
+            t.cc[VTIME] = 0;
+            if !port.native_usb() {
+                t.cflag = (t.cflag & !(CBAUD | CIBAUD)) | BOTHER;
+                t.ispeed = START_RATE;
+                t.ospeed = START_RATE;
+            }
+            port.set_termios(&t)?;
+            port.flush();
+            Ok(port)
+        }
+
+        /// The path the port was opened with.
+        pub fn path(&self) -> &str {
+            &self.path
+        }
+
+        /// The USB vendor and product id, if it is a USB port.
+        pub fn usb_id(&self) -> Option<(u16, u16)> {
+            self.usb
+        }
+
+        /// Whether it is the chip's own USB port (vendor id `303a`).
+        pub fn native_usb(&self) -> bool {
+            self.usb.is_some_and(|(v, _)| v == super::VID_ESPRESSIF)
+        }
+
+        fn termios(&self) -> Result<Termios2> {
+            let mut t = Termios2::default();
+            // SAFETY: TCGETS2 writes one `struct termios2` to the pointer,
+            // which points to a live value of exactly that layout.
+            let r = unsafe { ioctl(self.file.as_raw_fd(), TCGETS2, &raw mut t) };
+            if r != 0 {
+                return Err(os_error(&self.path, &std::io::Error::last_os_error()));
+            }
+            Ok(t)
+        }
+
+        fn set_termios(&self, t: &Termios2) -> Result<()> {
+            // SAFETY: TCSETS2 reads one `struct termios2` from the pointer,
+            // which points to a live value of exactly that layout.
+            let r = unsafe { ioctl(self.file.as_raw_fd(), TCSETS2, &raw const *t) };
+            if r != 0 {
+                return Err(os_error(&self.path, &std::io::Error::last_os_error()));
+            }
+            Ok(())
+        }
+
+        /// Discards what is in the buffers of the port, both ways.
+        fn flush(&self) {
+            // SAFETY: TCFLSH takes an integer argument and no pointer.
+            unsafe { ioctl(self.file.as_raw_fd(), TCFLSH, TCIOFLUSH) };
+        }
+    }
+
+    impl Transport for SerialPort {
+        fn properties(&self) -> Properties {
+            Properties {
+                max_write: USB_WRITE,
+            }
+        }
+
+        fn exchange(
+            &mut self,
+            out: &[u8],
+            input: &mut [u8],
+            timeout: Duration,
+        ) -> Result<Progress> {
+            let mut fd = PollFd {
+                fd: self.file.as_raw_fd(),
+                events: POLLIN | if out.is_empty() { 0 } else { POLLOUT },
+                revents: 0,
+            };
+            let ms = timeout.as_micros().div_ceil(1000).min(i32::MAX as u128) as c_int;
+            // SAFETY: the pointer is to one live `struct pollfd`, and nfds is 1.
+            let r = unsafe { poll(&raw mut fd, 1, ms) };
+            if r < 0 {
+                let e = std::io::Error::last_os_error();
+                if e.kind() == ErrorKind::Interrupted {
+                    return Ok(Progress::default());
+                }
+                return Err(os_error(&self.path, &e));
+            }
+            let mut p = Progress::default();
+            if fd.revents & POLLNVAL != 0 {
+                return Err(Error::Io(format!("{}: not open", self.path)));
+            }
+            let gone = fd.revents & (POLLHUP | POLLERR) != 0;
+            if fd.revents & POLLOUT != 0 && !gone {
+                let n = out.len().min(self.properties().max_write);
+                match self.file.write(out.get(..n).unwrap_or_default()) {
+                    Ok(w) => p.written = w,
+                    Err(e)
+                        if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
+                    Err(e) => return Err(os_error(&self.path, &e)),
+                }
+            }
+            if fd.revents & POLLIN != 0 || gone {
+                match self.file.read(input) {
+                    Ok(0) => {
+                        return Err(Error::Disconnected(format!("{} hung up", self.path)));
+                    }
+                    Ok(n) => p.read = n,
+                    Err(e)
+                        if !gone
+                            && matches!(
+                                e.kind(),
+                                ErrorKind::WouldBlock | ErrorKind::Interrupted
+                            ) => {}
+                    Err(e) if gone && e.kind() == ErrorKind::WouldBlock => {
+                        return Err(Error::Disconnected(format!("{} hung up", self.path)));
+                    }
+                    Err(e) => return Err(os_error(&self.path, &e)),
+                }
+            }
+            Ok(p)
+        }
+    }
+
+    #[cfg(test)]
+    #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
+    mod tests {
+        use super::*;
+
+        const TIOCGPTN: c_ulong = 0x8004_5430;
+        const TIOCSPTLCK: c_ulong = 0x4004_5431;
+
+        /// A pseudo-terminal: the master side and the path of the slave.
+        fn pty() -> Option<(File, String)> {
+            let master = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .custom_flags(O_NOCTTY | O_NONBLOCK)
+                .open("/dev/ptmx")
+                .ok()?;
+            let unlock: c_int = 0;
+            let mut n: u32 = 0;
+            // SAFETY: TIOCSPTLCK reads one int, TIOCGPTN writes one unsigned
+            // int; both pointers are to live values of these types.
+            let ok = unsafe {
+                ioctl(master.as_raw_fd(), TIOCSPTLCK, &raw const unlock) == 0
+                    && ioctl(master.as_raw_fd(), TIOCGPTN, &raw mut n) == 0
+            };
+            ok.then(|| (master, format!("/dev/pts/{n}")))
+        }
+
+        fn exchange_until(port: &mut SerialPort, out: &[u8], want: usize) -> (usize, Vec<u8>) {
+            let mut written = 0;
+            let mut got = Vec::new();
+            let mut buf = [0u8; 256];
+            for _ in 0..200 {
+                if written >= out.len() && got.len() >= want {
+                    break;
+                }
+                let p = port
+                    .exchange(&out[written..], &mut buf, Duration::from_millis(10))
+                    .unwrap();
+                written += p.written;
+                got.extend_from_slice(&buf[..p.read]);
+            }
+            (written, got)
+        }
+
+        #[test]
+        fn a_pseudo_terminal_is_raw_locked_and_carries_bytes_both_ways() {
+            let Some((mut master, slave)) = pty() else {
+                return;
+            };
+            let mut port = SerialPort::open(&slave).unwrap();
+            assert!(!port.native_usb());
+            // A second open is refused while the first holds the lock.
+            assert!(matches!(SerialPort::open(&slave), Err(Error::Busy(_))));
+            // Every byte value goes through unchanged, both ways.
+            let all: Vec<u8> = (0..=255u8).collect();
+            master.write_all(&all).unwrap();
+            let (_, got) = exchange_until(&mut port, &[], all.len());
+            assert_eq!(got, all);
+            let (written, _) = exchange_until(&mut port, &all, 0);
+            assert_eq!(written, all.len());
+            let mut back = Vec::new();
+            let mut buf = [0u8; 512];
+            for _ in 0..200 {
+                match master.read(&mut buf) {
+                    Ok(n) => back.extend_from_slice(&buf[..n]),
+                    Err(_) => std::thread::sleep(Duration::from_millis(1)),
+                }
+                if back.len() >= all.len() {
+                    break;
+                }
+            }
+            assert_eq!(back, all);
+            let t = port.termios().unwrap();
+            assert_eq!(t.cflag & HUPCL, 0);
+            assert_eq!(t.lflag, 0);
+            // Nothing to send and nothing received: the timeout ends it.
+            let p = port
+                .exchange(&[], &mut buf, Duration::from_millis(5))
+                .unwrap();
+            assert_eq!(p, Progress::default());
+            // The other side closes: the port is gone.
+            drop(master);
+            assert!(matches!(
+                port.exchange(&[], &mut buf, Duration::from_millis(50)),
+                Err(Error::Disconnected(_))
+            ));
+        }
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+mod os {
+    use super::{Duration, Error, Progress, Properties, Result, Transport};
+
+    /// A serial port; on this platform it cannot be opened.
+    #[derive(Debug)]
+    pub struct SerialPort {
+        path: String,
+    }
+
+    impl SerialPort {
+        /// Serial ports are supported on Linux only.
+        ///
+        /// # Errors
+        /// Always `Unsupported`.
+        pub fn open(path: &str) -> Result<SerialPort> {
+            Err(Error::Unsupported(format!(
+                "{path}: serial ports are supported on Linux only"
+            )))
+        }
+
+        /// The path the port was opened with.
+        pub fn path(&self) -> &str {
+            &self.path
+        }
+
+        /// The USB vendor and product id, if it is a USB port.
+        pub fn usb_id(&self) -> Option<(u16, u16)> {
+            None
+        }
+
+        /// Whether it is the chip's own USB port.
+        pub fn native_usb(&self) -> bool {
+            false
+        }
+    }
+
+    impl Transport for SerialPort {
+        fn properties(&self) -> Properties {
+            Properties { max_write: 1 }
+        }
+
+        fn exchange(&mut self, _: &[u8], _: &mut [u8], _: Duration) -> Result<Progress> {
+            Err(Error::Unsupported(
+                "serial ports are supported on Linux only".to_owned(),
+            ))
+        }
+    }
+}

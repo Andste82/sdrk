@@ -33,6 +33,7 @@ Every top-level folder and every crate is named here (`cargo xtask check agents`
 - `crates/sdrk-pipeline/fuzz`: the fuzz target of the flow parser.
 - `crates/sdrk-io-files`: raw, SigMF and WAV streams, packet files; `std`.
 - `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf`: the RTL-SDR and HackRF drivers over USB; `std`.
+- `crates/sdrk-io-espiq`: the driver of ESP32 boards with the ESPIQ firmware, over a serial port; `std`.
 - `crates/sdrk-js`: the WebAssembly bindings for JavaScript; `std`.
 - `crates/sdrk-testkit`: generators, meters, impairments, conformance checks.
 - `crates/sdrk-io-virtual`: the virtual devices and the loopback.

@@ -44,4 +44,4 @@ A driver implements only the control traits its hardware supports: `Device`, `Tu
 
 ## Drivers
 
-The drivers of this repository are `sdrk-io-rtlsdr` and `sdrk-io-hackrf`; they need `std` and USB access and depend on `sdrk-io` alone. Each reports the first block of a stream with a host-time anchor (`TimeSource::Host`), drops transfers the reader does not take in time (`OVERFLOW` and `GAP_BEFORE` on the next block, the index advanced by the lost samples) and fails a stream with `Disconnected` when the device is unplugged.
+The drivers of this repository are `sdrk-io-rtlsdr`, `sdrk-io-hackrf` (USB) and `sdrk-io-espiq` (ESP32 boards with the ESPIQ firmware, on a serial port); they need `std` and depend on `sdrk-io` alone. Each reports the first block of a stream with a host-time anchor (`TimeSource::Host`), drops transfers the reader does not take in time (`OVERFLOW` and `GAP_BEFORE` on the next block, the index advanced by the lost samples) and fails a stream with `Disconnected` when the device is unplugged.

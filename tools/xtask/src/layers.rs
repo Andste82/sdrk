@@ -30,9 +30,10 @@ pub enum Layer {
     Blocks,
     /// `pipeline`: `sdrk-pipeline` (heap allowed).
     Pipeline,
-    /// `io-impl`: the implementations of the device traits, `sdrk-io-files` (files) and the
-    /// hardware drivers over USB `sdrk-io-rtlsdr` and `sdrk-io-hackrf` (heap and `std`
-    /// allowed); they depend on the device crate only.
+    /// `io-impl`: the implementations of the device traits, `sdrk-io-files` (files), the
+    /// hardware drivers over USB `sdrk-io-rtlsdr` and `sdrk-io-hackrf` and the driver of ESPIQ
+    /// devices over a serial port `sdrk-io-espiq` (heap and `std` allowed); they depend on the
+    /// device crate only.
     IoImpl,
     /// `testkit`: `sdrk-testkit`, the published test tools; depends on the device crate, the
     /// core and the protocol crate only.
@@ -527,6 +528,7 @@ mod tests {
             features,
             &[
                 "blocks",
+                "espiq",
                 "files",
                 "hackrf",
                 "pipeline",

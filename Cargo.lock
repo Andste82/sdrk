@@ -1382,6 +1382,7 @@ version = "0.2.0"
 dependencies = [
  "sdrk-blocks",
  "sdrk-io",
+ "sdrk-io-espiq",
  "sdrk-io-files",
  "sdrk-io-hackrf",
  "sdrk-io-rtlsdr",
@@ -1420,6 +1421,14 @@ dependencies = [
 [[package]]
 name = "sdrk-io"
 version = "0.2.0"
+
+[[package]]
+name = "sdrk-io-espiq"
+version = "0.2.0"
+dependencies = [
+ "sdrk-io",
+ "sdrk-testkit",
+]
 
 [[package]]
 name = "sdrk-io-files"

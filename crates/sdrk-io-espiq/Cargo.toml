@@ -1,0 +1,27 @@
+[package]
+name = "sdrk-io-espiq"
+description = "SDRk driver for ESP32 boards with the ESPIQ firmware: the device traits over the ESPIQ protocol 1.0 on a serial port."
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R052); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "io-impl"
+
+[features]
+# Tests that need an ESPIQ device on a serial port; they are also #[ignore]d:
+# cargo test -p sdrk-io-espiq --features hw-tests -- --ignored --test-threads 1
+hw-tests = []
+
+[dependencies]
+sdrk-io = { path = "../sdrk-io" }
+
+[dev-dependencies]
+sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
+
+[lints]
+workspace = true

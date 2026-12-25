@@ -2667,8 +2667,7 @@
       "status": "release"
     },
     "avx2-runtime": {
-      "status": "release",
-      "accuracy_waiver": "the record of main (135.00 dB) was measured on the AVX-512 path of the run-time detection; on the AVX2 path that the cycles profile it is 131.41 dB, the value of the fixed avx2 record; a correction of the record, not a loss; #388"
+      "status": "release"
     },
     "avx512": {
       "status": "release"

@@ -19,6 +19,7 @@ pub const VID_ESPRESSIF: u16 = 0x303a;
 
 /// The USB ids of the ports that [`ports`] offers, in the order of the
 /// search: Espressif (any product), `CP210x`, WCH (any product), `FT232R`.
+#[cfg(target_os = "linux")]
 const SEARCH: [(u16, Option<u16>); 4] = [
     (VID_ESPRESSIF, None),
     (0x10c4, Some(0xea60)),
@@ -44,6 +45,7 @@ pub struct PortInfo {
     pub product_id: u16,
 }
 
+#[cfg(target_os = "linux")]
 fn search_rank(vid: u16, pid: u16) -> Option<usize> {
     SEARCH
         .iter()
@@ -54,6 +56,15 @@ fn search_rank(vid: u16, pid: u16) -> Option<usize> {
 /// (`CP210x` `10c4:ea60`, WCH `1a86`, `FT232R` `0403:6001`), Espressif first,
 /// without opening them. Other ports are never probed; they work when named.
 /// Empty on other platforms than Linux.
+#[cfg(not(target_os = "linux"))]
+pub fn ports() -> Vec<PortInfo> {
+    Vec::new()
+}
+
+/// The serial ports with the USB id of Espressif or of a usual bridge
+/// (`CP210x` `10c4:ea60`, WCH `1a86`, `FT232R` `0403:6001`), Espressif first,
+/// without opening them. Other ports are never probed; they work when named.
+#[cfg(target_os = "linux")]
 pub fn ports() -> Vec<PortInfo> {
     let mut found: Vec<(usize, PortInfo)> = Vec::new();
     let Ok(dir) = std::fs::read_dir("/sys/class/tty") else {
@@ -82,6 +93,7 @@ pub fn ports() -> Vec<PortInfo> {
     found.into_iter().map(|(_, p)| p).collect()
 }
 
+#[cfg(target_os = "linux")]
 fn read_hex(path: &str) -> Option<u16> {
     let text = std::fs::read_to_string(path).ok()?;
     u16::from_str_radix(text.trim(), 16).ok()
@@ -89,6 +101,7 @@ fn read_hex(path: &str) -> Option<u16> {
 
 /// The USB ids of a tty: one level above the interface of a CDC port, two
 /// above the port of a bridge.
+#[cfg(target_os = "linux")]
 fn usb_ids(tty: &str) -> Option<(u16, u16)> {
     ["..", "../.."].iter().find_map(|up| {
         let base = format!("/sys/class/tty/{tty}/device/{up}");

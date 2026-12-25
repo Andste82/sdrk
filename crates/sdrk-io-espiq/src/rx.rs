@@ -1,7 +1,7 @@
 //! The RX stream: the index of the samples (6.2), the queue between the I/O
 //! thread and the reader, and [`EspiqRx`].
 
-use crate::connection::Connection;
+use crate::connection::{Connection, LOST};
 use crate::wire::{self, Report, state};
 use crate::{Error, Result};
 use sdrk_io::{
@@ -120,6 +120,8 @@ pub(crate) struct RxRun {
     /// When the first frame arrived, with the index after its last sample.
     first: Option<(i64, u64)>,
     anchored: bool,
+    /// No report for 1 s, and the device answers: the stream is gone (6.2).
+    lost: bool,
 }
 
 impl RxRun {
@@ -139,12 +141,18 @@ impl RxRun {
             dropped: false,
             first: None,
             anchored: false,
+            lost: false,
         }
     }
 
     /// Whether the device still streams.
     pub(crate) fn reporting(&self) -> bool {
-        self.index.end.is_none()
+        self.index.end.is_none() && !self.lost
+    }
+
+    /// The device answers but sent no report for 1 s: the stream is lost.
+    pub(crate) fn lose(&mut self) {
+        self.lost = true;
     }
 
     pub(crate) fn report(&mut self, r: &Report) -> bool {
@@ -278,6 +286,9 @@ impl RxStream for EspiqRx {
             };
             if let Some(block) = rx.take(buf) {
                 return Ok(block);
+            }
+            if rx.lost {
+                return Err(Error::Device(LOST.to_owned()));
             }
             match rx.index.end {
                 Some(state::FAULT) => {

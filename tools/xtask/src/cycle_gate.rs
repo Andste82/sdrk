@@ -46,8 +46,9 @@
 //! **The accuracy regression guard (R025).** Every entry and level whose SNR of ours lies more
 //! than [`SNR_DROP_DB`] below the committed records of `main` (`--main`, default `origin/main`)
 //! fails, unless it carries an `accuracy_waiver` that names its open issue ([`check_snr_drops`]);
-//! records equal to those of `main` pass, so the guard acts on a change of the records. Without
-//! the records of `main` it is not made, as the report of R015.
+//! records equal to those of `main` pass, so the guard acts on a change of the records. A record
+//! that held `snr_db` on `main` and holds none now fails, as does a revision `main` whose records
+//! cannot be read: the guard is never skipped.
 //!
 //! **The accuracy trade (R023, the maintainer's decision of 2026-11-24).** A `release` entry
 //! above the release limit in cycles whose SNR is at least [`TRADE_DB`] above the comparison's
@@ -2139,7 +2140,8 @@ pub struct Options {
     /// `--partial`: the results hold a selection of entries.
     pub partial: bool,
     /// `--main REV`: the revision whose committed records are the base of the report of
-    /// `avx2-runtime` (R015; default [`crate::runtime_report::MAIN`]).
+    /// `avx2-runtime` (R015) and of the accuracy regression guard (R025, [`check_snr_drops`]);
+    /// default [`crate::runtime_report::MAIN`].
     pub main: Option<String>,
 }
 
@@ -2190,9 +2192,10 @@ pub struct SnrDrops {
 /// The accuracy regression guard on a change of the records (R025): every entry and level of
 /// `results` whose SNR of ours lies more than [`SNR_DROP_DB`] below that of the same entry and
 /// level in `main` (the committed records of `main_rev`) fails, unless its entry of `limits`
-/// carries an `accuracy_waiver` that names its open issue (R021). A raise is no finding; an
-/// entry that one side does not simulate or measure, and an SNR that is not finite or exact
-/// ([`snr_drop`]), are left out.
+/// carries an `accuracy_waiver` that names its open issue (R021). A record that holds `snr_db`
+/// in `main` and none now fails, waiver or not: the measurement is lost, not lower. A raise is
+/// no finding; an entry that one side does not simulate, an entry without `snr_db` in `main`,
+/// and an SNR that is not finite or exact ([`snr_drop`]), are left out.
 #[must_use]
 pub fn check_snr_drops(
     results: &Results,
@@ -2207,7 +2210,16 @@ pub fn check_snr_drops(
             let Some(Some(before)) = main.get(level).and_then(|m| m.get(entry)) else {
                 continue;
             };
-            let (Some(now), Some(was)) = (r.snr, before.snr) else {
+            let Some(was) = before.snr else { continue };
+            let Some(now) = r.snr else {
+                out.findings.push(Finding {
+                    path: r.file.clone(),
+                    line: 0,
+                    message: format!(
+                        "`{entry}` at `{level}`: the record has no `snr_db`, the records of `{main_rev}` hold it ({} dB of ours); measure it again with `cargo measure` (R025)",
+                        snr_text(was.ours)
+                    ),
+                });
                 continue;
             };
             if snr_measured(was.ours) && snr_measured(now.ours) {
@@ -2279,8 +2291,9 @@ fn print_scalars(dir: &Path, scalars: &Outcome, list_findings: usize) {
 }
 
 /// The report of R015 and the accuracy regression guard ([`check_snr_drops`]) of `results`
-/// (the results in `dir`) against the committed records of `main_rev`; a line saying why when
-/// the revision has no records. Returns the findings of the guard.
+/// (the results in `dir`) against the committed records of `main_rev`. Returns the findings of
+/// the guard; when the revision has no records, the guard cannot be made and that is a finding
+/// (R025: the guard is never skipped).
 ///
 /// # Errors
 /// `dir` cannot be read.
@@ -2299,10 +2312,16 @@ fn against_main(
         Ok(main) => main,
         Err(e) => {
             println!(
-                "check cycles: the report of `{}` (R015) and the accuracy guard against the committed records of main (R025) are not made: {e:#}",
+                "check cycles: the report of `{}` against the committed records of main (R015) is not made: {e:#}",
                 crate::runtime_report::LEVEL
             );
-            return Ok(Vec::new());
+            return Ok(vec![Finding {
+                path: dir.to_path_buf(),
+                line: 0,
+                message: format!(
+                    "the accuracy regression guard (R025) needs the committed records of `{main_rev}`, which cannot be read: {e:#}; fetch main (`git fetch origin main:refs/remotes/origin/main`) or name a revision with `--main REV`"
+                ),
+            }]);
         }
     };
     crate::runtime_report::print(results, &main, main_rev);
@@ -4107,8 +4126,26 @@ mod tests {
             &Limits::parse(&limits_with(none)).unwrap(),
         );
         assert_eq!((d.compared, d.findings.len()), (0, 0));
-        let d = drops(&with_snr(now.clone(), "sse2", "a", None), none);
-        assert_eq!((d.compared, d.findings.len()), (2, 0));
+        // A record that lost the `snr_db` main holds fails, and a waiver does not cover it;
+        // an entry without `snr_db` on main is left out.
+        let lost = with_snr(now.clone(), "sse2", "c", None);
+        let waived = w("the drop of #12");
+        for limits in [none, waived.as_str()] {
+            let d = drops(&lost, limits);
+            let m: Vec<&str> = d.findings.iter().map(|f| f.message.as_str()).collect();
+            assert_eq!(m.len(), 1 + usize::from(limits == none), "{m:?}");
+            assert!(
+                m.iter().any(|m| m.starts_with("`c` at `sse2`: the record has no `snr_db`, the records of `origin/main` hold it (120.0 dB of ours)")),
+                "{m:?}"
+            );
+        }
+        let d = check_snr_drops(
+            &now,
+            &with_snr(main.clone(), "sse2", "a", None),
+            "origin/main",
+            &Limits::parse(&limits_with(none)).unwrap(),
+        );
+        assert_eq!((d.compared, d.findings.len()), (2, 0), "{:?}", d.findings);
         // The drop itself, in hundredths of a dB.
         assert_eq!(
             snr_drop(120.0, 118.99).map(|d| (d * 100.0).round()),
@@ -4125,6 +4162,23 @@ mod tests {
         ] {
             assert_eq!(snr_drop(before, now), None, "{before} -> {now}");
         }
+    }
+
+    #[test]
+    fn the_accuracy_guard_fails_when_the_records_of_main_cannot_be_read() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("cycles");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("x86_64.json"), "{}").unwrap();
+        let now = results(&[("a", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2");
+        let limits =
+            Limits::parse(&limits_with(r#""a": {"sse2": {"status": "release"}}"#)).unwrap();
+        let f = against_main(root.path(), &dir, "no-such-rev", &now, &limits).unwrap();
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(
+            f[0].message.starts_with("the accuracy regression guard (R025) needs the committed records of `no-such-rev`, which cannot be read"),
+            "{f:?}"
+        );
     }
 
     #[test]

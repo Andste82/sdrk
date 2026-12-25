@@ -108,10 +108,9 @@ jobs:
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
           -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit
           -p sdrk-io-virtual -p sdrk-suite -p sdrk -- -D warnings
-      # The report of R015 in `check cycles` reads the committed cycle records of main.
-      # A report, never a failure (R015): without the revision the report says it is not made.
-      - name: The committed records of main for the report of avx2-runtime
-        continue-on-error: true
+      # `check cycles` reads the committed cycle records of main: the report of R015 and the
+      # accuracy regression guard (R025), which fails without them.
+      - name: The committed records of main for check cycles
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - name: Architecture checks and cargo doc (-D warnings)
         run: cargo xtask check
@@ -452,6 +451,9 @@ jobs:
           tool: nextest@${{ env.NEXTEST_VERSION }}
       - name: Clippy (cfg(windows) code)
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      # `check cycles` reads the committed cycle records of main (R015, R025).
+      - name: The committed records of main for check cycles
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - name: Architecture checks
         run: cargo xtask check
       - name: Bare-metal build

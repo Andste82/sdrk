@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Added
 
-- `sdrk-io-espiq`: ESP32 boards with the ESPIQ firmware over the ESPIQ protocol 1.0 on a serial port (Linux): receive through the traits of `sdrk-io`, with rates, bandwidths, formats, gains and bands from the capabilities of the device. The facade has it as the feature `espiq` (`sdrk::io_espiq`).
+- `sdrk-io-espiq`: ESP32 boards with the ESPIQ firmware over the ESPIQ protocol 1.0 on a serial port (Linux): receive and transmit through the traits of `sdrk-io`, with rates, bandwidths, formats, gains and bands from the capabilities of the device. The facade has it as the feature `espiq` (`sdrk::io_espiq`).
 
 - The accuracy regression guard (R025): the recorded `snr_db` of ours of every entry and level. `cargo xtask results compare` fails a record more than 1 dB below the committed one, and `cargo xtask check cycles` fails records more than 1 dB below those of `origin/main` unless the entry and level carry an `accuracy_waiver` that names its open issue. Both fail a record that lost the `snr_db` the committed one holds, and `check cycles` fails when the records of `origin/main` cannot be read. Exact results (999) are not compared.
 

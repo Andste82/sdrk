@@ -13,6 +13,9 @@ pub mod serial;
 pub struct Properties {
     /// Bytes per write.
     pub max_write: usize,
+    /// The interface checks its bytes itself (USB): samples to the device
+    /// go without a CRC-32 (3.2).
+    pub checked: bool,
 }
 
 /// What one [`Transport::exchange`] did.

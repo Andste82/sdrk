@@ -9,6 +9,7 @@
 
 use crate::rx::RxRun;
 use crate::transport::Transport;
+use crate::tx::{Request, TxRun};
 use crate::wire::{self, Frame, Receiver, kind, op};
 use crate::{Error, Result};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
@@ -72,8 +73,18 @@ struct Pending {
     timeout: Duration,
     sent: Option<Instant>,
     tries: u8,
-    /// A `PING` of the driver itself (6.2), not of a caller.
-    internal: bool,
+    origin: Origin,
+}
+
+/// Who sent a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    Caller,
+    /// The `PING` of a stream without reports (6.2).
+    Ping,
+    /// `START` and `STOP` of a transmission.
+    TxStart,
+    TxStop,
 }
 
 /// The answer to a command.
@@ -96,19 +107,24 @@ pub(crate) struct State {
     /// Counts the streams, so that a stream handle acts only on its own.
     pub generation: u64,
     pub rx: Option<RxRun>,
+    pub tx: Option<TxRun>,
     last_report: Option<Instant>,
 }
 
 impl State {
-    fn give_up(&mut self, internal: bool) {
-        if internal {
-            self.fail(Error::Disconnected(
+    fn give_up(&mut self, origin: Origin) {
+        match origin {
+            Origin::Caller => {
+                self.reply = Some(Err(Error::Timeout(
+                    "the device did not answer the command".to_owned(),
+                )));
+            }
+            Origin::Ping => self.fail(Error::Disconnected(
                 "the stream sent no report for 1 s and the device does not answer".to_owned(),
-            ));
-        } else {
-            self.reply = Some(Err(Error::Timeout(
-                "the device did not answer the command".to_owned(),
-            )));
+            )),
+            Origin::TxStart | Origin::TxStop => self.fail(Error::Disconnected(
+                "the device does not answer during the transmission".to_owned(),
+            )),
         }
     }
 
@@ -121,37 +137,53 @@ impl State {
     /// Whether a stream runs and should send reports.
     fn reporting(&self) -> bool {
         self.rx.as_ref().is_some_and(RxRun::reporting)
+            || self.tx.as_ref().is_some_and(TxRun::reporting)
     }
 
-    /// Puts the next frames to send behind `out`: a due command, and its
-    /// repeat.
-    fn outgoing(&mut self, out: &mut Vec<u8>, now: Instant) {
-        if self.reporting()
-            && self.cmd.is_none()
-            && self
-                .last_report
-                .is_some_and(|t| now.duration_since(t) >= REPORT_TIMEOUT)
+    /// Puts the next frames to send behind `out`, which holds `pending`
+    /// unsent bytes: a due command or its repeat, then the samples the TX
+    /// stream may send, up to `budget` bytes in all.
+    fn outgoing(&mut self, out: &mut Vec<u8>, pending: usize, budget: usize, now: Instant) {
+        if self.cmd.is_none() {
+            if self.reporting()
+                && self
+                    .last_report
+                    .is_some_and(|t| now.duration_since(t) >= REPORT_TIMEOUT)
+            {
+                self.submit(op::PING, &[], COMMAND_TIMEOUT, Origin::Ping);
+            } else if let Some(r) = self.tx.as_mut().and_then(|tx| tx.request(now)) {
+                match r {
+                    Request::Start(args) => {
+                        self.last_report = Some(now);
+                        self.submit(op::START, &args, START_TIMEOUT, Origin::TxStart);
+                    }
+                    Request::Stop => self.submit(op::STOP, &[], COMMAND_TIMEOUT, Origin::TxStop),
+                }
+            }
+        }
+        let before = out.len();
+        if let Some(c) = &mut self.cmd
+            && c.sent.is_none_or(|t| now.duration_since(t) >= c.timeout)
         {
-            self.submit(op::PING, &[], COMMAND_TIMEOUT, true);
+            if c.tries >= TRIES {
+                let origin = c.origin;
+                self.cmd = None;
+                self.give_up(origin);
+            } else {
+                out.extend_from_slice(&c.frame);
+                c.sent = Some(now);
+                c.tries += 1;
+            }
         }
-        let Some(c) = &mut self.cmd else {
-            return;
-        };
-        if c.sent.is_some_and(|t| now.duration_since(t) < c.timeout) {
-            return;
+        let used = pending + out.len() - before;
+        if let Some(tx) = &mut self.tx
+            && used < budget
+        {
+            tx.fill(out, budget - used, now);
         }
-        if c.tries >= TRIES {
-            let internal = c.internal;
-            self.cmd = None;
-            self.give_up(internal);
-            return;
-        }
-        out.extend_from_slice(&c.frame);
-        c.sent = Some(now);
-        c.tries += 1;
     }
 
-    fn submit(&mut self, opcode: u16, args: &[u8], timeout: Duration, internal: bool) {
+    fn submit(&mut self, opcode: u16, args: &[u8], timeout: Duration, origin: Origin) {
         self.seq = self.seq.wrapping_add(1);
         let mut payload = Vec::with_capacity(2 + args.len());
         payload.extend_from_slice(&opcode.to_le_bytes());
@@ -172,7 +204,7 @@ impl State {
             timeout,
             sent: None,
             tries: 0,
-            internal,
+            origin,
         });
         self.reply = None;
     }
@@ -183,6 +215,13 @@ impl State {
             kind::SINFO => {
                 if let (Some(rx), Some(r)) = (&mut self.rx, wire::Report::parse(f.kind, f.payload))
                     && rx.report(&r)
+                {
+                    self.last_report = Some(now);
+                }
+            }
+            kind::TXSTAT => {
+                if let (Some(tx), Some(r)) = (&mut self.tx, wire::Report::parse(f.kind, f.payload))
+                    && tx.report(&r)
                 {
                     self.last_report = Some(now);
                 }
@@ -207,7 +246,7 @@ impl State {
         if (f.aux & 0xFFFF) as u16 != c.seq {
             return;
         }
-        let internal = c.internal;
+        let origin = c.origin;
         let result = if opcode == c.opcode {
             Ok(Reply {
                 status,
@@ -220,10 +259,23 @@ impl State {
             )))
         };
         self.cmd = None;
-        if internal {
-            self.last_report = Some(now);
-        } else {
-            self.reply = Some(result);
+        match origin {
+            Origin::Caller => self.reply = Some(result),
+            Origin::Ping => self.last_report = Some(now),
+            Origin::TxStart => {
+                let started = result.and_then(|r| match r.status {
+                    wire::status::OK => Ok(()),
+                    s => Err(crate::error::status_error("START", s)),
+                });
+                if let Some(tx) = &mut self.tx {
+                    tx.started(started);
+                }
+            }
+            Origin::TxStop => {
+                if let Some(tx) = &mut self.tx {
+                    tx.stopped();
+                }
+            }
         }
     }
 
@@ -264,7 +316,9 @@ fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
             io.out.clear();
             io.out_pos = 0;
         }
-        st.outgoing(&mut io.out, now);
+        let max = io.transport.properties().max_write.max(1);
+        let pending = io.out.len() - io.out_pos;
+        st.outgoing(&mut io.out, pending, max, now);
     }
     let max = io.transport.properties().max_write.max(1);
     let end = io.out.len().min(io.out_pos + max);
@@ -330,7 +384,7 @@ impl Connection {
             let mut slot = lock(&self.io);
             match &mut *slot {
                 Slot::Idle(io) => {
-                    self.state().submit(opcode, args, timeout, false);
+                    self.state().submit(opcode, args, timeout, Origin::Caller);
                     loop {
                         if let Some(r) = self.state().reply.take() {
                             return r;
@@ -353,7 +407,7 @@ impl Connection {
                 drop(self.wait(st, Duration::from_millis(20)));
                 continue;
             }
-            st.submit(opcode, args, timeout, false);
+            st.submit(opcode, args, timeout, Origin::Caller);
             loop {
                 if let Some(r) = st.reply.take() {
                     return r;

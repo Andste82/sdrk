@@ -64,6 +64,7 @@ pub(crate) mod state {
     pub(crate) const PREBUF: u8 = 1;
     pub(crate) const RUNNING: u8 = 2;
     pub(crate) const FAULT: u8 = 4;
+    pub(crate) const SILENT: u8 = 5;
 }
 
 /// The protocol major this driver speaks.

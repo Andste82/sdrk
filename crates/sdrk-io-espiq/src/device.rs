@@ -5,6 +5,7 @@ use crate::connection::Connection;
 use crate::rx::{EspiqRx, RxRun};
 use crate::transport::Transport;
 use crate::transport::serial::{self, SerialPort};
+use crate::tx::{EspiqTx, TxRun};
 use crate::wire::{self, key, op, put_item};
 use crate::{Error, Result};
 use sdrk_io::{
@@ -79,9 +80,12 @@ fn check_channel(ch: u8) -> Result<()> {
 /// transport back.
 pub(crate) fn end_stream(conn: &Arc<Connection>, generation: u64) {
     {
-        let st = conn.state();
-        if st.generation != generation || st.rx.is_none() {
+        let mut st = conn.state();
+        if st.generation != generation || (st.rx.is_none() && st.tx.is_none()) {
             return;
+        }
+        if let Some(tx) = &mut st.tx {
+            tx.closed = true;
         }
     }
     // A device that does not answer has failed the connection already.
@@ -90,6 +94,7 @@ pub(crate) fn end_stream(conn: &Arc<Connection>, generation: u64) {
     let mut st = conn.state();
     if st.generation == generation {
         st.rx = None;
+        st.tx = None;
     }
     drop(st);
     conn.cond.notify_all();
@@ -240,10 +245,13 @@ impl Espiq {
     /// The direction whose stream runs.
     pub fn running(&self) -> Option<Direction> {
         let st = self.conn.state();
-        st.rx
-            .as_ref()
-            .filter(|r| r.reporting())
-            .map(|_| Direction::Rx)
+        if st.rx.as_ref().is_some_and(RxRun::reporting) {
+            Some(Direction::Rx)
+        } else if st.tx.as_ref().is_some_and(|t| t.error.is_none()) {
+            Some(Direction::Tx)
+        } else {
+            None
+        }
     }
 
     fn caps(&self, dir: Direction) -> Result<&StreamCaps> {
@@ -344,6 +352,36 @@ impl Espiq {
             return Err(e);
         }
         Ok(EspiqRx {
+            conn: Arc::clone(&self.conn),
+            generation,
+            format,
+            rate,
+        })
+    }
+
+    /// Starts the TX stream with the current settings. The transmitter
+    /// switches on with the first samples written, not before.
+    ///
+    /// # Errors
+    /// `InvalidState` if a stream runs, `Unsupported` without a usable TX
+    /// profile.
+    pub fn start_tx(&mut self) -> Result<EspiqTx> {
+        let (format, rate) = self.stream_mode(Direction::Tx)?;
+        let tag = self.prepare()?;
+        let bytes = format.bytes_for_samples(1).unwrap_or(4);
+        let checked = self.conn.with_io(|io| io.transport.properties().checked)?;
+        let max_payload = usize::from(self.info.max_payload);
+        let generation = {
+            let mut st = self.conn.state();
+            st.begin();
+            st.tx = Some(TxRun::new(tag, rate, bytes, max_payload, checked));
+            st.generation
+        };
+        if let Err(e) = self.conn.spawn(&format!("espiq-tx-{}", self.device.serial)) {
+            self.conn.state().tx = None;
+            return Err(e);
+        }
+        Ok(EspiqTx {
             conn: Arc::clone(&self.conn),
             generation,
             format,

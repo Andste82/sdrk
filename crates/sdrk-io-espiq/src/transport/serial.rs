@@ -1,6 +1,7 @@
-//! The transport `serial`: a serial port of the operating system, Linux
-//! only. The USB Serial/JTAG controller of a chip (USB vendor id `303a`),
-//! where the line rate has no meaning, or a UART behind a USB bridge
+//! The transport `serial`: a serial port of the operating system, Linux on
+//! `x86_64` and `aarch64` only (the `ioctl` numbers and layouts are theirs).
+//! The USB Serial/JTAG controller of a chip (USB vendor id `303a`), where the
+//! line rate has no meaning, or a UART behind a USB bridge
 //! (`CP210x`, `CH34x`, `CH910x`, FTDI), whose rate is a [`LineRate`](crate::transport::LineRate).
 //!
 //! This is the one module with `unsafe` code: the calls of Linux that `std`
@@ -26,7 +27,10 @@ const SEARCH: [(u16, Option<u16>); 4] = [
 ];
 
 /// Bytes per write on the chip's own USB port.
-#[cfg(target_os = "linux")]
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
 const USB_WRITE: usize = 16384;
 
 /// A serial port that may have an ESPIQ device.
@@ -97,7 +101,10 @@ fn usb_ids(tty: &str) -> Option<(u16, u16)> {
 
 /// The USB ids of a port given by its path (also a link such as
 /// `/dev/serial/by-id/...`); `None` if it is no USB port.
-#[cfg(target_os = "linux")]
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
 fn usb_ids_of(path: &str) -> Option<(u16, u16)> {
     let real = std::fs::canonicalize(path).ok()?;
     usb_ids(&real.file_name()?.to_string_lossy())
@@ -105,7 +112,10 @@ fn usb_ids_of(path: &str) -> Option<(u16, u16)> {
 
 pub use os::SerialPort;
 
-#[cfg(target_os = "linux")]
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
 /// The rates to raise a UART to, the best first (2.4). A CH340 or CH341 is
 /// good for 2 Mbaud; a bridge that cannot do a rate says so, or the line
 /// check fails.
@@ -115,7 +125,10 @@ fn candidates(usb: Option<(u16, u16)>) -> Vec<u32> {
     all.get(usize::from(ch34x)..).unwrap_or_default().to_vec()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
 mod os {
     use super::{Duration, Error, Progress, Properties, Result, Transport, USB_WRITE};
     use crate::transport::LineRate;
@@ -563,7 +576,10 @@ mod os {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+)))]
 mod os {
     use super::{Duration, Error, Progress, Properties, Result, Transport};
 
@@ -574,7 +590,7 @@ mod os {
     }
 
     impl SerialPort {
-        /// Serial ports are supported on Linux only.
+        /// Serial ports are supported on Linux on `x86_64` and `aarch64` only.
         ///
         /// # Errors
         /// Always `Unsupported`.
@@ -582,13 +598,13 @@ mod os {
             SerialPort::open(path)
         }
 
-        /// Serial ports are supported on Linux only.
+        /// Serial ports are supported on Linux on `x86_64` and `aarch64` only.
         ///
         /// # Errors
         /// Always `Unsupported`.
         pub fn open(path: &str) -> Result<SerialPort> {
             Err(Error::Unsupported(format!(
-                "{path}: serial ports are supported on Linux only"
+                "{path}: serial ports are supported on Linux on x86_64 and aarch64 only"
             )))
         }
 
@@ -618,7 +634,7 @@ mod os {
 
         fn exchange(&mut self, _: &[u8], _: &mut [u8], _: Duration) -> Result<Progress> {
             Err(Error::Unsupported(
-                "serial ports are supported on Linux only".to_owned(),
+                "serial ports are supported on Linux on x86_64 and aarch64 only".to_owned(),
             ))
         }
     }

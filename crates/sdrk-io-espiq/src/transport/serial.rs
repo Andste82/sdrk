@@ -278,6 +278,7 @@ mod os {
         fn properties(&self) -> Properties {
             Properties {
                 max_write: USB_WRITE,
+                checked: self.native_usb(),
             }
         }
 
@@ -467,7 +468,10 @@ mod os {
 
     impl Transport for SerialPort {
         fn properties(&self) -> Properties {
-            Properties { max_write: 1 }
+            Properties {
+                max_write: 1,
+                checked: false,
+            }
         }
 
         fn exchange(&mut self, _: &[u8], _: &mut [u8], _: Duration) -> Result<Progress> {

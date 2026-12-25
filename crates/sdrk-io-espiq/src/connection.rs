@@ -5,7 +5,9 @@
 //! the I/O thread while one does. A pump sends the command that is due and
 //! the samples the TX stream may send, receives, and dispatches the frames
 //! into the shared state. The caller of a command waits for its answer, so
-//! there is one command slot and no queue.
+//! there is one command slot and no queue: callers take turns, and the
+//! answer is kept with the sequence number of its command, so that a command
+//! of the I/O thread cannot take or drop the answer of a caller.
 
 use crate::rx::RxRun;
 use crate::transport::Transport;
@@ -103,7 +105,8 @@ pub(crate) struct State {
     /// The last tag of a `START`; every `START` takes a new one (6.1).
     tag: u32,
     cmd: Option<Pending>,
-    reply: Option<Result<Reply>>,
+    /// The answer to the command of a caller, with its sequence number.
+    reply: Option<(u16, Result<Reply>)>,
     /// The connection failed; every later call returns this.
     pub failed: Option<Error>,
     /// Asks the I/O thread to end once no command is in the slot.
@@ -116,12 +119,15 @@ pub(crate) struct State {
 }
 
 impl State {
-    fn give_up(&mut self, origin: Origin) {
+    fn give_up(&mut self, origin: Origin, seq: u16) {
         match origin {
             Origin::Caller => {
-                self.reply = Some(Err(Error::Timeout(
-                    "the device did not answer the command".to_owned(),
-                )));
+                self.reply = Some((
+                    seq,
+                    Err(Error::Timeout(
+                        "the device did not answer the command".to_owned(),
+                    )),
+                ));
             }
             Origin::Ping => self.fail(Error::Disconnected(
                 "the stream sent no report for 1 s and the device does not answer".to_owned(),
@@ -173,9 +179,9 @@ impl State {
             && c.sent.is_none_or(|t| now.duration_since(t) >= c.timeout)
         {
             if c.tries >= c.limit {
-                let origin = c.origin;
+                let (origin, seq) = (c.origin, c.seq);
                 self.cmd = None;
-                self.give_up(origin);
+                self.give_up(origin, seq);
             } else {
                 out.extend_from_slice(&c.frame);
                 c.sent = Some(now);
@@ -194,6 +200,15 @@ impl State {
         self.submit_with(opcode, args, timeout, origin, TRIES);
     }
 
+    /// Takes the answer to the command with `seq`, if it came.
+    fn take_reply(&mut self, seq: u16) -> Option<Result<Reply>> {
+        match self.reply.take() {
+            Some((s, r)) if s == seq => Some(r),
+            // The answer of an earlier caller that is gone: dropped.
+            _ => None,
+        }
+    }
+
     fn submit_with(
         &mut self,
         opcode: u16,
@@ -201,7 +216,7 @@ impl State {
         timeout: Duration,
         origin: Origin,
         limit: u8,
-    ) {
+    ) -> u16 {
         self.seq = self.seq.wrapping_add(1);
         let mut payload = Vec::with_capacity(2 + args.len());
         payload.extend_from_slice(&opcode.to_le_bytes());
@@ -225,7 +240,7 @@ impl State {
             limit,
             origin,
         });
-        self.reply = None;
+        self.seq
     }
 
     fn on_frame(&mut self, f: &Frame<'_>, now: Instant) {
@@ -265,7 +280,7 @@ impl State {
         if (f.aux & 0xFFFF) as u16 != c.seq {
             return;
         }
-        let origin = c.origin;
+        let (origin, seq) = (c.origin, c.seq);
         let result = if opcode == c.opcode {
             Ok(Reply {
                 status,
@@ -279,7 +294,7 @@ impl State {
         };
         self.cmd = None;
         match origin {
-            Origin::Caller => self.reply = Some(result),
+            Origin::Caller => self.reply = Some((seq, result)),
             Origin::Ping => self.last_report = Some(now),
             Origin::TxStart => {
                 let started = result.and_then(|r| match r.status {
@@ -320,6 +335,8 @@ enum Slot {
 
 /// One device: the transport and the shared state.
 pub(crate) struct Connection {
+    /// Held by a caller from its command until it has the answer.
+    caller: Mutex<()>,
     io: Mutex<Slot>,
     state: Mutex<State>,
     pub cond: Condvar,
@@ -382,6 +399,7 @@ fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
 impl Connection {
     pub(crate) fn new(transport: Box<dyn Transport>, seq: u16, tag: u32) -> Connection {
         Connection {
+            caller: Mutex::new(()),
             io: Mutex::new(Slot::Idle(Io::new(transport))),
             state: Mutex::new(State {
                 seq,
@@ -417,14 +435,18 @@ impl Connection {
         timeout: Duration,
         tries: u8,
     ) -> Result<Reply> {
+        // One caller at a time: the slot is free for it once the command of
+        // the I/O thread in it is done.
+        let _turn = lock(&self.caller);
         loop {
             let mut slot = lock(&self.io);
             match &mut *slot {
                 Slot::Idle(io) => {
-                    self.state()
-                        .submit_with(opcode, args, timeout, Origin::Caller, tries);
+                    let seq =
+                        self.state()
+                            .submit_with(opcode, args, timeout, Origin::Caller, tries);
                     loop {
-                        if let Some(r) = self.state().reply.take() {
+                        if let Some(r) = self.state().take_reply(seq) {
                             return r;
                         }
                         pump(io, self, Duration::from_millis(20))?;
@@ -449,10 +471,10 @@ impl Connection {
                 drop(self.wait(st, Duration::from_millis(20)));
                 continue;
             }
-            st.submit_with(opcode, args, timeout, Origin::Caller, tries);
+            let seq = st.submit_with(opcode, args, timeout, Origin::Caller, tries);
             drop(slot);
             loop {
-                if let Some(r) = st.reply.take() {
+                if let Some(r) = st.take_reply(seq) {
                     return r;
                 }
                 if let Some(e) = &st.failed {
@@ -705,5 +727,44 @@ impl Connection {
             )));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn answer(st: &mut State, seq: u16, opcode: u16) {
+        let mut payload = opcode.to_le_bytes().to_vec();
+        payload.extend_from_slice(&wire::status::OK.to_le_bytes());
+        let f = Frame {
+            kind: kind::RSP,
+            sid: 0,
+            aux: u32::from(seq),
+            payload: &payload,
+            bytes: &[],
+        };
+        st.on_frame(&f, Instant::now());
+    }
+
+    #[test]
+    fn a_command_of_the_thread_keeps_the_answer_of_the_caller() {
+        let mut st = State::default();
+        let seq = st.submit_with(op::SET, &[], COMMAND_TIMEOUT, Origin::Caller, TRIES);
+        answer(&mut st, seq, op::SET);
+        // The I/O thread takes the free slot before the caller wakes.
+        st.submit(op::PING, &[], COMMAND_TIMEOUT, Origin::Ping);
+        assert!(st.take_reply(seq).is_some_and(|r| r.is_ok()));
+    }
+
+    #[test]
+    fn an_answer_goes_only_to_its_own_command() {
+        let mut st = State::default();
+        let first = st.submit_with(op::STOP, &[], COMMAND_TIMEOUT, Origin::Caller, TRIES);
+        answer(&mut st, first, op::STOP);
+        let second = st.submit_with(op::SET, &[], COMMAND_TIMEOUT, Origin::Caller, TRIES);
+        assert!(st.take_reply(second).is_none());
+        answer(&mut st, second, op::SET);
+        assert!(st.take_reply(second).is_some());
     }
 }

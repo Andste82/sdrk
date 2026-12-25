@@ -28,6 +28,7 @@ use std::process::Command;
 use anyhow::{Context, anyhow, bail};
 use serde_json::{Map, Value, json};
 
+use crate::cycle_gate::{SNR_DROP_DB, snr_drop};
 use crate::memdep::Shape;
 
 /// The directory of the committed cycle results.
@@ -1090,7 +1091,8 @@ fn relative(x: f64, y: f64) -> f64 {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Differences {
     /// One line each: a simulated record whose cycles per sample of ours or of the comparison
-    /// differ by more than the tolerance (relative) on either model, a record that `base` does
+    /// differ by more than the tolerance (relative) on either model or whose SNR of ours lies
+    /// more than [`SNR_DROP_DB`] below that of `base` (R025, [`snr_drop`]), a record that `base` does
     /// not have, a record that was simulated in `base` and not in `fresh`, and, for a complete
     /// run, a record of `base` that `fresh` does not have.
     pub drift: Vec<String>,
@@ -1176,6 +1178,12 @@ pub fn differences(base: &[Value], fresh: &[Value], tolerance: f64, complete: bo
                             (y / x - 1.0) * 100.0
                         ));
                     }
+                }
+                let ours = |v: &Value| v.get("snr_db")?.get("ours")?.as_f64();
+                if let (Some(x), Some(y)) = (ours(&b), ours(r))
+                    && let Some(drop) = snr_drop(x, y)
+                {
+                    drift.push(format!("snr_db ours {x:.2} -> {y:.2} dB (-{drop:.2} dB)"));
                 }
                 if !drift.is_empty() {
                     out.push(format!("{name}: {}", drift.join(", ")));
@@ -1291,7 +1299,7 @@ pub fn run(args: &[&str]) -> anyhow::Result<bool> {
                 println!("{line}");
             }
             println!(
-                "results compare: {} records of {fresh} differ from {base} by more than {:.2} % on a model, or are new or missing{}; {} differ in the cost (for information)",
+                "results compare: {} records of {fresh} differ from {base} by more than {:.2} % on a model, lose more than {SNR_DROP_DB:.0} dB of the SNR of ours, or are new or missing{}; {} differ in the cost (for information)",
                 d.drift.len(),
                 tolerance * 100.0,
                 if complete { " (a complete run)" } else { "" },
@@ -1866,6 +1874,55 @@ mod tests {
         // So does it for a platform that is missing as a whole.
         let d = differences(std::slice::from_ref(&base), &[], 0.01, true).drift;
         assert_eq!(d.len(), 4, "{d:?}");
+    }
+
+    #[test]
+    fn differences_name_a_drop_of_the_snr_of_ours_by_more_than_one_db() {
+        // `doc_of` with the SNR of ours of each record.
+        let with_snr = |snr: &[(&str, f64)]| {
+            let mut doc = doc_of(&snr.iter().map(|(e, _)| (*e, 1.0)).collect::<Vec<_>>());
+            for (e, db) in snr {
+                doc["levels"]["sse2"]["entries"][*e]["snr_db"]["ours"] = json!(db);
+            }
+            doc
+        };
+        let base = with_snr(&[
+            ("a", 120.0),
+            ("b", 120.0),
+            ("c", 120.0),
+            ("d", 999.0),
+            ("e", 120.0),
+        ]);
+        // `a` 1.01 dB lower, `b` exactly 1 dB lower, `c` raised, `d` exact before, `e` exact now.
+        let fresh = with_snr(&[
+            ("a", 118.99),
+            ("b", 119.0),
+            ("c", 130.0),
+            ("d", 60.0),
+            ("e", 999.0),
+        ]);
+        let d = differences(
+            std::slice::from_ref(&base),
+            std::slice::from_ref(&fresh),
+            0.01,
+            true,
+        );
+        assert_eq!(
+            d.drift,
+            ["x86_64 sse2 a: snr_db ours 120.00 -> 118.99 dB (-1.01 dB)"],
+            "{d:?}"
+        );
+        // A drop is listed with the drift in cycles of the same record.
+        let mut slower = with_snr(&[("a", 100.0)]);
+        slower["levels"]["sse2"]["entries"]["a"]["reference_model"]["ours"]["cycles_per_sample"] =
+            json!(1.02);
+        let d = differences(std::slice::from_ref(&base), &[slower], 0.01, false).drift;
+        assert_eq!(d.len(), 1, "{d:?}");
+        assert!(d[0].starts_with("x86_64 sse2 a: skylake ours"), "{d:?}");
+        assert!(
+            d[0].ends_with("snr_db ours 120.00 -> 100.00 dB (-20.00 dB)"),
+            "{d:?}"
+        );
     }
 
     #[test]

@@ -140,28 +140,21 @@ pub fn print(now: &Results, main: &Results, source: &str) {
     }
 }
 
-/// The report of `results` (the results in `dir`) against the committed records of `rev` of the
-/// repository at `root`; a line saying why when the revision has no records.
+/// The names of the results files in `dir` (`*.json`), whose committed records of `main`
+/// [`main_records`] reads.
 ///
 /// # Errors
 /// `dir` cannot be read.
 #[allow(
     clippy::large_stack_frames,
-    reason = "std::process::Command and the Windows file system calls are large; xtask is a host tool"
+    reason = "the Windows file system calls are large; xtask is a host tool"
 )]
-pub fn report(root: &Path, dir: &Path, rev: &str, results: &Results) -> anyhow::Result<()> {
-    let files: Vec<String> = std::fs::read_dir(dir)
+pub fn results_files(dir: &Path) -> anyhow::Result<Vec<String>> {
+    Ok(std::fs::read_dir(dir)
         .with_context(|| format!("cannot read {}", dir.display()))?
         .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
         .filter(|n| Path::new(n).extension().is_some_and(|x| x == "json"))
-        .collect();
-    match main_records(root, rev, &files) {
-        Ok(main) => print(results, &main, rev),
-        Err(e) => println!(
-            "check cycles: the report of `{LEVEL}` against the committed records of main (R015) is not made: {e:#}"
-        ),
-    }
-    Ok(())
+        .collect())
 }
 
 #[cfg(test)]

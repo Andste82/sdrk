@@ -157,18 +157,11 @@ pub(crate) struct TxRun {
     pub error: Option<Error>,
     /// The stream is being stopped: no new transmission.
     pub closed: bool,
-    tag: u32,
     active: Option<Transmission>,
 }
 
 impl TxRun {
-    pub(crate) fn new(
-        tag: u32,
-        rate: Rate,
-        sample_bytes: usize,
-        max_payload: usize,
-        checked: bool,
-    ) -> TxRun {
+    pub(crate) fn new(rate: Rate, sample_bytes: usize, max_payload: usize, checked: bool) -> TxRun {
         let samples = |d: Duration| rate.samples_in_ns(d.as_nanos() as u64).unwrap_or(0);
         let limit = samples(DEVICE_TIME).max(1);
         let frame = max_payload.max(wire::CONTROL_MAX);
@@ -189,7 +182,6 @@ impl TxRun {
             events: VecDeque::new(),
             error: None,
             closed: false,
-            tag,
             active: None,
         }
     }
@@ -206,8 +198,9 @@ impl TxRun {
         self.ends.front().copied().unwrap_or(self.pushed)
     }
 
-    /// A command the stream needs now, if the slot is free.
-    pub(crate) fn request(&mut self, now: Instant) -> Option<Request> {
+    /// A command the stream needs now, if the slot is free; a `START` takes
+    /// the next of the connection's tags.
+    pub(crate) fn request(&mut self, now: Instant, tags: &mut u32) -> Option<Request> {
         if self.error.is_some() {
             return None;
         }
@@ -215,16 +208,17 @@ impl TxRun {
             if self.closed || self.taken == self.pushed {
                 return None;
             }
-            self.tag = self.tag.wrapping_add(1);
+            *tags = tags.wrapping_add(1);
+            let tag = *tags;
             self.active = Some(Transmission {
-                tag: self.tag,
+                tag,
                 phase: Phase::Starting,
                 credit: Window::new(self.limit, u64::from(self.prebuf) / 2),
                 real_end: 0,
                 ending: false,
                 burst: false,
             });
-            return Some(Request::Start(wire::start_args(1, self.tag, self.prebuf)));
+            return Some(Request::Start(wire::start_args(1, tag, self.prebuf)));
         };
         if t.phase != Phase::Running {
             return None;
@@ -256,11 +250,16 @@ impl TxRun {
         }
     }
 
-    /// The answer to the own `STOP`: the transmission is over.
+    /// The answer to the own `STOP`: the transmission is over, unless its
+    /// final report ended it already.
     pub(crate) fn stopped(&mut self) {
-        let Some(t) = self.active.take() else {
-            return;
-        };
+        if let Some(t) = self.active.take() {
+            self.ended(&t);
+        }
+    }
+
+    /// The end of a transmission the driver stopped.
+    fn ended(&mut self, t: &Transmission) {
         // A `BURST_END` written while the transmission was ending counts too.
         if t.burst || self.ends.front() == Some(&self.taken) {
             self.ends.pop_front();
@@ -289,14 +288,17 @@ impl TxRun {
                 ..BlockMeta::default()
             });
         }
-        if !matches!(r.state, state::PREBUF | state::RUNNING) {
-            let failed = matches!(r.state, state::FAULT | state::SILENT);
-            self.active = None;
-            if failed {
+        if !matches!(r.state, state::PREBUF | state::RUNNING)
+            && let Some(t) = self.active.take()
+        {
+            if matches!(r.state, state::FAULT | state::SILENT) {
                 self.error = Some(Error::Device(format!(
                     "the transmission ended with state {}",
                     r.state
                 )));
+            } else if t.phase == Phase::Stopping {
+                // The final report of the own `STOP` came before its answer.
+                self.ended(&t);
             }
         }
         true
@@ -544,7 +546,7 @@ mod tests {
 
     fn run() -> TxRun {
         // 40 kS/s of CI16: 250 ms are 10000 samples.
-        TxRun::new(0, Rate::hz(40_000).unwrap(), 4, 2048, true)
+        TxRun::new(Rate::hz(40_000).unwrap(), 4, 2048, true)
     }
 
     fn push(tx: &mut TxRun, bytes: usize, end: bool) {
@@ -555,8 +557,17 @@ mod tests {
         }
     }
 
+    fn tag(tx: &TxRun) -> u32 {
+        tx.active.as_ref().map_or(0, |t| t.tag)
+    }
+
+    fn request(tx: &mut TxRun, now: Instant) -> Option<Request> {
+        let mut tags = tag(tx);
+        tx.request(now, &mut tags)
+    }
+
     fn report(tx: &mut TxRun, st: u8, play: u64, credit: u64) {
-        let tag = tx.tag;
+        let tag = tag(tx);
         tx.report(&Report {
             tag,
             state: st,
@@ -571,7 +582,7 @@ mod tests {
         let mut tx = run();
         let now = Instant::now();
         push(&mut tx, 4000, true);
-        let Some(Request::Start(args)) = tx.request(now) else {
+        let Some(Request::Start(args)) = request(&mut tx, now) else {
             panic!("no START");
         };
         // count 0 and a prebuf below the limit of 250 ms.
@@ -584,20 +595,42 @@ mod tests {
         tx.fill(&mut out, 1 << 20, now);
         // The 1000 samples, then zeros up to the room.
         assert_eq!(tx.active.as_ref().unwrap().real_end, 1000);
-        assert!(tx.request(now).is_none());
+        assert!(request(&mut tx, now).is_none());
         tx.fill(&mut out, 1 << 20, now);
         assert_eq!(tx.active.as_ref().unwrap().credit.sent, 8000);
         // The output begins; STOP only once play passed the burst.
         report(&mut tx, state::RUNNING, 500, 9000);
-        assert!(tx.request(now).is_none());
+        assert!(request(&mut tx, now).is_none());
         report(&mut tx, state::RUNNING, 1000, 9000);
-        assert!(matches!(tx.request(now), Some(Request::Stop)));
+        assert!(matches!(request(&mut tx, now), Some(Request::Stop)));
         tx.stopped();
         let end = tx.events.pop_front().unwrap();
         assert_eq!(end.flags, BlockFlags::BURST_END);
         assert_eq!(end.start.0, 1000);
         // Nothing more to send: no new transmission.
-        assert!(tx.request(now).is_none());
+        assert!(request(&mut tx, now).is_none());
+    }
+
+    #[test]
+    fn a_final_report_before_the_answer_to_stop_still_ends_the_burst() {
+        let mut tx = run();
+        let now = Instant::now();
+        push(&mut tx, 4000, true);
+        request(&mut tx, now);
+        tx.started(Ok(()));
+        report(&mut tx, state::PREBUF, 0, 8000);
+        let mut out = Vec::new();
+        tx.fill(&mut out, 1 << 20, now);
+        report(&mut tx, state::RUNNING, 1000, 9000);
+        assert!(matches!(request(&mut tx, now), Some(Request::Stop)));
+        // The first answer to STOP is lost; the final report comes first.
+        report(&mut tx, 0, 1000, 9000); // IDLE
+        tx.stopped();
+        let end = tx.events.pop_front().unwrap();
+        assert_eq!(end.flags, BlockFlags::BURST_END);
+        assert_eq!(end.start.0, 1000);
+        assert!(tx.ends.is_empty());
+        assert!(tx.events.is_empty());
     }
 
     #[test]
@@ -605,7 +638,7 @@ mod tests {
         let mut tx = run();
         let now = Instant::now();
         push(&mut tx, 100, false);
-        assert!(matches!(tx.request(now), Some(Request::Start(_))));
+        assert!(matches!(request(&mut tx, now), Some(Request::Start(_))));
         tx.started(Ok(()));
         report(&mut tx, state::PREBUF, 0, 3000);
         let mut out = Vec::new();
@@ -630,9 +663,9 @@ mod tests {
         let mut tx = run();
         let now = Instant::now();
         push(&mut tx, 8000, false);
-        tx.request(now);
+        request(&mut tx, now);
         tx.started(Ok(()));
-        let tag = tx.tag;
+        let tag = tag(&tx);
         tx.report(&Report {
             tag,
             state: state::RUNNING,
@@ -649,6 +682,6 @@ mod tests {
         }));
         report(&mut tx, state::SILENT, 10, 100);
         assert!(tx.error.is_some());
-        assert!(tx.request(now).is_none());
+        assert!(request(&mut tx, now).is_none());
     }
 }

@@ -100,6 +100,8 @@ pub(crate) struct Reply {
 #[derive(Default)]
 pub(crate) struct State {
     seq: u16,
+    /// The last tag of a `START`; every `START` takes a new one (6.1).
+    tag: u32,
     cmd: Option<Pending>,
     reply: Option<Result<Reply>>,
     /// The connection failed; every later call returns this.
@@ -153,7 +155,10 @@ impl State {
                     .is_some_and(|t| now.duration_since(t) >= REPORT_TIMEOUT)
             {
                 self.submit(op::PING, &[], COMMAND_TIMEOUT, Origin::Ping);
-            } else if let Some(r) = self.tx.as_mut().and_then(|tx| tx.request(now)) {
+            } else if let Some(r) = {
+                let tag = &mut self.tag;
+                self.tx.as_mut().and_then(|tx| tx.request(now, tag))
+            } {
                 match r {
                     Request::Start(args) => {
                         self.last_report = Some(now);
@@ -293,6 +298,12 @@ impl State {
         }
     }
 
+    /// A new tag for a `START`.
+    pub(crate) fn next_tag(&mut self) -> u32 {
+        self.tag = self.tag.wrapping_add(1);
+        self.tag
+    }
+
     /// A stream begins: its reports are awaited from now.
     pub(crate) fn begin(&mut self) {
         self.generation += 1;
@@ -369,11 +380,12 @@ fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
 }
 
 impl Connection {
-    pub(crate) fn new(transport: Box<dyn Transport>, seq: u16) -> Connection {
+    pub(crate) fn new(transport: Box<dyn Transport>, seq: u16, tag: u32) -> Connection {
         Connection {
             io: Mutex::new(Slot::Idle(Io::new(transport))),
             state: Mutex::new(State {
                 seq,
+                tag,
                 ..State::default()
             }),
             cond: Condvar::new(),
@@ -423,17 +435,22 @@ impl Connection {
                         Error::Disconnected("the connection is closed".to_owned())
                     }));
                 }
-                Slot::Thread(_) => drop(slot),
+                Slot::Thread(_) => {}
             }
+            // The I/O lock is held while the command goes into the slot, so
+            // that `join` cannot end the thread in between: the thread then
+            // runs until the command is answered or has failed.
             let mut st = self.state();
             if let Some(e) = &st.failed {
                 return Err(e.clone());
             }
             if st.stop || st.cmd.is_some() {
+                drop(slot);
                 drop(self.wait(st, Duration::from_millis(20)));
                 continue;
             }
             st.submit_with(opcode, args, timeout, Origin::Caller, tries);
+            drop(slot);
             loop {
                 if let Some(r) = st.reply.take() {
                     return r;

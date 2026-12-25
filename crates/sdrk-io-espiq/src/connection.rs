@@ -1,0 +1,441 @@
+//! The connection to one device: one command at a time with its repeats
+//! (4.2), and the I/O thread of a running stream.
+//!
+//! Whoever holds the transport pumps it: the caller while no stream runs,
+//! the I/O thread while one does. A pump sends the command that is due and
+//! the samples the TX stream may send, receives, and dispatches the frames
+//! into the shared state. The caller of a command waits for its answer, so
+//! there is one command slot and no queue.
+
+use crate::rx::RxRun;
+use crate::transport::Transport;
+use crate::wire::{self, Frame, Receiver, kind, op};
+use crate::{Error, Result};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+/// A command is repeated after this long without an answer (4.2).
+pub(crate) const COMMAND_TIMEOUT: Duration = Duration::from_millis(500);
+/// The same for `START`.
+pub(crate) const START_TIMEOUT: Duration = Duration::from_secs(3);
+/// Sends of one command before it fails.
+const TRIES: u8 = 4;
+/// The line was silent this long: a frame without CRC that waits for the
+/// next header counts (3.3 step 4).
+const SILENCE: Duration = Duration::from_millis(10);
+/// A running stream without a report for this long is asked with a `PING`
+/// (6.2).
+const REPORT_TIMEOUT: Duration = Duration::from_secs(1);
+/// A port that takes no byte for this long has failed.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(1);
+/// How long one pump of the I/O thread waits for the line.
+const THREAD_WAIT: Duration = Duration::from_millis(5);
+
+/// The transport and what belongs to it: the receiver and the bytes on their
+/// way out.
+pub(crate) struct Io {
+    pub transport: Box<dyn Transport>,
+    pub receiver: Receiver,
+    input: Vec<u8>,
+    out: Vec<u8>,
+    out_pos: usize,
+    last_input: Instant,
+    last_write: Instant,
+}
+
+impl Io {
+    pub(crate) fn new(transport: Box<dyn Transport>) -> Io {
+        let now = Instant::now();
+        Io {
+            transport,
+            receiver: Receiver::new(wire::CONTROL_MAX),
+            input: vec![0; 16384],
+            out: Vec::new(),
+            out_pos: 0,
+            last_input: now,
+            last_write: now,
+        }
+    }
+
+    /// Whether every byte given to the transport is sent.
+    pub(crate) fn drained(&self) -> bool {
+        self.out_pos >= self.out.len()
+    }
+}
+
+/// The command in the slot.
+struct Pending {
+    frame: Vec<u8>,
+    seq: u16,
+    opcode: u16,
+    timeout: Duration,
+    sent: Option<Instant>,
+    tries: u8,
+    /// A `PING` of the driver itself (6.2), not of a caller.
+    internal: bool,
+}
+
+/// The answer to a command.
+#[derive(Debug)]
+pub(crate) struct Reply {
+    pub status: u16,
+    pub data: Vec<u8>,
+}
+
+/// What the caller and the I/O thread share.
+#[derive(Default)]
+pub(crate) struct State {
+    seq: u16,
+    cmd: Option<Pending>,
+    reply: Option<Result<Reply>>,
+    /// The connection failed; every later call returns this.
+    pub failed: Option<Error>,
+    /// Asks the I/O thread to end once no command is in the slot.
+    stop: bool,
+    /// Counts the streams, so that a stream handle acts only on its own.
+    pub generation: u64,
+    pub rx: Option<RxRun>,
+    last_report: Option<Instant>,
+}
+
+impl State {
+    fn give_up(&mut self, internal: bool) {
+        if internal {
+            self.fail(Error::Disconnected(
+                "the stream sent no report for 1 s and the device does not answer".to_owned(),
+            ));
+        } else {
+            self.reply = Some(Err(Error::Timeout(
+                "the device did not answer the command".to_owned(),
+            )));
+        }
+    }
+
+    pub(crate) fn fail(&mut self, e: Error) {
+        if self.failed.is_none() {
+            self.failed = Some(e);
+        }
+    }
+
+    /// Whether a stream runs and should send reports.
+    fn reporting(&self) -> bool {
+        self.rx.as_ref().is_some_and(RxRun::reporting)
+    }
+
+    /// Puts the next frames to send behind `out`: a due command, and its
+    /// repeat.
+    fn outgoing(&mut self, out: &mut Vec<u8>, now: Instant) {
+        if self.reporting()
+            && self.cmd.is_none()
+            && self
+                .last_report
+                .is_some_and(|t| now.duration_since(t) >= REPORT_TIMEOUT)
+        {
+            self.submit(op::PING, &[], COMMAND_TIMEOUT, true);
+        }
+        let Some(c) = &mut self.cmd else {
+            return;
+        };
+        if c.sent.is_some_and(|t| now.duration_since(t) < c.timeout) {
+            return;
+        }
+        if c.tries >= TRIES {
+            let internal = c.internal;
+            self.cmd = None;
+            self.give_up(internal);
+            return;
+        }
+        out.extend_from_slice(&c.frame);
+        c.sent = Some(now);
+        c.tries += 1;
+    }
+
+    fn submit(&mut self, opcode: u16, args: &[u8], timeout: Duration, internal: bool) {
+        self.seq = self.seq.wrapping_add(1);
+        let mut payload = Vec::with_capacity(2 + args.len());
+        payload.extend_from_slice(&opcode.to_le_bytes());
+        payload.extend_from_slice(args);
+        let mut frame = Vec::new();
+        wire::encode(
+            &mut frame,
+            kind::CMD,
+            0,
+            u32::from(self.seq),
+            &payload,
+            true,
+        );
+        self.cmd = Some(Pending {
+            frame,
+            seq: self.seq,
+            opcode,
+            timeout,
+            sent: None,
+            tries: 0,
+            internal,
+        });
+        self.reply = None;
+    }
+
+    fn on_frame(&mut self, f: &Frame<'_>, now: Instant) {
+        match f.kind {
+            kind::RSP => self.on_reply(f, now),
+            kind::SINFO => {
+                if let (Some(rx), Some(r)) = (&mut self.rx, wire::Report::parse(f.kind, f.payload))
+                    && rx.report(&r)
+                {
+                    self.last_report = Some(now);
+                }
+            }
+            kind::DATA if f.sid == 0 => {
+                if let Some(rx) = &mut self.rx {
+                    rx.data(f.aux, f.payload);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn on_reply(&mut self, f: &Frame<'_>, now: Instant) {
+        let Some(c) = &self.cmd else {
+            return;
+        };
+        let (Some(opcode), Some(status)) = (wire::u16_at(f.payload, 0), wire::u16_at(f.payload, 2))
+        else {
+            return;
+        };
+        if (f.aux & 0xFFFF) as u16 != c.seq {
+            return;
+        }
+        let internal = c.internal;
+        let result = if opcode == c.opcode {
+            Ok(Reply {
+                status,
+                data: f.payload.get(4..).unwrap_or_default().to_vec(),
+            })
+        } else {
+            Err(Error::Device(format!(
+                "the answer to opcode {} is one of opcode {opcode}",
+                c.opcode
+            )))
+        };
+        self.cmd = None;
+        if internal {
+            self.last_report = Some(now);
+        } else {
+            self.reply = Some(result);
+        }
+    }
+
+    /// A stream begins: its reports are awaited from now.
+    pub(crate) fn begin(&mut self) {
+        self.generation += 1;
+        self.last_report = Some(Instant::now());
+    }
+}
+
+/// Who has the transport.
+enum Slot {
+    Idle(Io),
+    Thread(JoinHandle<Io>),
+    Gone,
+}
+
+/// One device: the transport and the shared state.
+pub(crate) struct Connection {
+    io: Mutex<Slot>,
+    state: Mutex<State>,
+    pub cond: Condvar,
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// One pump: sends what is due, receives for up to `wait`, dispatches.
+fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
+    let now = Instant::now();
+    {
+        let mut st = conn.state();
+        if let Some(e) = &st.failed {
+            return Err(e.clone());
+        }
+        if io.drained() {
+            io.out.clear();
+            io.out_pos = 0;
+        }
+        st.outgoing(&mut io.out, now);
+    }
+    let max = io.transport.properties().max_write.max(1);
+    let end = io.out.len().min(io.out_pos + max);
+    let out = io.out.get(io.out_pos..end).unwrap_or_default();
+    let progress = match io.transport.exchange(out, &mut io.input, wait) {
+        Ok(p) => p,
+        Err(e) => {
+            conn.state().fail(e.clone());
+            conn.cond.notify_all();
+            return Err(e);
+        }
+    };
+    let now = Instant::now();
+    io.out_pos += progress.written;
+    if progress.written > 0 || io.drained() {
+        io.last_write = now;
+    } else if now.duration_since(io.last_write) >= WRITE_TIMEOUT {
+        let e = Error::Timeout("the device takes no bytes".to_owned());
+        conn.state().fail(e.clone());
+        conn.cond.notify_all();
+        return Err(e);
+    }
+    let idle = progress.read == 0 && now.duration_since(io.last_input) >= SILENCE;
+    if progress.read > 0 {
+        io.last_input = now;
+    }
+    if progress.read > 0 || idle {
+        let mut st = conn.state();
+        let input = io.input.get(..progress.read).unwrap_or_default();
+        io.receiver.feed(input, idle, &mut |f| st.on_frame(&f, now));
+    }
+    conn.cond.notify_all();
+    Ok(())
+}
+
+impl Connection {
+    pub(crate) fn new(transport: Box<dyn Transport>, seq: u16) -> Connection {
+        Connection {
+            io: Mutex::new(Slot::Idle(Io::new(transport))),
+            state: Mutex::new(State {
+                seq,
+                ..State::default()
+            }),
+            cond: Condvar::new(),
+        }
+    }
+
+    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
+        lock(&self.state)
+    }
+
+    /// Runs `f` on the transport while no stream runs.
+    pub(crate) fn with_io<T>(&self, f: impl FnOnce(&mut Io) -> T) -> Result<T> {
+        match &mut *lock(&self.io) {
+            Slot::Idle(io) => Ok(f(io)),
+            _ => Err(Error::InvalidState("a stream runs".to_owned())),
+        }
+    }
+
+    /// Sends a command and waits for its answer, repeating it as 4.2 says.
+    pub(crate) fn command(&self, opcode: u16, args: &[u8], timeout: Duration) -> Result<Reply> {
+        loop {
+            let mut slot = lock(&self.io);
+            match &mut *slot {
+                Slot::Idle(io) => {
+                    self.state().submit(opcode, args, timeout, false);
+                    loop {
+                        if let Some(r) = self.state().reply.take() {
+                            return r;
+                        }
+                        pump(io, self, Duration::from_millis(20))?;
+                    }
+                }
+                Slot::Gone => {
+                    return Err(self.state().failed.clone().unwrap_or_else(|| {
+                        Error::Disconnected("the connection is closed".to_owned())
+                    }));
+                }
+                Slot::Thread(_) => drop(slot),
+            }
+            let mut st = self.state();
+            if let Some(e) = &st.failed {
+                return Err(e.clone());
+            }
+            if st.stop || st.cmd.is_some() {
+                drop(self.wait(st, Duration::from_millis(20)));
+                continue;
+            }
+            st.submit(opcode, args, timeout, false);
+            loop {
+                if let Some(r) = st.reply.take() {
+                    return r;
+                }
+                if let Some(e) = &st.failed {
+                    return Err(e.clone());
+                }
+                st = self.wait(st, Duration::from_millis(50));
+            }
+        }
+    }
+
+    /// A command whose status must be `OK`; returns its results.
+    pub(crate) fn ok(&self, opcode: u16, args: &[u8], what: &str) -> Result<Vec<u8>> {
+        let timeout = if opcode == op::START {
+            START_TIMEOUT
+        } else {
+            COMMAND_TIMEOUT
+        };
+        let r = self.command(opcode, args, timeout)?;
+        if r.status == wire::status::OK {
+            Ok(r.data)
+        } else {
+            Err(crate::error::status_error(what, r.status))
+        }
+    }
+
+    pub(crate) fn wait<'a>(&self, st: MutexGuard<'a, State>, d: Duration) -> MutexGuard<'a, State> {
+        self.cond
+            .wait_timeout(st, d)
+            .map_or_else(|e| e.into_inner().0, |(g, _)| g)
+    }
+
+    /// Hands the transport to an I/O thread.
+    pub(crate) fn spawn(self: &std::sync::Arc<Self>, name: &str) -> Result<()> {
+        let mut slot = lock(&self.io);
+        let Slot::Idle(mut io) = std::mem::replace(&mut *slot, Slot::Gone) else {
+            return Err(Error::InvalidState("a stream runs".to_owned()));
+        };
+        let conn = std::sync::Arc::clone(self);
+        let spawned = std::thread::Builder::new()
+            .name(name.to_owned())
+            .spawn(move || {
+                while pump(&mut io, &conn, THREAD_WAIT).is_ok() {
+                    let st = conn.state();
+                    if st.stop && st.cmd.is_none() {
+                        break;
+                    }
+                }
+                io
+            });
+        match spawned {
+            Ok(h) => {
+                *slot = Slot::Thread(h);
+                Ok(())
+            }
+            Err(e) => {
+                let e = Error::Device(format!("cannot start the I/O thread: {e}"));
+                self.state().fail(e.clone());
+                Err(e)
+            }
+        }
+    }
+
+    /// Ends the I/O thread, once its command is answered, and takes the
+    /// transport back.
+    pub(crate) fn join(&self) {
+        let mut slot = lock(&self.io);
+        if !matches!(&*slot, Slot::Thread(_)) {
+            return;
+        }
+        self.state().stop = true;
+        self.cond.notify_all();
+        if let Slot::Thread(h) = std::mem::replace(&mut *slot, Slot::Gone) {
+            match h.join() {
+                Ok(io) => *slot = Slot::Idle(io),
+                Err(_) => self
+                    .state()
+                    .fail(Error::Device("the I/O thread panicked".to_owned())),
+            }
+        }
+        self.state().stop = false;
+        self.cond.notify_all();
+    }
+}

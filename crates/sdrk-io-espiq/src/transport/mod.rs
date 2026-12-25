@@ -1,0 +1,38 @@
+//! How bytes reach the device. A transport moves bytes and knows nothing of
+//! frames; nothing above it learns which interface it uses. What belongs to
+//! one interface (raw mode, reset lines, bridge chips) stays in its module.
+
+use crate::Result;
+use std::time::Duration;
+
+#[allow(unsafe_code)]
+pub mod serial;
+
+/// What a transport can take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Properties {
+    /// Bytes per write.
+    pub max_write: usize,
+}
+
+/// What one [`Transport::exchange`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Progress {
+    /// Bytes of `out` that were sent.
+    pub written: usize,
+    /// Bytes received into `input`.
+    pub read: usize,
+}
+
+/// A connection to one device.
+pub trait Transport: Send {
+    /// What the transport can take now.
+    fn properties(&self) -> Properties;
+
+    /// Sends from `out` and receives into `input`. Returns as soon as either
+    /// makes progress, or after `timeout`.
+    ///
+    /// # Errors
+    /// `Disconnected` when the device went away, `Io` for other failures.
+    fn exchange(&mut self, out: &[u8], input: &mut [u8], timeout: Duration) -> Result<Progress>;
+}

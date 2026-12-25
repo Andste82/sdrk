@@ -51,7 +51,7 @@ SDRk is not published on crates.io yet. Use the crate `sdrk` as a Git dependency
 sdrk = { git = "https://github.com/Andste82/sdrk", features = ["pipeline", "files"] }
 ```
 
-With the default features you get the kernels with SIMD dispatch (`sdrk::Sdrk`) and the device interface (`sdrk::io`), `no_std` for microcontrollers. `blocks` adds the blocks and chains in Rust (`sdrk::blocks`, `sdrk::proto`), `pipeline` the JSON / YAML flows (`sdrk::pipeline`), `files` raw, SigMF and WAV files (`sdrk::io_files`), `rtlsdr` and `hackrf` the drivers, `testkit` and `virtual` the test tools and the virtual devices; `std` turns on the run-time detection of the SIMD level. Pin a `rev` or `tag` for reproducible builds. The crates are dual-licensed under MIT or Apache-2.0.
+With the default features you get the kernels with SIMD dispatch (`sdrk::Sdrk`) and the device interface (`sdrk::io`), `no_std` for microcontrollers. `blocks` adds the blocks and chains in Rust (`sdrk::blocks`, `sdrk::proto`), `pipeline` the JSON / YAML flows (`sdrk::pipeline`), `files` raw, SigMF and WAV files (`sdrk::io_files`), `rtlsdr`, `hackrf` and `espiq` the drivers, `testkit` and `virtual` the test tools and the virtual devices; `std` turns on the run-time detection of the SIMD level. Pin a `rev` or `tag` for reproducible builds. The crates are dual-licensed under MIT or Apache-2.0.
 
 ## Flows: SDR as JSON
 
@@ -177,7 +177,7 @@ The same test suite runs on every target as on the desktop, against the same gol
 
 ## Hardware and files
 
-SDRk includes drivers for RTL-SDR dongles and the HackRF One, behind a common device interface. It reads and writes raw IQ files, SigMF recordings and WAV audio.
+SDRk includes drivers for RTL-SDR dongles, the HackRF One and ESP32 boards with the ESPIQ firmware, behind a common device interface. It reads and writes raw IQ files, SigMF recordings and WAV audio.
 
 ## Documentation
 

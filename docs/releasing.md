@@ -16,6 +16,6 @@ While a crate is below 1.0, a breaking change bumps the minor version.
 
 ## Publishing order
 
-A crate is published after every crate it depends on, the facade last: `sdrk-io`, `sdrk-core`, `sdrk-kernels-scalar`, `sdrk-kernels-simd`, `sdrk-kernels`, `sdrk-proto`, `sdrk-blocks`, `sdrk-io-files`, `sdrk-pipeline`, `sdrk-testkit`, `sdrk-io-virtual`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf`, `sdrk`.
+A crate is published after every crate it depends on, the facade last: `sdrk-io`, `sdrk-core`, `sdrk-kernels-scalar`, `sdrk-kernels-simd`, `sdrk-kernels`, `sdrk-proto`, `sdrk-blocks`, `sdrk-io-files`, `sdrk-pipeline`, `sdrk-testkit`, `sdrk-io-virtual`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf`, `sdrk-io-espiq`, `sdrk`.
 
 `sdrk-suite`, `sdrk-js` (on npm only, as the package `sdrk`), the examples, `sdrk-system-tests`, `xtask` and the crates of `benches/` and `targets/` are not published on crates.io.

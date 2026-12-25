@@ -21,7 +21,7 @@ layer = "<layer>"
 | `proto` | `crates/sdrk-proto` | `sdrk-proto` | `io` | yes | yes |
 | `blocks` | `crates/sdrk-blocks` | `sdrk-blocks` | `io`, `core`, `kernels`, `proto` | yes | yes |
 | `pipeline` | `crates/sdrk-pipeline` | `sdrk-pipeline` | `io`, `core`, `kernels`, `proto`, `blocks` | no | yes |
-| `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no (`std`; the drivers USB) | yes |
+| `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf`, `crates/sdrk-io-espiq` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf`, `sdrk-io-espiq` | `io` | no (`std`; the drivers USB or a serial port) | yes |
 | `testkit` | `crates/sdrk-testkit` | `sdrk-testkit` | `io`, `core`, `proto` | `no_std` by default, feature `std` | yes |
 | `io-virtual` | `crates/sdrk-io-virtual` | `sdrk-io-virtual` | `io`, `core`, `testkit` | `no_std` by default, feature `std` (the `Loopback`) | yes |
 | `facade` | `crates/sdrk` | `sdrk` | `io`, `core`, `kernels-scalar`, `kernels-simd`, `kernels`, `proto`, `blocks`, `pipeline`, `io-impl`, `testkit`, `io-virtual` (every library layer but `suite`) | yes with its default features; the features pull in what they name | yes |

@@ -10,6 +10,8 @@ pub(crate) const HDR: usize = 8;
 pub(crate) const PCRC: usize = 4;
 /// Longest payload of every frame but `DATA` to the device (3.4).
 pub(crate) const CONTROL_MAX: usize = 1024;
+/// Longest argument of a `PING`.
+pub(crate) const PING_MAX: usize = 1020;
 
 /// Frame kinds (3.2).
 pub(crate) mod kind {
@@ -27,6 +29,7 @@ pub(crate) mod op {
     pub(crate) const SET: u16 = 3;
     pub(crate) const START: u16 = 4;
     pub(crate) const STOP: u16 = 5;
+    pub(crate) const LINK_BAUD: u16 = 6;
 }
 
 /// Status codes (4.3).
@@ -224,6 +227,12 @@ impl Receiver {
             && f.len <= if data { self.max_data } else { CONTROL_MAX }
             && (!data || f.len.is_multiple_of(self.data_multiple));
         ok.then_some(f)
+    }
+
+    /// Forgets what was received: after a change of the line rate.
+    pub(crate) fn reset(&mut self) {
+        self.buf.clear();
+        self.resync = true;
     }
 
     /// Takes `input`; calls `on_frame` for every frame it completes. `idle`

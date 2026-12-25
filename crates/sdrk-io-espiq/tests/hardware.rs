@@ -200,3 +200,21 @@ fn short_and_long_bursts_play_completely_and_a_pause_restarts_cleanly() {
     drop(tx);
     assert_eq!(sdr.running(), None);
 }
+
+#[test]
+#[ignore = "needs an ESPIQ device behind a USB bridge"]
+fn a_bridge_runs_at_a_rate_it_can_do_and_a_fixed_rate_is_kept() {
+    let sdr = device();
+    let info = sdr.info().clone();
+    println!("{info:?}");
+    let Some(rate) = info.line_rate else {
+        return;
+    };
+    assert!([3_000_000, 2_000_000, 921_600].contains(&rate));
+    drop(sdr);
+    // The rate the line was raised to again, fixed; and the start rate.
+    for fixed in [rate, 921_600] {
+        let sdr = Espiq::open_at(&info.port, Some(fixed)).unwrap();
+        assert_eq!(sdr.info().line_rate, Some(fixed));
+    }
+}

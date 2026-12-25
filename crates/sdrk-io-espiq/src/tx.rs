@@ -305,7 +305,7 @@ impl TxRun {
     /// Puts `DATA` frames of up to `budget` bytes behind `out`.
     pub(crate) fn fill(&mut self, out: &mut Vec<u8>, budget: usize, now: Instant) {
         let sendable = self.sendable();
-        let Some(t) = &mut self.active else {
+        let Some(t) = self.active.as_mut().filter(|_| !self.closed) else {
             return;
         };
         if t.phase != Phase::Running {

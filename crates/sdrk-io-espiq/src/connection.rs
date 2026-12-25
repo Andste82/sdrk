@@ -73,6 +73,8 @@ struct Pending {
     timeout: Duration,
     sent: Option<Instant>,
     tries: u8,
+    /// Sends before it fails.
+    limit: u8,
     origin: Origin,
 }
 
@@ -165,7 +167,7 @@ impl State {
         if let Some(c) = &mut self.cmd
             && c.sent.is_none_or(|t| now.duration_since(t) >= c.timeout)
         {
-            if c.tries >= TRIES {
+            if c.tries >= c.limit {
                 let origin = c.origin;
                 self.cmd = None;
                 self.give_up(origin);
@@ -184,6 +186,17 @@ impl State {
     }
 
     fn submit(&mut self, opcode: u16, args: &[u8], timeout: Duration, origin: Origin) {
+        self.submit_with(opcode, args, timeout, origin, TRIES);
+    }
+
+    fn submit_with(
+        &mut self,
+        opcode: u16,
+        args: &[u8],
+        timeout: Duration,
+        origin: Origin,
+        limit: u8,
+    ) {
         self.seq = self.seq.wrapping_add(1);
         let mut payload = Vec::with_capacity(2 + args.len());
         payload.extend_from_slice(&opcode.to_le_bytes());
@@ -204,6 +217,7 @@ impl State {
             timeout,
             sent: None,
             tries: 0,
+            limit,
             origin,
         });
         self.reply = None;
@@ -380,11 +394,23 @@ impl Connection {
 
     /// Sends a command and waits for its answer, repeating it as 4.2 says.
     pub(crate) fn command(&self, opcode: u16, args: &[u8], timeout: Duration) -> Result<Reply> {
+        self.command_with(opcode, args, timeout, TRIES)
+    }
+
+    /// The same with `tries` sends at most.
+    pub(crate) fn command_with(
+        &self,
+        opcode: u16,
+        args: &[u8],
+        timeout: Duration,
+        tries: u8,
+    ) -> Result<Reply> {
         loop {
             let mut slot = lock(&self.io);
             match &mut *slot {
                 Slot::Idle(io) => {
-                    self.state().submit(opcode, args, timeout, Origin::Caller);
+                    self.state()
+                        .submit_with(opcode, args, timeout, Origin::Caller, tries);
                     loop {
                         if let Some(r) = self.state().reply.take() {
                             return r;
@@ -407,7 +433,7 @@ impl Connection {
                 drop(self.wait(st, Duration::from_millis(20)));
                 continue;
             }
-            st.submit(opcode, args, timeout, Origin::Caller);
+            st.submit_with(opcode, args, timeout, Origin::Caller, tries);
             loop {
                 if let Some(r) = st.reply.take() {
                     return r;
@@ -491,5 +517,176 @@ impl Connection {
         }
         self.state().stop = false;
         self.cond.notify_all();
+    }
+}
+
+/// The rate of a UART after a reset (2.1).
+const START_RATE: u32 = 921_600;
+/// Opening a UART can reset the board: it answers once it has booted.
+const BOOT_TIME: Duration = Duration::from_millis(2500);
+/// The first wait for the answer of a `PING` at one rate; it grows by half
+/// of it with every round.
+const SEARCH_WAIT: Duration = Duration::from_millis(100);
+/// The device changes its rate this long after its answer to `LINK_BAUD`.
+const SWITCH_TIME: Duration = Duration::from_millis(30);
+/// A device that hears nothing valid at a new rate is back at the old one
+/// after this long (2.4).
+const BACK_TIME: Duration = Duration::from_millis(700);
+/// Long `PING`s without a fault that make a new rate good.
+const LINE_CHECKS: usize = 24;
+
+/// A generator of the bytes of the line check (xorshift).
+struct Noise(u64);
+
+impl Noise {
+    fn bytes(&mut self, n: usize) -> Vec<u8> {
+        (0..n)
+            .map(|_| {
+                self.0 ^= self.0 << 13;
+                self.0 ^= self.0 >> 7;
+                self.0 ^= self.0 << 17;
+                self.0 as u8
+            })
+            .collect()
+    }
+}
+
+impl Connection {
+    /// Runs `f` on the line rate of the transport, if it has one.
+    fn on_line<T>(&self, f: impl FnOnce(&mut dyn crate::transport::LineRate) -> T) -> Option<T> {
+        self.with_io(|io| io.transport.line().map(f)).ok().flatten()
+    }
+
+    /// The rate of the line, if the transport has one.
+    pub(crate) fn line_rate(&self) -> Option<u32> {
+        self.on_line(|l| l.rate())
+    }
+
+    /// Sets the rate of the host's side and forgets what came at the old
+    /// one; `false` if the port cannot do it.
+    fn host_rate(&self, baud: u32) -> Result<bool> {
+        self.with_io(|io| {
+            let Some(line) = io.transport.line() else {
+                return Ok(false);
+            };
+            match line.set_rate(baud) {
+                Ok(()) => {
+                    line.flush();
+                    io.receiver.reset();
+                    Ok(true)
+                }
+                Err(Error::Unsupported(_)) => Ok(false),
+                Err(e) => Err(e),
+            }
+        })?
+    }
+
+    /// Whether the device answers a `PING` with `token` within `wait`, once.
+    fn answers(&self, token: &[u8], wait: Duration) -> Result<bool> {
+        match self.command_with(op::PING, token, wait, 1) {
+            Ok(r) => Ok(r.status == wire::status::OK && r.data == token),
+            Err(Error::Timeout(_)) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Looks for the device at `rates` in turn until it answers, for the
+    /// time a board needs to boot.
+    fn find(&self, rates: &[u32], token: &[u8]) -> Result<u32> {
+        let start = Instant::now();
+        let mut wait = SEARCH_WAIT;
+        loop {
+            for &rate in rates {
+                if self.host_rate(rate)? && self.answers(token, wait)? {
+                    return Ok(rate);
+                }
+            }
+            if start.elapsed() >= BOOT_TIME {
+                return Err(Error::Timeout(format!(
+                    "no ESPIQ device answered at {rates:?} baud"
+                )));
+            }
+            wait += SEARCH_WAIT / 2;
+        }
+    }
+
+    /// The line at its new rate: the longest `PING`s, none repeated. Some
+    /// drivers and USB tunnels lose bytes only of long frames.
+    fn line_is_good(&self, noise: &mut Noise) -> Result<bool> {
+        for _ in 0..LINE_CHECKS {
+            if !self.answers(&noise.bytes(wire::PING_MAX), SEARCH_WAIT)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// Asks the device for a rate; `Ok(Some(status))` with its answer.
+    fn link_baud(&self, baud: u32) -> Result<Option<u16>> {
+        match self.command(op::LINK_BAUD, &baud.to_le_bytes(), COMMAND_TIMEOUT) {
+            Ok(r) => Ok(Some(r.status)),
+            Err(Error::Timeout(_)) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// 2.4 on a UART: finds the device at 921 600 baud or at a rate an
+    /// earlier host may have left, stops what runs, and raises the rate to
+    /// the best one that bridge, line and device can do. Nothing on a
+    /// transport without a line rate. Before `GET_INFO`: a change of the
+    /// rate resets the settings, and the capabilities can be others.
+    pub(crate) fn link(&self, seed: u64) -> Result<()> {
+        let Some((candidates, fixed)) = self.on_line(|l| (l.candidates(), l.fixed())) else {
+            return Ok(());
+        };
+        let mut noise = Noise(seed | 1);
+        let token = noise.bytes(8);
+        let mut search = vec![START_RATE];
+        for c in &candidates {
+            if !search.contains(c) {
+                search.push(*c);
+            }
+        }
+        let mut now = self.find(&search, &token)?;
+        let stopped = self.command(op::STOP, &[], COMMAND_TIMEOUT)?;
+        if stopped.status != wire::status::OK {
+            return Err(crate::error::status_error("STOP", stopped.status));
+        }
+        for &to in &candidates {
+            if to == now {
+                return Ok(());
+            }
+            // Asks the bridge first; nothing is on the line.
+            let can = self.host_rate(to)?;
+            self.host_rate(now)?;
+            if !can {
+                continue;
+            }
+            match self.link_baud(to)? {
+                Some(wire::status::OUT_OF_RANGE) => continue,
+                Some(wire::status::OK) => {
+                    self.host_rate(to)?;
+                    std::thread::sleep(SWITCH_TIME);
+                    self.host_rate(to)?;
+                    if self.line_is_good(&mut noise)? {
+                        return Ok(());
+                    }
+                    // If the device heard anything it stays at this rate:
+                    // send it back.
+                    self.link_baud(now)?;
+                }
+                // A device with a fixed rate.
+                Some(_) => break,
+                None => {}
+            }
+            std::thread::sleep(BACK_TIME);
+            now = self.find(&search, &token)?;
+        }
+        if fixed {
+            return Err(Error::InvalidArgument(format!(
+                "the line, the port or the device cannot do {candidates:?} baud"
+            )));
+        }
+        Ok(())
     }
 }

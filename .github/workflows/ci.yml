@@ -37,6 +37,9 @@ jobs:
           cache-key: x64-linux-smoke
       - name: Build
         run: cargo build --workspace --all-targets --all-features
+      # `check cycles` reads the committed cycle records of main (R015, R025).
+      - name: The committed records of main for check cycles
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - name: Architecture checks
         run: cargo xtask check
       - name: Bare-metal build

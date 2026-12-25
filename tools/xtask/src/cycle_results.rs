@@ -1092,13 +1092,27 @@ fn relative(x: f64, y: f64) -> f64 {
 pub struct Differences {
     /// One line each: a simulated record whose cycles per sample of ours or of the comparison
     /// differ by more than the tolerance (relative) on either model or whose SNR of ours lies
-    /// more than [`SNR_DROP_DB`] below that of `base` (R025, [`snr_drop`]), a record that `base` does
+    /// more than [`SNR_DROP_DB`] below that of `base` or that `base` holds and the record does not
+    /// (R025, [`snr_drop`]), a record that `base` does
     /// not have, a record that was simulated in `base` and not in `fresh`, and, for a complete
     /// run, a record of `base` that `fresh` does not have.
     pub drift: Vec<String>,
     /// For information (the gate judges the cycles, R001): a record whose cost (cycles +
     /// mispredictions x penalty, R004) differs by more than the tolerance on a model.
     pub cost: Vec<String>,
+}
+
+/// The SNR of ours of the record `fresh` against that of `base` (R025): a drop of more than
+/// [`SNR_DROP_DB`] ([`snr_drop`]), or an SNR that `base` holds and `fresh` does not.
+fn snr_difference(base: &Value, fresh: &Value) -> Option<String> {
+    let ours = |v: &Value| v.get("snr_db")?.get("ours")?.as_f64();
+    match (ours(base), ours(fresh)) {
+        (Some(x), Some(y)) => {
+            snr_drop(x, y).map(|drop| format!("snr_db ours {x:.2} -> {y:.2} dB (-{drop:.2} dB)"))
+        }
+        (Some(_), None) => Some("snr_db ours: missing".to_owned()),
+        (None, _) => None,
+    }
 }
 
 /// The differences of the records of `fresh` from those of `base`. Records of `base` that
@@ -1179,12 +1193,7 @@ pub fn differences(base: &[Value], fresh: &[Value], tolerance: f64, complete: bo
                         ));
                     }
                 }
-                let ours = |v: &Value| v.get("snr_db")?.get("ours")?.as_f64();
-                if let (Some(x), Some(y)) = (ours(&b), ours(r))
-                    && let Some(drop) = snr_drop(x, y)
-                {
-                    drift.push(format!("snr_db ours {x:.2} -> {y:.2} dB (-{drop:.2} dB)"));
-                }
+                drift.extend(snr_difference(&b, r));
                 if !drift.is_empty() {
                     out.push(format!("{name}: {}", drift.join(", ")));
                 }
@@ -1299,7 +1308,7 @@ pub fn run(args: &[&str]) -> anyhow::Result<bool> {
                 println!("{line}");
             }
             println!(
-                "results compare: {} records of {fresh} differ from {base} by more than {:.2} % on a model, lose more than {SNR_DROP_DB:.0} dB of the SNR of ours, or are new or missing{}; {} differ in the cost (for information)",
+                "results compare: {} records of {fresh} differ from {base} by more than {:.2} % on a model, lose more than {SNR_DROP_DB:.0} dB of the SNR of ours or its record, or are new or missing{}; {} differ in the cost (for information)",
                 d.drift.len(),
                 tolerance * 100.0,
                 if complete { " (a complete run)" } else { "" },
@@ -1894,7 +1903,7 @@ mod tests {
             ("e", 120.0),
         ]);
         // `a` 1.01 dB lower, `b` exactly 1 dB lower, `c` raised, `d` exact before, `e` exact now.
-        let fresh = with_snr(&[
+        let mut fresh = with_snr(&[
             ("a", 118.99),
             ("b", 119.0),
             ("c", 130.0),
@@ -1910,6 +1919,28 @@ mod tests {
         assert_eq!(
             d.drift,
             ["x86_64 sse2 a: snr_db ours 120.00 -> 118.99 dB (-1.01 dB)"],
+            "{d:?}"
+        );
+        // A record that lost the SNR the committed one holds is named, the exact one too.
+        for e in ["b", "e"] {
+            fresh["levels"]["sse2"]["entries"][e]
+                .as_object_mut()
+                .unwrap()
+                .remove("snr_db");
+        }
+        let d = differences(
+            std::slice::from_ref(&base),
+            std::slice::from_ref(&fresh),
+            0.01,
+            true,
+        );
+        assert_eq!(
+            d.drift,
+            [
+                "x86_64 sse2 a: snr_db ours 120.00 -> 118.99 dB (-1.01 dB)",
+                "x86_64 sse2 b: snr_db ours: missing",
+                "x86_64 sse2 e: snr_db ours: missing"
+            ],
             "{d:?}"
         );
         // A drop is listed with the drift in cycles of the same record.

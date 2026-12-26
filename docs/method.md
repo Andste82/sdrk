@@ -46,7 +46,7 @@ Speed and accuracy are judged independently.
 | `sse2` | default x86-64 build | Intel SDE with the CPUID of a strict SSE2 x86-64 CPU (`-cpuid_in`, `-chip_check_cpuid 1`): the libraries choose the code of the level themselves, and any instruction above it stops the run |
 | `sse4.2` | `-C target-cpu=x86-64-v2` | Intel SDE with the CPUID of an x86-64-v2 CPU, as `sse2` |
 | `avx2` | `-C target-cpu=x86-64-v3` | Valgrind `callgrind` |
-| `avx2-runtime` | default build with the feature `std` (run-time detection) | `callgrind`; the accuracy and the other plain runs under Intel SDE `-hsw`, so that a runner with AVX-512 takes the paths the cycles profile; the ratio to our fixed `avx2` build is information |
+| `avx2-runtime` | default build with the feature `std` (run-time detection) | `callgrind`; the accuracy and the other plain runs under Intel SDE `-hsw`, so that a runner with AVX-512 takes the paths the cycles profile; the ratio to our fixed `avx2` build is information. Its dispatch per call (`dispatch_fn!` of `sdrk-kernels-simd`) tests the level that the detection cached once (the one exception of R075) and jumps into the AVX2 kernel, with no stack frame of its own |
 | `avx512` | `-C target-cpu=sapphirerapids` | Intel SDE `-spr` |
 | `neon` | `aarch64-unknown-linux-gnu` | `qemu-aarch64` in user mode with the plugin `tools/xtask/plugins/bbcount.c` and a reserved guest address space (`-R 0x200000000`) |
 | `simd128` | `wasm32-wasip1`, `+simd128` | the module compiled ahead of time by the pinned Cranelift of wasmtime to x86-64-v3 code, `callgrind` on `wasmtime run`, counted inside the calls into the module; the models of `avx2` |

@@ -2803,13 +2803,14 @@ fn fixed_environment(cmd: &mut Command) {
 }
 
 /// The glibc tunables of every profiled x86-64 process: `memcpy`, `memmove` and `memset` never
-/// take `rep movsb` / `rep stosb` (the thresholds at their maximum, `SIZE_MAX`), but the vector
+/// take `rep movsb` / `rep stosb` (the thresholds at `i64::MAX`, beyond every size; glibc 2.39
+/// reads them as a signed `long` and drops `SIZE_MAX`, glibc 2.43 takes both), but the vector
 /// loops of the level. SDE `-dcfg` and Valgrind count a `rep` instruction once per iteration, one
 /// per byte, and the whole-loop model costs every count as a whole `rep movsb` (on `znver3` and
 /// `znver4` about 100 cycles): a copy of 2 KiB or more under SDE `-spr`, where glibc chooses
 /// `__memmove_avx512_unaligned_erms`, cost ten times what it costs on the core. With the
 /// tunables the cost of a copy is that of its loads and stores, in ours and in the opponents.
-const GLIBC_X86_COPIES: &str = "glibc.cpu.x86_rep_movsb_threshold=0xffffffffffffffff:glibc.cpu.x86_rep_stosb_threshold=0xffffffffffffffff";
+const GLIBC_X86_COPIES: &str = "glibc.cpu.x86_rep_movsb_threshold=0x7fffffffffffffff:glibc.cpu.x86_rep_stosb_threshold=0x7fffffffffffffff";
 
 fn sde() -> PathBuf {
     std::env::var_os("SDRK_SDE").map_or_else(|| PathBuf::from("sde64"), PathBuf::from)
@@ -3416,10 +3417,10 @@ mod tests {
             let hex = line.split_whitespace().next().unwrap_or_default();
             u64::from_str_radix(hex, 16).unwrap_or_else(|_| panic!("{name}: {line}"))
         };
-        assert_eq!(value("x86_rep_movsb_threshold"), u64::MAX);
+        assert_eq!(value("x86_rep_movsb_threshold"), i64::MAX.unsigned_abs());
         let stosb = value("x86_rep_stosb_threshold");
         assert!(
-            stosb == u64::MAX || stosb >= value("x86_memset_non_temporal_threshold"),
+            stosb == i64::MAX.unsigned_abs() || stosb >= value("x86_memset_non_temporal_threshold"),
             "{stosb:#x}"
         );
     }

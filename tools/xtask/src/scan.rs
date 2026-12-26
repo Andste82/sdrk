@@ -808,11 +808,7 @@ pub fn scan_crate(src_dir: &Path, scan: Scan) -> anyhow::Result<Vec<Finding>> {
     let mut findings = Vec::new();
     for (path, source) in &files {
         let own = inherited.get(path).copied().unwrap_or(Exempt::No);
-        let result = match scan {
-            Scan::Heap(p) => scan_heap(source, p, own),
-            Scan::GlobalState => scan_global_state(source, own),
-        };
-        for (line, message) in result.findings {
+        for (line, message) in scan_file(path, source, scan, own) {
             findings.push(Finding {
                 path: path.clone(),
                 line,
@@ -821,6 +817,52 @@ pub fn scan_crate(src_dir: &Path, scan: Scan) -> anyhow::Result<Vec<Finding>> {
         }
     }
     Ok(findings)
+}
+
+/// The findings of one file: those of [`scan_heap`] or [`scan_global_state`], less the line of
+/// the level cache where [`level_cache_line`] finds it.
+fn scan_file(path: &Path, source: &str, scan: Scan, own: Exempt) -> Vec<(usize, String)> {
+    let result = match scan {
+        Scan::Heap(p) => scan_heap(source, p, own),
+        Scan::GlobalState => scan_global_state(source, own),
+    };
+    let admitted = level_cache_line(path, source);
+    result
+        .findings
+        .into_iter()
+        .filter(|(line, _)| Some(*line) != admitted)
+        .collect()
+}
+
+/// The file of the one exception of R075 (`docs/rules.md`): the write-once cache of the SIMD
+/// level detected at run time.
+const LEVEL_CACHE_FILE: &str = "crates/sdrk-kernels-simd/src/level.rs";
+/// The attribute of the level cache: the feature `std` on x86-64, where `dispatch_fn!` detects
+/// the level at run time.
+const LEVEL_CACHE_CFG: &str = "#[cfg(all(feature = \"std\", target_arch = \"x86_64\"))]";
+/// The level cache: the value the detection gave, written once.
+const LEVEL_CACHE_ITEM: &str =
+    "static DETECTED: std::sync::OnceLock<Level> = std::sync::OnceLock::new();";
+
+/// The line of the level cache, the one item of global state that the heap and global-state
+/// checks admit: in [`LEVEL_CACHE_FILE`], at the top level of the module, exactly
+/// [`LEVEL_CACHE_ITEM`] once, on the line after [`LEVEL_CACHE_CFG`]. Anything else, in that file
+/// or another, is found as before.
+fn level_cache_line(path: &Path, source: &str) -> Option<usize> {
+    if !path.ends_with(LEVEL_CACHE_FILE) {
+        return None;
+    }
+    let lines: Vec<&str> = source.lines().collect();
+    let mut found = lines
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.contains("DETECTED") && l.contains("static"));
+    let (index, line) = found.next()?;
+    if found.next().is_some() || *line != LEVEL_CACHE_ITEM {
+        return None;
+    }
+    let cfg = index.checked_sub(1).and_then(|i| lines.get(i))?;
+    (*cfg == LEVEL_CACHE_CFG).then_some(index + 1)
 }
 
 fn module_dir(path: &Path) -> PathBuf {
@@ -970,6 +1012,58 @@ mod tests {
             global("static L: OnceLock<u8> = OnceLock::new();\n").len(),
             2
         );
+    }
+
+    /// The level cache as `crates/sdrk-kernels-simd/src/level.rs` holds it.
+    const LEVEL_CACHE: &str = "use fearless_simd::Level;\n/// The level detected at run time.\n#[cfg(all(feature = \"std\", target_arch = \"x86_64\"))]\nstatic DETECTED: std::sync::OnceLock<Level> = std::sync::OnceLock::new();\n#[cfg(all(feature = \"std\", target_arch = \"x86_64\"))]\npub(crate) fn detected() -> Option<Level> {\n    DETECTED.get().copied()\n}\n";
+    const LEVEL_RS: &str = "/repo/crates/sdrk-kernels-simd/src/level.rs";
+
+    fn both(path: &str, src: &str) -> Vec<usize> {
+        let mut lines: Vec<usize> = [Scan::GlobalState, Scan::Heap(StdPolicy::ArchOnly)]
+            .into_iter()
+            .flat_map(|scan| scan_file(Path::new(path), src, scan, Exempt::No))
+            .map(|f| f.0)
+            .collect();
+        lines.sort_unstable();
+        lines.dedup();
+        lines
+    }
+
+    #[test]
+    fn the_level_cache_is_the_one_exception() {
+        assert_eq!(both(LEVEL_RS, LEVEL_CACHE), Vec::<usize>::new());
+        // Without the exception the same line is found by both checks.
+        assert_eq!(global(LEVEL_CACHE), vec![4, 4]);
+        // Another file, another crate.
+        assert_eq!(
+            both("/repo/crates/sdrk-kernels-simd/src/lib.rs", LEVEL_CACHE),
+            vec![4]
+        );
+        assert_eq!(
+            both("/repo/crates/sdrk-kernels/src/level.rs", LEVEL_CACHE),
+            vec![4]
+        );
+        // Another cfg, or none.
+        let std_only = LEVEL_CACHE.replacen(", target_arch = \"x86_64\"", "", 1);
+        assert_eq!(both(LEVEL_RS, &std_only), vec![4]);
+        let no_cfg = LEVEL_CACHE.replacen(
+            "#[cfg(all(feature = \"std\", target_arch = \"x86_64\"))]\n",
+            "",
+            1,
+        );
+        assert_eq!(both(LEVEL_RS, &no_cfg), vec![3]);
+        // Another type, or the item inside a function.
+        let lazy = LEVEL_CACHE.replace("OnceLock", "LazyLock");
+        assert_eq!(both(LEVEL_RS, &lazy), vec![4]);
+        let inner = LEVEL_CACHE.replacen("static DETECTED", "    static DETECTED", 1);
+        assert_eq!(both(LEVEL_RS, &inner), vec![4]);
+        // A second cache, and any other global state next to the one.
+        let twice = format!(
+            "{LEVEL_CACHE}#[cfg(all(feature = \"std\", target_arch = \"x86_64\"))]\nstatic DETECTED: std::sync::OnceLock<Level> = std::sync::OnceLock::new();\n"
+        );
+        assert_eq!(both(LEVEL_RS, &twice), vec![4, 10]);
+        let other = format!("{LEVEL_CACHE}static CALLS: AtomicU32 = AtomicU32::new(0);\n");
+        assert_eq!(both(LEVEL_RS, &other), vec![9]);
     }
 
     #[test]

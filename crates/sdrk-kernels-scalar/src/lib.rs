@@ -22,13 +22,14 @@ use sdrk_core::{C32, CQ15, Q15};
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Scalar;
 
-/// Samples per block of `scale` `C32` ([`block`]).
-const SCALE_C32_BLOCK: usize = 16;
+/// Runs per block of `scale` `C32` ([`block`]): four runs of [`block::LANES_32`] samples, which
+/// LLVM's loop vectorizer takes contiguously at every level (#400).
+const SCALE_C32_RUNS: usize = 4;
 
 impl Scale<C32> for Scalar {
     fn scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> {
         sdrk_core::kernels::check_len(input.len(), output.len())?;
-        block::map::<_, _, SCALE_C32_BLOCK, { block::CONSECUTIVE }>(input, output, |x: C32| {
+        block::map::<_, _, SCALE_C32_RUNS, { block::LANES_32 }>(input, output, |x: C32| {
             C32::new(x.re * gain, x.im * gain)
         });
         Ok(())

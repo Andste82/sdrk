@@ -6,10 +6,10 @@
 //! `libm::log10f` without its special cases, one form on every target (R029). Every form gives
 //! the bits of the rule of the contract; the tests below compare them with it.
 //! The kernels take the samples in blocks ([`block`]), the form that is also fast without
-//! vectorisation (the microcontroller proxy `scalar-a72`): `window` and `mag_sq` `C32` in
-//! consecutive blocks, `mag` `C32` in two runs of 16 pairs (K-mag-7), `window`
-//! `CQ15` in runs of 32 lanes, which the loop vectorizer takes, the other kernels in
-//! consecutive blocks.
+//! vectorisation (the microcontroller proxy `scalar-a72`): `mag_sq` `C32` in four runs of 32
+//! lanes (K-mag_sq-6), `mag` `C32` in two runs of 16 pairs (K-mag-7), `window` `CQ15` in runs of
+//! 32 lanes, which the loop vectorizer takes, `window` `C32` (K-window-4) and the other kernels
+//! in consecutive blocks.
 
 use super::block::{self, CONSECUTIVE, LANES_32};
 use crate::Scalar;
@@ -21,10 +21,14 @@ use sdrk_core::{C32, CQ15, Q15};
 /// Smallest linear power that `power_db` evaluates; smaller, negative and NaN input use it.
 const FLOOR: f32 = 1e-20;
 
-/// Samples per block of `window` `C32` and `mag_sq` (`C32`, `CQ15`). `mag_sq` `CQ15` stays
+/// Samples per block of `window` `C32` (K-window-4) and `mag_sq` `CQ15`. `mag_sq` `CQ15` stays
 /// consecutive: in runs of 32 lanes its vector code got slower at `simd128` (1.05 / 1.33
 /// to 1.12 / 1.41 cycles per sample), `sse2` and `sse4.2`, CI run 48045952038.
 const BLOCK_16: usize = 16;
+/// Runs per block of `mag_sq` `C32`: four runs of [`LANES_32`] samples (K-mag_sq-6). In blocks of
+/// 16 consecutive samples LLVM vectorised the loop over the blocks at `avx512` with gathers and
+/// scatters (#400).
+const MAG_SQ_C32_RUNS: usize = 4;
 /// Samples per block of `window` `CQ15`.
 const WINDOW_CQ15_BLOCK: usize = 8;
 /// Pairs of samples per step of `mag` `C32`: two, in runs of [`MAG_C32_LANES`] pairs
@@ -70,7 +74,7 @@ impl Window<CQ15> for Scalar {
 impl MagSq<C32> for Scalar {
     fn mag_sq(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, BLOCK_16, CONSECUTIVE>(input, output, |x: C32| {
+        block::map::<_, _, MAG_SQ_C32_RUNS, LANES_32>(input, output, |x: C32| {
             x.re * x.re + x.im * x.im
         });
         Ok(())

@@ -1406,8 +1406,7 @@
       "status": "release"
     },
     "avx2-runtime": {
-      "status": "dev",
-      "waiver": "#376: no `unsafe` token made without detection (K-fft-19). At `avx2-runtime` the 64-point transform is a function of the level of its own, entered through the token detected per call; its register allocation spills more than the inlined `avx2` build (35 stack stores and 29 loads against 19 and 19). With the method of R001 it takes 2.08 / 2.07 cycles per sample on `znver3` / `alderlake`, 1.101 / 1.098 of rustfft's 1.89 / 1.89, just above the release limit of 1.10x on `znver3` (CI run 49634210426, unchanged in CI run 49655497013)"
+      "status": "release"
     },
     "avx512": {
       "status": "release"

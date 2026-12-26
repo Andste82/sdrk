@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Fixed
 
+- `cargo measure` starts every profiled x86-64 process, ours and the opponents', with the glibc tunables that keep `memcpy`, `memmove` and `memset` from `rep movsb` / `rep stosb`: SDE `-dcfg` and Valgrind count a `rep` instruction once per byte, and the whole-loop model cost every count as a whole `rep movsb`, so that a copy of 2 KiB or more under SDE `-spr` (`__memmove_avx512_unaligned_erms`) cost about 100 cycles per byte on `znver4` (`rds_demod_block` at `avx512` 490 simulated cycles per sample on `znver4`, 50 on `sapphirerapids`).
 - `cargo measure` runs the accuracy of `avx2-runtime` under Intel SDE `-hsw`: on a runner with AVX-512 the run-time detection took the AVX-512 paths, so the recorded `snr_db` of ours changed with the runner (for example `dot` 137.19 or 138.70 dB) and did not belong to the profiled code.
 
 ### Added

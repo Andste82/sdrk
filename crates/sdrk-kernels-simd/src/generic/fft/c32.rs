@@ -1779,6 +1779,14 @@ fn fft_c32_of<S: SimdToken, const N: usize>(
 /// calls the copy compiled in this crate instead of compiling its own (in this workspace, which
 /// optimises this crate in every profile, an optimised copy), while an optimised caller can still
 /// inline the transform of its size (AVX2, N = 64: 5.8 instead of 6.5 instructions per sample).
+///
+/// With the level detected at run time (`std` on x86-64) they are `#[inline(always)]`: each is
+/// then the dispatch of its size in the caller ([`fft_c32`]), whose stack frame holds the
+/// arguments across the detection, instead of a function with a frame of its own between the
+/// caller and the kernel of the level. `fft_64` at `avx2-runtime`: 2.11 / 2.10 -> 2.07 / 2.05
+/// simulated cycles per sample on `znver3` / `alderlake` (#376). With the level fixed at compile
+/// time the caller inlines the kernel itself, which there costs more than a call (`fft_64` at
+/// `avx2`: 1.77 / 1.90 -> 2.17 / 2.13).
 mod sized {
     use fearless_simd::Simd as SimdToken;
 
@@ -1789,7 +1797,17 @@ mod sized {
         ($($name:ident $size:literal),*) => {
             $(
                 dispatch_fn!(
-                    #[cfg_attr(not(debug_assertions), inline)]
+                    #[cfg_attr(
+                        all(not(debug_assertions), feature = "std", target_arch = "x86_64"),
+                        inline(always)
+                    )]
+                    #[cfg_attr(
+                        all(
+                            not(debug_assertions),
+                            not(all(feature = "std", target_arch = "x86_64"))
+                        ),
+                        inline
+                    )]
                     pub(super) fn $name(floats: &mut [f32], tw: &[f32], stride: usize, inverse: bool)
                         => entry::<_, $size>
                 );

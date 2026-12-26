@@ -2932,9 +2932,8 @@
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009, R030); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
-      "accuracy": "judged",
-      "accuracy_waiver": "GNU Radio's `fm_deemph` computes in double precision (double taps and accumulator, the input and output in float) and is another filter (the bilinear transform adds a zero at z = -1), so its SNR against its own f64 model (about 152 dB) is not the accuracy class of our `f32` scalar, the contract loop `y += alpha (x - y)` in `f32` (145.4 dB against the f64 golden, K-deemphasis-3); #378"
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009, R030); its accuracy against an opponent that does the same work stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009). Its accuracy against GNU Radio's `fm_deemph` is reported, not judged, since that opponent does other work (R026, K-deemphasis-4): another filter (the bilinear transform adds a zero at z = -1) computed in double precision. The `f32` one-pole of the same transfer function, KFR's one-section `iir` on the same workload, gives 145.3 dB against the f64 model, ours 145.36 dB; the check against the f64 reference holds (R025).",
+      "accuracy": "reported"
     }
   },
   "dc_block_scalar": {

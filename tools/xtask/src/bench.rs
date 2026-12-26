@@ -2803,8 +2803,9 @@ fn fixed_environment(cmd: &mut Command) {
 }
 
 /// The glibc tunables of every profiled x86-64 process: `memcpy`, `memmove` and `memset` never
-/// take `rep movsb` / `rep stosb` (the thresholds at `i64::MAX`, beyond every size; glibc 2.39
-/// reads them as a signed `long` and drops `SIZE_MAX`, glibc 2.43 takes both), but the vector
+/// take `rep movsb` / `rep stosb` (the thresholds at `i64::MAX`, beyond every size: glibc 2.43 of
+/// the measurement takes it, glibc 2.39 caps it to `u32::MAX` and keeps its default for
+/// `SIZE_MAX`), but the vector
 /// loops of the level. SDE `-dcfg` and Valgrind count a `rep` instruction once per iteration, one
 /// per byte, and the whole-loop model costs every count as a whole `rep movsb` (on `znver3` and
 /// `znver4` about 100 cycles): a copy of 2 KiB or more under SDE `-spr`, where glibc chooses
@@ -3396,9 +3397,11 @@ mod tests {
         }
     }
 
-    // glibc takes the tunables: `ld.so --list-tunables` prints the values in effect. On AMD glibc
-    // lowers the `rep stosb` threshold to the one of the non-temporal `memset`, which takes the
-    // larger sizes first: no `memset` reaches `rep stosb` either.
+    // glibc takes the tunables: `ld.so --list-tunables` prints the values in effect. A size at or
+    // above the non-temporal threshold takes the non-temporal loops before any `rep`: a `rep`
+    // threshold at or above it is never reached. glibc 2.43 keeps `i64::MAX` (on AMD it lowers the
+    // `rep stosb` threshold to the non-temporal one of `memset`), glibc 2.39 caps it to `u32::MAX`
+    // and has no non-temporal threshold of `memset` of its own (it takes the one of `memcpy`).
     #[cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
     #[test]
     fn glibc_takes_the_copy_tunables() {
@@ -3412,17 +3415,22 @@ mod tests {
         let value = |name: &str| {
             let line = text
                 .lines()
-                .find_map(|l| l.strip_prefix(&format!("glibc.cpu.{name}: 0x")))
-                .unwrap_or_else(|| panic!("{name} not listed"));
+                .find_map(|l| l.strip_prefix(&format!("glibc.cpu.{name}: 0x")))?;
             let hex = line.split_whitespace().next().unwrap_or_default();
-            u64::from_str_radix(hex, 16).unwrap_or_else(|_| panic!("{name}: {line}"))
+            Some(u64::from_str_radix(hex, 16).unwrap_or_else(|_| panic!("{name}: {line}")))
         };
-        assert_eq!(value("x86_rep_movsb_threshold"), i64::MAX.unsigned_abs());
-        let stosb = value("x86_rep_stosb_threshold");
-        assert!(
-            stosb == i64::MAX.unsigned_abs() || stosb >= value("x86_memset_non_temporal_threshold"),
-            "{stosb:#x}"
-        );
+        let copy = value("x86_non_temporal_threshold").expect("x86_non_temporal_threshold");
+        let set = value("x86_memset_non_temporal_threshold").unwrap_or(copy);
+        for (rep, non_temporal) in [
+            ("x86_rep_movsb_threshold", copy),
+            ("x86_rep_stosb_threshold", set),
+        ] {
+            let threshold = value(rep).unwrap_or_else(|| panic!("{rep} not listed"));
+            assert!(
+                threshold >= non_temporal,
+                "{rep} {threshold:#x} below {non_temporal:#x}"
+            );
+        }
     }
 
     #[test]

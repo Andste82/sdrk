@@ -35,6 +35,11 @@
     clippy::undocumented_unsafe_blocks
 )]
 
+// The run-time detection on x86-64 keeps its level in a `std::sync::OnceLock`
+// (`level::detected`).
+#[cfg(feature = "std")]
+extern crate std;
+
 #[cfg(target_arch = "aarch64")]
 mod aarch64;
 mod generic;

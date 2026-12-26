@@ -72,6 +72,28 @@ macro_rules! dispatch {
 }
 pub(crate) use dispatch;
 
+/// The level detected at run time, kept by [`detected`] and [`detect`]: the one exception of
+/// R075 (`docs/rules.md`), a cache written once with the value the detection gave.
+/// `cargo xtask check` admits this item, in this form, and no other global state.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+static DETECTED: std::sync::OnceLock<Level> = std::sync::OnceLock::new();
+
+/// The level of [`current`] once [`detect`] has run, `None` before: one load of the state of
+/// the cell and one compare, with no call into the detection, so that a caller whose fast path
+/// tests it needs no stack frame for the slow one (see [`dispatch_fn`]).
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[inline(always)]
+pub(crate) fn detected() -> Option<Level> {
+    DETECTED.get().copied()
+}
+
+/// The level of [`current`], detected on the first call and kept for [`detected`].
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[inline(always)]
+pub(crate) fn detect() -> Level {
+    *DETECTED.get_or_init(current)
+}
+
 /// Defines the function `$name($arg: $ty, ...)` that runs `$kernel(simd, $arg, ...)` with `simd`
 /// the token of the current level, like [`dispatch!`] but with a smaller fixed cost per call
 /// where the level is detected at run time (x86 with the feature `std`).
@@ -82,12 +104,17 @@ pub(crate) use dispatch;
 /// has anyway (SSE2) is also inlined into the caller, which then saves and restores the registers
 /// that this code needs on every call at every level. Here the levels AVX-512, AVX2 and SSE4.2
 /// get one `fearless_simd::kernel!` function each, which takes the arguments in registers, and
-/// the levels below run in one function out of line. AVX2, the most common level, is tested
-/// first, on a read of the detected level of its own and one compare. On AVX2 detected at run time the
-/// fixed cost of the dispatch is the compare, the call and the stack frame of the callee (the
-/// ratio of the run-time build to AVX2 fixed at compile time is information, `docs/method.md`).
-/// With the level fixed at compile time, and on the other targets (which detect nothing at run
-/// time), the function is `dispatch!`, which then compiles to the kernel itself.
+/// the levels below run in one function out of line.
+///
+/// AVX2, the most common level, is tested first on the level of [`detected`], and its kernel is
+/// entered with a jump: the function has no stack frame on that path. Every other case (the
+/// first call, which detects the level, and the other levels) is one function out of line.
+/// With the detection of `fearless_simd` inlined here instead, its call kept the arguments in
+/// the callee-saved registers, which the function then saved and restored on every call (six
+/// pushes, six pops and a frame, #376). The ratio of the run-time build to AVX2 fixed at compile
+/// time is information (`docs/method.md`). With the level fixed at compile time, and on the
+/// other targets (which detect nothing at run time), the function is `dispatch!`, which then
+/// compiles to the kernel itself.
 ///
 /// `$kernel` is a function generic over the token, such as `entry::<_, 64>`, that returns `()`.
 macro_rules! dispatch_fn {
@@ -117,6 +144,17 @@ macro_rules! dispatch_fn {
                         $kernel(t, $($arg),*)
                     }
                 );
+                /// The first call (which detects the level) and every level but AVX2 once it is
+                /// detected.
+                #[inline(never)]
+                fn other($($arg: $ty),*) {
+                    match $crate::level::detect() {
+                        fearless_simd::Level::Avx512(t) => avx512(t, $($arg),*),
+                        fearless_simd::Level::Avx2(t) => avx2(t, $($arg),*),
+                        fearless_simd::Level::Sse4_2(t) => sse4_2(t, $($arg),*),
+                        level => below_sse4_2(level, $($arg),*),
+                    }
+                }
                 /// The levels below SSE4.2: SSE2, or the baseline of a target without SSE2 (the
                 /// detection gives no other level there).
                 #[inline(never)]
@@ -134,17 +172,10 @@ macro_rules! dispatch_fn {
                         )
                     }
                 }
-                // AVX2 is tested on its own, and the other levels on a second read of the
-                // level: from one read LLVM merges the tests into a jump table, which costs
-                // AVX2 three instructions more per call.
-                if let fearless_simd::Level::Avx2(t) = $crate::level::current() {
+                if let Some(fearless_simd::Level::Avx2(t)) = $crate::level::detected() {
                     avx2(t, $($arg),*)
                 } else {
-                    match $crate::level::current() {
-                        fearless_simd::Level::Avx512(t) => avx512(t, $($arg),*),
-                        fearless_simd::Level::Sse4_2(t) => sse4_2(t, $($arg),*),
-                        level => below_sse4_2(level, $($arg),*),
-                    }
+                    other($($arg),*)
                 }
             }
             #[cfg(not(all(feature = "std", target_arch = "x86_64")))]

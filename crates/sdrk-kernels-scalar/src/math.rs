@@ -2,20 +2,23 @@
 //! `deinterleave`.
 //!
 //! The loops take the samples in blocks ([`block`]): the form that the compilers vectorize on
-//! every target (R030). The samples per step `K` of each kernel are constants below; the `Q15`
-//! and `CQ15` kernels take them in runs of `L` lanes, which LLVM's loop vectorizer takes, the
-//! `f32` and `C32` kernels keep consecutive blocks ([`CONSECUTIVE`]) but `interleave` and
-//! `deinterleave` `C32`, which take runs of lanes too (K-interleave-4).
+//! every target (R030). The samples per step `K` of each kernel are constants below; the kernels
+//! take them in runs of `L` lanes, which LLVM's loop vectorizer takes, but `mul` `C32`, which
+//! keeps its groups of eight consecutive samples (K-mul-2).
 
-use super::block::{self, CONSECUTIVE, LANES_32};
+use super::block::{self, LANES_32};
 use crate::Scalar;
 use sdrk_core::Result;
 use sdrk_core::kernels::check_len;
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Sample};
 
-/// Samples per block of `add` `C32`, `add_real` and `mul_real` (`f32` and `Q15`).
+/// Samples per block of `add_real` and `mul_real` `Q15`.
 const BLOCK_16: usize = 16;
+/// Runs per block of `add` `C32`, `add_real` `f32` and `mul_real` `f32`: four runs of
+/// [`LANES_32`] samples (K-add-6). In blocks of 16 consecutive samples LLVM vectorised the loop
+/// over the blocks at `avx512` with a gather and a scatter per lane of the block (#400).
+const F32_RUNS: usize = 4;
 /// Samples per block of `add` `CQ15`, `interleave` `CQ15`, `mul` `C32` and `mul` `CQ15`.
 const BLOCK_8: usize = 8;
 /// Samples per step of `deinterleave` `CQ15` (four: two left the proxy above its limit on
@@ -49,7 +52,7 @@ fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
 impl Add<C32> for Scalar {
     fn add(&self, a: &[C32], b: &[C32], out: &mut [C32]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(a, b, out, |x: C32, y: C32| {
+        block::zip::<_, _, _, F32_RUNS, LANES_32>(a, b, out, |x: C32, y: C32| {
             C32::new(x.re + y.re, x.im + y.im)
         });
         Ok(())
@@ -70,7 +73,7 @@ impl Add<CQ15> for Scalar {
 impl AddReal<f32> for Scalar {
     fn add_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(a, b, out, |x: f32, y: f32| x + y);
+        block::zip::<_, _, _, F32_RUNS, LANES_32>(a, b, out, |x: f32, y: f32| x + y);
         Ok(())
     }
 }
@@ -104,7 +107,9 @@ impl Mul<C32> for Scalar {
 /// AVX-512 (`sapphirerapids`: the NaN of `im·re'`, the specials case under SDE), while the sum
 /// of the two product arrays keeps its written order on every target (the specials case runs on
 /// every target of CI). The last samples are padded to a group, so that
-/// every sample takes the same form.
+/// every sample takes the same form. At `avx512` LLVM vectorises the loop over the groups with a
+/// gather and a scatter per member of a group (#400); the runs of lanes that avoid them lose the
+/// order of that NaN there and about halve the speed at `avx2` (K-mul-2).
 fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
     let (ac, ar) = a.as_chunks::<MUL_GROUP>();
     let (bc, br) = b.as_chunks::<MUL_GROUP>();
@@ -195,7 +200,7 @@ fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
 impl MulReal<f32> for Scalar {
     fn mul_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(a, b, out, |x: f32, y: f32| x * y);
+        block::zip::<_, _, _, F32_RUNS, LANES_32>(a, b, out, |x: f32, y: f32| x * y);
         Ok(())
     }
 }

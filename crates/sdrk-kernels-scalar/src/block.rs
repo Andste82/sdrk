@@ -19,24 +19,28 @@
 //! level for the kernel's sample type where the proxy allows it (the module documentation of each
 //! kernel).
 //!
-//! The samples after the last whole block of `K L` take blocks of `K`, the last ones one by one,
-//! so that no length is slower on the proxy than with blocks of `K` alone.
+//! The samples after the last whole block of `K L` take one plain loop, which the loop
+//! vectorizer takes contiguously. In blocks of `K` consecutive samples it vectorised the loop over
+//! those blocks across blocks: at `avx512` (`sapphirerapids`), where a gather and a scatter are
+//! legal and costed cheaply, with a gather of every input and a scatter per member of a block
+//! (#400). The proxy takes them one by one; no measured length has them.
 //!
 //! The operation is the same function of the same operands in the same order for every sample,
 //! so every result keeps its bits (and every NaN its operand). `K` and `L` are chosen per kernel
 //! from the cycles of both measures; they are no switch: the same on every target.
 
 /// `L` of the kernels whose blocks stay `K` consecutive samples (one lane: the block of `K L`
-/// samples is one block of `K`). Most `f32` and `C32` kernels keep it: in runs, the proxy
-/// loses the paired loads of consecutive `f32` values (`ldp`) and the immediate offsets of its
-/// loads and stores, and their vector code lost little (the runs of pairs of [`map_pairs`] keep
-/// the paired loads: `mag` `C32`, K-mag-7, and the conversions to `f32`,
-/// K-convert-5). `interleave` and `deinterleave` `C32` take runs of lanes (K-interleave-4): the
-/// vectorised levels come first (R030).
+/// samples is one block of `K`): the 8-bit and 16-bit kernels whose vector code was slower in
+/// runs (`mag_sq` `CQ15`, the `cu8` and `cs8` conversions to `Q15`, `scramble` `CQ15` of more
+/// than two bits), and `window` `C32`, whose runs LLVM deinterleaves at `avx2` (K-window-4). The
+/// other element-wise `f32` and `C32` kernels take runs of [`LANES_32`] (K-add-6): in blocks of
+/// consecutive `f32` values LLVM vectorised the loop over the blocks at `avx512` with a gather
+/// and a scatter per lane of the block (#400); the proxy loses its paired loads (`ldp`) in runs,
+/// which the vectorised levels outweigh (R030, R031).
 pub(super) const CONSECUTIVE: usize = 1;
 
-/// `L` of 32 lanes: a multiple of the vector width of every level for 16-bit values (32 lanes at
-/// `avx512`), and enough lanes that the step from one block of `K L` samples to the next costs
+/// `L` of 32 lanes: a multiple of the vector width of every level for 16-bit and 32-bit values
+/// (32 and 16 lanes at `avx512`), and enough lanes that the step from one block of `K L` samples to the next costs
 /// the proxy about 0.1 % (in 16 lanes 0.5 % to 1.8 %, CI run 48040511172).
 pub(super) const LANES_32: usize = 32;
 
@@ -104,14 +108,7 @@ fn map_with<A, B, const K: usize, const L: usize>(
     let (Some(rest), Some(out_rest)) = (input.get(done..), out.get_mut(done..)) else {
         return;
     };
-    let (rest_blocks, rest_tail) = rest.as_chunks::<K>();
-    let (out_rest_blocks, out_rest_tail) = out_rest.as_chunks_mut::<K>();
-    for (o, x) in out_rest_blocks.iter_mut().zip(rest_blocks) {
-        for (o, x) in o.iter_mut().zip(x) {
-            g(o, x);
-        }
-    }
-    for (o, x) in out_rest_tail.iter_mut().zip(rest_tail) {
+    for (o, x) in out_rest.iter_mut().zip(rest) {
         g(o, x);
     }
 }
@@ -159,19 +156,7 @@ fn zip_with<A, B, C, const K: usize, const L: usize>(
     else {
         return;
     };
-    let (a_rest_blocks, a_rest_tail) = a_rest.as_chunks::<K>();
-    let (b_rest_blocks, b_rest_tail) = b_rest.as_chunks::<K>();
-    let (out_rest_blocks, out_rest_tail) = out_rest.as_chunks_mut::<K>();
-    for ((o, x), y) in out_rest_blocks
-        .iter_mut()
-        .zip(a_rest_blocks)
-        .zip(b_rest_blocks)
-    {
-        for ((o, x), y) in o.iter_mut().zip(x).zip(y) {
-            g(o, x, y);
-        }
-    }
-    for ((o, x), y) in out_rest_tail.iter_mut().zip(a_rest_tail).zip(b_rest_tail) {
+    for ((o, x), y) in out_rest.iter_mut().zip(a_rest).zip(b_rest) {
         g(o, x, y);
     }
 }
@@ -223,23 +208,7 @@ fn unzip_with<A, B, const K: usize, const L: usize>(
     ) else {
         return;
     };
-    let (rest_blocks, rest_tail) = rest.as_chunks::<K>();
-    let (first_rest_blocks, first_rest_tail) = first_rest.as_chunks_mut::<K>();
-    let (second_rest_blocks, second_rest_tail) = second_rest.as_chunks_mut::<K>();
-    for ((p, q), x) in first_rest_blocks
-        .iter_mut()
-        .zip(second_rest_blocks)
-        .zip(rest_blocks)
-    {
-        for ((p, q), x) in p.iter_mut().zip(q.iter_mut()).zip(x) {
-            g(p, q, x);
-        }
-    }
-    for ((p, q), x) in first_rest_tail
-        .iter_mut()
-        .zip(second_rest_tail)
-        .zip(rest_tail)
-    {
+    for ((p, q), x) in first_rest.iter_mut().zip(second_rest.iter_mut()).zip(rest) {
         g(p, q, x);
     }
 }
@@ -299,8 +268,7 @@ mod tests {
 
     /// [`map`], [`map_pairs`], [`zip`] and [`unzip`] with `K` samples (or pairs) per step and `L`
     /// lanes, at every length up to three blocks of pairs of `2 K L` and a rest
-    /// of blocks of `K` pairs, single pairs and an odd last sample, with longer and shorter
-    /// outputs.
+    /// of `2 K` pairs and an odd last sample, with longer and shorter outputs.
     fn check<const K: usize, const L: usize>() {
         for n in 0..2 * (3 * K * L + 2 * K) + 3 {
             let a: Vec<u32> = (0..n as u32).collect();
@@ -355,5 +323,7 @@ mod tests {
         // The shapes of the pair helper in use: mag C32 (2, 16), convert F32 (4, 16).
         check::<2, 16>();
         check::<4, 16>();
+        // The runs of the element-wise `f32` and `C32` kernels (K-add-6).
+        check::<4, 32>();
     }
 }

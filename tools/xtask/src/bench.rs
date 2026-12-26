@@ -3398,10 +3398,11 @@ mod tests {
     }
 
     // glibc takes the tunables: `ld.so --list-tunables` prints the values in effect. A size at or
-    // above the non-temporal threshold takes the non-temporal loops before any `rep`: a `rep`
-    // threshold at or above it is never reached. glibc 2.43 keeps `i64::MAX` (on AMD it lowers the
-    // `rep stosb` threshold to the non-temporal one of `memset`), glibc 2.39 caps it to `u32::MAX`
-    // and has no non-temporal threshold of `memset` of its own (it takes the one of `memcpy`).
+    // above the non-temporal threshold takes the non-temporal loops before any `rep`, so a `rep`
+    // threshold at or above it is never reached, and no copy of the measurement comes near 4 GiB.
+    // glibc 2.43 keeps `i64::MAX` (on AMD it lowers the `rep stosb` threshold to the non-temporal
+    // one of `memset`); glibc 2.39 caps it to `u32::MAX`, below the non-temporal threshold that
+    // it derives from the caches SDE reports, and may have no `memset` threshold of its own.
     #[cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
     #[test]
     fn glibc_takes_the_copy_tunables() {
@@ -3427,7 +3428,7 @@ mod tests {
         ] {
             let threshold = value(rep).unwrap_or_else(|| panic!("{rep} not listed"));
             assert!(
-                threshold >= non_temporal,
+                threshold >= non_temporal.min(u64::from(u32::MAX)),
                 "{rep} {threshold:#x} below {non_temporal:#x}"
             );
         }

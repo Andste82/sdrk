@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Changed
+
+- With the feature `std` on x86-64, `sdrk-kernels-simd` keeps the SIMD level detected at run time in one write-once cache, the one exception of R075 (no global mutable state), which `cargo xtask check` admits in that one form and file. The dispatch of a kernel tests the cached level and jumps into its AVX2 code with no stack frame of its own: at `avx2-runtime` `fft_64` 2.07 / 2.05 -> 1.96 / 2.01 simulated cycles per sample on `znver3` / `alderlake` (1.04 / 1.06 of rustfft), and the short kernels up to 2 % faster. The sized dispatch functions of the `C32` FFT are `#[inline]` again at every level.
+
 ### Fixed
 
 - `cargo measure` runs the accuracy of `avx2-runtime` under Intel SDE `-hsw`: on a runner with AVX-512 the run-time detection took the AVX-512 paths, so the recorded `snr_db` of ours changed with the runner (for example `dot` 137.19 or 138.70 dB) and did not belong to the profiled code.

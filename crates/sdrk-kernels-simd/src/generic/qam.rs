@@ -276,43 +276,45 @@ fn level_path<S: SimdToken>(
     0
 }
 
-/// The level path of one order (`B` bits per axis), with the order and its `sqrt(E)` constant:
-/// the kernel does not depend on the compiler carrying the constant of the caller into it
-/// through the dispatch (at `avx2-runtime` with two call sites of the AVX2 kernel it did not:
-/// the 64-QAM soft bits 1.55 / 1.42 -> 1.67 / 1.46 cycles per sample on `znver3` /
-/// `alderlake`, #376).
+/// The level path of one order (`B` bits per axis), with the order a constant.
 macro_rules! order_entry {
-    ($inner:ident, $run:ident, $b:literal, $qam:expr) => {
+    ($inner:ident, $run:ident, $b:literal) => {
         #[inline(always)]
-        fn $inner<S: SimdToken>(simd: S, x: &[f32], out: &mut [f32], s: f32, done: &mut usize) {
-            const C: f32 = $qam.sqrt_energy();
-            *done = level_path(simd, $b, x, out, s, C);
+        fn $inner<S: SimdToken>(
+            simd: S,
+            x: &[f32],
+            out: &mut [f32],
+            s: f32,
+            c: f32,
+            done: &mut usize,
+        ) {
+            *done = level_path(simd, $b, x, out, s, c);
         }
-        dispatch_fn!(fn $run(x: &[f32], out: &mut [f32], s: f32, done: &mut usize) => $inner);
+        dispatch_fn!(fn $run(x: &[f32], out: &mut [f32], s: f32, c: f32, done: &mut usize) => $inner);
     };
 }
 
 // The entries, one function per order and level (see `dispatch_fn!`): an entry shared by the
 // orders, with the order as an argument, cost the 64-QAM path at AVX2 0.26 instructions per
 // symbol and 3 % of cycles on `alderlake`, so every order has its own (K-qam_soft_bits-4).
-order_entry!(soft_bits1, run1, 1, Qam::Qpsk);
-order_entry!(soft_bits2, run2, 2, Qam::Qam16);
-order_entry!(soft_bits3, run3, 3, Qam::Qam64);
-order_entry!(soft_bits4, run4, 4, Qam::Qam256);
-order_entry!(soft_bits5, run5, 5, Qam::Qam1024);
+order_entry!(soft_bits1, run1, 1);
+order_entry!(soft_bits2, run2, 2);
+order_entry!(soft_bits3, run3, 3);
+order_entry!(soft_bits4, run4, 4);
+order_entry!(soft_bits5, run5, 5);
 
 impl QamSoftBits<C32> for Simd {
     fn qam_soft_bits(&self, qam: Qam, input: &[C32], output: &mut [f32], scale: f32) -> Result<()> {
         check_soft_bits_len(qam, input.len(), output.len())?;
         let x: &[f32] = bytemuck::cast_slice(input);
+        let c = qam.sqrt_energy();
         let mut done = 0;
-        // The order of each number of bits per axis, the constant of its entry.
         match qam.bits_per_axis() {
-            1 => run1(x, output, scale, &mut done),
-            2 => run2(x, output, scale, &mut done),
-            3 => run3(x, output, scale, &mut done),
-            4 => run4(x, output, scale, &mut done),
-            _ => run5(x, output, scale, &mut done),
+            1 => run1(x, output, scale, c, &mut done),
+            2 => run2(x, output, scale, c, &mut done),
+            3 => run3(x, output, scale, c, &mut done),
+            4 => run4(x, output, scale, c, &mut done),
+            _ => run5(x, output, scale, c, &mut done),
         }
         // The rest (and everything on a level without a path): whole symbols.
         let n = done / 2;

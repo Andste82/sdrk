@@ -2265,7 +2265,8 @@ pub(crate) struct Run<'a> {
 impl Session {
     /// The command for `program` with the environment of the measured process: nothing of the
     /// caller's environment but `PATH` and `HOME` ([`fixed_environment`]), the pinned
-    /// `volk_config` and the library path of the references.
+    /// `volk_config`, the library path of the references and, on x86-64 (every runner but
+    /// QEMU), [`GLIBC_X86_COPIES`].
     pub(crate) fn command(&self, program: impl AsRef<std::ffi::OsStr>, run: &Run<'_>) -> Command {
         let mut cmd = if fixed_layout() {
             let mut c = Command::new("setarch");
@@ -2278,6 +2279,9 @@ impl Session {
         cmd.env("VOLK_CONFIGPATH", run.volk_config);
         if matches!(self.plan.runner, Runner::Host | Runner::Sde(_)) {
             cmd.env("LD_LIBRARY_PATH", &self.refs_lib);
+        }
+        if !matches!(self.plan.runner, Runner::Qemu) {
+            cmd.env("GLIBC_TUNABLES", GLIBC_X86_COPIES);
         }
         cmd
     }
@@ -2797,6 +2801,15 @@ fn fixed_environment(cmd: &mut Command) {
         }
     }
 }
+
+/// The glibc tunables of every profiled x86-64 process: `memcpy`, `memmove` and `memset` never
+/// take `rep movsb` / `rep stosb` (the thresholds at their maximum, `SIZE_MAX`), but the vector
+/// loops of the level. SDE `-dcfg` and Valgrind count a `rep` instruction once per iteration, one
+/// per byte, and the whole-loop model costs every count as a whole `rep movsb` (on `znver3` and
+/// `znver4` about 100 cycles): a copy of 2 KiB or more under SDE `-spr`, where glibc chooses
+/// `__memmove_avx512_unaligned_erms`, cost ten times what it costs on the core. With the
+/// tunables the cost of a copy is that of its loads and stores, in ours and in the opponents.
+const GLIBC_X86_COPIES: &str = "glibc.cpu.x86_rep_movsb_threshold=0xffffffffffffffff:glibc.cpu.x86_rep_stosb_threshold=0xffffffffffffffff";
 
 fn sde() -> PathBuf {
     std::env::var_os("SDRK_SDE").map_or_else(|| PathBuf::from("sde64"), PathBuf::from)
@@ -3380,6 +3393,35 @@ mod tests {
             let name = line.split('=').next().unwrap_or_default();
             assert!(matches!(name, "PATH" | "HOME"), "{line}");
         }
+    }
+
+    // glibc takes the tunables: `ld.so --list-tunables` prints the values in effect. On AMD glibc
+    // lowers the `rep stosb` threshold to the one of the non-temporal `memset`, which takes the
+    // larger sizes first: no `memset` reaches `rep stosb` either.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+    #[test]
+    fn glibc_takes_the_copy_tunables() {
+        let out = Command::new("/lib64/ld-linux-x86-64.so.2")
+            .arg("--list-tunables")
+            .env("GLIBC_TUNABLES", GLIBC_X86_COPIES)
+            .output()
+            .expect("ld.so");
+        assert!(out.status.success());
+        let text = String::from_utf8(out.stdout).expect("utf-8");
+        let value = |name: &str| {
+            let line = text
+                .lines()
+                .find_map(|l| l.strip_prefix(&format!("glibc.cpu.{name}: 0x")))
+                .unwrap_or_else(|| panic!("{name} not listed"));
+            let hex = line.split_whitespace().next().unwrap_or_default();
+            u64::from_str_radix(hex, 16).unwrap_or_else(|_| panic!("{name}: {line}"))
+        };
+        assert_eq!(value("x86_rep_movsb_threshold"), u64::MAX);
+        let stosb = value("x86_rep_stosb_threshold");
+        assert!(
+            stosb == u64::MAX || stosb >= value("x86_memset_non_temporal_threshold"),
+            "{stosb:#x}"
+        );
     }
 
     #[test]

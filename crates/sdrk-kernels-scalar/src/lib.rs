@@ -56,6 +56,7 @@ mod biquad;
 mod block;
 mod channelize;
 mod constellation;
+mod conv;
 mod convert;
 mod convert_out;
 pub(crate) mod costas;

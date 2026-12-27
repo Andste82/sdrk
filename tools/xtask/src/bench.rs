@@ -545,6 +545,19 @@ const fn xcorr(name: &'static str, family: Family, samples: u64) -> KernelSpec {
     }
 }
 
+/// An entry of `viterbi`: one block of `samples` steps (decoded bits) per call, aligned
+/// buffers (the soft bits are bytes; VOLK's metrics are its own aligned buffers).
+const fn viterbi(name: &'static str, family: Family, samples: u64) -> KernelSpec {
+    KernelSpec {
+        name,
+        family,
+        samples,
+        misaligned: false,
+        own: None,
+        kernel: true,
+    }
+}
+
 const fn fft(name: &'static str, family: Family, samples: u64) -> KernelSpec {
     KernelSpec {
         name,
@@ -575,7 +588,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 331] = [
+pub static KERNELS: [KernelSpec; 337] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -943,6 +956,16 @@ pub static KERNELS: [KernelSpec; 331] = [
     spec("duc_cq15", Family::Own),
     spec("fm_demod", Family::Volk),
     spec("fm_demod_cq15", Family::Own),
+    // The Viterbi decoder, per decoded bit over one block: `viterbi_k7n2` against VOLK's
+    // K = 7, rate 1/2 decoder plus the traceback (its `generic` protokernel the opponent of the
+    // scalar entry); `viterbi_k5n4` (TETRA) and `viterbi_k7n4` (DAB), which no library decodes
+    // in one call, against our scalar (`info`).
+    viterbi("viterbi_k5n4", Family::Own, 288),
+    viterbi("viterbi_k7n2", Family::Volk, 512),
+    viterbi("viterbi_k7n4", Family::Own, 774),
+    viterbi("viterbi_k5n4_scalar", Family::ScalarOwn, 288),
+    viterbi("viterbi_k7n2_scalar", Family::ScalarVsVolkGeneric, 512),
+    viterbi("viterbi_k7n4_scalar", Family::ScalarOwn, 774),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -1886,6 +1909,7 @@ volk_32f_x2_multiply_32f a_sse u_sse
 volk_32fc_x2_multiply_32fc generic generic
 volk_16i_x2_add_saturated_16i a_sse2 u_sse2
 volk_16ic_deinterleave_16i_x2 a_sse2 generic
+volk_8u_x4_conv_k7_r2_8u generic generic
 ";
 
 /// The defaults of VOLK 3.3's `sse4_2_64_mmx` machine for the level `sse4.2`.
@@ -1919,6 +1943,7 @@ volk_32f_x2_multiply_32f a_sse u_sse
 volk_32fc_x2_multiply_32fc a_sse3 u_sse3
 volk_16i_x2_add_saturated_16i a_sse2 u_sse2
 volk_16ic_deinterleave_16i_x2 a_ssse3 generic
+volk_8u_x4_conv_k7_r2_8u spiral spiral
 ";
 
 /// The VOLK implementations that need no more than AVX2 and FMA, for the levels `avx2` and
@@ -1956,6 +1981,7 @@ volk_32f_x2_multiply_32f a_avx u_avx
 volk_32fc_x2_multiply_32fc a_avx2_fma u_avx2_fma
 volk_16i_x2_add_saturated_16i a_avx2 u_avx2
 volk_16ic_deinterleave_16i_x2 a_avx2 u_avx2
+volk_8u_x4_conv_k7_r2_8u avx2 avx2
 ";
 
 /// The default dispatch of VOLK 3.3's `neonv8` machine (what QEMU's CPU selects), pinned so
@@ -1993,6 +2019,7 @@ volk_32f_x2_multiply_32f neonv8 neonv8
 volk_32fc_x2_multiply_32fc neonv8 neonv8
 volk_16i_x2_add_saturated_16i neonv8 neonv8
 volk_16ic_deinterleave_16i_x2 neonv8 neonv8
+volk_8u_x4_conv_k7_r2_8u neonspiral neonspiral
 ";
 
 /// The default dispatch of VOLK 3.3.0 at `avx512` (no `volk_config`): SDE's Sapphire Rapids CPU
@@ -2037,6 +2064,7 @@ volk_32f_x2_multiply_32f a_avx512f u_avx512f
 volk_32fc_x2_multiply_32fc a_avx2_fma u_avx2_fma
 volk_16i_x2_add_saturated_16i a_avx2 u_avx2
 volk_16ic_deinterleave_16i_x2 a_avx2 u_avx2
+volk_8u_x4_conv_k7_r2_8u avx2 avx2
 ";
 
 /// The protokernel that VOLK runs for `function` at `plan`'s level: the aligned (`a_`,
@@ -2063,8 +2091,8 @@ pub fn volk_protokernel(plan: &LevelPlan, function: &str, aligned: bool) -> Opti
 
 /// The SIMD level whose code a VOLK protokernel is (R006 per protokernel):
 /// `generic` is [`SimdLevel::Scalar`]; the SSE protokernels (`sse` ... `sse4_2`, VOLK's 128-bit
-/// x86 code, which its machines of `sse2` and `sse4.2` choose by what the CPU has) are the level
-/// `sse4.2`, so that they count as like with like at `sse2` and `sse4.2`; the AVX and AVX2
+/// x86 code, which its machines of `sse2` and `sse4.2` choose by what the CPU has, and `spiral`,
+/// the SSE3 protokernel of `volk_8u_x4_conv_k7_r2_8u`) are the level `sse4.2`, so that they count as like with like at `sse2` and `sse4.2`; the AVX and AVX2
 /// protokernels (`avx`, `avx_fma`, `avx2`, `avx2_fma`, the 256-bit code) are `avx2`; the AVX-512
 /// ones `avx512`; the NEON ones `neon`. A VOLK comparison whose protokernel is of a lower level
 /// than the code an entry measures is no like-with-like reference of that level.
@@ -2076,7 +2104,7 @@ pub fn volk_protokernel_level(protokernel: &str) -> SimdLevel {
         SimdLevel::Level("avx512")
     } else if protokernel.contains("avx") {
         SimdLevel::Level("avx2")
-    } else if protokernel.contains("sse") {
+    } else if protokernel.contains("sse") || protokernel == "spiral" {
         SimdLevel::Level("sse4.2")
     } else {
         SimdLevel::Level("neon")
@@ -2115,7 +2143,7 @@ pub fn volk_functions_of(compared_with: &str) -> Vec<(&'static str, bool)> {
 /// The VOLK functions whose names VOLK reads as environment variables to override its
 /// dispatch (`volk_rank_archs`); the measured processes run without them and without
 /// `VOLK_GENERIC`.
-pub const VOLK_FUNCTIONS: [&str; 29] = [
+pub const VOLK_FUNCTIONS: [&str; 30] = [
     "volk_8i_s32f_convert_32f",
     "volk_16i_s32f_convert_32f",
     "volk_8i_convert_16i",
@@ -2145,6 +2173,7 @@ pub const VOLK_FUNCTIONS: [&str; 29] = [
     "volk_32fc_x2_multiply_32fc",
     "volk_16i_x2_add_saturated_16i",
     "volk_16ic_deinterleave_16i_x2",
+    "volk_8u_x4_conv_k7_r2_8u",
 ];
 
 /// CPUID of SDE for the level `sse2`: `GenuineIntel`, family 15, SSE2 and nothing above it; XSAVE

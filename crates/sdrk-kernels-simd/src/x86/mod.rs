@@ -27,3 +27,4 @@ pub(crate) mod stereo;
 #[cfg(feature = "nco-tables")]
 #[allow(unsafe_code)]
 pub(crate) mod table;
+pub(crate) mod viterbi;

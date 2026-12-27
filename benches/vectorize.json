@@ -74,6 +74,9 @@
   "convert_real f32": {
     "expect": "vectorise"
   },
+  "convolutional_encode": {
+    "expect": "recursion"
+  },
   "costas": {
     "expect": "recursion"
   },
@@ -471,6 +474,12 @@
   },
   "symbol_sync f32": {
     "expect": "recursion"
+  },
+  "viterbi": {
+    "expect": "vectorise"
+  },
+  "viterbi_zero_tail": {
+    "expect": "vectorise"
   },
   "window C32": {
     "expect": "vectorise",

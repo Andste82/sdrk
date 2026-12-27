@@ -28,4 +28,5 @@ pub mod sign;
 pub(crate) mod spectrum;
 pub(crate) mod stereo;
 pub(crate) mod table;
+pub(crate) mod viterbi;
 pub mod xcorr;

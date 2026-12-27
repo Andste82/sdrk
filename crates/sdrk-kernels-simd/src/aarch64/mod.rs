@@ -30,3 +30,4 @@ pub(crate) mod spectrum;
 pub(crate) mod stereo;
 #[cfg(feature = "nco-tables")]
 pub(crate) mod table;
+pub(crate) mod viterbi;

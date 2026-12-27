@@ -1190,8 +1190,10 @@ mod tests {
     /// the level has none.
     fn steps(level: &str) -> (usize, usize) {
         match level {
-            // `C32` at AVX-512 (K-mag_sq-4): the 256-bit form of `mag_sq_f32_avx512`.
-            "avx512" | "avx2" | "neon" => (8, 16),
+            // `C32` at AVX-512 (K-mag_sq-4): steps of 32 samples, one 512-bit and two 256-bit
+            // vectors; the samples after the last step take the generic x86 loop.
+            "avx512" => (32, 16),
+            "avx2" | "neon" => (8, 16),
             "sse4.2" | "sse2" => (0, 8),
             "simd128" => (4, 8),
             _ => (0, 0),

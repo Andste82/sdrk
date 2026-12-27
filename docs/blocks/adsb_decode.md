@@ -2,7 +2,7 @@
 
 ## Contract
 
-- `C32` at exactly 2 MHz (`Core(Unsupported)` at any other rate, `rate_unsupported` in a flow). `mag` per piece of at most `ADSB_CHUNK` (2048) samples into a buffer that keeps the last 495 magnitudes (the noise window and a long frame) in front of the new piece; then, per sample in Rust, the preamble test (B-adsb_decode-3), the level test (the mean of the four pulses at least `10^(min_snr_db / 20)` times the noise level of B-adsb_decode-1, the factor rounded once to `f32`) and the bits: bit `k` is 1 when `m[p + 16 + 2k] > m[p + 17 + 2k]`; the first 5 bits are the downlink format DF, DF 16 and above have 112 bits, below 56. The CRC-24 syndrome (`sdrk_proto::crc::crc24_adsb`) and the ICAO address cache (B-adsb_decode-4) run once per candidate of a decoded format.
+- `C32` at exactly 2 MHz (`Core(Unsupported)` at any other rate, `rate_unsupported` in a flow). `mag` per piece of at most `ADSB_CHUNK` (2048) samples into a buffer that keeps the last 495 magnitudes (the noise window and a long frame) in front of the new piece; then, per sample in Rust, the preamble test (B-adsb_decode-3), the level test (the mean of the four pulses at least `10^(min_snr_db / 20)` times the noise level of B-adsb_decode-1, the factor rounded once to `f32`) and the bits: bit `k` is 1 when `m[p + 16 + 2k] > m[p + 17 + 2k]`; the first 5 bits are the downlink format DF, DF 16 and above have 112 bits, below 56. The CRC-24 syndrome (`sdrk_proto::crc::crc24_fff409`) and the ICAO address cache (B-adsb_decode-4) run once per candidate of a decoded format.
 - `index` is the preamble position `p` since construction or `reset`. Timing `Packets { max_per_input: 1/128 }`, delay 0. No error correction.
 
 ## Decisions

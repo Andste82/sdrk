@@ -8,7 +8,7 @@
     clippy::panic
 )]
 
-use sdrk_proto::crc::{crc16_ccitt_false, crc16_x25, crc24_adsb, crc32};
+use sdrk_proto::crc::{crc16_ibm_3740, crc16_ibm_sdlc, crc24_fff409, crc32_iso_hdlc};
 use sdrk_testkit::golden::{self, Array, Tolerance};
 
 const CHECK: &[u8] = b"123456789";
@@ -18,49 +18,49 @@ const MODE_S: [u8; 14] = [
 
 #[test]
 fn catalogue_check_values() {
-    assert_eq!(crc16_ccitt_false(CHECK), 0x29B1);
-    assert_eq!(crc16_x25(CHECK), 0x906E);
-    assert_eq!(crc32(CHECK), 0xCBF4_3926);
+    assert_eq!(crc16_ibm_3740(CHECK), 0x29B1);
+    assert_eq!(crc16_ibm_sdlc(CHECK), 0x906E);
+    assert_eq!(crc32_iso_hdlc(CHECK), 0xCBF4_3926);
 }
 
 #[test]
 fn empty_input_gives_init_xor_out() {
-    assert_eq!(crc16_ccitt_false(&[]), 0xFFFF);
-    assert_eq!(crc16_x25(&[]), 0x0000);
-    assert_eq!(crc32(&[]), 0x0000_0000);
-    assert_eq!(crc24_adsb(&[]), 0);
+    assert_eq!(crc16_ibm_3740(&[]), 0xFFFF);
+    assert_eq!(crc16_ibm_sdlc(&[]), 0x0000);
+    assert_eq!(crc32_iso_hdlc(&[]), 0x0000_0000);
+    assert_eq!(crc24_fff409(&[]), 0);
 }
 
 #[test]
 fn mode_s_frame_has_residue_zero() {
-    assert_eq!(crc24_adsb(&MODE_S), 0);
+    assert_eq!(crc24_fff409(&MODE_S), 0);
     // The parity field is the CRC of the message part.
-    assert_eq!(crc24_adsb(&MODE_S[..11]), 0x57_6098);
+    assert_eq!(crc24_fff409(&MODE_S[..11]), 0x57_6098);
     // Any single bit error gives a non-zero residue.
     for bit in 0..MODE_S.len() * 8 {
         let mut f = MODE_S;
         f[bit / 8] ^= 0x80 >> (bit % 8);
-        assert_ne!(crc24_adsb(&f), 0, "bit {bit}");
+        assert_ne!(crc24_fff409(&f), 0, "bit {bit}");
     }
     // The result always fits in 24 bits.
-    assert!(crc24_adsb(&[0xFF; 300]) <= 0x00FF_FFFF);
+    assert!(crc24_fff409(&[0xFF; 300]) <= 0x00FF_FFFF);
 }
 
 #[test]
 fn appending_the_crc_gives_the_residue() {
     // CCITT-FALSE (no final xor, MSB first): the CRC appended big-endian gives 0.
     let mut m = CHECK.to_vec();
-    m.extend_from_slice(&crc16_ccitt_false(CHECK).to_be_bytes());
-    assert_eq!(crc16_ccitt_false(&m), 0);
+    m.extend_from_slice(&crc16_ibm_3740(CHECK).to_be_bytes());
+    assert_eq!(crc16_ibm_3740(&m), 0);
     // X-25 (reflected, final xor 0xFFFF): appended low byte first gives the good residue
     // 0xF0B8 before the final xor, 0x0F47 after it.
     let mut m = CHECK.to_vec();
-    m.extend_from_slice(&crc16_x25(CHECK).to_le_bytes());
-    assert_eq!(crc16_x25(&m), 0x0F47);
+    m.extend_from_slice(&crc16_ibm_sdlc(CHECK).to_le_bytes());
+    assert_eq!(crc16_ibm_sdlc(&m), 0x0F47);
     // CRC-32: the residue 0xDEBB20E3 before the final xor, 0x2144DF1C after it.
     let mut m = CHECK.to_vec();
-    m.extend_from_slice(&crc32(CHECK).to_le_bytes());
-    assert_eq!(crc32(&m), 0x2144_DF1C);
+    m.extend_from_slice(&crc32_iso_hdlc(CHECK).to_le_bytes());
+    assert_eq!(crc32_iso_hdlc(&m), 0x2144_DF1C);
 }
 
 fn i32s(a: &Array) -> Vec<i32> {
@@ -98,20 +98,20 @@ fn golden_crc(name: &str, f: fn(&[u8]) -> u32) {
 
 #[test]
 fn golden_crc16_ccitt_false() {
-    golden_crc("crc16_ccitt_false", |d| u32::from(crc16_ccitt_false(d)));
+    golden_crc("crc16_ccitt_false", |d| u32::from(crc16_ibm_3740(d)));
 }
 
 #[test]
 fn golden_crc16_x25() {
-    golden_crc("crc16_x25", |d| u32::from(crc16_x25(d)));
+    golden_crc("crc16_x25", |d| u32::from(crc16_ibm_sdlc(d)));
 }
 
 #[test]
 fn golden_crc32() {
-    golden_crc("crc32", crc32);
+    golden_crc("crc32", crc32_iso_hdlc);
 }
 
 #[test]
 fn golden_crc24_adsb() {
-    golden_crc("crc24_adsb", crc24_adsb);
+    golden_crc("crc24_adsb", crc24_fff409);
 }

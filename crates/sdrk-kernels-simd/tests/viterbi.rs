@@ -27,12 +27,14 @@ fn random_code(rng: &mut Rng, k: u32, n: usize) -> ConvCode {
     ConvCode::new(k, &g, inverted).unwrap()
 }
 
-/// The codes of the test: the presets, K = 3 (7, 5 octal) and per `k` and `n` a random one.
+/// The codes of the test: K = 5 of rate 1/4 (`1 + D + D^4`, `1 + D^2 + D^3 + D^4`,
+/// `1 + D + D^2 + D^4`, `1 + D + D^3 + D^4`), the preset `K7_R2`, K = 7 of rate 1/4 (133, 171,
+/// 145, 133 octal, bit-reversed), K = 3 (7, 5 octal) and per `k` and `n` a random one.
 fn codes(rng: &mut Rng) -> Vec<ConvCode> {
     let mut v = vec![
-        ConvCode::TETRA,
+        ConvCode::new(5, &[0b10011, 0b11101, 0b10111, 0b11011], 0).unwrap(),
         ConvCode::K7_R2,
-        ConvCode::K7_R4,
+        ConvCode::new(7, &[0o155, 0o117, 0o123, 0o155], 0).unwrap(),
         ConvCode::new(3, &[0b111, 0b101], 0).unwrap(),
     ];
     for k in 3..=9 {

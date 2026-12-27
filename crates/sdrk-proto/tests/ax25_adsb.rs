@@ -9,7 +9,7 @@
 
 use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_proto::ax25::{Address, Header, MAX_DIGIPEATERS};
-use sdrk_proto::crc::crc16_x25;
+use sdrk_proto::crc::crc16_ibm_sdlc;
 use sdrk_proto::{Error, Packet, PacketFlags, adsb, hdlc};
 
 /// The APRS frame `N0CALL-7>APRS,WIDE1-1,WIDE2-1:!4903.50N/07201.75W-Test` without its FCS.
@@ -52,7 +52,7 @@ fn header_of_the_known_aprs_frame() {
     assert_eq!(h.control(), 0x03);
     assert_eq!(h.pid(), Some(0xF0));
     assert_eq!(&APRS_FRAME[h.info_offset()..], b"!4903.50N/07201.75W-Test");
-    assert_eq!(crc16_x25(&APRS_FRAME), 0xAF55);
+    assert_eq!(crc16_ibm_sdlc(&APRS_FRAME), 0xAF55);
     assert!(format!("{h:?}").contains("N0CALL-7"));
 }
 

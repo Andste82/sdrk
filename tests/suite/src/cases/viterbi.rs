@@ -1,10 +1,11 @@
 //! Suite cases: the kernel `viterbi` with the encoder `convolutional_encode`, and their extremes.
 //!
-//! `viterbi_presets` (quick) runs the presets `TETRA`, `K7_R2` and `K7_R4`, the code K = 3 (7, 5
-//! octal) and a code K = 9 of rate 1/4: random blocks of 2 to 200 steps are encoded (the facade,
-//! `Scalar` and `Reference` give the same bits), received as `±64` plus uniform noise of `±80`
-//! with erasures, and decoded by the facade, `Scalar` and `Reference`, which must give the same
-//! decisions, output and `margin`; the noiseless blocks (`±127`) decode to their input.
+//! `viterbi_presets` (quick) runs a code K = 5 of rate 1/4, the preset `K7_R2`, a code K = 7
+//! of rate 1/4, the code K = 3 (7, 5 octal) and a code K = 9 of rate 1/4: random blocks of 2
+//! to 200 steps are encoded (the facade, `Scalar` and `Reference` give the same bits), received
+//! as `±64` plus uniform noise of `±80` with erasures, and decoded by the facade, `Scalar` and
+//! `Reference`, which must give the same decisions, output and `margin`; the noiseless blocks
+//! (`±127`) decode to their input.
 //! `extremes_viterbi` (full) checks `k − 1` steps, all-erasure input (zeros, `margin` 0), the
 //! constant inputs −128 and 127 and alternating ±128 on every backend (all equal), and the
 //! errors (too few steps, a wrong soft length, a short decisions buffer; in that order, nothing
@@ -31,7 +32,11 @@ const BLOCKS: u64 = 6;
 fn codes() -> Result<[ConvCode; 5], Failure> {
     let k3 = ConvCode::new(3, &[0b111, 0b101], 0)?;
     let k9 = ConvCode::new(9, &[0o463, 0o535, 0o733, 0o745], 0)?;
-    Ok([ConvCode::TETRA, ConvCode::K7_R2, ConvCode::K7_R4, k3, k9])
+    // 1 + D + D^4, 1 + D^2 + D^3 + D^4, 1 + D + D^2 + D^4, 1 + D + D^3 + D^4.
+    let k5 = ConvCode::new(5, &[0b10011, 0b11101, 0b10111, 0b11011], 0)?;
+    // 133, 171, 145 and 133 octal (the current input bit the most significant tap), reversed.
+    let k7 = ConvCode::new(7, &[0o155, 0o117, 0o123, 0o155], 0)?;
+    Ok([k5, ConvCode::K7_R2, k7, k3, k9])
 }
 
 /// The buffers of one decoder run.

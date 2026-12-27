@@ -1,6 +1,6 @@
 //! Tests of the kernel `viterbi` and of `convolutional_encode` (seed 916): the rules of
-//! `ConvCode::new`, the presets against the generator coefficients of their standards, the
-//! errors and their order, noiseless blocks of every preset decoding to their input,
+//! `ConvCode::new`, the codes of the test against the coefficients of their generators, the
+//! errors and their order, noiseless blocks of every code decoding to their input,
 //! all-erasure input, the equality with an exhaustive zero-start maximum-likelihood search, the
 //! correction of every pattern of up to `floor((d_free − 1) / 2)` hard errors, the modulo
 //! comparison against the exact one, and `Scalar` against `Reference`.
@@ -21,7 +21,23 @@ use sdrk_core::{Error, Reference};
 use sdrk_kernels_scalar::Scalar;
 
 const SEED: u64 = 916;
-const PRESETS: [ConvCode; 3] = [ConvCode::TETRA, ConvCode::K7_R2, ConvCode::K7_R4];
+
+/// K = 5, rate 1/4: `1 + D + D^4`, `1 + D^2 + D^3 + D^4`, `1 + D + D^2 + D^4`,
+/// `1 + D + D^3 + D^4`.
+fn k5_r4() -> ConvCode {
+    ConvCode::new(5, &[0b10011, 0b11101, 0b10111, 0b11011], 0).unwrap()
+}
+
+/// K = 7, rate 1/4: 133, 171, 145 and 133 octal (the current input bit the most significant
+/// tap), bit-reversed into the convention of `ConvCode`.
+fn k7_r4() -> ConvCode {
+    ConvCode::new(7, &[0o155, 0o117, 0o123, 0o155], 0).unwrap()
+}
+
+/// The codes of the test: K = 5 and K = 7 of rate 1/4 and the preset `K7_R2`.
+fn codes() -> [ConvCode; 3] {
+    [k5_r4(), ConvCode::K7_R2, k7_r4()]
+}
 
 struct Rng(u64);
 
@@ -76,10 +92,6 @@ fn hard(coded: &[u8]) -> Vec<i8> {
 #[test]
 fn conv_code_new_rules() {
     assert_eq!(
-        ConvCode::new(5, &[0b10011, 0b11101, 0b10111, 0b11011], 0).unwrap(),
-        ConvCode::TETRA
-    );
-    assert_eq!(
         ConvCode::new(7, ConvCode::K7_R2.generators(), 0).unwrap(),
         ConvCode::K7_R2
     );
@@ -116,11 +128,10 @@ fn conv_code_new_rules() {
 }
 
 #[test]
-fn presets_give_the_first_output_bits_of_their_standards() {
-    // The coefficients of D^0, D^1, ... of the generators as the standards write them:
-    // EN 300 392-2 clause 8.2.3.1.1 (G1 to G4), the octal 171 and 133 (current bit first) and
-    // EN 300 401 clause 11.1 (133, 171, 145, 133 octal).
-    let tetra = [
+fn codes_give_the_first_output_bits_of_their_generators() {
+    // The coefficients of D^0, D^1, ... of the generators: those of `k5_r4`, the octal 171 and
+    // 133 (current bit first) and 133, 171, 145, 133 octal.
+    let k5 = [
         [1, 1, 0, 0, 1],
         [1, 0, 1, 1, 1],
         [1, 1, 1, 0, 1],
@@ -130,10 +141,10 @@ fn presets_give_the_first_output_bits_of_their_standards() {
     let o133 = [1, 0, 1, 1, 0, 1, 1];
     let o145 = [1, 1, 0, 0, 1, 0, 1];
     let want: [(ConvCode, Vec<Vec<u8>>); 3] = [
-        (ConvCode::TETRA, tetra.iter().map(|g| g.to_vec()).collect()),
+        (k5_r4(), k5.iter().map(|g| g.to_vec()).collect()),
         (ConvCode::K7_R2, vec![o171.to_vec(), o133.to_vec()]),
         (
-            ConvCode::K7_R4,
+            k7_r4(),
             vec![o133.to_vec(), o171.to_vec(), o145.to_vec(), o133.to_vec()],
         ),
     ];
@@ -153,7 +164,7 @@ fn presets_give_the_first_output_bits_of_their_standards() {
 fn encoder_checks_the_length_and_writes_nothing_on_error() {
     let mut out = vec![7u8; 11];
     assert_eq!(
-        Scalar.convolutional_encode(&ConvCode::TETRA, &[1, 0, 1], &mut out),
+        Scalar.convolutional_encode(&k5_r4(), &[1, 0, 1], &mut out),
         Err(Error::LengthMismatch {
             expected: 12,
             got: 11
@@ -203,7 +214,7 @@ fn viterbi_errors_in_order_and_nothing_written() {
 #[test]
 fn noiseless_blocks_decode_to_their_input() {
     let mut rng = Rng::new(SEED);
-    for code in PRESETS {
+    for code in codes() {
         for i in 0..1000 {
             let steps = 8 + rng.below(80);
             let bits = block(&mut rng, &code, steps);
@@ -220,7 +231,7 @@ fn noiseless_blocks_decode_to_their_input() {
 
 #[test]
 fn all_erasures_give_zeros_and_margin_zero() {
-    for code in PRESETS {
+    for code in codes() {
         for steps in [code.constraint_length() as usize - 1, 20, 300] {
             let soft = vec![0i8; steps * code.outputs()];
             for be in [&Scalar as &dyn Viterbi, &Reference] {
@@ -245,7 +256,7 @@ fn path_metric(code: &ConvCode, bits: &[u8], soft: &[i8]) -> i64 {
 fn viterbi_equals_an_exhaustive_maximum_likelihood_search() {
     let mut rng = Rng::new(SEED + 1);
     let steps = 12;
-    for code in PRESETS {
+    for code in codes() {
         let tail = code.constraint_length() as usize - 1;
         let info = steps - tail;
         for b in 0..1000 {
@@ -309,7 +320,7 @@ fn free_distance(code: &ConvCode) -> u32 {
 #[test]
 fn every_pattern_of_up_to_t_hard_errors_is_corrected() {
     let mut rng = Rng::new(SEED + 2);
-    for code in PRESETS {
+    for code in codes() {
         let d = free_distance(&code);
         let t = ((d - 1) / 2) as usize;
         assert!(t >= 2, "{code:?} d_free {d}");
@@ -350,7 +361,7 @@ fn the_modulo_comparison_equals_the_exact_one_within_the_bound() {
 #[test]
 fn scalar_equals_reference_with_extremes() {
     let mut rng = Rng::new(SEED + 4);
-    let mut codes = PRESETS.to_vec();
+    let mut codes = codes().to_vec();
     codes.push(ConvCode::new(3, &[0b111, 0b101], 0b01).unwrap());
     codes.push(ConvCode::new(9, &[0o463, 0o535, 0o733, 0o745], 0b1001).unwrap());
     for code in codes {

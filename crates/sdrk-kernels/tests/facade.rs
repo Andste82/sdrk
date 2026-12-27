@@ -1372,7 +1372,12 @@ fn backend_table_lists_viterbi() {
 fn viterbi_and_the_encoder_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk_kernels::kernels::conv::{ConvCode, ConvolutionalEncode, Viterbi};
     let mut s = 7u64;
-    for code in [ConvCode::TETRA, ConvCode::K7_R2, ConvCode::K7_R4] {
+    // K = 5 and K = 7 of rate 1/4 (the second 133, 171, 145, 133 octal, bit-reversed) and K7_R2.
+    for code in [
+        ConvCode::new(5, &[0b10011, 0b11101, 0b10111, 0b11011], 0)?,
+        ConvCode::K7_R2,
+        ConvCode::new(7, &[0o155, 0o117, 0o123, 0o155], 0)?,
+    ] {
         let steps = 100;
         let n = code.outputs();
         let bits: Vec<u8> = (0..steps)

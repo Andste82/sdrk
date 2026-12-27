@@ -4,12 +4,18 @@
 //! The tables (256 entries each) are computed at compile time by `const fn`s. Parameters as in
 //! the CRC catalogue (width, polynomial, init, reflected input and output, final xor):
 //!
-//! | Function | Catalogue name | Width | Poly | Init | Reflected | Xor out | Check (`"123456789"`) |
-//! | --- | --- | --- | --- | --- | --- | --- | --- |
-//! | [`crc16_ccitt_false`] | CRC-16/IBM-3740 (CCITT-FALSE) | 16 | `0x1021` | `0xFFFF` | no | `0` | `0x29B1` |
-//! | [`crc16_x25`] | CRC-16/IBM-SDLC (X-25) | 16 | `0x1021` | `0xFFFF` | yes | `0xFFFF` | `0x906E` |
-//! | [`crc32`] | CRC-32/ISO-HDLC | 32 | `0x04C11DB7` | `0xFFFFFFFF` | yes | `0xFFFFFFFF` | `0xCBF43926` |
-//! | [`crc24_adsb`] | Mode S parity (ADS-B) | 24 | `0xFFF409` | `0` | no | `0` | residue `0` over a frame |
+//! The functions and the constants of [`CrcSpec`] are named by the CRC catalogue (Greg Cook,
+//! "Catalogue of parametrised CRC algorithms"), never by a protocol that uses them;
+//! a CRC that the catalogue does not list is named by its width and polynomial. Each protocol
+//! module chooses its CRC (for example `crate::tetra::CRC`, `crate::adsb::CRC`).
+//!
+//! | Function | Constant | Catalogue name | Width | Poly | Init | Reflected | Xor out | Check (`"123456789"`) |
+//! | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+//! | [`crc16_ibm_3740`] | [`CrcSpec::CRC16_IBM_3740`] | CRC-16/IBM-3740 | 16 | `0x1021` | `0xFFFF` | no | `0` | `0x29B1` |
+//! | [`crc16_ibm_sdlc`] | [`CrcSpec::CRC16_IBM_SDLC`] | CRC-16/IBM-SDLC | 16 | `0x1021` | `0xFFFF` | yes | `0xFFFF` | `0x906E` |
+//! | — | [`CrcSpec::CRC16_GENIBUS`] | CRC-16/GENIBUS | 16 | `0x1021` | `0xFFFF` | no | `0xFFFF` | `0xD64E` |
+//! | [`crc32_iso_hdlc`] | [`CrcSpec::CRC32_ISO_HDLC`] | CRC-32/ISO-HDLC | 32 | `0x04C11DB7` | `0xFFFFFFFF` | yes | `0xFFFFFFFF` | `0xCBF43926` |
+//! | [`crc24_fff409`] | [`CrcSpec::CRC24_FFF409`] | not in the catalogue | 24 | `0xFFF409` | `0` | no | `0` | `0x054268` |
 
 use crate::error::{Error, Result};
 
@@ -41,7 +47,7 @@ const fn table_msb16(poly: u16) -> [u16; 256] {
 /// The LSB-first (reflected) table of a 16-bit polynomial given in reflected form, with the
 /// 16-bit entries in `u32`: the lookup is then a word load with the index scaled by 4, which
 /// takes 4 cycles on the Cortex-A72 where a halfword load scaled by 2 takes 5 (ARM UAN 0016A,
-/// load instructions), and the loop of [`crc16_x25`] is one dependency chain through that load.
+/// load instructions), and the loop of [`crc16_ibm_sdlc`] is one dependency chain through that load.
 /// The table is 1 KiB instead of 512 bytes; on the other targets the two loads cost the
 /// same.
 const fn table_lsb16(poly_reflected: u16) -> [u32; 256] {
@@ -115,10 +121,10 @@ const fn table_msb24(poly: u32) -> [u32; 256] {
     t
 }
 
-static CCITT_MSB: [u16; 256] = table_msb16(0x1021);
-static CCITT_LSB: [u32; 256] = table_lsb16(0x8408);
-static CRC32_LSB: [u32; 256] = table_lsb32(0xEDB8_8320);
-static ADSB_MSB: [u32; 256] = table_msb24(0x00FF_F409);
+static POLY_1021_MSB: [u16; 256] = table_msb16(0x1021);
+static POLY_1021_LSB: [u32; 256] = table_lsb16(0x8408);
+static POLY_04C11DB7_LSB: [u32; 256] = table_lsb32(0xEDB8_8320);
+static POLY_FFF409_MSB: [u32; 256] = table_msb24(0x00FF_F409);
 
 /// The table entry of byte `i` (a `u8` index is always in range of a 256-entry table).
 #[inline]
@@ -126,61 +132,66 @@ fn entry<T: Copy + Default>(table: &[T; 256], i: u8) -> T {
     table.get(usize::from(i)).copied().unwrap_or_default()
 }
 
-/// CRC-16/CCITT-FALSE (CRC-16/IBM-3740): polynomial `0x1021`, init `0xFFFF`, MSB first, no
-/// final xor. The checksum of the framing of [`crate::frame`].
+/// CRC-16/IBM-3740: polynomial `0x1021`, init `0xFFFF`, MSB first, no final xor. The checksum
+/// of the framing of [`crate::frame`].
 ///
 /// ```
-/// use sdrk_proto::crc::crc16_ccitt_false;
-/// assert_eq!(crc16_ccitt_false(b"123456789"), 0x29B1);
+/// use sdrk_proto::crc::crc16_ibm_3740;
+/// assert_eq!(crc16_ibm_3740(b"123456789"), 0x29B1);
 /// ```
-pub fn crc16_ccitt_false(d: &[u8]) -> u16 {
+pub fn crc16_ibm_3740(d: &[u8]) -> u16 {
     d.iter().fold(0xFFFF_u16, |crc, &b| {
-        (crc << 8) ^ entry(&CCITT_MSB, (crc >> 8) as u8 ^ b)
+        (crc << 8) ^ entry(&POLY_1021_MSB, (crc >> 8) as u8 ^ b)
     })
 }
 
-/// CRC-16/X-25 (CRC-16/IBM-SDLC, the HDLC and AX.25 frame check sequence): polynomial
-/// `0x1021` reflected, init `0xFFFF`, final xor `0xFFFF`. Transmitted low byte first.
+/// CRC-16/IBM-SDLC (the frame check sequence of [`crate::hdlc`]): polynomial `0x1021`
+/// reflected, init `0xFFFF`, final xor `0xFFFF`. Transmitted low byte first.
 ///
 /// ```
-/// use sdrk_proto::crc::crc16_x25;
-/// assert_eq!(crc16_x25(b"123456789"), 0x906E);
+/// use sdrk_proto::crc::crc16_ibm_sdlc;
+/// assert_eq!(crc16_ibm_sdlc(b"123456789"), 0x906E);
 /// ```
-pub fn crc16_x25(d: &[u8]) -> u16 {
+pub fn crc16_ibm_sdlc(d: &[u8]) -> u16 {
     // The register is kept in a `u32` (its upper half stays zero: the shift brings in zeros and
     // the entries have 16 bits), so the loop has no 16-bit operations in its dependency chain.
     let crc = d.iter().fold(0xFFFF_u32, |crc, &b| {
-        (crc >> 8) ^ entry(&CCITT_LSB, crc as u8 ^ b)
+        (crc >> 8) ^ entry(&POLY_1021_LSB, crc as u8 ^ b)
     });
     !(crc as u16)
 }
 
-/// CRC-32/ISO-HDLC (the CRC of Ethernet, zlib and PNG): polynomial `0x04C11DB7` reflected,
-/// init and final xor `0xFFFFFFFF`.
+/// CRC-32/ISO-HDLC: polynomial `0x04C11DB7` reflected, init and final xor `0xFFFFFFFF`.
 ///
 /// ```
-/// use sdrk_proto::crc::crc32;
-/// assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+/// use sdrk_proto::crc::crc32_iso_hdlc;
+/// assert_eq!(crc32_iso_hdlc(b"123456789"), 0xCBF4_3926);
 /// ```
-pub fn crc32(d: &[u8]) -> u32 {
+pub fn crc32_iso_hdlc(d: &[u8]) -> u32 {
     !d.iter().fold(0xFFFF_FFFF_u32, |crc, &b| {
-        (crc >> 8) ^ entry(&CRC32_LSB, crc as u8 ^ b)
+        (crc >> 8) ^ entry(&POLY_04C11DB7_LSB, crc as u8 ^ b)
     })
 }
 
-/// CRC-24 of Mode S and ADS-B: polynomial `0xFFF409`, init 0, MSB first, no final xor; the
-/// result is in the low 24 bits. Over a whole Mode S frame (message and parity) the result is
-/// 0 when the frame has no error.
+/// The CRC-24 of polynomial `0xFFF409`, init 0, MSB first, no final xor (not in the CRC
+/// catalogue, named by its polynomial); the result is in the low 24 bits. The parity of Mode S
+/// ([`crate::adsb::CRC`]): over a whole frame (message and parity) the result is 0 when the
+/// frame has no error.
 ///
 /// ```
-/// use sdrk_proto::crc::crc24_adsb;
-/// let frame = [0x8D, 0x48, 0x40, 0xD6, 0x20, 0x2C, 0xC3, 0x71, 0xC3, 0x2C, 0xE0, 0x57, 0x60, 0x98];
-/// assert_eq!(crc24_adsb(&frame), 0);
-/// assert_eq!(crc24_adsb(&frame[..11]), 0x57_6098);
+/// use sdrk_proto::crc::crc24_fff409;
+/// assert_eq!(crc24_fff409(b"123456789"), 0x05_4268);
 /// ```
-pub fn crc24_adsb(d: &[u8]) -> u32 {
+///
+/// ```
+/// use sdrk_proto::crc::crc24_fff409;
+/// let frame = [0x8D, 0x48, 0x40, 0xD6, 0x20, 0x2C, 0xC3, 0x71, 0xC3, 0x2C, 0xE0, 0x57, 0x60, 0x98];
+/// assert_eq!(crc24_fff409(&frame), 0);
+/// assert_eq!(crc24_fff409(&frame[..11]), 0x57_6098);
+/// ```
+pub fn crc24_fff409(d: &[u8]) -> u32 {
     d.iter().fold(0_u32, |crc, &b| {
-        ((crc << 8) & 0x00FF_FFFF) ^ entry(&ADSB_MSB, (crc >> 16) as u8 ^ b)
+        ((crc << 8) & 0x00FF_FFFF) ^ entry(&POLY_FFF409_MSB, (crc >> 16) as u8 ^ b)
     })
 }
 
@@ -201,19 +212,18 @@ pub struct CrcSpec {
 }
 
 impl CrcSpec {
-    /// CRC-16/CCITT-FALSE, the parameters of [`crc16_ccitt_false`].
-    pub const CCITT_FALSE: Self = Self::raw(16, 0x1021, 0xFFFF, false, false, 0);
-    /// CRC-16/X-25, the parameters of [`crc16_x25`].
-    pub const X25: Self = Self::raw(16, 0x1021, 0xFFFF, true, true, 0xFFFF);
-    /// CRC-32/ISO-HDLC, the parameters of [`crc32`].
-    pub const CRC32: Self = Self::raw(32, 0x04C1_1DB7, 0xFFFF_FFFF, true, true, 0xFFFF_FFFF);
-    /// The Mode S parity, the parameters of [`crc24_adsb`].
-    pub const ADSB: Self = Self::raw(24, 0x00FF_F409, 0, false, false, 0);
-    /// The CRC of TETRA (EN 300 392-2 V3.8.1, clause 8.2.3.3, formulas 8.14 to 8.18):
-    /// `G(X) = X^16 + X^12 + X^5 + 1`, the register preset to ones (the term
-    /// `X^K1 (X^15 + … + 1)`), no reflection, the parity complemented; the parity is sent
-    /// highest coefficient first, bit 15 of the result first.
-    pub const TETRA: Self = Self::raw(16, 0x1021, 0xFFFF, false, false, 0xFFFF);
+    /// CRC-16/IBM-3740, the parameters of [`crc16_ibm_3740`].
+    pub const CRC16_IBM_3740: Self = Self::raw(16, 0x1021, 0xFFFF, false, false, 0);
+    /// CRC-16/IBM-SDLC, the parameters of [`crc16_ibm_sdlc`].
+    pub const CRC16_IBM_SDLC: Self = Self::raw(16, 0x1021, 0xFFFF, true, true, 0xFFFF);
+    /// CRC-32/ISO-HDLC, the parameters of [`crc32_iso_hdlc`].
+    pub const CRC32_ISO_HDLC: Self =
+        Self::raw(32, 0x04C1_1DB7, 0xFFFF_FFFF, true, true, 0xFFFF_FFFF);
+    /// The CRC-24 of polynomial `0xFFF409`, the parameters of [`crc24_fff409`].
+    pub const CRC24_FFF409: Self = Self::raw(24, 0x00FF_F409, 0, false, false, 0);
+    /// CRC-16/GENIBUS: polynomial `0x1021`, init `0xFFFF`, MSB first, final xor `0xFFFF`
+    /// (check `0xD64E`); TETRA chooses it ([`crate::tetra::CRC`]).
+    pub const CRC16_GENIBUS: Self = Self::raw(16, 0x1021, 0xFFFF, false, false, 0xFFFF);
 
     const fn raw(
         width: u32,
@@ -302,8 +312,8 @@ impl CrcSpec {
     ///
     /// ```
     /// use sdrk_proto::crc::CrcSpec;
-    /// assert_eq!(CrcSpec::CCITT_FALSE.byte_bits(0x80), [1, 0, 0, 0, 0, 0, 0, 0]);
-    /// assert_eq!(CrcSpec::X25.byte_bits(0x80), [0, 0, 0, 0, 0, 0, 0, 1]);
+    /// assert_eq!(CrcSpec::CRC16_IBM_3740.byte_bits(0x80), [1, 0, 0, 0, 0, 0, 0, 0]);
+    /// assert_eq!(CrcSpec::CRC16_IBM_SDLC.byte_bits(0x80), [0, 0, 0, 0, 0, 0, 0, 1]);
     /// ```
     pub const fn byte_bits(&self, byte: u8) -> [u8; 8] {
         let mut out = [0u8; 8];
@@ -331,12 +341,13 @@ const fn mask(width: u32) -> u32 {
 /// `reflect_out`, then combined by XOR with `xor_out`.
 ///
 /// ```
-/// use sdrk_proto::crc::{crc16_x25, crc_bits, CrcSpec};
-/// let bits: Vec<u8> = b"123456789".iter().flat_map(|&b| CrcSpec::X25.byte_bits(b)).collect();
-/// assert_eq!(crc_bits(&CrcSpec::X25, &bits), u32::from(crc16_x25(b"123456789")));
-/// // TETRA: CRC-16 with the register preset to ones and the parity complemented.
-/// let bits: Vec<u8> = b"123456789".iter().flat_map(|&b| CrcSpec::TETRA.byte_bits(b)).collect();
-/// assert_eq!(crc_bits(&CrcSpec::TETRA, &bits), 0xD64E);
+/// use sdrk_proto::crc::{crc16_ibm_sdlc, crc_bits, CrcSpec};
+/// let bits: Vec<u8> = b"123456789".iter().flat_map(|&b| CrcSpec::CRC16_IBM_SDLC.byte_bits(b)).collect();
+/// assert_eq!(crc_bits(&CrcSpec::CRC16_IBM_SDLC, &bits), u32::from(crc16_ibm_sdlc(b"123456789")));
+/// // CRC-16/GENIBUS: the register preset to ones and the parity complemented.
+/// let spec = CrcSpec::CRC16_GENIBUS;
+/// let bits: Vec<u8> = b"123456789".iter().flat_map(|&b| spec.byte_bits(b)).collect();
+/// assert_eq!(crc_bits(&spec, &bits), 0xD64E);
 /// ```
 pub fn crc_bits(spec: &CrcSpec, bits: &[u8]) -> u32 {
     let m = mask(spec.width);

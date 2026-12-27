@@ -1,6 +1,7 @@
 //! The bit helpers of the convolutional codes (seed 917): `crc_bits` against the byte CRCs and
-//! `CrcSpec::TETRA` against the literal model of formulas 8.14 to 8.18 of EN 300 392-2 (the
-//! golden case `crc_bits/tetra`); the multiplicative interleavers `{120, 11}`, `{216, 101}`
+//! `tetra::CRC` (CRC-16/GENIBUS) against the literal model of formulas 8.14 to 8.18 of
+//! EN 300 392-2 (the golden case `crc_bits/tetra`); the mother codes of `tetra` and `dab`
+//! against the coefficients of their clauses; the multiplicative interleavers `{120, 11}`, `{216, 101}`
 //! and `{432, 103}` as permutations with their inverses, and the rejected multipliers; the
 //! puncturing rules of TETRA (`depuncture(puncture(v))`); `Lfsr` against the golden
 //! `lfsr/degree32` (formula 8.41) and, with the taps and seeds of `Prbs`, against
@@ -13,10 +14,13 @@
     clippy::cast_possible_truncation
 )]
 
-use sdrk_proto::crc::{CrcSpec, crc_bits, crc16_ccitt_false, crc16_x25, crc24_adsb, crc32};
+use sdrk_proto::crc::{
+    CrcSpec, crc_bits, crc16_ibm_3740, crc16_ibm_sdlc, crc24_fff409, crc32_iso_hdlc,
+};
 use sdrk_proto::fec::{IndexPuncture, MultiplicativeInterleaver};
 use sdrk_proto::lfsr::{Lfsr, additive_descramble_soft, additive_scramble_bits};
 use sdrk_proto::prbs::{Poly, Prbs};
+use sdrk_proto::{adsb, dab, tetra};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 
 const SEED: u64 = 917;
@@ -53,20 +57,32 @@ fn crc_bits_equals_the_byte_crcs() {
     for len in [0usize, 1, 2, 9, 14, 100, 255] {
         let msg: Vec<u8> = (0..len).map(|_| rng.next() as u8).collect();
         assert_eq!(
-            crc_bits(&CrcSpec::CCITT_FALSE, &bits_of(&CrcSpec::CCITT_FALSE, &msg)),
-            u32::from(crc16_ccitt_false(&msg))
+            crc_bits(
+                &CrcSpec::CRC16_IBM_3740,
+                &bits_of(&CrcSpec::CRC16_IBM_3740, &msg)
+            ),
+            u32::from(crc16_ibm_3740(&msg))
         );
         assert_eq!(
-            crc_bits(&CrcSpec::X25, &bits_of(&CrcSpec::X25, &msg)),
-            u32::from(crc16_x25(&msg))
+            crc_bits(
+                &CrcSpec::CRC16_IBM_SDLC,
+                &bits_of(&CrcSpec::CRC16_IBM_SDLC, &msg)
+            ),
+            u32::from(crc16_ibm_sdlc(&msg))
         );
         assert_eq!(
-            crc_bits(&CrcSpec::CRC32, &bits_of(&CrcSpec::CRC32, &msg)),
-            crc32(&msg)
+            crc_bits(
+                &CrcSpec::CRC32_ISO_HDLC,
+                &bits_of(&CrcSpec::CRC32_ISO_HDLC, &msg)
+            ),
+            crc32_iso_hdlc(&msg)
         );
         assert_eq!(
-            crc_bits(&CrcSpec::ADSB, &bits_of(&CrcSpec::ADSB, &msg)),
-            crc24_adsb(&msg)
+            crc_bits(
+                &CrcSpec::CRC24_FFF409,
+                &bits_of(&CrcSpec::CRC24_FFF409, &msg)
+            ),
+            crc24_fff409(&msg)
         );
     }
 }
@@ -84,7 +100,7 @@ fn crc_spec_tetra_equals_the_literal_model() {
         .collect();
     let mut at = 0;
     for (m, &len) in lengths.iter().enumerate() {
-        let crc = crc_bits(&CrcSpec::TETRA, &bits[at..at + len]);
+        let crc = crc_bits(&tetra::CRC, &bits[at..at + len]);
         let sent: Vec<u8> = (0..16).map(|j| ((crc >> (15 - j)) & 1) as u8).collect();
         assert_eq!(sent, parity[16 * m..16 * m + 16], "K1 = {len}");
         at += len;
@@ -92,7 +108,40 @@ fn crc_spec_tetra_equals_the_literal_model() {
     assert_eq!(at, bits.len());
     assert!(CrcSpec::new(0, 1, 0, false, false, 0).is_err());
     let s = CrcSpec::new(16, 0x1_1021, 0x1_FFFF, false, false, 0x1_FFFF).unwrap();
-    assert_eq!(s, CrcSpec::TETRA);
+    assert_eq!(s, CrcSpec::CRC16_GENIBUS);
+    assert_eq!(tetra::CRC, CrcSpec::CRC16_GENIBUS);
+    assert_eq!(adsb::CRC, CrcSpec::CRC24_FFF409);
+}
+
+/// The generator `g` (bit `j` the coefficient of `D^j`) as its coefficients of `D^0 … D^(k−1)`.
+fn coefficients(g: u16, k: u32) -> Vec<u8> {
+    (0..k).map(|j| ((g >> j) & 1) as u8).collect()
+}
+
+#[test]
+fn mother_codes_have_the_coefficients_of_their_clauses() {
+    // EN 300 392-2 clause 8.2.3.1.1: G1 = 1 + D + D^4, G2 = 1 + D^2 + D^3 + D^4,
+    // G3 = 1 + D + D^2 + D^4, G4 = 1 + D + D^3 + D^4.
+    let want = [
+        [1, 1, 0, 0, 1],
+        [1, 0, 1, 1, 1],
+        [1, 1, 1, 0, 1],
+        [1, 1, 0, 1, 1],
+    ];
+    assert_eq!(tetra::MOTHER_CODE_K, 5);
+    for (g, w) in tetra::MOTHER_CODE_GENERATORS.iter().zip(want) {
+        assert_eq!(coefficients(*g, 5), w);
+    }
+    // EN 300 401 clause 11.1: 133, 171, 145 and 133 octal, the current input bit the most
+    // significant digit, so the octal digits read from the left are D^0, D^1, ...
+    assert_eq!(dab::MOTHER_CODE_K, 7);
+    for (g, octal) in dab::MOTHER_CODE_GENERATORS
+        .iter()
+        .zip([0o133u16, 0o171, 0o145, 0o133])
+    {
+        let msb_first: Vec<u8> = (0..7).map(|j| ((octal >> (6 - j)) & 1) as u8).collect();
+        assert_eq!(coefficients(*g, 7), msb_first);
+    }
 }
 
 #[test]

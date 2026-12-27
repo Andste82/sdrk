@@ -9,7 +9,7 @@
     clippy::panic
 )]
 
-use sdrk_proto::crc::crc16_x25;
+use sdrk_proto::crc::crc16_ibm_sdlc;
 use sdrk_proto::hdlc::{self, Decoder, Encoder, FLAG, MAX_PAYLOAD, MIN_PAYLOAD};
 use sdrk_proto::{Error, Packet, PacketFlags, nrzi};
 
@@ -51,7 +51,7 @@ fn reference_frame(body: &[u8], pre: usize, tail: usize) -> Vec<u8> {
 /// Payload followed by its FCS, low byte first.
 fn with_fcs(payload: &[u8]) -> Vec<u8> {
     let mut v = payload.to_vec();
-    v.extend_from_slice(&crc16_x25(payload).to_le_bytes());
+    v.extend_from_slice(&crc16_ibm_sdlc(payload).to_le_bytes());
     v
 }
 
@@ -129,7 +129,7 @@ fn encoder_matches_the_reference_stuffing() {
     ] {
         let p = Packet::new(0, PacketFlags::NONE, &payload).unwrap();
         let enc = Encoder::new(&p, 3, 2).unwrap();
-        assert_eq!(enc.fcs(), crc16_x25(&payload));
+        assert_eq!(enc.fcs(), crc16_ibm_sdlc(&payload));
         let bits: Vec<u8> = enc.collect();
         assert_eq!(bits, reference_frame(&with_fcs(&payload), 3, 2));
         assert!(bits.len() <= hdlc::max_bits(payload.len(), 3, 2));

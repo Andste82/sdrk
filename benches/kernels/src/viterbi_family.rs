@@ -2,9 +2,9 @@
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
-//! | `viterbi_k5n4` | facade, `ConvCode::TETRA`, 288 steps | none (`info`) | one decoded bit |
+//! | `viterbi_k5n4` | facade, the TETRA mother code (`sdrk_proto::tetra`), 288 steps | none (`info`) | one decoded bit |
 //! | `viterbi_k7n2` | facade, `ConvCode::K7_R2`, 512 steps | VOLK `volk_8u_x4_conv_k7_r2_8u` plus the traceback | one decoded bit |
-//! | `viterbi_k7n4` | facade, `ConvCode::K7_R4`, 774 steps | none (`info`) | one decoded bit |
+//! | `viterbi_k7n4` | facade, the DAB mother code (`sdrk_proto::dab`), 774 steps | none (`info`) | one decoded bit |
 //! | `<entry>_scalar` | `Scalar` | `viterbi_k7n2_scalar`: VOLK's `generic` protokernel plus the traceback; the others none | one decoded bit |
 //!
 //! The steps per call are fixed by the entry (as the size of an FFT entry), not taken from the
@@ -51,6 +51,26 @@ pub(crate) const STEPS_K5N4: usize = 288;
 pub(crate) const STEPS_K7N2: usize = 512;
 /// The steps per call of `viterbi_k7n4`.
 pub(crate) const STEPS_K7N4: usize = 774;
+
+/// The TETRA mother code (K = 5, rate 1/4) of `sdrk_proto::tetra`.
+pub(crate) fn tetra_code() -> ConvCode {
+    ConvCode::new(
+        sdrk_proto::tetra::MOTHER_CODE_K,
+        &sdrk_proto::tetra::MOTHER_CODE_GENERATORS,
+        0,
+    )
+    .expect("the TETRA mother code")
+}
+
+/// The DAB mother code (K = 7, rate 1/4) of `sdrk_proto::dab`.
+pub(crate) fn dab_code() -> ConvCode {
+    ConvCode::new(
+        sdrk_proto::dab::MOTHER_CODE_K,
+        &sdrk_proto::dab::MOTHER_CODE_GENERATORS,
+        0,
+    )
+    .expect("the DAB mother code")
+}
 /// The start metric of the states other than 0 in VOLK's metrics (its largest branch metric).
 const VOLK_START: u8 = 63;
 

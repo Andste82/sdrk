@@ -15,7 +15,7 @@
   "format_version": 1,
   "kernel": "crc_bits",
   "model": "int",
-  "notes": "CrcSpec::TETRA: messages of the lengths K1 of params one after another in bits, parity their 16 parity bits each, highest coefficient first, by formulas 8.14 to 8.18 of EN 300 392-2 as polynomial arithmetic over GF(2); exact",
+  "notes": "tetra::CRC (CRC-16/GENIBUS): messages of the lengths K1 of params one after another in bits, parity their 16 parity bits each, highest coefficient first, by formulas 8.14 to 8.18 of EN 300 392-2 as polynomial arithmetic over GF(2); exact",
   "params": {
     "lengths": [
       1,

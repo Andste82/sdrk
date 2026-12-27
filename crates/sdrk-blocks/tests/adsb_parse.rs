@@ -18,7 +18,7 @@ use sdrk_blocks::{
     ADSB_PARSE_AIRCRAFT, AdsbParseBlock, AdsbParseConfig, ArenaStorage, Block, Packet,
 };
 use sdrk_proto::PacketFlags;
-use sdrk_proto::crc::crc24_adsb;
+use sdrk_proto::crc::crc24_fff409;
 
 const IDENT: &str = "8D4840D6202CC371C32CE0576098";
 const EVEN: &str = "8D40621D58C382D690C8AC2863A7";
@@ -123,7 +123,7 @@ fn other_packets_give_no_line() {
     let mut surface = [0u8; 14];
     surface[0] = 0x8D;
     surface[4] = 27 << 3;
-    let p = crc24_adsb(&surface[..11]);
+    let p = crc24_fff409(&surface[..11]);
     surface[11..].copy_from_slice(&p.to_be_bytes()[1..]);
     let input = [
         Packet::new(0, PacketFlags::NONE, &damaged).unwrap(),
@@ -145,7 +145,7 @@ fn the_table_replaces_the_oldest_aircraft() {
     for k in 0..ADSB_PARSE_AIRCRAFT as u32 {
         let mut f = hex(EVEN);
         f[1..4].copy_from_slice(&(0x0010_0000 + k).to_be_bytes()[1..]);
-        let p = crc24_adsb(&f[..11]);
+        let p = crc24_fff409(&f[..11]);
         f[11..].copy_from_slice(&p.to_be_bytes()[1..]);
         input.push(Packet::new(10 + u64::from(k), PacketFlags::CRC_OK, &f).unwrap());
     }
@@ -193,7 +193,7 @@ fn mkframe(first: u8, icao: u32, me: u64) -> String {
     f[0] = first;
     f[1..4].copy_from_slice(&icao.to_be_bytes()[1..]);
     f[4..11].copy_from_slice(&me.to_be_bytes()[1..]);
-    let p = crc24_adsb(&f[..11]);
+    let p = crc24_fff409(&f[..11]);
     f[11..].copy_from_slice(&p.to_be_bytes()[1..]);
     f.iter().map(|b| format!("{b:02X}")).collect()
 }

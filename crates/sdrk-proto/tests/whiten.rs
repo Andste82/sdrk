@@ -10,7 +10,7 @@
     clippy::assert_is_empty
 )]
 
-use sdrk_proto::crc::crc16_ccitt_false;
+use sdrk_proto::crc::crc16_ibm_3740;
 use sdrk_proto::frame::{
     self, Decoder, FrameBits, MAX_PAYLOAD, PREAMBLE_BYTE, SYNC_WORD, Whitening,
 };
@@ -149,7 +149,7 @@ fn a_whitened_frame_xors_length_payload_and_crc() {
             // Length, payload and CRC (over the plain length and payload) are XORed with PN9.
             let mut body = vec![len as u8];
             body.extend_from_slice(&payload);
-            let crc = crc16_ccitt_false(&body);
+            let crc = crc16_ibm_3740(&body);
             body.extend_from_slice(&crc.to_be_bytes());
             assert_eq!(plain[head..], body);
             for (k, (w, b)) in white[head..].iter().zip(&body).enumerate() {
@@ -174,7 +174,7 @@ fn whitening_none_leaves_the_frame_unchanged() {
     // `Whitening::None` is the framing: the bytes of the documented layout.
     let p = packet(&[0xA5, 0x00]);
     let bytes = frame_bytes(&p, 2, Whitening::None);
-    let crc = crc16_ccitt_false(&[2, 0xA5, 0x00]).to_be_bytes();
+    let crc = crc16_ibm_3740(&[2, 0xA5, 0x00]).to_be_bytes();
     assert_eq!(
         bytes,
         [

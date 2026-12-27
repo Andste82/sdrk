@@ -30,7 +30,7 @@
   "format_version": 1,
   "kernel": "viterbi",
   "model": "int",
-  "notes": "viterbi_zero_tail: K7_R4 (133, 171, 145, 133 octal), 256 steps, +-64, sigma 60; bits are the input with the k - 1 zero tail bits, coded the encoder output from state 0, soft the quantised received values (0 an erasure), decisions the packed decision words of every step (u32 bit patterns stored as i32), output the decoded bits of every step, margin in params; exact-integer textbook decoder with the start metrics and the tie rule of docs/kernels/viterbi.md",
+  "notes": "viterbi_zero_tail: the DAB mother code (133, 171, 145, 133 octal), 256 steps, +-64, sigma 60; bits are the input with the k - 1 zero tail bits, coded the encoder output from state 0, soft the quantised received values (0 an erasure), decisions the packed decision words of every step (u32 bit patterns stored as i32), output the decoded bits of every step, margin in params; exact-integer textbook decoder with the start metrics and the tie rule of docs/kernels/viterbi.md",
   "params": {
     "amplitude": 64,
     "erased": 0,

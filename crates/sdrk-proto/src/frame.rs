@@ -6,7 +6,7 @@
 //! | sync word | 32 | [`SYNC_WORD`] `0x1ACFFC1D` (the CCSDS attached sync marker) |
 //! | length | 8 | payload length `L` (0 to [`MAX_PAYLOAD`]) |
 //! | payload | `8·L` | the packet bytes |
-//! | CRC | 16 | [`crc16_ccitt_false`] over length and payload, big-endian |
+//! | CRC | 16 | [`crc16_ibm_3740`] over length and payload, big-endian |
 //!
 //! With [`Whitening::Pn9`] the length byte, the payload and the CRC (computed over the plain
 //! length and payload) are combined by XOR with the PN9 sequence of [`crate::whiten`], starting with its
@@ -41,7 +41,7 @@
 //! # Ok::<(), sdrk_proto::Error>(())
 //! ```
 
-use crate::crc::crc16_ccitt_false;
+use crate::crc::crc16_ibm_3740;
 use crate::error::{Error, Result};
 use crate::packet::{MAX_PACKET_BYTES, Packet, PacketFlags};
 use crate::whiten::{Pn9, pn9_byte};
@@ -156,7 +156,7 @@ impl FrameBits {
             *first = len as u8;
             rest.copy_from_slice(packet.data());
         }
-        let crc = crc16_ccitt_false(body);
+        let crc = crc16_ibm_3740(body);
         Ok(Self {
             packet: *packet,
             preamble_bytes,
@@ -317,7 +317,7 @@ pub fn encode_bytes(
     let (len_byte, payload) = body.split_first_mut().ok_or(too_small.clone())?;
     *len_byte = len as u8;
     payload.copy_from_slice(packet.data());
-    crc.copy_from_slice(&crc16_ccitt_false(body).to_be_bytes());
+    crc.copy_from_slice(&crc16_ibm_3740(body).to_be_bytes());
     if whitening == Whitening::Pn9 {
         // Length, payload and CRC: everything after the sync word.
         Pn9::new().apply(rest);
@@ -622,7 +622,7 @@ impl Decoder {
         let len = self.body_need / 8 - 3;
         let (head, crc) = self.body.split_at_checked(len + 1)?;
         let sent = u16::from_be_bytes([*crc.first()?, *crc.get(1)?]);
-        let ok = crc16_ccitt_false(head) == sent;
+        let ok = crc16_ibm_3740(head) == sent;
         if !ok && !self.emit_bad {
             return None;
         }

@@ -7,7 +7,7 @@ use sdrk_core::C32;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_proto::adsb::{self, LONG_FRAME_BYTES, SHORT_FRAME_BYTES};
-use sdrk_proto::crc::crc24_adsb;
+use sdrk_proto::crc::crc24_fff409;
 use sdrk_proto::{Packet, PacketFlags};
 
 use super::{head, head_mut, tail, unknown};
@@ -511,7 +511,7 @@ fn decode<B: AsRef<[u32]> + AsMut<[u32]>>(
     let &[p0, p1, p2] = parity else {
         return Err(internal());
     };
-    let residue = crc24_adsb(body) ^ u32::from_be_bytes([0, p0, p1, p2]);
+    let residue = crc24_fff409(body) ^ u32::from_be_bytes([0, p0, p1, p2]);
     let flags = match df {
         17 | 18 | 11 if residue == 0 => {
             // A checked frame: its address is the sender's.

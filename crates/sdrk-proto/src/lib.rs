@@ -13,6 +13,7 @@
 pub mod adsb;
 pub mod ax25;
 pub mod crc;
+pub mod dab;
 mod error;
 pub mod fec;
 pub mod frame;
@@ -26,6 +27,7 @@ pub mod pulses;
 pub mod rds;
 pub mod sensors;
 pub mod slicers;
+pub mod tetra;
 pub mod whiten;
 
 pub use error::{Error, ProtoError, Result};

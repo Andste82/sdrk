@@ -20,11 +20,13 @@
 //!
 //! ```
 //! use sdrk_core::kernels::conv::ConvCode;
-//! let code = ConvCode::TETRA;
+//! // K = 5, rate 1/4: 1 + D + D^4, 1 + D^2 + D^3 + D^4, 1 + D + D^2 + D^4, 1 + D + D^3 + D^4.
+//! let code = ConvCode::new(5, &[0b10011, 0b11101, 0b10111, 0b11011], 0)?;
 //! assert_eq!((code.constraint_length(), code.outputs(), code.states()), (5, 4, 16));
 //! // A single 1 into state 0: the outputs are the coefficients of D^0 of the generators.
 //! assert_eq!(code.output_bits(1), 0b1111);
 //! assert!(ConvCode::new(5, &[0b10011, 0b0110], 0).is_err());
+//! # Ok::<(), sdrk_core::Error>(())
 //! ```
 
 use crate::error::{Error, Result};
@@ -64,36 +66,12 @@ pub struct ConvCode {
 }
 
 impl ConvCode {
-    /// The TETRA mother code of rate 1/4, K = 5 (EN 300 392-2 V3.8.1, clause 8.2.3.1.1):
-    /// `G1 = 1 + D + D^4`, `G2 = 1 + D^2 + D^3 + D^4`, `G3 = 1 + D + D^2 + D^4`,
-    /// `G4 = 1 + D + D^3 + D^4`.
-    pub const TETRA: Self = Self {
-        k: 5,
-        n: 4,
-        generators: [0b10011, 0b11101, 0b10111, 0b11011],
-        inverted: 0,
-    };
-
-    /// The code of rate 1/2, K = 7, generators 171 and 133 octal (DVB, IEEE 802.11; the current
-    /// input bit is the most significant tap of the octal form).
+    /// The code of rate 1/2, K = 7, generators 171 and 133 octal (the current input bit is the
+    /// most significant tap of the octal form), the widely used code of rate 1/2.
     pub const K7_R2: Self = Self {
         k: 7,
         n: 2,
         generators: [reverse(0o171, 7), reverse(0o133, 7), 0, 0],
-        inverted: 0,
-    };
-
-    /// The DAB mother code of rate 1/4, K = 7, generators 133, 171, 145 and 133 octal
-    /// (EN 300 401, clause 11.1).
-    pub const K7_R4: Self = Self {
-        k: 7,
-        n: 4,
-        generators: [
-            reverse(0o133, 7),
-            reverse(0o171, 7),
-            reverse(0o145, 7),
-            reverse(0o133, 7),
-        ],
         inverted: 0,
     };
 
@@ -231,8 +209,8 @@ pub trait ConvolutionalEncode {
 ///
 /// ```
 /// use sdrk_core::kernels::conv::{check_encode_args, ConvCode};
-/// assert!(check_encode_args(&ConvCode::TETRA, 3, 12).is_ok());
-/// assert!(check_encode_args(&ConvCode::TETRA, 3, 11).is_err());
+/// assert!(check_encode_args(&ConvCode::K7_R2, 3, 6).is_ok());
+/// assert!(check_encode_args(&ConvCode::K7_R2, 3, 5).is_err());
 /// ```
 #[inline]
 pub fn check_encode_args(code: &ConvCode, bits: usize, out: usize) -> Result<()> {

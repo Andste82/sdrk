@@ -21,7 +21,7 @@
 )]
 
 use sdrk_proto::adsb::{self, Body, Horizontal};
-use sdrk_proto::crc::crc24_adsb;
+use sdrk_proto::crc::crc24_fff409;
 
 fn hex(s: &str) -> Vec<u8> {
     (0..s.len())
@@ -42,7 +42,7 @@ fn frame(first: u8, icao: u32, me: u64) -> [u8; 14] {
     f[0] = first;
     f[1..4].copy_from_slice(&icao.to_be_bytes()[1..]);
     f[4..11].copy_from_slice(&me.to_be_bytes()[1..]);
-    let p = crc24_adsb(&f[..11]);
+    let p = crc24_fff409(&f[..11]);
     f[11..].copy_from_slice(&p.to_be_bytes()[1..]);
     assert!(adsb::crc_ok(&f));
     f
@@ -299,7 +299,7 @@ fn random_frames_never_panic() {
         // Mostly with a correct parity, so that the fields are reached.
         if next() % 4 != 0 {
             f[0] = 0x88 | ((next() % 2) as u8 * 8) | (next() % 8) as u8;
-            let p = crc24_adsb(&f[..11]);
+            let p = crc24_fff409(&f[..11]);
             f[11..].copy_from_slice(&p.to_be_bytes()[1..]);
         }
         let n = (next() % 20) as usize;

@@ -940,18 +940,22 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "crc16_ccitt_false" => Box::new(proto_family::CrcK::new(
             rng,
             layout,
-            proto_family::Crc::Ccitt,
+            proto_family::Crc::Ibm3740,
         )),
-        "crc16_x25" => Box::new(proto_family::CrcK::new(rng, layout, proto_family::Crc::X25)),
+        "crc16_x25" => Box::new(proto_family::CrcK::new(
+            rng,
+            layout,
+            proto_family::Crc::IbmSdlc,
+        )),
         "crc32" => Box::new(proto_family::CrcK::new(
             rng,
             layout,
-            proto_family::Crc::Crc32,
+            proto_family::Crc::IsoHdlc,
         )),
         "crc24_adsb" => Box::new(proto_family::CrcK::new(
             rng,
             layout,
-            proto_family::Crc::Adsb,
+            proto_family::Crc::Fff409,
         )),
         "frame_decode" => Box::new(proto_family::FrameDecodeK::new(rng, layout)),
         "frame_encode_block" => Box::new(proto_family::FrameEncodeBlockK::new(rng, layout)),
@@ -1162,7 +1166,7 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "viterbi_k5n4" | "viterbi_k5n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
             rng,
             viterbi_family::STEPS_K5N4,
-            sdrk_kernels::kernels::conv::ConvCode::TETRA,
+            viterbi_family::tetra_code(),
             entry,
         )),
         "viterbi_k7n2" | "viterbi_k7n2_scalar" => Box::new(viterbi_family::ViterbiK::new(
@@ -1174,7 +1178,7 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "viterbi_k7n4" | "viterbi_k7n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
             rng,
             viterbi_family::STEPS_K7N4,
-            sdrk_kernels::kernels::conv::ConvCode::K7_R4,
+            viterbi_family::dab_code(),
             entry,
         )),
         "scramble_c32_b1" | "scramble_c32_b1_scalar" => {

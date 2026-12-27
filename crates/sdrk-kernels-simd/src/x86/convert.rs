@@ -9,23 +9,26 @@ use arch::{
     _mm256_cvtepi16_epi32, _mm256_cvtepi32_ps, _mm256_cvtepu8_epi32, _mm256_fmadd_ps,
     _mm256_maskz_loadu_epi16, _mm256_mul_ps, _mm256_set1_ps, _mm512_cvtepi8_epi32,
     _mm512_cvtepi16_epi32, _mm512_cvtepi32_ps, _mm512_cvtepu8_epi32, _mm512_fmadd_ps,
-    _mm512_mask_storeu_ps, _mm512_mul_ps, _mm512_set1_ps,
+    _mm512_mask_permutexvar_epi8, _mm512_mask_storeu_ps, _mm512_mul_ps, _mm512_set1_epi8,
+    _mm512_set1_ps, _mm512_xor_si512,
 };
+use core::hint::black_box;
 use fearless_simd::prelude::*;
-use fearless_simd::{f32x4, f32x8, f32x16, u8x16, u8x32};
+use fearless_simd::{f32x4, f32x8, f32x16, i16x32, u8x16, u8x32, u8x64};
 
 use crate::generic::convert::{
-    HIGH_I8, HIGH_U8_I16, I8_MAGIC, I16_MAGIC, INV_128, INV_32768, Kind, U8_MAGIC, U8_OFFSET, run,
+    HIGH_I8, HIGH_U8_I16, I8_MAGIC, I16_MAGIC, INV_128, INV_32768, Kind, U8_MAGIC, U8_OFFSET, rest,
+    run,
 };
 
 /// Output vectors per iteration of the main loops.
 const UNROLL: usize = 16;
 
 fearless_simd::kernel!(
-    /// AVX-512 over all values (the last partial vector with masked loads and stores);
-    /// returns the number of values done.
+    /// AVX-512, the whole call (K-convert-10), the last partial vector with masked loads and
+    /// stores.
     #[inline(always)]
-    pub(crate) fn avx512(t: Avx512, kind: Kind, bytes: &[u8], out: &mut [f32]) -> usize {
+    pub(crate) fn avx512(t: Avx512, kind: Kind, bytes: &[u8], out: &mut [f32]) {
         let store = |p: &mut [f32; 16], v| f32x16::simd_from(t, v).store_array(p);
         let s16 = _mm512_set1_ps(INV_32768);
         let s8 = _mm512_set1_ps(INV_128);
@@ -34,7 +37,7 @@ fearless_simd::kernel!(
         let i8_f32 = |v| _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_cvtepi8_epi32(v)), s8);
         let u8_f32 = |v| _mm512_fmadd_ps(_mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(v)), s8, offset);
         let done = match kind {
-            Kind::I16 => run::<_, _, UNROLL>(bytes, out, |q: &[u8; 32], p| {
+            Kind::I16 => run::<_, _, UNROLL, _>(bytes, out, |q: &[u8; 32], p| {
                 store(p, i16_f32(u8x32::load_array_ref(t, q).into()));
             }),
             // Units of 32 bytes (K-convert-8): the first 16 in one 512-bit vector, the other
@@ -47,8 +50,10 @@ fearless_simd::kernel!(
                 let i8_f32y = |q: &[u8; 8]| {
                     _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(low64(q))), s8y)
                 };
-                let d =
-                    run::<_, _, { UNROLL / 2 }>(bytes, out, |q: &[u8; 32], p: &mut [f32; 32]| {
+                let d = run::<_, _, { UNROLL / 2 }, _>(
+                    bytes,
+                    out,
+                    |q: &[u8; 32], p: &mut [f32; 32]| {
                         let (q, _) = q.as_chunks::<16>();
                         let (p, _) = p.as_chunks_mut::<16>();
                         if let ([qa, qb], [pa, pb]) = (q, p) {
@@ -59,26 +64,27 @@ fearless_simd::kernel!(
                                 f32x8::simd_from(t, i8_f32y(q)).store_array(p);
                             }
                         }
-                    });
+                    },
+                );
                 let b = bytes.get(d..).unwrap_or_default();
                 let o = out.get_mut(d..).unwrap_or_default();
-                d + run::<_, _, UNROLL>(b, o, |q: &[u8; 16], p| {
+                d + run::<_, _, UNROLL, _>(b, o, |q: &[u8; 16], p| {
                     store(p, i8_f32(u8x16::load_array_ref(t, q).into()));
                 })
             }
-            Kind::U8 => run::<_, _, UNROLL>(bytes, out, |q: &[u8; 16], p| {
+            Kind::U8 => run::<_, _, UNROLL, _>(bytes, out, |q: &[u8; 16], p| {
                 store(p, u8_f32(u8x16::load_array_ref(t, q).into()));
             }),
         };
         if done == out.len() {
-            return done;
+            return;
         }
         let (Some(b), Some(o)) = (bytes.get(done * kind.width()..), out.get_mut(done..)) else {
-            return done;
+            return;
         };
         let n = o.len().min(b.len() / kind.width()).min(15);
         if n == 0 {
-            return done;
+            return;
         }
         let k = (1u16 << n) - 1;
         // The lanes of the mask `k` are the first `n` values of `b`, which are in bounds.
@@ -101,28 +107,60 @@ fearless_simd::kernel!(
         // SAFETY: `o` holds at least `n` floats, the lanes of the mask `k`; the store is
         // unaligned and writes nothing for masked-off lanes.
         unsafe { _mm512_mask_storeu_ps(o.as_mut_ptr(), k, v) };
-        done + n
+    }
+);
+
+/// The high byte of every 16-bit lane.
+const HIGH_BYTES: u64 = 0xAAAA_AAAA_AAAA_AAAA;
+
+fearless_simd::kernel!(
+    /// `CU8` to Q15 at AVX-512 over whole vectors of 64 bytes; returns the number of values
+    /// done. `(2x - 255) << 7 = (x << 8) + 0x8080` in 16 bits is the word with the high byte
+    /// `x ^ 0x80` and the low byte `0x80`: one `vpxord` with the load folded in flips the 64
+    /// bytes, and one `vpermb` per output vector puts 32 of them into the high bytes of words
+    /// of `0x8080` (K-convert-9).
+    #[inline(always)]
+    pub(crate) fn u8_q15_avx512(t: Avx512, bytes: &[u8], out: &mut [i16]) -> usize {
+        // The `vpermb` indices of the 32 bytes from `first` on, each in the high byte of a word
+        // (in the low byte too, which the mask leaves out). Opaque, once per call: with them
+        // known, LLVM rewrites the masked `vpermb` into a permutation of two sources, two
+        // shuffles of port 5 instead of one.
+        let words = |first: u8| {
+            let idx: [u8; 64] = core::array::from_fn(|k| first + (k / 2) as u8);
+            u8x64::load_array_ref(t, &black_box(idx)).into()
+        };
+        let (lo, hi) = (words(0), words(32));
+        let flip = _mm512_set1_epi8(i8::MIN);
+        run::<_, _, 4, _>(bytes, out, |q: &[u8; 64], p: &mut [i16; 64]| {
+            let x = _mm512_xor_si512(u8x64::load_array_ref(t, q).into(), flip);
+            let (p, _) = p.as_chunks_mut::<32>();
+            if let [p0, p1] = p {
+                let word = |idx| _mm512_mask_permutexvar_epi8(flip, HIGH_BYTES, idx, x);
+                i16x32::simd_from(t, word(lo)).store_array(p0);
+                i16x32::simd_from(t, word(hi)).store_array(p1);
+            }
+        })
     }
 );
 
 fearless_simd::kernel!(
-    /// AVX2 over whole vectors; returns the number of values done.
+    /// AVX2, the whole call (K-convert-10): whole vectors, then the scalar formulas.
     #[inline(always)]
-    pub(crate) fn avx2(t: Avx2, kind: Kind, bytes: &[u8], out: &mut [f32]) -> usize {
+    pub(crate) fn avx2(t: Avx2, kind: Kind, bytes: &[u8], out: &mut [f32]) {
         let store = |p: &mut [f32; 8], v| f32x8::simd_from(t, v).store_array(p);
         // The 8 bytes as the low half of a vector (the load folds into `vpmovsx`/`vpmovzx`).
         let low64 = |q: &[u8; 8]| _mm_set_epi64x(0, i64::from_le_bytes(*q));
-        match kind {
+        let done = match kind {
             Kind::I16 => {
                 let scale = _mm256_set1_ps(INV_32768);
-                run::<_, _, UNROLL>(bytes, out, |q: &[u8; 16], p| {
+                run::<_, _, UNROLL, _>(bytes, out, |q: &[u8; 16], p| {
                     let v = _mm256_cvtepi16_epi32(u8x16::load_array_ref(t, q).into());
                     store(p, _mm256_mul_ps(_mm256_cvtepi32_ps(v), scale));
                 })
             }
             Kind::I8 => {
                 let scale = _mm256_set1_ps(INV_128);
-                run::<_, _, UNROLL>(bytes, out, |q: &[u8; 8], p| {
+                run::<_, _, UNROLL, _>(bytes, out, |q: &[u8; 8], p| {
                     let v = _mm256_cvtepi8_epi32(low64(q));
                     store(p, _mm256_mul_ps(_mm256_cvtepi32_ps(v), scale));
                 })
@@ -130,12 +168,13 @@ fearless_simd::kernel!(
             Kind::U8 => {
                 let scale = _mm256_set1_ps(INV_128);
                 let offset = _mm256_set1_ps(-U8_OFFSET);
-                run::<_, _, UNROLL>(bytes, out, |q: &[u8; 8], p| {
+                run::<_, _, UNROLL, _>(bytes, out, |q: &[u8; 8], p| {
                     let v = _mm256_cvtepu8_epi32(low64(q));
                     store(p, _mm256_fmadd_ps(_mm256_cvtepi32_ps(v), scale, offset));
                 })
             }
-        }
+        };
+        rest(kind, done, bytes, out);
     }
 );
 
@@ -150,14 +189,14 @@ fearless_simd::kernel!(
             // 32 vectors per iteration (K-convert-6): the loop of four instructions per
             // vector is bound by the dispatch of its micro-ops, so the three of the loop
             // counter count; LLVM makes the scalar loop of the same instructions with 32.
-            run::<_, _, { 2 * UNROLL }>(bytes, out, |q: &[u8; 8], p| {
+            run::<_, _, { 2 * UNROLL }, _>(bytes, out, |q: &[u8; 8], p| {
                 // The 8 bytes as the low half of a vector: the load folds into `pmovsxwd`.
                 let v = _mm_cvtepi16_epi32(_mm_set_epi64x(0, i64::from_le_bytes(*q)));
                 store(p, _mm_mul_ps(_mm_cvtepi32_ps(v), scale));
             })
         } else {
             let scale = _mm_set1_ps(INV_128);
-            run::<_, _, UNROLL>(bytes, out, |q: &[u8; 4], p| {
+            run::<_, _, UNROLL, _>(bytes, out, |q: &[u8; 4], p| {
                 let v = _mm_cvtepi8_epi32(_mm_cvtsi32_si128(i32::from_le_bytes(*q)));
                 store(p, _mm_mul_ps(_mm_cvtepi32_ps(v), scale));
             })
@@ -177,7 +216,7 @@ fearless_simd::kernel!(
                 let flip = _mm_set1_epi16(i16::MIN);
                 let high = _mm_set1_epi16(HIGH_U8_I16 as i16);
                 let magic = _mm_set1_ps(I16_MAGIC);
-                run::<_, _, { UNROLL / 2 }>(bytes, out, |q: &[u8; 16], p: &mut [f32; 8]| {
+                run::<_, _, { UNROLL / 2 }, _>(bytes, out, |q: &[u8; 16], p: &mut [f32; 8]| {
                     let u = _mm_xor_si128(u8x16::load_array_ref(t, q).into(), flip);
                     let lo = _mm_castsi128_ps(_mm_unpacklo_epi16(u, high));
                     let hi = _mm_castsi128_ps(_mm_unpackhi_epi16(u, high));
@@ -191,7 +230,7 @@ fearless_simd::kernel!(
                 let flip = _mm_set1_epi8(i8::MIN);
                 let high = _mm_set1_epi16(if signed { HIGH_I8 } else { HIGH_U8_I16 } as i16);
                 let magic = _mm_set1_ps(if signed { I8_MAGIC } else { U8_MAGIC });
-                run::<_, _, { UNROLL / 4 }>(bytes, out, |q: &[u8; 16], p: &mut [f32; 16]| {
+                run::<_, _, { UNROLL / 4 }, _>(bytes, out, |q: &[u8; 16], p: &mut [f32; 16]| {
                     let v: __m128i = u8x16::load_array_ref(t, q).into();
                     // `I8`: the byte `x + 128` in byte 0 of the 32-bit lane; `U8`: the
                     // byte in byte 1.

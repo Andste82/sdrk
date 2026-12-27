@@ -262,8 +262,9 @@ fn mag_sq_f32_tail(input: &[f32], out: &mut [f32]) {
 }
 
 /// The generic `C32` loop of `mag_sq` on x86 (K-mag_sq-7): blocks of 32 vectors, as the loop
-/// that LLVM makes of the scalar's four runs of 32 lanes, then the whole vectors, then the
-/// scalar tail, with the bounds of all three from one count. At SSE2 and SSE4.2 both loops
+/// that LLVM makes of the scalar's four runs of 32 lanes, then the whole vectors and one last
+/// vector that overlaps the one before (a scalar loop only below one vector), with the bounds
+/// from one count. At SSE2 and SSE4.2 both loops
 /// are bound by the two shuffles per vector on `skylake`; in blocks of 16 vectors the step of
 /// the loop cost `znver2` 0.4 cycles per block more, and each further split of the rest added
 /// instructions to every call. A block runs as two loops of 16 vectors one after the other:
@@ -274,22 +275,30 @@ fn mag_sq_f32_x86<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) {
     let l = S::f32s::LEN;
     let half = UNROLL * l;
     let n = out.len().min(input.len() / 2);
-    let b = n / (2 * half) * (2 * half);
-    let v = n / l * l;
     let (input, _) = input.split_at(2 * n);
     let (out, _) = out.split_at_mut(n);
-    let (ib, ir) = input.split_at(2 * b);
-    let (ob, or) = out.split_at_mut(b);
-    for (i, o) in ib.chunks_exact(4 * half).zip(ob.chunks_exact_mut(2 * half)) {
-        let (i0, i1) = i.split_at(2 * half);
-        let (o0, o1) = o.split_at_mut(half);
-        mag_sq_f32_block(simd, i0, o0);
-        mag_sq_f32_block(simd, i1, o1);
+    if n < l {
+        mag_sq_f32_tail(input, out);
+        return;
     }
-    let (iv, it) = ir.split_at(2 * (v - b));
-    let (ov, ot) = or.split_at_mut(v - b);
-    mag_sq_f32_block(simd, iv, ov);
-    mag_sq_f32_tail(it, ot);
+    let b = n / (2 * half) * (2 * half);
+    let v = n / l * l;
+    {
+        let (ib, ir) = input.split_at(2 * b);
+        let (ob, or) = out.split_at_mut(b);
+        for (i, o) in ib.chunks_exact(4 * half).zip(ob.chunks_exact_mut(2 * half)) {
+            let (i0, i1) = i.split_at(2 * half);
+            let (o0, o1) = o.split_at_mut(half);
+            mag_sq_f32_block(simd, i0, o0);
+            mag_sq_f32_block(simd, i1, o1);
+        }
+        let ((iv, _), (ov, _)) = (ir.split_at(2 * (v - b)), or.split_at_mut(v - b));
+        mag_sq_f32_block(simd, iv, ov);
+    }
+    if v < n {
+        let ((_, i), (_, o)) = (input.split_at(2 * (n - l)), out.split_at_mut(n - l));
+        mag_sq_vector(simd, i, o);
+    }
 }
 
 /// The whole vectors of `input` and `out` of [`mag_sq_f32_x86`].
@@ -326,8 +335,9 @@ fn mag_sq_f32_level<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) -> us
     0
 }
 
-// `mag_sq` `C32` is inlined down to the level path (K-mag_sq-7), as `scale` `C32` (K-scale-4).
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+// `mag_sq` `C32` is inlined down to the level path on x86 (K-mag_sq-7), as `scale` `C32`
+// (K-scale-4); on AArch64 inlined it came out slower on both core models.
+#[cfg_attr(target_arch = "x86_64", inline(always))]
 fn run_mag_sq_f32(input: &[f32], out: &mut [f32]) {
     if cfg!(all(target_arch = "x86_64", not(feature = "std"))) {
         crate::level::dispatch_static!(simd => mag_sq_f32(simd, input, out));
@@ -335,10 +345,10 @@ fn run_mag_sq_f32(input: &[f32], out: &mut [f32]) {
         run_mag_sq_f32_detected(input, out);
     }
 }
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline(always))] fn run_mag_sq_f32_detected(input: &[f32], out: &mut [f32]) => mag_sq_f32);
+dispatch_fn!(#[cfg_attr(target_arch = "x86_64", inline(always))] fn run_mag_sq_f32_detected(input: &[f32], out: &mut [f32]) => mag_sq_f32);
 
 impl MagSq<C32> for Simd {
-    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    #[cfg_attr(target_arch = "x86_64", inline(always))]
     fn mag_sq(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
         run_mag_sq_f32(bytemuck::cast_slice(input), output);

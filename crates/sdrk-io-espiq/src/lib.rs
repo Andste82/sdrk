@@ -6,7 +6,8 @@
 //!   On a UART the device is found first, at 921 600 baud or at a rate an
 //!   earlier host left, and the rate is raised with `LINK_BAUD` to the best
 //!   of 3 M, 2 M and 921 600 baud that bridge, line and device can do,
-//!   checked with long `PING`s.
+//!   checked with long `PING`s; before the port closes, the device goes back
+//!   to 921 600 baud.
 //! - Profiles: the application sets rate and bandwidth; the driver picks
 //!   the profile from what the device offers and keeps it internal. Only
 //!   continuous profiles count.

@@ -657,6 +657,8 @@ impl Connection {
                 }
             }
             if start.elapsed() >= BOOT_TIME {
+                // Nothing to take back to this rate when the port closes.
+                self.host_rate(START_RATE)?;
                 return Err(Error::Timeout(format!(
                     "no ESPIQ device answered at {rates:?} baud"
                 )));
@@ -685,16 +687,6 @@ impl Connection {
         }
     }
 
-    /// Before the port closes: a device at a rate the next host would not
-    /// try (2.2) goes back to 921 600 baud, or it would not be found.
-    pub(crate) fn leave_line(&self) {
-        let odd = self.on_line(|l| l.rate() != START_RATE && !l.candidates().contains(&l.rate()));
-        if odd == Some(true) {
-            // A device that does not answer cannot be helped here.
-            drop(self.link_baud(START_RATE));
-        }
-    }
-
     /// 2.4 on a UART: finds the device at 921 600 baud or at a rate an
     /// earlier host may have left, stops what runs, and raises the rate to
     /// the best one that bridge, line and device can do. Nothing on a
@@ -706,8 +698,9 @@ impl Connection {
         };
         let mut noise = Noise(seed | 1);
         let token = noise.bytes(8);
-        // The device may sit at 921 600 baud, at a rate this host would
-        // choose or at the fixed one (2.2); the fixed rate is the only target.
+        // The device is at 921 600 baud (2.2), or where a host that did not
+        // close the port left it: at a rate this host would choose or at the
+        // fixed one. The fixed rate is the only target.
         let targets = fixed.map_or_else(|| candidates.clone(), |b| vec![b]);
         let mut search = vec![START_RATE];
         for c in candidates.iter().chain(&targets) {
@@ -756,6 +749,17 @@ impl Connection {
             )));
         }
         Ok(())
+    }
+}
+
+impl Drop for Connection {
+    /// Before the port closes, also after a failed opening, a device on a
+    /// UART goes back to 921 600 baud: the next host looks for it only
+    /// there (2.4). A failed connection sends nothing.
+    fn drop(&mut self) {
+        if self.line_rate().is_some_and(|r| r != START_RATE) {
+            drop(self.link_baud(START_RATE));
+        }
     }
 }
 

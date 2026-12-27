@@ -90,8 +90,9 @@ pub(crate) fn end_stream(conn: &Arc<Connection>, generation: u64) {
             tx.closed = true;
         }
     }
-    // A device that does not answer has failed the connection already.
-    drop(conn.ok(op::STOP, &[], "STOP"));
+    if let Err(Error::Timeout(e)) = conn.ok(op::STOP, &[], "STOP") {
+        conn.state().fail(Error::Disconnected(e));
+    }
     conn.join();
     let mut st = conn.state();
     if st.generation == generation {
@@ -420,7 +421,6 @@ impl Drop for Espiq {
     fn drop(&mut self) {
         let generation = self.conn.state().generation;
         end_stream(&self.conn, generation);
-        self.conn.leave_line();
     }
 }
 

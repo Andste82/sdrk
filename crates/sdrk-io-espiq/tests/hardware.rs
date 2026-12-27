@@ -11,7 +11,7 @@
 )]
 
 use sdrk_io::{BlockFlags, BlockMeta, Direction, RateControl, RxStream, Tuner, TxStream};
-use sdrk_io_espiq::Espiq;
+use sdrk_io_espiq::{Error, Espiq, Progress, Properties, SerialPort, Transport};
 use sdrk_testkit::conformance;
 
 fn device() -> Espiq {
@@ -201,6 +201,31 @@ fn short_and_long_bursts_play_completely_and_a_pause_restarts_cleanly() {
     assert_eq!(sdr.running(), None);
 }
 
+/// A UART that stays at the 921 600 baud it opens with: the driver neither
+/// searches other rates nor raises it.
+struct StartRate(SerialPort);
+
+impl Transport for StartRate {
+    fn properties(&self) -> Properties {
+        self.0.properties()
+    }
+
+    fn exchange(
+        &mut self,
+        out: &[u8],
+        input: &mut [u8],
+        timeout: std::time::Duration,
+    ) -> sdrk_io_espiq::Result<Progress> {
+        self.0.exchange(out, input, timeout)
+    }
+}
+
+/// The device answers a host that knows only 921 600 baud.
+fn is_at_the_start_rate(port: &str) {
+    let uart = Box::new(StartRate(SerialPort::open(port).unwrap()));
+    Espiq::with_transport(uart, port).expect("the device is not at 921 600 baud");
+}
+
 #[test]
 #[ignore = "needs an ESPIQ device behind a USB bridge"]
 fn a_bridge_runs_at_a_rate_it_can_do_and_a_fixed_rate_is_kept() {
@@ -212,17 +237,26 @@ fn a_bridge_runs_at_a_rate_it_can_do_and_a_fixed_rate_is_kept() {
     };
     assert!([3_000_000, 2_000_000, 921_600].contains(&rate));
     drop(sdr);
+    is_at_the_start_rate(&info.port);
+    // Closed while a stream runs, whose handle goes last.
+    let mut sdr = Espiq::open(&info.port).unwrap();
+    let mut rx = sdr.start_rx().unwrap();
+    rx.read(&mut [0u8; 1024]).unwrap();
+    drop(sdr);
+    drop(rx);
+    is_at_the_start_rate(&info.port);
     // The rate the line was raised to again, fixed; and the start rate.
     for fixed in [rate, 921_600] {
         let sdr = Espiq::open_at(&info.port, Some(fixed)).unwrap();
         assert_eq!(sdr.info().line_rate, Some(fixed));
     }
-    // A rate no host tries by itself: the next one finds the device all the same.
-    // A CP2102 cannot do it.
+    // A rate the driver does not choose itself. A CP2102 cannot do it.
     match Espiq::open_at(&info.port, Some(1_000_000)) {
         Ok(sdr) => assert_eq!(sdr.info().line_rate, Some(1_000_000)),
-        Err(e) => println!("1 000 000 baud not tested: {e}"),
+        Err(Error::InvalidArgument(e)) => println!("1 000 000 baud not tested: {e}"),
+        Err(e) => panic!("1 000 000 baud: {e}"),
     }
+    is_at_the_start_rate(&info.port);
     let sdr = Espiq::open(&info.port).unwrap();
     assert_eq!(sdr.info().line_rate, Some(rate));
 }

@@ -350,6 +350,19 @@ pub fn traceback(code: &ConvCode, decisions: &[u32], out: &mut [u8]) {
     let words = code.decision_words();
     let high = (code.constraint_length() - 2) as usize;
     let mut state = 0usize;
+    // With one or two words per step (`k ≤ 7`) the decisions of a step are one value whose
+    // load does not wait for the state, and the position of the decision bit in the state is
+    // a constant: the serial dependence per step is the shift, the mask and the insert.
+    if let Some(d) = decisions.get(..out.len().saturating_mul(words)) {
+        match high {
+            1 => return traceback_short::<1>(d, out),
+            2 => return traceback_short::<2>(d, out),
+            3 => return traceback_short::<3>(d, out),
+            4 => return traceback_short::<4>(d, out),
+            5 => return traceback_short::<5>(d, out),
+            _ => {}
+        }
+    }
     for (t, o) in out.iter_mut().enumerate().rev() {
         *o = (state & 1) as u8;
         let word = decisions
@@ -358,5 +371,29 @@ pub fn traceback(code: &ConvCode, decisions: &[u32], out: &mut [u8]) {
             .unwrap_or(0);
         let d = ((word >> (state & 31)) & 1) as usize;
         state = (state >> 1) | (d << high);
+    }
+}
+
+/// The traceback of a code with `k − 2 = HIGH` (`k ≤ 7`): `decisions` holds the words of the
+/// steps of `out`, one per step for `k ≤ 6`, two for `k = 7` (read as one `u64`).
+fn traceback_short<const HIGH: usize>(decisions: &[u32], out: &mut [u8]) {
+    let mut state = 0usize;
+    if HIGH < 5 {
+        for (o, &w) in out.iter_mut().zip(decisions).rev() {
+            *o = (state & 1) as u8;
+            // The word shifted before the state is known: the decision bit of the state
+            // lands at bit `HIGH` by one shift by the state.
+            let y = u64::from(w) << HIGH;
+            state = (state >> 1) | (((y >> (state & 31)) as usize) & (1 << HIGH));
+        }
+    } else {
+        for (o, w) in out.iter_mut().zip(decisions.chunks_exact(2)).rev() {
+            let x = match w {
+                [lo, hi] => u64::from(*lo) | (u64::from(*hi) << 32),
+                _ => 0,
+            };
+            *o = (state & 1) as u8;
+            state = (state >> 1) | ((((x >> (state & 63)) & 1) as usize) << HIGH);
+        }
     }
 }

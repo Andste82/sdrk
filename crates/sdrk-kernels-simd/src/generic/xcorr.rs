@@ -73,6 +73,45 @@ fn product_split<S: SimdToken, L: Split<S>>(simd: S, split: L, w: &mut [f32], h:
     }
 }
 
+/// Copies `src` to `dst` (equal lengths): at `avx2` (not `avx512`) with whole vectors of the
+/// level and the rest sample by sample, faster there on `znver3` than the vector loops of glibc's
+/// `memcpy`; elsewhere `copy_from_slice`, which is faster at the other levels (K-xcorr_fft-7).
+/// Exact (plain loads and stores).
+#[inline(always)]
+fn copy_at<S: SimdToken>(simd: S, dst: &mut [C32], src: &[C32]) {
+    #[cfg(target_arch = "x86_64")]
+    {
+        let level = simd.level();
+        if level.as_avx2().is_some() && level.as_avx512().is_none() {
+            return copy_vectors(simd, dst, src);
+        }
+    }
+    let _ = simd;
+    dst.copy_from_slice(src);
+}
+
+/// Copies `src` to `dst` (equal lengths) with whole vectors of the level and the rest sample by
+/// sample (see [`copy_at`]).
+#[cfg(target_arch = "x86_64")]
+#[inline(always)]
+fn copy_vectors<S: SimdToken>(simd: S, dst: &mut [C32], src: &[C32]) {
+    let d: &mut [f32] = bytemuck::cast_slice_mut(dst);
+    let s: &[f32] = bytemuck::cast_slice(src);
+    let step = 2 * S::f32s::LEN;
+    let whole = d.len().min(s.len()) / step * step;
+    let (d_vec, d_rest) = d.split_at_mut(whole);
+    let (s_vec, s_rest) = s.split_at(whole);
+    for (d, s) in d_vec.chunks_exact_mut(step).zip(s_vec.chunks_exact(step)) {
+        let (d0, d1) = d.split_at_mut(S::f32s::LEN);
+        let (s0, s1) = s.split_at(S::f32s::LEN);
+        S::f32s::from_slice(simd, s0).store_slice(d0);
+        S::f32s::from_slice(simd, s1).store_slice(d1);
+    }
+    for (d, s) in d_rest.iter_mut().zip(s_rest) {
+        *d = *s;
+    }
+}
+
 /// `w[k] = w[k] h[k]` at the level of `simd` with the [`Split`] of that level (equal lengths).
 #[inline(always)]
 fn product_at<S: SimdToken>(simd: S, w: &mut [C32], h: &[C32]) {
@@ -131,12 +170,12 @@ fn block_at<S: SimdToken, Tw: AsRef<[C32]>>(
         return Err(bad_len());
     }
     let (head, tail) = scratch.split_at_mut(keep);
-    head.copy_from_slice(history);
-    tail.copy_from_slice(x);
+    copy_at(simd, head, history);
+    copy_at(simd, tail, x);
     forward_at(simd, plan, scratch)?;
     product_at(simd, scratch, spectrum);
     inverse_at(simd, plan, scratch)?;
-    y.copy_from_slice(scratch.get(keep..).ok_or_else(bad_len)?);
+    copy_at(simd, y, scratch.get(keep..).ok_or_else(bad_len)?);
     Ok(())
 }
 

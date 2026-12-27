@@ -101,8 +101,13 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     };
     let (_, input) = input.split_at(w.min(input.len()));
     let (_, out) = out.split_at_mut(w.min(out.len()));
-    // Blocks of 32 vectors on x86 (K-scale-4), eight elsewhere, in pairs.
-    let v = if cfg!(target_arch = "x86_64") { 32 } else { 8 };
+    // Blocks of 32 vectors on x86 (K-scale-4), at SSE the 64 of the scalar's block of 256
+    // floats; eight elsewhere; in pairs.
+    let v = match (cfg!(target_arch = "x86_64"), l) {
+        (true, 4) => 64,
+        (true, _) => 32,
+        _ => 8,
+    };
     let n = input.len().min(out.len()) / (v * l) * (v * l);
     let (ib, ir) = input.split_at(n);
     let (ob, or) = out.split_at_mut(n);

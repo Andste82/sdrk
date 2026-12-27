@@ -47,7 +47,7 @@
       "matchManagers": ["cargo"],
       "matchCurrentVersion": "/^0\\./",
       "matchUpdateTypes": ["minor"],
-      "groupName": null,
+      "groupName": "Rust crates (0.x minor, breaking)",
       "dependencyDashboardApproval": true
     }
   ]

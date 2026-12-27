@@ -1,6 +1,6 @@
 //! The path of AArch64 (NEON): eight butterflies (sixteen states) per vector, the branch
-//! metrics by `tbl`, the decisions by a narrowing of the compare masks and a weighted sum. See
-//! `generic::viterbi` for the form.
+//! metrics by `tbl`, the decisions by a saturating narrowing of the differences, their signs
+//! and pairwise additions of the weighted bytes. See `generic::viterbi` for the form.
 
 #![allow(
     clippy::large_stack_frames,
@@ -8,9 +8,10 @@
               optimization; the loops keep them in registers"
 )]
 use core::arch::aarch64::{
-    int16x8_t, uint8x16_t, vaddq_s16, vaddv_u8, vandq_u8, vcgtq_s16, vcombine_u8, vdupq_n_s16,
-    vget_high_u8, vget_low_u8, vmaxq_s16, vmlaq_s16, vmovn_u16, vmulq_s16, vorrq_u8, vqtbl1q_u8,
-    vreinterpretq_s16_u8, vreinterpretq_u8_s16, vsubq_s16, vzip1q_s16, vzip2q_s16,
+    int16x8_t, uint8x16_t, vaddq_s16, vandq_u8, vcltzq_s8, vdupq_n_s16, vdupq_n_u8, vgetq_lane_u32,
+    vminq_s16, vmlaq_s16, vmulq_s16, vorrq_u8, vpaddq_u8, vqmovn_high_s16, vqmovn_s16, vqtbl1q_u8,
+    vreinterpretq_s16_u8, vreinterpretq_u8_s16, vreinterpretq_u32_u8, vsubq_s16, vzip1q_s16,
+    vzip2q_s16,
 };
 
 use fearless_simd::prelude::*;
@@ -31,15 +32,24 @@ fn soft_at(q: &[i8], i: usize) -> i16 {
     i16::from(q.get(i).copied().unwrap_or(0))
 }
 
-fearless_simd::kernel!(
-    pub(crate) fn neon(
-        t: Neon,
-        plan: &Plan,
-        soft: &[i8],
-        decisions: &mut [u32],
-        a: &mut [i16; BUF],
-        b: &mut [i16; BUF],
-    ) {
+/// The decision bits of two vectors of sixteen states (the bytes `0xFF` or 0 weighted by
+/// [`WEIGHTS`]): three pairwise additions sum each run of eight bytes into the bytes of one
+/// word, states 0 to 31.
+#[target_feature(enable = "neon")]
+#[inline]
+fn word2(c0: uint8x16_t, c1: uint8x16_t) -> u32 {
+    let r = vpaddq_u8(c0, c1);
+    let r = vpaddq_u8(r, r);
+    let r = vpaddq_u8(r, r);
+    vgetq_lane_u32::<0>(vreinterpretq_u32_u8(r))
+}
+
+/// The steps of a code; `$two` says whether the table `T1` is used (`n = 4`), a constant of
+/// each of the two loops.
+macro_rules! steps_neon {
+    ($t:ident, $plan:ident, $soft:ident, $decisions:ident, $a:ident, $b:ident, $two:literal) => {{
+        let t = $t;
+        let plan = $plan;
         let blocks = plan.blocks(8);
         let mask = plan.state_mask() as u32;
         let z = vdupq_n_s16(0);
@@ -52,32 +62,31 @@ fearless_simd::kernel!(
             return;
         };
         // One vector of eight butterflies: the sixteen new metrics into `o`, the sixteen
-        // decision bits returned.
-        let block = |lo: int16x8_t, hi: int16x8_t, bm: int16x8_t, o: &mut [i16]| -> u32 {
+        // decisions returned as weighted bytes. `e = m0 − m1` are the negated differences of
+        // the path through the upper predecessor: `new = m0 − min(e, 0)` and the decision
+        // `e < 0` (`e` never is −2^15 by the bound of the metrics, so `e < 0` is `m1 − m0 > 0`
+        // of the scalar), taken after a saturating narrowing that keeps the sign.
+        let block = |lo: int16x8_t, hi: int16x8_t, bm: int16x8_t, o: &mut [i16]| -> uint8x16_t {
             let m00 = vaddq_s16(lo, bm);
             let m01 = vsubq_s16(lo, bm);
-            let d = vsubq_s16(hi, lo);
+            let d = vsubq_s16(lo, hi);
             let b2 = vaddq_s16(bm, bm);
-            let de = vsubq_s16(d, b2);
-            let dodd = vaddq_s16(d, b2);
-            let dl = vzip1q_s16(de, dodd);
-            let dh = vzip2q_s16(de, dodd);
-            let nl = vaddq_s16(vzip1q_s16(m00, m01), vmaxq_s16(dl, z));
-            let nh = vaddq_s16(vzip2q_s16(m00, m01), vmaxq_s16(dh, z));
+            let ee = vaddq_s16(d, b2);
+            let eo = vsubq_s16(d, b2);
+            let el = vzip1q_s16(ee, eo);
+            let eh = vzip2q_s16(ee, eo);
+            let nl = vsubq_s16(vzip1q_s16(m00, m01), vminq_s16(el, z));
+            let nh = vsubq_s16(vzip2q_s16(m00, m01), vminq_s16(eh, z));
             let (o0, o1) = o.split_at_mut(8);
             i16x8::simd_from(t, nl).store_slice(o0);
             i16x8::simd_from(t, nh).store_slice(o1);
-            let c = vandq_u8(
-                vcombine_u8(vmovn_u16(vcgtq_s16(dl, z)), vmovn_u16(vcgtq_s16(dh, z))),
-                weights,
-            );
-            u32::from(vaddv_u8(vget_low_u8(c))) | (u32::from(vaddv_u8(vget_high_u8(c))) << 8)
+            vandq_u8(vcltzq_s8(vqmovn_high_s16(vqmovn_s16(el), eh)), weights)
         };
-        let (mut old, mut new): (&mut [i16; BUF], &mut [i16; BUF]) = (&mut *a, &mut *b);
+        let (mut old, mut new): (&mut [i16; BUF], &mut [i16; BUF]) = (&mut *$a, &mut *$b);
         let mut steps = 0;
-        for (q, w) in soft
+        for (q, w) in $soft
             .chunks_exact(plan.n)
-            .zip(decisions.chunks_exact_mut(plan.words))
+            .zip($decisions.chunks_exact_mut(plan.words))
         {
             // The tables T0 (combinations 0 to 7) and T1 (8 to 15) as bytes for `tbl`.
             let mut x = vmlaq_s16(
@@ -89,11 +98,11 @@ fearless_simd::kernel!(
                 x = vmlaq_s16(x, vdupq_n_s16(soft_at(q, 2)), s2);
             }
             let v3 = vdupq_n_s16(soft_at(q, 3));
-            let t0 = vreinterpretq_u8_s16(if plan.two { vsubq_s16(x, v3) } else { x });
+            let t0 = vreinterpretq_u8_s16(if $two { vsubq_s16(x, v3) } else { x });
             let t1 = vreinterpretq_u8_s16(vaddq_s16(x, v3));
             let bm = |xa: &[u8], xb: &[u8]| -> int16x8_t {
                 let r = vqtbl1q_u8(t0, u8x16::from_slice(t, xa).into());
-                if plan.two {
+                if $two {
                     vreinterpretq_s16_u8(vorrq_u8(
                         r,
                         vqtbl1q_u8(t1, u8x16::from_slice(t, xb).into()),
@@ -111,9 +120,9 @@ fearless_simd::kernel!(
             };
             let ld = |s: &[i16]| -> int16x8_t { i16x8::from_slice(t, s).into() };
             if blocks == 1 {
-                let bits = block(ld(lo), ld(hi), bm(ia, ib), nw);
+                let c = block(ld(lo), ld(hi), bm(ia, ib), nw);
                 if let Some(w0) = w.first_mut() {
-                    *w0 = bits & mask;
+                    *w0 = word2(c, vdupq_n_u8(0)) & mask;
                 }
             } else {
                 for (((((l, h), o), xa), xb), wd) in lo
@@ -129,14 +138,32 @@ fearless_simd::kernel!(
                     let (a0, a1) = xa.split_at(16);
                     let (b0, b1) = xb.split_at(16);
                     let (o0, o1) = o.split_at_mut(16);
-                    let lo_bits = block(ld(l0), ld(h0), bm(a0, b0), o0);
-                    let hi_bits = block(ld(l1), ld(h1), bm(a1, b1), o1);
-                    *wd = lo_bits | (hi_bits << 16);
+                    let c0 = block(ld(l0), ld(h0), bm(a0, b0), o0);
+                    let c1 = block(ld(l1), ld(h1), bm(a1, b1), o1);
+                    *wd = word2(c0, c1);
                 }
             }
             (old, new) = (new, old);
             steps += 1;
         }
-        settle(steps, plan.states, a, b);
+        settle(steps, plan.states, $a, $b);
+    }};
+}
+
+fearless_simd::kernel!(
+    pub(crate) fn neon(
+        t: Neon,
+        plan: &Plan,
+        soft: &[i8],
+        decisions: &mut [u32],
+        a: &mut [i16; BUF],
+        b: &mut [i16; BUF],
+    ) {
+        // Two loops, with and without `T1`, so that no step tests it per vector.
+        if plan.two {
+            steps_neon!(t, plan, soft, decisions, a, b, true);
+        } else {
+            steps_neon!(t, plan, soft, decisions, a, b, false);
+        }
     }
 );

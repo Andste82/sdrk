@@ -296,8 +296,8 @@ fn generic<S: SimdToken>(simd: S, kind: Kind, bytes: &[u8], out: &mut [f32]) -> 
 }
 
 /// The whole call by the path of the current level: `true` where the level has one, `false`
-/// where the generic code runs. The paths of AVX2 and AVX-512 do the values after the last whole
-/// vector themselves (K-convert-10), after the others [`rest`] does them.
+/// where the generic code runs. The paths of x86 do the values after the last whole vector
+/// themselves (K-convert-10), after the others [`rest`] does them.
 #[inline(always)]
 fn level_path<S: SimdToken>(simd: S, kind: Kind, bytes: &[u8], out: &mut [f32]) -> bool {
     let level = simd.level();
@@ -314,13 +314,11 @@ fn level_path<S: SimdToken>(simd: S, kind: Kind, bytes: &[u8], out: &mut [f32]) 
             return true;
         }
         if float_bits && let Some(t) = level.as_sse2() {
-            let done = crate::x86::convert::sse2(t, kind, bytes, out);
-            rest(kind, done, bytes, out);
+            crate::x86::convert::sse2(t, kind, bytes, out);
             return true;
         }
         if let Some(t) = level.as_sse4_2() {
-            let done = crate::x86::convert::sse4_2(t, kind == Kind::I16, bytes, out);
-            rest(kind, done, bytes, out);
+            crate::x86::convert::sse4_2(t, kind == Kind::I16, bytes, out);
             return true;
         }
     }

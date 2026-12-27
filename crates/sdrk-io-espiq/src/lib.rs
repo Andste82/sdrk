@@ -2,7 +2,8 @@
 //!
 //! - Protocol: ESPIQ 1.0 (`PROTOCOL.md` of ESPIQ). Opening sends `PING`,
 //!   `GET_INFO`, `STOP` and one `SET` with every setting the driver uses;
-//!   a command is repeated after 500 ms (`START`: 3 s) with the same frame.
+//!   a command is repeated after 500 ms (`START`: 3 s; while a transmission
+//!   runs: 150 ms) with the same frame.
 //!   On a UART the device is found first, at 921 600 baud or at a rate an
 //!   earlier host left, and the rate is raised with `LINK_BAUD` to the best
 //!   of 3 M, 2 M and 921 600 baud that bridge, line and device can do,

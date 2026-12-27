@@ -20,10 +20,13 @@ const DEVICE_TIME: Duration = Duration::from_millis(250);
 /// The writer is silent this long: the transmission ends once it has
 /// played out.
 const IDLE_END: Duration = Duration::from_millis(50);
-/// A frame shorter than this waits for more samples, unless the
-/// transmission ends or nothing was sent for [`STALE`].
-const MIN_FRAME: usize = 512;
+/// Payloads are multiples of this (7.2). Fewer samples wait for more, unless
+/// the transmission ends or nothing was sent for [`STALE`].
+const UNIT: usize = 512;
 const STALE: Duration = Duration::from_millis(50);
+/// The output does not begin although everything is sent: the last frame
+/// goes again after this long, within the dead-man time (7.1, 7.4).
+const RESEND: Duration = Duration::from_millis(200);
 /// The queue between the writer and the I/O thread holds this much time.
 const QUEUE_TIME: Duration = Duration::from_millis(50);
 /// A write waits this long for room before it fails with `Timeout`.
@@ -118,6 +121,8 @@ struct Transmission {
     ending: bool,
     /// It ends with a `BURST_END` of the writer.
     burst: bool,
+    /// The last `DATA` frame.
+    last: Vec<u8>,
 }
 
 /// Where a transmission is.
@@ -168,7 +173,7 @@ impl TxRun {
         let now = Instant::now();
         TxRun {
             sample_bytes,
-            frame_bytes: frame - frame % sample_bytes,
+            frame_bytes: frame - frame % UNIT,
             checked,
             limit,
             prebuf: (limit / 2).min(u64::from(u32::MAX)) as u32,
@@ -217,6 +222,7 @@ impl TxRun {
                 real_end: 0,
                 ending: false,
                 burst: false,
+                last: Vec::new(),
             });
             return Some(Request::Start(wire::start_args(1, tag, self.prebuf)));
         };
@@ -315,6 +321,8 @@ impl TxRun {
     /// Puts `DATA` frames of up to `budget` bytes behind `out`.
     pub(crate) fn fill(&mut self, out: &mut Vec<u8>, budget: usize, now: Instant) {
         let sendable = self.sendable();
+        // The end of a burst is in the queue: its rest waits for nothing.
+        let whole = !self.ends.is_empty();
         let Some(t) = self.active.as_mut().filter(|_| !self.closed) else {
             return;
         };
@@ -339,8 +347,11 @@ impl TxRun {
             if n == 0 {
                 break;
             }
+            let unit = UNIT as u64 / sb;
             let stale = now.duration_since(self.last_frame) >= STALE;
-            if !zeros && (n * sb) < MIN_FRAME as u64 && !(t.ending || stale) {
+            if n >= unit {
+                n -= n % unit;
+            } else if zeros || n < available || !(whole || t.ending || stale) {
                 break;
             }
             let bytes = (n * sb) as usize;
@@ -352,11 +363,20 @@ impl TxRun {
                 self.taken += bytes as u64;
             }
             let aux = (t.credit.sent & 0xFF_FFFF) as u32;
-            wire::encode(out, kind::DATA, 1, aux, &payload, !self.checked);
+            t.last.clear();
+            wire::encode(&mut t.last, kind::DATA, 1, aux, &payload, !self.checked);
+            out.extend_from_slice(&t.last);
             t.credit.sent += n;
             if !zeros {
                 t.real_end = t.credit.sent;
             }
+            self.last_frame = now;
+        }
+        if t.credit.state == state::PREBUF
+            && t.credit.room() < UNIT as u64 / sb
+            && now.duration_since(self.last_frame) >= RESEND
+        {
+            out.extend_from_slice(&t.last);
             self.last_frame = now;
         }
     }
@@ -476,7 +496,7 @@ impl Drop for EspiqTx {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::wire::tests::Noise;
 
@@ -552,6 +572,15 @@ mod tests {
         assert_eq!(c.sent, 4300);
     }
 
+    /// A stream whose transmission runs.
+    pub(crate) fn transmitting() -> TxRun {
+        let mut tx = run();
+        push(&mut tx, 20_000, false);
+        request(&mut tx, Instant::now());
+        tx.started(Ok(()));
+        tx
+    }
+
     fn run() -> TxRun {
         // 40 kS/s of CI16: 250 ms are 10000 samples.
         TxRun::new(Rate::hz(40_000).unwrap(), 4, 2048, true)
@@ -605,7 +634,8 @@ mod tests {
         assert_eq!(tx.active.as_ref().unwrap().real_end, 1000);
         assert!(request(&mut tx, now).is_none());
         tx.fill(&mut out, 1 << 20, now);
-        assert_eq!(tx.active.as_ref().unwrap().credit.sent, 8000);
+        // All of the room but less than a frame of 512 bytes.
+        assert_eq!(tx.active.as_ref().unwrap().credit.sent, 1000 + 54 * 128);
         // The output begins; STOP only once play passed the burst.
         report(&mut tx, state::RUNNING, 500, 9000);
         assert!(request(&mut tx, now).is_none());
@@ -642,7 +672,7 @@ mod tests {
     }
 
     #[test]
-    fn frames_carry_512_bytes_or_more_and_stay_below_the_credit() {
+    fn frames_carry_multiples_of_512_bytes_and_stay_below_the_credit() {
         let mut tx = run();
         let now = Instant::now();
         push(&mut tx, 100, false);
@@ -655,15 +685,54 @@ mod tests {
         push(&mut tx, 20_000, false);
         tx.fill(&mut out, 1 << 20, now);
         let t = tx.active.as_ref().unwrap();
-        assert_eq!(t.credit.sent, 3000);
+        assert_eq!(t.credit.sent, 23 * 128);
         let mut rx = wire::Receiver::new(4096);
         let mut frames = 0;
         rx.feed(&out, true, &mut |f| {
-            assert!(f.payload.len() >= MIN_FRAME);
+            assert!(f.payload.len().is_multiple_of(UNIT));
             assert!(f.payload.len() <= 2048);
             frames += 1;
         });
         assert!(frames > 1);
+    }
+
+    #[test]
+    fn a_writer_that_stops_leaves_no_samples_behind() {
+        let mut tx = transmitting();
+        report(&mut tx, state::RUNNING, 0, 9000);
+        let mut out = Vec::new();
+        let now = Instant::now();
+        tx.fill(&mut out, 1 << 20, now);
+        // 20000 bytes: 39 times 512 and 32.
+        assert_eq!(tx.taken, 39 * 512);
+        tx.fill(&mut out, 1 << 20, now + STALE);
+        assert_eq!(tx.taken, tx.pushed);
+        assert_eq!(tx.active.as_ref().unwrap().real_end, 5000);
+    }
+
+    #[test]
+    fn the_last_frame_goes_again_while_the_output_does_not_begin() {
+        let mut tx = transmitting();
+        report(&mut tx, state::PREBUF, 0, 3000);
+        let now = Instant::now();
+        let mut out = Vec::new();
+        tx.fill(&mut out, 1 << 20, now);
+        let last = tx.active.as_ref().unwrap().last.clone();
+        assert!(out.ends_with(&last) && !last.is_empty());
+        out.clear();
+        tx.fill(&mut out, 1 << 20, now + RESEND / 2);
+        assert_eq!(out, [0u8; 0]);
+        for n in 1..=2 {
+            out.clear();
+            tx.fill(&mut out, 1 << 20, now + RESEND * n);
+            assert_eq!(out, last);
+        }
+        assert_eq!(tx.active.as_ref().unwrap().credit.sent, 23 * 128);
+        // Not once the output runs.
+        report(&mut tx, state::RUNNING, 0, 3000);
+        out.clear();
+        tx.fill(&mut out, 1 << 20, now + RESEND * 4);
+        assert_eq!(out, [0u8; 0]);
     }
 
     #[test]

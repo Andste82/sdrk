@@ -235,6 +235,17 @@ impl Receiver {
         self.resync = true;
     }
 
+    /// Nothing arrives any more, so the rest of the frame in the buffer was
+    /// lost: searches the bytes behind its start for frames (3.3 step 3).
+    pub(crate) fn cut(&mut self, on_frame: &mut dyn FnMut(Frame<'_>)) {
+        while !self.buf.is_empty() {
+            self.feed(&[], true, on_frame);
+            let mut pos = 0;
+            self.discard(&mut pos, self.buf.len().min(1));
+            self.buf.drain(..pos);
+        }
+    }
+
     /// Takes `input`; calls `on_frame` for every frame it completes. `idle`
     /// says that the line was silent before this call (3.3 step 4).
     pub(crate) fn feed(&mut self, input: &[u8], idle: bool, on_frame: &mut dyn FnMut(Frame<'_>)) {
@@ -519,6 +530,27 @@ pub(crate) mod tests {
         }
         // A truncated item ends the list.
         assert_eq!(items(&[0x20, 0, 0, 8, 1, 2]).count(), 0);
+    }
+
+    #[test]
+    fn a_cut_frame_does_not_hide_the_answer_behind_it() {
+        let (mut data, mut answer) = (Vec::new(), Vec::new());
+        encode(&mut data, kind::DATA, 0, 0, &[0x11; 1024], true);
+        encode(&mut answer, kind::RSP, 0, 7, &[1, 0, 0, 0], true);
+        for lost in [1, 20, 300, data.len() - HDR] {
+            let mut rx = Receiver::new(4096);
+            let mut kinds = Vec::new();
+            rx.feed(&data, false, &mut |f| kinds.push(f.kind));
+            rx.feed(&data[..data.len() - lost], false, &mut |f| {
+                kinds.push(f.kind);
+            });
+            rx.feed(&answer, false, &mut |f| kinds.push(f.kind));
+            rx.cut(&mut |f| kinds.push(f.kind));
+            assert_eq!(kinds, [kind::DATA, kind::RSP], "{lost} bytes lost");
+            // Nothing is left; the next frame counts.
+            rx.feed(&answer, false, &mut |f| kinds.push(f.kind));
+            assert_eq!(kinds.len(), 3);
+        }
     }
 
     struct Outcome {

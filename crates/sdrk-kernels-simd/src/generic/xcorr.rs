@@ -73,23 +73,60 @@ fn product_split<S: SimdToken, L: Split<S>>(simd: S, split: L, w: &mut [f32], h:
     }
 }
 
-/// Advances the history: copies `src` to `dst` (equal lengths) at `avx2` (not `avx512`) with an
-/// element loop, faster there on `znver3` than the vector loops of glibc's `memcpy`; elsewhere
-/// with `copy_from_slice`, which is faster at the other levels (K-xcorr_fft-7). Exact.
+/// Whether the level of `simd` is `avx2` (not `avx512`): there the kernel copies without a call
+/// of `memcpy`, which `copy_from_slice` makes 1.7 to 3.1 % slower on `znver3`, also when only the
+/// block copies or only the history advance call it; at the other levels `copy_from_slice` is
+/// faster (K-xcorr_fft-7).
 #[inline(always)]
-fn advance_at<S: SimdToken>(simd: S, dst: &mut [C32], src: &[C32]) {
+fn avx2_only<S: SimdToken>(simd: S) -> bool {
     #[cfg(target_arch = "x86_64")]
     {
         let level = simd.level();
-        if level.as_avx2().is_some() && level.as_avx512().is_none() {
-            for (d, s) in dst.iter_mut().zip(src) {
-                *d = *s;
-            }
-            return;
-        }
+        level.as_avx2().is_some() && level.as_avx512().is_none()
     }
-    let _ = simd;
-    dst.copy_from_slice(src);
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let _ = simd;
+        false
+    }
+}
+
+/// Copies `src` to `dst` (equal lengths) for a block: at `avx2` with whole vectors of the level and
+/// the rest sample by sample, elsewhere with `copy_from_slice` ([`avx2_only`]). Exact.
+#[inline(always)]
+fn copy_at<S: SimdToken>(simd: S, dst: &mut [C32], src: &[C32]) {
+    if !avx2_only(simd) {
+        dst.copy_from_slice(src);
+        return;
+    }
+    let d: &mut [f32] = bytemuck::cast_slice_mut(dst);
+    let s: &[f32] = bytemuck::cast_slice(src);
+    let step = 2 * S::f32s::LEN;
+    let whole = d.len().min(s.len()) / step * step;
+    let (d_vec, d_rest) = d.split_at_mut(whole);
+    let (s_vec, s_rest) = s.split_at(whole);
+    for (d, s) in d_vec.chunks_exact_mut(step).zip(s_vec.chunks_exact(step)) {
+        let (d0, d1) = d.split_at_mut(S::f32s::LEN);
+        let (s0, s1) = s.split_at(S::f32s::LEN);
+        S::f32s::from_slice(simd, s0).store_slice(d0);
+        S::f32s::from_slice(simd, s1).store_slice(d1);
+    }
+    for (d, s) in d_rest.iter_mut().zip(s_rest) {
+        *d = *s;
+    }
+}
+
+/// Advances the history: copies `src` to `dst` (equal lengths), at `avx2` with an element loop,
+/// elsewhere with `copy_from_slice` ([`avx2_only`]). Exact.
+#[inline(always)]
+fn advance_at<S: SimdToken>(simd: S, dst: &mut [C32], src: &[C32]) {
+    if avx2_only(simd) {
+        for (d, s) in dst.iter_mut().zip(src) {
+            *d = *s;
+        }
+    } else {
+        dst.copy_from_slice(src);
+    }
 }
 
 /// `w[k] = w[k] h[k]` at the level of `simd` with the [`Split`] of that level (equal lengths).
@@ -150,12 +187,12 @@ fn block_at<S: SimdToken, Tw: AsRef<[C32]>>(
         return Err(bad_len());
     }
     let (head, tail) = scratch.split_at_mut(keep);
-    head.copy_from_slice(history);
-    tail.copy_from_slice(x);
+    copy_at(simd, head, history);
+    copy_at(simd, tail, x);
     forward_at(simd, plan, scratch)?;
     product_at(simd, scratch, spectrum);
     inverse_at(simd, plan, scratch)?;
-    y.copy_from_slice(scratch.get(keep..).ok_or_else(bad_len)?);
+    copy_at(simd, y, scratch.get(keep..).ok_or_else(bad_len)?);
     Ok(())
 }
 

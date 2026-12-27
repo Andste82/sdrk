@@ -420,6 +420,7 @@ impl Drop for Espiq {
     fn drop(&mut self) {
         let generation = self.conn.state().generation;
         end_stream(&self.conn, generation);
+        self.conn.leave_line();
     }
 }
 

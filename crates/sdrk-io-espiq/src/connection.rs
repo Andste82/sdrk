@@ -685,6 +685,16 @@ impl Connection {
         }
     }
 
+    /// Before the port closes: a device at a rate the next host would not
+    /// try (2.2) goes back to 921 600 baud, or it would not be found.
+    pub(crate) fn leave_line(&self) {
+        let odd = self.on_line(|l| l.rate() != START_RATE && !l.candidates().contains(&l.rate()));
+        if odd == Some(true) {
+            // A device that does not answer cannot be helped here.
+            drop(self.link_baud(START_RATE));
+        }
+    }
+
     /// 2.4 on a UART: finds the device at 921 600 baud or at a rate an
     /// earlier host may have left, stops what runs, and raises the rate to
     /// the best one that bridge, line and device can do. Nothing on a

@@ -217,4 +217,12 @@ fn a_bridge_runs_at_a_rate_it_can_do_and_a_fixed_rate_is_kept() {
         let sdr = Espiq::open_at(&info.port, Some(fixed)).unwrap();
         assert_eq!(sdr.info().line_rate, Some(fixed));
     }
+    // A rate no host tries by itself: the next one finds the device all the same.
+    // A CP2102 cannot do it.
+    match Espiq::open_at(&info.port, Some(1_000_000)) {
+        Ok(sdr) => assert_eq!(sdr.info().line_rate, Some(1_000_000)),
+        Err(e) => println!("1 000 000 baud not tested: {e}"),
+    }
+    let sdr = Espiq::open(&info.port).unwrap();
+    assert_eq!(sdr.info().line_rate, Some(rate));
 }

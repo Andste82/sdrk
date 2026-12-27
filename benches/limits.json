@@ -10050,5 +10050,194 @@
       "status": "info",
       "info_reason": "no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself): the comparison is our own scalar, reported as information"
     }
+  },
+  "viterbi_k5n4": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`viterbi_k5n4` is the kernel `viterbi` with the TETRA code (`ConvCode::TETRA`, K = 5, rate 1/4), one block of 288 steps per call, per decoded bit: the add-compare-select of all 16 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`viterbi_k5n4` is the kernel `viterbi` with the TETRA code (`ConvCode::TETRA`, K = 5, rate 1/4), one block of 288 steps per call, per decoded bit: the add-compare-select of all 16 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`viterbi_k5n4` is the kernel `viterbi` with the TETRA code (`ConvCode::TETRA`, K = 5, rate 1/4), one block of 288 steps per call, per decoded bit: the add-compare-select of all 16 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `viterbi_k5n4` is the kernel `viterbi` with the TETRA code (`ConvCode::TETRA`, K = 5, rate 1/4), one block of 288 steps per call, per decoded bit: the add-compare-select of all 16 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`viterbi_k5n4` is the kernel `viterbi` with the TETRA code (`ConvCode::TETRA`, K = 5, rate 1/4), one block of 288 steps per call, per decoded bit: the add-compare-select of all 16 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`viterbi_k5n4` is the kernel `viterbi` with the TETRA code (`ConvCode::TETRA`, K = 5, rate 1/4), one block of 288 steps per call, per decoded bit: the add-compare-select of all 16 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`viterbi_k5n4` is the kernel `viterbi` with the TETRA code (`ConvCode::TETRA`, K = 5, rate 1/4), one block of 288 steps per call, per decoded bit: the add-compare-select of all 16 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    }
+  },
+  "viterbi_k7n2": {
+    "sse2": {
+      "status": "release",
+      "unequal": "VOLK's machine of `sse2` runs the `generic` protokernel of `volk_8u_x4_conv_k7_r2_8u` (its first SIMD protokernel, `spiral`, needs SSE3), and no other library decodes the code in one call, so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "sse4.2": {
+      "status": "release"
+    },
+    "avx2": {
+      "status": "release"
+    },
+    "avx2-runtime": {
+      "status": "release"
+    },
+    "avx512": {
+      "status": "release",
+      "unequal": "VOLK 3.3.0 has no AVX-512 protokernel of `volk_8u_x4_conv_k7_r2_8u`: its machine of `avx512` runs the `avx2` one, and no other library decodes the code in one call, so no opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "neon": {
+      "status": "release"
+    },
+    "simd128": {
+      "status": "release",
+      "unequal": "VOLK's wasm32 build holds only its portable `generic` protokernels, compiled with `-msimd128`, and no other library decodes the code in one call, so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    }
+  },
+  "viterbi_k7n4": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`viterbi_k7n4` is the kernel `viterbi` with the DAB code (`ConvCode::K7_R4`, K = 7, rate 1/4), one block of 774 steps per call, per decoded bit: the add-compare-select of all 64 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`viterbi_k7n4` is the kernel `viterbi` with the DAB code (`ConvCode::K7_R4`, K = 7, rate 1/4), one block of 774 steps per call, per decoded bit: the add-compare-select of all 64 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`viterbi_k7n4` is the kernel `viterbi` with the DAB code (`ConvCode::K7_R4`, K = 7, rate 1/4), one block of 774 steps per call, per decoded bit: the add-compare-select of all 64 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `viterbi_k7n4` is the kernel `viterbi` with the DAB code (`ConvCode::K7_R4`, K = 7, rate 1/4), one block of 774 steps per call, per decoded bit: the add-compare-select of all 64 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`viterbi_k7n4` is the kernel `viterbi` with the DAB code (`ConvCode::K7_R4`, K = 7, rate 1/4), one block of 774 steps per call, per decoded bit: the add-compare-select of all 64 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`viterbi_k7n4` is the kernel `viterbi` with the DAB code (`ConvCode::K7_R4`, K = 7, rate 1/4), one block of 774 steps per call, per decoded bit: the add-compare-select of all 64 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`viterbi_k7n4` is the kernel `viterbi` with the DAB code (`ConvCode::K7_R4`, K = 7, rate 1/4), one block of 774 steps per call, per decoded bit: the add-compare-select of all 64 states of a step in `i16` lanes with the branch metrics distributed by a byte shuffle, the traceback scalar, bit-exact with the scalar (`docs/kernels/viterbi.md`). No established library decodes this code in one call (VOLK's decoder is fixed to K = 7, rate 1/2; a pinned Spiral or libfec decoder generated for the code as its opponent is a later issue), so the comparison is our own scalar, reported as information with the efficiency of the entry; the paths must not be slower than the scalar (R013)"
+    }
+  },
+  "viterbi_k5n4_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "The scalar of `viterbi` with the TETRA code, measured against itself: no library decodes this code in one call, so the comparison is the same scalar (ratio 1). Information, not a gap to close; the entry is the pair of `viterbi_k5n4` for the R013 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "viterbi_k7n2_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
+      "accuracy": "judged"
+    }
+  },
+  "viterbi_k7n4_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "The scalar of `viterbi` with the DAB code, measured against itself: no library decodes this code in one call, so the comparison is the same scalar (ratio 1). Information, not a gap to close; the entry is the pair of `viterbi_k7n4` for the R013 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
   }
 }

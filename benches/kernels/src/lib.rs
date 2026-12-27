@@ -68,6 +68,7 @@ mod snr_estimate_family;
 mod stereo_family;
 mod stereo_tx_family;
 mod symbol_family;
+mod viterbi_family;
 mod xcorr_family;
 
 use fir_family::{Entry, FirFamK, Mode};
@@ -378,7 +379,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 331] = [
+pub const KERNELS: [&str; 337] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -711,6 +712,13 @@ pub const KERNELS: [&str; 331] = [
     "duc_cq15",
     "fm_demod",
     "fm_demod_cq15",
+    // The Viterbi decoder (per decoded bit).
+    "viterbi_k5n4",
+    "viterbi_k7n2",
+    "viterbi_k7n4",
+    "viterbi_k5n4_scalar",
+    "viterbi_k7n2_scalar",
+    "viterbi_k7n4_scalar",
 ];
 
 /// The library of a soft-bit entry by its name: `_lut` GNU Radio's look-up table, `_liquid`
@@ -1150,6 +1158,24 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
             Box::new(gauss_noise_family::GaussNoiseQ15K::new(rng, layout))
         }
         "noise_block" => Box::new(gauss_noise_family::NoiseBlockK::new(rng, layout)),
+        "viterbi_k5n4" | "viterbi_k5n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
+            rng,
+            layout,
+            sdrk_kernels::kernels::conv::ConvCode::TETRA,
+            entry,
+        )),
+        "viterbi_k7n2" | "viterbi_k7n2_scalar" => Box::new(viterbi_family::ViterbiK::new(
+            rng,
+            layout,
+            sdrk_kernels::kernels::conv::ConvCode::K7_R2,
+            entry,
+        )),
+        "viterbi_k7n4" | "viterbi_k7n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
+            rng,
+            layout,
+            sdrk_kernels::kernels::conv::ConvCode::K7_R4,
+            entry,
+        )),
         "scramble_c32_b1" | "scramble_c32_b1_scalar" => {
             Box::new(scramble_family::ScrambleC32K::new(rng, layout, 1, entry))
         }

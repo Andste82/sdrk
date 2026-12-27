@@ -181,6 +181,8 @@
 //! | `scramble_c32` | quick | about 33 KiB |
 //! | `scramble_cq15` | quick | about 17 KiB |
 //! | `extremes_scramble` | full | about 9 KiB |
+//! | `viterbi_presets` | quick | about 23 KiB |
+//! | `extremes_viterbi` | full | about 4 KiB |
 //! | `xcorr_fft_c32` | quick | about 58 KiB |
 //! | `extremes_xcorr_fft` | full | about 49 KiB |
 //! | `backend_vs_scalar_stereo_matrix` | quick | up to 62 KiB |
@@ -253,6 +255,7 @@ mod stereo_tx;
 mod symbol_sync;
 mod transmit;
 mod two_port;
+mod viterbi;
 mod xcorr_fft;
 
 pub use chain::{
@@ -260,7 +263,7 @@ pub use chain::{
     chain_fm_receiver_digest, digest_q15,
 };
 
-pub(crate) static CASES: [TestCase; 200] = [
+pub(crate) static CASES: [TestCase; 202] = [
     TestCase {
         name: "rng_known_answer",
         tier: Tier::Quick,
@@ -1250,6 +1253,16 @@ pub(crate) static CASES: [TestCase; 200] = [
         name: "extremes_scramble",
         tier: Tier::Full,
         run: scramble::extremes_scramble,
+    },
+    TestCase {
+        name: "viterbi_presets",
+        tier: Tier::Quick,
+        run: viterbi::viterbi_presets,
+    },
+    TestCase {
+        name: "extremes_viterbi",
+        tier: Tier::Full,
+        run: viterbi::extremes_viterbi,
     },
     TestCase {
         name: "xcorr_fft_c32",

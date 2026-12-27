@@ -1,4 +1,4 @@
-//! Table-driven CRCs.
+//! Table-driven CRCs, and the bit-serial CRC [`crc_bits`] of a bit string of any length.
 //!
 //! Each function computes the CRC of a whole message in one call, one table lookup per byte.
 //! The tables (256 entries each) are computed at compile time by `const fn`s. Parameters as in
@@ -10,6 +10,8 @@
 //! | [`crc16_x25`] | CRC-16/IBM-SDLC (X-25) | 16 | `0x1021` | `0xFFFF` | yes | `0xFFFF` | `0x906E` |
 //! | [`crc32`] | CRC-32/ISO-HDLC | 32 | `0x04C11DB7` | `0xFFFFFFFF` | yes | `0xFFFFFFFF` | `0xCBF43926` |
 //! | [`crc24_adsb`] | Mode S parity (ADS-B) | 24 | `0xFFF409` | `0` | no | `0` | residue `0` over a frame |
+
+use crate::error::{Error, Result};
 
 /// The MSB-first table of a 16-bit polynomial.
 const fn table_msb16(poly: u16) -> [u16; 256] {
@@ -180,4 +182,175 @@ pub fn crc24_adsb(d: &[u8]) -> u32 {
     d.iter().fold(0_u32, |crc, &b| {
         ((crc << 8) & 0x00FF_FFFF) ^ entry(&ADSB_MSB, (crc >> 16) as u8 ^ b)
     })
+}
+
+/// The parameters of a CRC in the form of the CRC catalogue, for [`crc_bits`].
+///
+/// `poly` and `init` are in the normal (unreflected) form, in the low `width` bits.
+/// `reflect_in` gives the order in which the bits of a byte enter the register (least
+/// significant first when set, [`CrcSpec::byte_bits`]); [`crc_bits`] takes its bits already in
+/// that order. `reflect_out` reflects the final register before `xor_out`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct CrcSpec {
+    width: u32,
+    poly: u32,
+    init: u32,
+    reflect_in: bool,
+    reflect_out: bool,
+    xor_out: u32,
+}
+
+impl CrcSpec {
+    /// CRC-16/CCITT-FALSE, the parameters of [`crc16_ccitt_false`].
+    pub const CCITT_FALSE: Self = Self::raw(16, 0x1021, 0xFFFF, false, false, 0);
+    /// CRC-16/X-25, the parameters of [`crc16_x25`].
+    pub const X25: Self = Self::raw(16, 0x1021, 0xFFFF, true, true, 0xFFFF);
+    /// CRC-32/ISO-HDLC, the parameters of [`crc32`].
+    pub const CRC32: Self = Self::raw(32, 0x04C1_1DB7, 0xFFFF_FFFF, true, true, 0xFFFF_FFFF);
+    /// The Mode S parity, the parameters of [`crc24_adsb`].
+    pub const ADSB: Self = Self::raw(24, 0x00FF_F409, 0, false, false, 0);
+    /// The CRC of TETRA (EN 300 392-2 V3.8.1, clause 8.2.3.3, formulas 8.14 to 8.18):
+    /// `G(X) = X^16 + X^12 + X^5 + 1`, the register preset to ones (the term
+    /// `X^K1 (X^15 + … + 1)`), no reflection, the parity complemented; the parity is sent
+    /// highest coefficient first, bit 15 of the result first.
+    pub const TETRA: Self = Self::raw(16, 0x1021, 0xFFFF, false, false, 0xFFFF);
+
+    const fn raw(
+        width: u32,
+        poly: u32,
+        init: u32,
+        reflect_in: bool,
+        reflect_out: bool,
+        xor_out: u32,
+    ) -> Self {
+        Self {
+            width,
+            poly,
+            init,
+            reflect_in,
+            reflect_out,
+            xor_out,
+        }
+    }
+
+    /// A CRC of `width` bits (1 to 32); `poly`, `init` and `xor_out` are taken modulo
+    /// `2^width`.
+    ///
+    /// # Errors
+    /// [`Error::InvalidArgument`] when `width` is not 1 to 32.
+    ///
+    /// ```
+    /// use sdrk_proto::crc::{crc_bits, CrcSpec};
+    /// let parity = CrcSpec::new(1, 1, 0, false, false, 0)?;
+    /// assert_eq!(crc_bits(&parity, &[1, 0, 1, 1]), 1);
+    /// assert!(CrcSpec::new(33, 1, 0, false, false, 0).is_err());
+    /// # Ok::<(), sdrk_proto::Error>(())
+    /// ```
+    pub const fn new(
+        width: u32,
+        poly: u32,
+        init: u32,
+        reflect_in: bool,
+        reflect_out: bool,
+        xor_out: u32,
+    ) -> Result<Self> {
+        if width == 0 || width > 32 {
+            return Err(Error::InvalidArgument("crc width must be 1 to 32"));
+        }
+        let m = mask(width);
+        Ok(Self::raw(
+            width,
+            poly & m,
+            init & m,
+            reflect_in,
+            reflect_out,
+            xor_out & m,
+        ))
+    }
+
+    /// The width in bits.
+    pub const fn width(&self) -> u32 {
+        self.width
+    }
+
+    /// The polynomial (normal form, without the term `x^width`).
+    pub const fn poly(&self) -> u32 {
+        self.poly
+    }
+
+    /// The initial register.
+    pub const fn init(&self) -> u32 {
+        self.init
+    }
+
+    /// Whether the bits of a byte enter least significant first.
+    pub const fn reflect_in(&self) -> bool {
+        self.reflect_in
+    }
+
+    /// Whether the final register is reflected.
+    pub const fn reflect_out(&self) -> bool {
+        self.reflect_out
+    }
+
+    /// The final XOR.
+    pub const fn xor_out(&self) -> u32 {
+        self.xor_out
+    }
+
+    /// The eight bits of `byte` in the order they enter the register (one byte per bit).
+    ///
+    /// ```
+    /// use sdrk_proto::crc::CrcSpec;
+    /// assert_eq!(CrcSpec::CCITT_FALSE.byte_bits(0x80), [1, 0, 0, 0, 0, 0, 0, 0]);
+    /// assert_eq!(CrcSpec::X25.byte_bits(0x80), [0, 0, 0, 0, 0, 0, 0, 1]);
+    /// ```
+    pub const fn byte_bits(&self, byte: u8) -> [u8; 8] {
+        let mut out = [0u8; 8];
+        let mut i = 0;
+        while i < 8 {
+            let shift = if self.reflect_in { i } else { 7 - i };
+            #[allow(clippy::indexing_slicing)]
+            {
+                out[i] = (byte >> shift) & 1;
+            }
+            i += 1;
+        }
+        out
+    }
+}
+
+/// `2^width − 1` for `width` 1 to 32.
+const fn mask(width: u32) -> u32 {
+    u32::MAX >> (32 - width)
+}
+
+/// The CRC `spec` of a bit string (one byte per bit, bit 0 of each byte) of any length, bit
+/// serial: each bit enters the register as the next coefficient of the message, highest
+/// first, in the order given. The result is in the low `width` bits; reflected when
+/// `reflect_out`, then combined by XOR with `xor_out`.
+///
+/// ```
+/// use sdrk_proto::crc::{crc16_x25, crc_bits, CrcSpec};
+/// let bits: Vec<u8> = b"123456789".iter().flat_map(|&b| CrcSpec::X25.byte_bits(b)).collect();
+/// assert_eq!(crc_bits(&CrcSpec::X25, &bits), u32::from(crc16_x25(b"123456789")));
+/// // TETRA: CRC-16 with the register preset to ones and the parity complemented.
+/// let bits: Vec<u8> = b"123456789".iter().flat_map(|&b| CrcSpec::TETRA.byte_bits(b)).collect();
+/// assert_eq!(crc_bits(&CrcSpec::TETRA, &bits), 0xD64E);
+/// ```
+pub fn crc_bits(spec: &CrcSpec, bits: &[u8]) -> u32 {
+    let m = mask(spec.width);
+    let top = spec.width - 1;
+    let mut reg = spec.init & m;
+    for &b in bits {
+        let fb = ((reg >> top) ^ u32::from(b & 1)) & 1;
+        reg = (reg << 1) & m;
+        if fb == 1 {
+            reg ^= spec.poly;
+        }
+    }
+    if spec.reflect_out {
+        reg = reg.reverse_bits() >> (32 - spec.width);
+    }
+    (reg ^ spec.xor_out) & m
 }

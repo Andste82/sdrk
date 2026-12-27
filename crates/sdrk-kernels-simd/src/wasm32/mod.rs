@@ -17,3 +17,4 @@ pub(crate) mod scramble;
 pub(crate) mod spectrum;
 pub(crate) mod stereo;
 pub(crate) mod table;
+pub(crate) mod viterbi;

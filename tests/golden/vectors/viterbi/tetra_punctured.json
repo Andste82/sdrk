@@ -1,0 +1,59 @@
+{
+  "arrays": {
+    "bits": {
+      "dtype": "u8",
+      "file": "tetra_punctured.bits.bin",
+      "len": 80
+    },
+    "coded": {
+      "dtype": "u8",
+      "file": "tetra_punctured.coded.bin",
+      "len": 320
+    },
+    "decisions": {
+      "dtype": "i32",
+      "file": "tetra_punctured.decisions.bin",
+      "len": 80
+    },
+    "output": {
+      "dtype": "u8",
+      "file": "tetra_punctured.output.bin",
+      "len": 80
+    },
+    "soft": {
+      "dtype": "i8",
+      "file": "tetra_punctured.soft.bin",
+      "len": 320
+    }
+  },
+  "case": "tetra_punctured",
+  "format_version": 1,
+  "kernel": "viterbi",
+  "model": "int",
+  "notes": "viterbi_zero_tail: TETRA, 80 steps, +-64 plus noise sigma 30, the rate 2/3 puncturing of clause 8.2.3.1.2 depunctured (200 of 320 erased); bits are the input with the k - 1 zero tail bits, coded the encoder output from state 0, soft the quantised received values (0 an erasure), decisions the packed decision words of every step (u32 bit patterns stored as i32), output the decoded bits of every step, margin in params; exact-integer textbook decoder with the start metrics and the tie rule of docs/kernels/viterbi.md",
+  "params": {
+    "amplitude": 64,
+    "erased": 200,
+    "generators": [
+      19,
+      29,
+      23,
+      27
+    ],
+    "inverted": 0,
+    "k": 5,
+    "margin": 144,
+    "sigma": 30,
+    "steps": 80
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 912,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

@@ -2715,8 +2715,7 @@
       "status": "release"
     },
     "avx2": {
-      "status": "release",
-      "cycle_waiver": "`scale` at `avx2` 0.26 / 0.18 against `scale_scalar` 0.25 / 0.18 cycles per sample on `znver3` / `alderlake` (CI run 52111537318): 0.2553 against 0.2548 on `znver3`, 0.2 % slower at the rounding to the second decimal; the loops of both are the same (32.06 cycles per block of 128 samples), but inlined into its caller the SIMD call keeps the length error in registers up to the end, which takes one more register (`push rbx`) and two cycles per call (#403)"
+      "status": "release"
     },
     "avx2-runtime": {
       "status": "release"

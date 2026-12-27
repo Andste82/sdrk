@@ -670,9 +670,9 @@ fn comparison_cycles(entry: &Value, model: &str) -> Option<f64> {
 
 /// The verdict of the gate of R013 (`cargo xtask check cycles`) for every simulated entry
 /// `<k>` whose `<k>_scalar` was simulated too, or that compares with `sdrk scalar` without one
-/// (not a block entry, R013): SIMD / scalar on both models, rounded to the
-/// two decimals of the published tables as the gate compares them; a SIMD entry that runs the
-/// scalar fails unless its kernel is in `NOT_ACCELERATED` (R013).
+/// (not a block entry, R013): SIMD / scalar on both models, unrounded and at most
+/// 0.5 % above as the gate compares them ([`crate::cycle_gate::SCALAR_MARGIN`]); a SIMD entry
+/// that runs the scalar fails unless its kernel is in `NOT_ACCELERATED` (R013).
 fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
     let mut text = String::new();
     for (kernel, simd) in entries {
@@ -690,12 +690,10 @@ fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
             None => continue,
         };
         let models = ["reference_model", "counter_model"].map(|m| {
-            ours_cycles(simd, m)
-                .zip(match scalar {
-                    Some(s) => ours_cycles(s, m),
-                    None => comparison_cycles(simd, m),
-                })
-                .map(|(s, f)| ((s * 100.0).round(), (f * 100.0).round()))
+            ours_cycles(simd, m).zip(match scalar {
+                Some(s) => ours_cycles(s, m),
+                None => comparison_cycles(simd, m),
+            })
         });
         let [Some(r), Some(c)] = models else {
             continue;
@@ -705,7 +703,7 @@ fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
                 simd.get(*m)
                     .and_then(|v| v.get("ratio"))
                     .and_then(Value::as_f64)
-                    .is_some_and(|x| (x * 100.0).round() == 100.0)
+                    .is_some_and(|x| crate::cycle_gate::within_margin(x, 1.0))
             });
         // A level that runs the scalar passes only for a kernel without a SIMD path at any
         // level (R013).
@@ -713,17 +711,18 @@ fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
         let ok = if delegated {
             listed
         } else {
-            r.0 <= r.1 && c.0 <= c.1
+            crate::cycle_gate::at_most_margin_above(r.0, r.1)
+                && crate::cycle_gate::at_most_margin_above(c.0, c.1)
         };
         let _ = writeln!(
             text,
-            "SIMD vs scalar {kernel}: reference {:.2} / {:.2} ({:.2}), counter {:.2} / {:.2} ({:.2}): {}",
-            r.0 / 100.0,
-            r.1 / 100.0,
-            r.0 / r.1,
-            c.0 / 100.0,
-            c.1 / 100.0,
-            c.0 / c.1,
+            "SIMD vs scalar {kernel}: reference {:.4} / {:.4} ({:+.2} %), counter {:.4} / {:.4} ({:+.2} %): {}",
+            r.0,
+            r.1,
+            (r.0 / r.1 - 1.0) * 100.0,
+            c.0,
+            c.1,
+            (c.0 / c.1 - 1.0) * 100.0,
             match (ok, delegated) {
                 (true, true) => "ok (runs the scalar: not accelerated, R013)",
                 (true, false) => "ok",
@@ -1295,7 +1294,7 @@ mod tests {
     }
 
     #[test]
-    fn the_scalar_verdict_compares_the_published_two_decimals_on_both_models() {
+    fn the_scalar_verdict_compares_unrounded_with_half_a_percent_on_both_models() {
         let mut m = serde_json::Map::new();
         m.insert("k".into(), simulated("volk", (0.1966, 0.2), (0.132, 0.18)));
         m.insert(
@@ -1304,12 +1303,15 @@ mod tests {
         );
         let text = scalar_verdicts(&m);
         assert!(
-            text.contains("SIMD vs scalar k: reference 0.20 / 0.19"),
+            text.contains("SIMD vs scalar k: reference 0.1966 / 0.1943 (+1.18 %)"),
             "{text}"
         );
         assert!(text.contains("SLOWER"), "{text}");
+        // 0.31 % above passes, 0.6 % above on the counter-model alone does not.
         m.insert("k".into(), simulated("volk", (0.1949, 0.2), (0.132, 0.18)));
         assert!(scalar_verdicts(&m).ends_with(": ok\n"));
+        m.insert("k".into(), simulated("volk", (0.1943, 0.2), (0.1377, 0.18)));
+        assert!(scalar_verdicts(&m).contains("SLOWER"));
         // Running the scalar fails ...
         m.insert(
             "k".into(),

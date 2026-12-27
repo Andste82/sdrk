@@ -5,13 +5,13 @@
 //! **SIMD against its own scalar (R013).** A check, never a status: a violation is a
 //! finding of its own and no entry of `benches/limits.json` is derived from it.
 //! For every level and every entry `<k>` whose
-//! results also have `<k>_scalar`, the cycles per sample of ours, rounded to the two decimals
-//! of the published tables, must satisfy `cycles(<k>) <= cycles(<k>_scalar)` on the reference
+//! results also have `<k>_scalar`, the cycles per sample of ours, compared unrounded, must
+//! satisfy `cycles(<k>) <= 1.005 * cycles(<k>_scalar)` ([`SCALAR_MARGIN`]) on the reference
 //! model **and** on the counter-model of the level. A kernel entry without `<k>_scalar` whose
 //! record compares with `sdrk scalar` is judged against that comparison the same way (R013,
 //! [`own_comparisons`]); a block entry is left out, because its comparison runs the block
-//! itself, and is a finding should that comparison ever not be 1.00 ([`check_block_comparisons`]). A SIMD entry that runs the scalar code
-//! (comparison `sdrk scalar`, both ratios `1.00`) is a violation as well (R032,
+//! itself, and is a finding should that comparison ever not be 1 within the margin ([`check_block_comparisons`]). A SIMD entry that runs the scalar code
+//! (comparison `sdrk scalar`, both ratios 1 within the margin either way, [`within_margin`]) is a violation as well (R032,
 //! R013): it passes only when its kernel is in
 //! [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED), the reviewed list of the
 //! kernels without a SIMD path at any level, and a listed entry passes only where it runs the
@@ -486,14 +486,23 @@ pub fn load(dir: &Path) -> anyhow::Result<Results> {
     Ok(out)
 }
 
-/// Cycles per sample in hundredths, as the tables publish them.
-fn hundredths(x: f64) -> i64 {
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "cycles per sample are small numbers"
-    )]
-    let h = (x * 100.0).round() as i64;
-    h
+/// The margin of R013: a SIMD entry may be at most this fraction above its scalar, on each
+/// model, compared unrounded (`cycles(<k>) <= 1.005 * cycles(<k>_scalar)`). The same margin
+/// on both sides makes a tie ([`within_margin`]), the signal that a level runs the scalar.
+pub const SCALAR_MARGIN: f64 = 0.005;
+
+/// Whether `simd` is at most [`SCALAR_MARGIN`] above `scalar`, unrounded (R013).
+#[must_use]
+pub fn at_most_margin_above(simd: f64, scalar: f64) -> bool {
+    simd <= (1.0 + SCALAR_MARGIN) * scalar
+}
+
+/// Whether `a` and `b` tie: each at most [`SCALAR_MARGIN`] above the other, unrounded. Two
+/// measurements of the same code tie; a SIMD path of its own that ties with the scalar cannot
+/// be told apart from it here and brings nothing either.
+#[must_use]
+pub fn within_margin(a: f64, b: f64) -> bool {
+    at_most_margin_above(a, b) && at_most_margin_above(b, a)
 }
 
 /// One SIMD entry and level compared with its scalar (R013).
@@ -514,35 +523,35 @@ pub struct Pair {
 }
 
 /// Whether a SIMD record runs our scalar on its level: comparison `sdrk scalar` and both
-/// ratios 1.00 in the two decimals of the tables.
+/// ratios a tie with 1 ([`within_margin`]).
 #[must_use]
 pub fn runs_the_scalar(r: &Record) -> bool {
     r.compared_with == OWN_SCALAR
-        && hundredths(r.reference.ratio) == 100
-        && hundredths(r.counter.ratio) == 100
+        && within_margin(r.reference.ratio, 1.0)
+        && within_margin(r.counter.ratio, 1.0)
 }
 
 impl Pair {
-    /// Whether the level runs our scalar: comparison `sdrk scalar`, both ratios 1.00; at
-    /// `avx2-runtime`, whose comparison is our fixed `avx2` build, the cycles of the `_scalar`
-    /// entry of that build on both models in the two decimals of the tables (R014).
+    /// Whether the level runs our scalar: comparison `sdrk scalar`, both ratios a tie with 1; at
+    /// `avx2-runtime`, whose comparison is our fixed `avx2` build, a tie with the cycles of the
+    /// `_scalar` entry of that build on both models ([`within_margin`], R014).
     #[must_use]
     pub fn delegated(&self) -> bool {
         if self.level == RUNTIME_LEVEL {
             self.paired
-                && hundredths(self.simd.reference.ours) == hundredths(self.scalar.reference.ours)
-                && hundredths(self.simd.counter.ours) == hundredths(self.scalar.counter.ours)
+                && within_margin(self.simd.reference.ours, self.scalar.reference.ours)
+                && within_margin(self.simd.counter.ours, self.scalar.counter.ours)
         } else {
             runs_the_scalar(&self.simd)
         }
     }
 
-    /// Whether the SIMD entry is at most as slow as its scalar on both models, in the two
-    /// decimals of the tables.
+    /// Whether the SIMD entry is at most [`SCALAR_MARGIN`] above its scalar on both models,
+    /// unrounded.
     #[must_use]
     pub fn holds(&self) -> bool {
-        hundredths(self.simd.reference.ours) <= hundredths(self.scalar.reference.ours)
-            && hundredths(self.simd.counter.ours) <= hundredths(self.scalar.counter.ours)
+        at_most_margin_above(self.simd.reference.ours, self.scalar.reference.ours)
+            && at_most_margin_above(self.simd.counter.ours, self.scalar.counter.ours)
     }
 
     /// Whether the pair passes R013 without a waiver: a level that runs the scalar passes only when
@@ -575,13 +584,12 @@ impl Pair {
     /// The cycles of both sides, for the messages.
     #[must_use]
     pub fn describe(&self) -> String {
-        let c = |x: f64| format!("{:.2}", hundredths(x) as f64 / 100.0);
+        let c = |x: f64| format!("{x:.4}");
         let ratio = |a: f64, b: f64| {
-            let (a, b) = (hundredths(a), hundredths(b));
-            if b == 0 {
+            if b == 0.0 {
                 "-".to_string()
             } else {
-                format!("{:.2}", a as f64 / b as f64)
+                format!("{:+.2} %", (a / b - 1.0) * 100.0)
             }
         };
         let (s, f) = (&self.simd, &self.scalar);
@@ -676,7 +684,7 @@ pub fn own_comparisons(results: &Results, block: fn(&str) -> bool) -> Vec<Pair> 
 
 /// R013: a block entry (`block`) compared with `sdrk scalar` at a SIMD level compares the block
 /// with itself (the measurement binary runs the same code for both sides), so both ratios are
-/// 1.00. A record where they are not shows that the comparison runs other code: the premise of
+/// 1 within the margin ([`runs_the_scalar`]). A record where they are not shows that the comparison runs other code: the premise of
 /// leaving the entry out of R013 ([`own_comparisons`]) no longer holds, and the entry is a
 /// finding until R013 judges it (a `_scalar` entry, or a kernel entry).
 #[must_use]
@@ -700,7 +708,7 @@ pub fn check_block_comparisons(results: &Results, block: fn(&str) -> bool) -> Ve
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "the block entry `{entry}` at `{level}` is compared with `{OWN_SCALAR}` at ratios {:.2} / {:.2} on {} / {}, not 1.00: its comparison runs other code than the block, so R013 must judge it; give it a `_scalar` entry or measure it as a kernel entry",
+                    "the block entry `{entry}` at `{level}` is compared with `{OWN_SCALAR}` at ratios {:.2} / {:.2} on {} / {}, not 1 within 0.5 %: its comparison runs other code than the block, so R013 must judge it; give it a `_scalar` entry or measure it as a kernel entry",
                     r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
@@ -801,7 +809,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R013, R032); write its SIMD path, or add a `cycle_waiver` naming an open issue `#<n>` to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either",
+                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R013, R032); write its SIMD path, or add a `cycle_waiver` naming an open issue `#<n>` to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar (within 0.5 % either way on both models) cannot be told apart here and brings nothing either",
                     pair.entry,
                     pair.level,
                     if pair.level == RUNTIME_LEVEL {
@@ -810,7 +818,7 @@ pub fn judge_scalars(
                             pair.entry
                         )
                     } else {
-                        format!("comparison `{OWN_SCALAR}`, both ratios 1.00")
+                        format!("comparison `{OWN_SCALAR}`, both ratios 1 within 0.5 %")
                     },
                     pair.describe()
                 ),
@@ -819,7 +827,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` is slower than {} in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open issue `#<n>` to benches/limits.json (R013)",
+                    "`{}` at `{}` is slower than {} in simulated cycles: {}; make the SIMD path at most 0.5 % slower on both models, or add a `cycle_waiver` naming an open issue `#<n>` to benches/limits.json (R013)",
                     pair.entry,
                     pair.level,
                     pair.scalar_name(),
@@ -860,8 +868,8 @@ pub fn judge_scalars(
 
 /// R013: an entry of a kernel in
 /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED) (`listed`) must run the scalar
-/// at every SIMD level: its record compares with our scalar (`sdrk scalar`) at 1.00 on both
-/// models. A record that does not (a ratio other than 1.00, or another comparison: a kernel that
+/// at every SIMD level: its record compares with our scalar (`sdrk scalar`) at 1 within the margin on
+/// both models. A record that does not (another ratio, or another comparison: a kernel that
 /// gets a SIMD path is usually measured against a library then) shows a SIMD path: the kernel no
 /// longer belongs on the list, and a switch at some levels only never passes. The levels
 /// without SIMD code (the scalar proxies) and `avx2-runtime`, whose comparison is our own
@@ -884,7 +892,7 @@ pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs), so that R013 judges it like every SIMD entry",
+                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1 / 1 within 0.5 %): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs), so that R013 judges it like every SIMD entry",
                     r.compared_with, r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
@@ -2860,12 +2868,19 @@ mod tests {
         };
         let o = judge(("k", 0.50, 0.70, 0.57, 0.79, "volk"));
         assert_eq!((o.judged, o.findings.len()), (1, 0));
-        // Equal in the two decimals of the tables.
-        let o = judge(("k", 0.5149, 0.70, 0.58, 0.79, "volk"));
+        // Equal passes, unrounded.
+        let o = judge(("k", 0.51, 0.70, 0.58, 0.79, "volk"));
         assert_eq!(o.findings.len(), 0);
+        // 0.96 % above, equal at two decimals, fails: the comparison is unrounded.
+        let o = judge(("k", 0.5149, 0.70, 0.58, 0.79, "volk"));
+        assert_eq!(o.findings.len(), 1);
         let o = judge(("k", 0.52, 0.70, 0.56, 0.79, "volk"));
         assert_eq!(o.findings.len(), 1);
-        assert!(o.findings[0].message.contains("0.52 / 0.51 (1.02)"));
+        assert!(
+            o.findings[0].message.contains("0.5200 / 0.5100 (+1.96 %)"),
+            "{}",
+            o.findings[0].message
+        );
         let o = judge(("k", 0.50, 0.70, 0.59, 0.79, "volk"));
         assert_eq!(o.findings.len(), 1);
         // No scalar record: nothing to judge.
@@ -2878,6 +2893,62 @@ mod tests {
         )
         .unwrap();
         assert_eq!((o.judged, o.findings.len()), (0, 0));
+    }
+
+    #[test]
+    fn r013_allows_half_a_percent_above_the_scalar_unrounded_on_both_models() {
+        let judge = |simd: (f64, f64), scalar: (f64, f64)| {
+            judge_scalars(
+                &results(
+                    &[
+                        ("k", simd.0, 0.28, simd.1, 0.30, "volk"),
+                        ("k_scalar", scalar.0, 0.28, scalar.1, 0.29, "CMSIS-DSP"),
+                    ],
+                    "avx2",
+                ),
+                "{}",
+                NONE,
+                NONE,
+                false,
+            )
+            .unwrap()
+            .findings
+        };
+        // `scale` at `avx2` (CI run 52111537318): 0.2553 / 0.1761 against 0.2548 / 0.1757,
+        // +0.2 % on both models, 0.26 against 0.25 at two decimals: passes.
+        let f = judge((0.2553, 0.1761), (0.2548, 0.1757));
+        assert!(f.is_empty(), "{f:?}");
+        // +4 %, the same at two decimals (0.25 / 0.25 and 0.245 / 0.245): fails.
+        let f = judge((0.2549, 0.1761), (0.2450, 0.1757));
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].message.contains("+4.04 %"), "{}", f[0].message);
+        // The boundary, 1.005 times the scalar (0.256074): just below passes, just above fails,
+        // on either model.
+        assert_eq!(judge((0.25607, 0.1757), (0.2548, 0.1757)).len(), 0);
+        assert_eq!(judge((0.25608, 0.1757), (0.2548, 0.1757)).len(), 1);
+        assert_eq!(judge((0.2548, 0.25607), (0.2548, 0.2548)).len(), 0);
+        assert_eq!(judge((0.2548, 0.25608), (0.2548, 0.2548)).len(), 1);
+        // A waiver where the pair now holds is stale.
+        let waiver = r#"{"k": {"avx2": {"status": "info", "info_reason": "x", "cycle_waiver": "0.2 % slower; #9"}}}"#;
+        let o = judge_scalars(
+            &results(
+                &[
+                    ("k", 0.2553, 0.28, 0.1761, 0.30, "volk"),
+                    ("k_scalar", 0.2548, 0.28, 0.1757, 0.29, "CMSIS-DSP"),
+                ],
+                "avx2",
+            ),
+            waiver,
+            NONE,
+            NONE,
+            false,
+        )
+        .unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        assert!(o.findings[0].message.contains("remove the waiver"));
+        // The tie that shows the scalar: within the margin either way, on both models.
+        assert!(within_margin(1.004, 1.0) && within_margin(0.996, 1.0));
+        assert!(!within_margin(1.006, 1.0) && !within_margin(0.994, 1.0));
     }
 
     /// Only the entry `k` is in `NOT_ACCELERATED`.
@@ -2924,7 +2995,7 @@ mod tests {
             m.contains("`k` at `avx2-runtime` is slower than `k_scalar`"),
             "{m}"
         );
-        assert!(m.contains("5.62 / 5.33"), "{m}");
+        assert!(m.contains("5.6200 / 5.3300"), "{m}");
         // A `cycle_waiver` naming an open issue postpones it (R021) ...
         let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "slower on alderlake; #9"}}}"#;
         let o = judge_scalars(&slower, waiver, NONE, NONE, false).unwrap();
@@ -2993,14 +3064,19 @@ mod tests {
         let o = judge_scalars(&ties, waiver, K_LISTED, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         assert!(o.findings[0].message.contains("remove the waiver"));
-        // A listed kernel slower than the scalar of its build is judged by its cycles, as at
-        // every level: the list does not cover it ...
-        let slower = runtime_pair((7.31, 8.11), (7.30, 8.11));
+        // A tie within 0.5 % either way is the same signal (+0.14 %).
+        let near = runtime_pair((7.31, 8.10), (7.30, 8.11));
+        let o = judge_scalars(&near, "{}", NONE, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        assert!(o.findings[0].message.contains("runs the scalar code"));
+        // A listed kernel more than 0.5 % slower than the scalar of its build is judged by its
+        // cycles, as at every level: the list does not cover it ...
+        let slower = runtime_pair((7.35, 8.11), (7.30, 8.11));
         let o = judge_scalars(&slower, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!((o.findings.len(), o.not_accelerated), (1, 0));
         assert!(o.findings[0].message.contains("is slower than `k_scalar`"));
         // ... and one faster passes.
-        let faster = runtime_pair((7.29, 8.11), (7.30, 8.11));
+        let faster = runtime_pair((7.25, 8.11), (7.30, 8.11));
         let o = judge_scalars(&faster, "{}", K_LISTED, NONE, false).unwrap();
         assert_eq!((o.findings.len(), o.not_accelerated), (0, 0));
         // The record's comparison (`ours at avx2` at 1.00) says nothing there: a level of its own
@@ -3037,8 +3113,12 @@ mod tests {
                 .message
                 .contains("`k` at `avx2` runs the scalar code")
         );
-        assert!(o.findings[0].message.contains("0.26 / 0.26 (1.00)"));
-        // ... a tie on the two decimals as well (`qam_soft_bits_qpsk` at `avx2`: 1.0038 /
+        assert!(
+            o.findings[0].message.contains("0.2600 / 0.2600 (+0.00 %)"),
+            "{}",
+            o.findings[0].message
+        );
+        // ... a tie within 0.5 % either way as well (`qam_soft_bits_qpsk` at `avx2`: 1.0038 /
         // 0.9969) ...
         let tie = results(
             &[("k", 0.2628, 0.2618, 0.2000, 0.2007, "sdrk scalar")],
@@ -3139,7 +3219,7 @@ mod tests {
 
     #[test]
     fn a_level_that_runs_the_scalar_fails_unless_its_kernel_is_not_accelerated() {
-        // R013: the comparison `sdrk scalar` with both ratios 1.00 is a SIMD entry that runs the
+        // R013: the comparison `sdrk scalar` with both ratios 1 is a SIMD entry that runs the
         // scalar code (R032).
         let fb = ("k_scalar", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
         let runs = results(&[("k", 0.98, 0.98, 1.03, 1.03, "sdrk scalar"), fb], "sse2");
@@ -3198,7 +3278,7 @@ mod tests {
 
     #[test]
     fn a_ratio_below_one_against_the_own_scalar_is_judged_by_its_cycles() {
-        // Not 1.00 on both models: a SIMD path of its own, judged by its cycles as every pair.
+        // Not 1 within 0.5 % on both models: a SIMD path of its own, judged by its cycles as every pair.
         let fb = ("k_scalar", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
         let o = judge_scalars(
             &results(&[("k", 0.98, 0.97, 1.03, 1.02, "sdrk scalar"), fb], "sse2"),

@@ -21,8 +21,12 @@ impl XcorrFft<C32> for Scalar {
         Sc: AsRef<[C32]> + AsMut<[C32]>,
         Tw: AsRef<[C32]>,
     {
-        xcorr_fft_with(state, input, output, |args| {
-            overlap_save_block(&Scalar, args)
-        })
+        xcorr_fft_with(
+            state,
+            input,
+            output,
+            |args| overlap_save_block(&Scalar, args),
+            <[C32]>::copy_from_slice,
+        )
     }
 }

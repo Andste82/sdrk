@@ -331,8 +331,10 @@ pub type BlockArgs<'a, T, Tw> = (
 /// The driver of every `xcorr_fft` implementation: runs the whole blocks that fit the input and
 /// the output, calls `block(history, x, spectrum, scratch, plan, y)` for each (`x` the `B` new
 /// input samples, `y` the `B` outputs of the block) and then advances the history to the last
-/// `L - 1` samples of `x` (a copy; `B > L - 1` because `N >= 2 L`). The driver does not touch the
-/// scratch, so `block` may keep data in it from one block of a call to the next.
+/// `L - 1` samples of `x` with `advance(history, last)` (a copy of equal lengths, `B > L - 1`
+/// because `N >= 2 L`; `<[T]>::copy_from_slice` but where a level copies faster another way,
+/// K-xcorr_fft-7). The driver does not touch the scratch, so `block` may keep data in it from one
+/// block of a call to the next.
 ///
 /// # Errors
 /// The errors of `block`.
@@ -341,11 +343,12 @@ pub type BlockArgs<'a, T, Tw> = (
     reason = "a backend calls it at its dispatched level, whose target features the block must inherit"
 )]
 #[inline(always)]
-pub fn xcorr_fft_with<T, S, Sh, Sc, Tw, K>(
+pub fn xcorr_fft_with<T, S, Sh, Sc, Tw, K, A>(
     s: &mut XcorrFftState<T, S, Sh, Sc, Tw>,
     input: &[T],
     output: &mut [T],
     mut block: K,
+    mut advance: A,
 ) -> Result<Progress>
 where
     T: ComplexSample,
@@ -354,6 +357,7 @@ where
     Sc: AsRef<[T]> + AsMut<[T]>,
     Tw: AsRef<[T]>,
     K: FnMut(BlockArgs<'_, T, Tw>) -> Result<()>,
+    A: FnMut(&mut [T], &[T]),
 {
     let b = s.block_size();
     let keep = s.taps_len - 1;
@@ -374,7 +378,7 @@ where
         .take(blocks)
     {
         block((&*history, x, spectrum, &mut *scratch, plan, y))?;
-        history.copy_from_slice(x.get(b - keep..).ok_or_else(internal)?);
+        advance(history, x.get(b - keep..).ok_or_else(internal)?);
     }
     let done = blocks * b;
     Ok(Progress {

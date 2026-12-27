@@ -210,18 +210,43 @@ fn zip_f32<S: SimdToken, const MUL: bool>(simd: S, a: &[f32], b: &[f32], out: &m
         }
         return;
     }
-    whole_zip_token(
-        S::f32s::LEN,
-        8,
-        a,
-        b,
-        out,
-        |a, b, o| {
-            let (x, y) = (S::f32s::from_slice(simd, a), S::f32s::from_slice(simd, b));
-            if MUL { x * y } else { x + y }.store_slice(o);
-        },
-        |x, y| if MUL { x * y } else { x + y },
-    );
+    let l = S::f32s::LEN;
+    let op = |x: S::f32s, y: S::f32s| if MUL { x * y } else { x + y };
+    let vector = |a: &[f32], b: &[f32], o: &mut [f32]| {
+        op(S::f32s::from_slice(simd, a), S::f32s::from_slice(simd, b)).store_slice(o);
+    };
+    let scalar = |x: f32, y: f32| if MUL { x * y } else { x + y };
+    // x86 (K-add-7): groups of 32 vectors in pairs, as the `Q15` sums (K-add-3) and as the loop
+    // that LLVM makes of the scalar's four runs of 32 lanes. In groups of eight vectors the
+    // step of the loop costs `znver2` most of a cycle per eight stores.
+    if cfg!(target_arch = "x86_64") {
+        whole_zip(
+            l,
+            32,
+            a,
+            b,
+            out,
+            |a, b, o| {
+                for ((a, b), o) in a
+                    .chunks_exact(2 * l)
+                    .zip(b.chunks_exact(2 * l))
+                    .zip(o.chunks_exact_mut(2 * l))
+                {
+                    let (a0, a1) = a.split_at(l);
+                    let (b0, b1) = b.split_at(l);
+                    let (o0, o1) = o.split_at_mut(l);
+                    let s0 = op(S::f32s::from_slice(simd, a0), S::f32s::from_slice(simd, b0));
+                    let s1 = op(S::f32s::from_slice(simd, a1), S::f32s::from_slice(simd, b1));
+                    s0.store_slice(o0);
+                    s1.store_slice(o1);
+                }
+            },
+            vector,
+            scalar,
+        );
+        return;
+    }
+    whole_zip_token(l, 8, a, b, out, vector, scalar);
 }
 
 dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_f32(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, false>);

@@ -65,12 +65,19 @@ fn scale_q15<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16], gain: i16, d
 fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     let l = S::f32s::LEN;
     let g = S::f32s::splat(simd, gain);
-    let n = input.len().min(out.len()) / (8 * l) * (8 * l);
+    // Blocks of 32 vectors on x86 (K-scale-4), in pairs; eight elsewhere.
+    let v = if cfg!(target_arch = "x86_64") { 32 } else { 8 };
+    let n = input.len().min(out.len()) / (v * l) * (v * l);
     let (ib, ir) = input.split_at(n);
     let (ob, or) = out.split_at_mut(n);
-    for (i, o) in ib.chunks_exact(8 * l).zip(ob.chunks_exact_mut(8 * l)) {
-        for (i, o) in i.chunks_exact(l).zip(o.chunks_exact_mut(l)) {
-            (S::f32s::from_slice(simd, i) * g).store_slice(o);
+    for (i, o) in ib.chunks_exact(v * l).zip(ob.chunks_exact_mut(v * l)) {
+        for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
+            let (i0, i1) = i.split_at(l);
+            let (o0, o1) = o.split_at_mut(l);
+            let p0 = S::f32s::from_slice(simd, i0) * g;
+            let p1 = S::f32s::from_slice(simd, i1) * g;
+            p0.store_slice(o0);
+            p1.store_slice(o1);
         }
     }
     for (i, o) in ir.iter().zip(or) {

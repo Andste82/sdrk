@@ -8,8 +8,9 @@ Written from the standards (R126), independently of the Rust code; exact integer
   the parity of ``g_i & r`` XOR bit ``i`` of ``inverted``; the encoder starts in state 0, the
   input carries the ``k - 1`` zero tail bits. TETRA: EN 300 392-2 V3.8.1, clause 8.2.3.1.1,
   ``G1 = 1 + D + D^4``, ``G2 = 1 + D^2 + D^3 + D^4``, ``G3 = 1 + D + D^2 + D^4``,
-  ``G4 = 1 + D + D^3 + D^4``; ``K7_R2`` 171, 133 octal and ``K7_R4`` 133, 171, 145, 133 octal
-  (EN 300 401, clause 11.1), written with the current bit as the most significant tap.
+  ``G4 = 1 + D + D^3 + D^4``; ``K7_R2`` 171, 133 octal and the DAB mother code 133, 171, 145,
+  133 octal (EN 300 401, clause 11.1), written with the current bit as the most significant
+  tap.
 - **Decoder**: the textbook exact-integer Viterbi decoder. The branch metric of a branch with
   the outputs ``c_i`` is ``sum (2 c_i - 1) q_i``; the start metrics are 0 for state 0 and
   ``-B``, ``B = 2 (k - 1) n 128 + 1``, for every other state; the predecessors of ``s'`` are
@@ -44,7 +45,7 @@ def reverse(g, k):
 
 
 K7_R2 = (7, [reverse(0o171, 7), reverse(0o133, 7)])
-K7_R4 = (7, [reverse(0o133, 7), reverse(0o171, 7), reverse(0o145, 7), reverse(0o133, 7)])
+DAB = (7, [reverse(0o133, 7), reverse(0o171, 7), reverse(0o145, 7), reverse(0o133, 7)])
 K3_R2 = (3, [reverse(0o7, 3), reverse(0o5, 3)])
 # A code of rate 1/4 with K = 9 (bits 0 and 8 set in every generator).
 K9_R4 = (9, [0o463, 0o535, 0o733, 0o745])
@@ -210,7 +211,12 @@ def k7_r2(rng):
 @case(kernel="viterbi", name="k7_r4", seed=914)
 def k7_r4(rng):
     return make(
-        K7_R4, 256, 64, 60, rng, "K7_R4 (133, 171, 145, 133 octal), 256 steps, +-64, sigma 60"
+        DAB,
+        256,
+        64,
+        60,
+        rng,
+        "the DAB mother code (133, 171, 145, 133 octal), 256 steps, +-64, sigma 60",
     )
 
 
@@ -285,7 +291,7 @@ def crc_tetra(rng):
         },
         tolerance={"class": "bit_exact"},
         model="int",
-        notes="CrcSpec::TETRA: messages of the lengths K1 of params one after another in bits, "
+        notes="tetra::CRC (CRC-16/GENIBUS): messages of the lengths K1 of params one after another in bits, "
         "parity their 16 parity bits each, highest coefficient first, by formulas 8.14 to 8.18 "
         "of EN 300 392-2 as polynomial arithmetic over GF(2); exact",
     )

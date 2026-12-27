@@ -26,11 +26,11 @@ MAX_PAYLOAD = 253
 MODE_S_FRAME = bytes.fromhex("8D4840D6202CC371C32CE0576098")
 
 
-def crc16_ccitt_false(d):
+def crc16_ibm_3740(d):
     return binascii.crc_hqx(d, 0xFFFF)
 
 
-def crc16_x25(d):
+def crc16_ibm_sdlc(d):
     """Bitwise model: poly 0x1021 reflected (0x8408), init 0xFFFF, xorout 0xFFFF."""
     crc = 0xFFFF
     for b in d:
@@ -40,11 +40,11 @@ def crc16_x25(d):
     return crc ^ 0xFFFF
 
 
-def crc32(d):
+def crc32_iso_hdlc(d):
     return binascii.crc32(d) & 0xFFFFFFFF
 
 
-def crc24_adsb(d):
+def crc24_fff409(d):
     """Bitwise model: poly 0xFFF409, init 0, MSB first, no xorout."""
     crc = 0
     for b in d:
@@ -57,11 +57,11 @@ def crc24_adsb(d):
 
 def _self_test():
     check = b"123456789"
-    assert crc16_ccitt_false(check) == 0x29B1
-    assert crc16_x25(check) == 0x906E
-    assert crc32(check) == 0xCBF43926
-    assert crc24_adsb(MODE_S_FRAME) == 0
-    assert crc24_adsb(MODE_S_FRAME[:11]) == 0x576098
+    assert crc16_ibm_3740(check) == 0x29B1
+    assert crc16_ibm_sdlc(check) == 0x906E
+    assert crc32_iso_hdlc(check) == 0xCBF43926
+    assert crc24_fff409(MODE_S_FRAME) == 0
+    assert crc24_fff409(MODE_S_FRAME[:11]) == 0x576098
 
 
 _self_test()
@@ -100,16 +100,16 @@ def crc_case(func, notes):
 
 
 case("proto", "crc16_ccitt_false", SEED)(
-    crc_case(crc16_ccitt_false, "binascii.crc_hqx(d, 0xFFFF); 69 messages of 0 to 256 bytes")
+    crc_case(crc16_ibm_3740, "binascii.crc_hqx(d, 0xFFFF); 69 messages of 0 to 256 bytes")
 )
 case("proto", "crc16_x25", SEED)(
-    crc_case(crc16_x25, "bitwise model of CRC-16/X-25; 69 messages of 0 to 256 bytes")
+    crc_case(crc16_ibm_sdlc, "bitwise model of CRC-16/X-25; 69 messages of 0 to 256 bytes")
 )
 case("proto", "crc32", SEED)(
-    crc_case(crc32, "binascii.crc32; 69 messages of 0 to 256 bytes (i32 bit patterns)")
+    crc_case(crc32_iso_hdlc, "binascii.crc32; 69 messages of 0 to 256 bytes (i32 bit patterns)")
 )
 case("proto", "crc24_adsb", SEED)(
-    crc_case(crc24_adsb, "bitwise model of the Mode S CRC-24; 69 messages of 0 to 256 bytes")
+    crc_case(crc24_fff409, "bitwise model of the Mode S CRC-24; 69 messages of 0 to 256 bytes")
 )
 
 
@@ -117,7 +117,7 @@ def frame_bits(payload, preamble_bytes):
     """The framing of ``sdrk_proto::frame``: bytes of the frame, MSB first, as 0/1 values."""
     assert len(payload) <= MAX_PAYLOAD
     body = bytes([len(payload)]) + payload
-    crc = crc16_ccitt_false(body)
+    crc = crc16_ibm_3740(body)
     frame = (
         bytes([0x55] * preamble_bytes)
         + SYNC_WORD.to_bytes(4, "big")

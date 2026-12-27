@@ -2,7 +2,7 @@
 
 ## Contract
 
-- No kernel. Every packet is one HDLC frame of `sdrk_proto::hdlc` (AX.25): `preamble_flags` flags `0x7E`, the payload and its FCS (CRC-16/X-25, low byte first, computed once per frame) with a 0 stuffed after every five 1s, then `tail_flags` flags; bytes least significant bit first, one sample of +1.0 or -1.0 per bit.
+- No kernel. Every packet is one HDLC frame of `sdrk_proto::hdlc` (AX.25): `preamble_flags` flags `0x7E`, the payload and its FCS (CRC-16/IBM-SDLC, `sdrk_proto::crc::crc16_ibm_sdlc`, low byte first, computed once per frame) with a 0 stuffed after every five 1s, then `tail_flags` flags; bytes least significant bit first, one sample of +1.0 or -1.0 per bit.
 - With `nrzi` a 0 changes the level and a 1 keeps it; the level starts at -1.0 and runs on across frames and idle flags. Idle calls send flags whose bit phase continues across calls.
 - Timing `Source` with the ratio `hdlc::max_bits(256, preamble_flags, tail_flags)` samples per packet, delay 0.
 

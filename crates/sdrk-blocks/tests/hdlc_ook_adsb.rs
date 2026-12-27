@@ -36,7 +36,7 @@ use sdrk_blocks::{
     Packets, ParamValue, StreamElem, TED_GAIN_OOK,
 };
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
-use sdrk_proto::crc::crc24_adsb;
+use sdrk_proto::crc::crc24_fff409;
 use sdrk_proto::hdlc;
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
@@ -833,11 +833,11 @@ fn random_df17(rng: &mut Pcg32) -> [u8; 14] {
     for b in &mut f[1..11] {
         *b = rng.next_u32() as u8;
     }
-    let crc = crc24_adsb(&f[..11]);
+    let crc = crc24_fff409(&f[..11]);
     f[11] = (crc >> 16) as u8;
     f[12] = (crc >> 8) as u8;
     f[13] = crc as u8;
-    assert_eq!(crc24_adsb(&f), 0);
+    assert_eq!(crc24_fff409(&f), 0);
     f
 }
 
@@ -856,7 +856,7 @@ fn adsb_decodes_a_df17_frame_in_noise() {
 /// `body` with its 24 parity bits: the CRC-24 of the body xor `overlay` (the address of an
 /// address/parity frame, 0 for a checked frame).
 fn with_parity(body: &[u8], overlay: u32) -> Vec<u8> {
-    let p = crc24_adsb(body) ^ overlay;
+    let p = crc24_fff409(body) ^ overlay;
     let mut f = body.to_vec();
     f.extend_from_slice(&p.to_be_bytes()[1..]);
     f

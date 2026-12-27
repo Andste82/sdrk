@@ -5,7 +5,7 @@
 //! downlink format (DF); in the all-call reply (DF 11) and the extended squitter (DF 17, and
 //! DF 18 of non-transponder devices) the next three bits are the capability and bytes 1 to 3
 //! the 24-bit ICAO aircraft address. The last 24 bits are the parity: for DF 17 and 18 the
-//! [`crc24_adsb`] of the message, so the CRC over the whole frame is 0 when it has no error.
+//! [`crc24_fff409`] of the message, so the CRC over the whole frame is 0 when it has no error.
 //! In the other formats the parity is combined with the address (or an interrogator code)
 //! and cannot be checked without it.
 //!
@@ -34,7 +34,11 @@
 //! assert_eq!(id.callsign_str(), "KLM1023");
 //! ```
 
-use crate::crc::crc24_adsb;
+use crate::crc::{CrcSpec, crc24_fff409};
+
+/// The parity of Mode S: the CRC-24 of polynomial `0xFFF409`, init 0, most significant bit
+/// first, no final xor ([`CrcSpec::CRC24_FFF409`], computed per byte by [`crc24_fff409`]).
+pub const CRC: CrcSpec = CrcSpec::CRC24_FFF409;
 
 /// The bytes of a long (112-bit) frame.
 pub const LONG_FRAME_BYTES: usize = 14;
@@ -52,7 +56,7 @@ pub const SHORT_FRAME_BYTES: usize = 7;
 /// assert!(!sdrk_proto::adsb::crc_ok(&frame));
 /// ```
 pub fn crc_ok(frame: &[u8; LONG_FRAME_BYTES]) -> bool {
-    crc24_adsb(frame) == 0
+    crc24_fff409(frame) == 0
 }
 
 /// The downlink format of `frame`: its first five bits (0 for an empty slice).

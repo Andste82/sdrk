@@ -55,7 +55,7 @@ fn layout_of_a_frame() {
     assert_eq!(sync, SYNC_WORD);
     assert_eq!(byte(6), 2);
     assert_eq!((byte(7), byte(8)), (0xA5, 0x00));
-    let crc = sdrk_proto::crc::crc16_ccitt_false(&[2, 0xA5, 0x00]);
+    let crc = sdrk_proto::crc::crc16_ibm_3740(&[2, 0xA5, 0x00]);
     assert_eq!(u16::from_be_bytes([byte(9), byte(10)]), crc);
 }
 

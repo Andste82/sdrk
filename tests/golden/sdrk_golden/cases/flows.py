@@ -46,7 +46,7 @@ import math
 import numpy as np
 
 from ..registry import Array, case
-from .proto import crc16_x25, crc24_adsb
+from .proto import crc16_ibm_sdlc, crc24_fff409
 
 # ---------------------------------------------------------------------------------------------
 # Bell 202 AFSK with HDLC (AX.25)
@@ -106,7 +106,7 @@ def aprs_frame(rng):
 
 def hdlc_bits(frame, preamble_flags, tail_flags):
     """Flags, the frame and its FCS (CRC-16/X-25, low byte first) with bit stuffing, flags."""
-    fcs = crc16_x25(frame)
+    fcs = crc16_ibm_sdlc(frame)
     data = frame + bytes([fcs & 0xFF, fcs >> 8])
     bits = FLAG_BITS * preamble_flags
     ones = 0
@@ -217,13 +217,13 @@ def mode_s_frame(rng, df, nbytes, icao=None):
     if df == 17:
         head = bytes([(df << 3) | 5]) + icao.to_bytes(3, "big")
         body = head + rng.integers(0, 256, size=7, dtype=np.uint8).tobytes()
-        return body + crc24_adsb(body).to_bytes(3, "big"), icao
+        return body + crc24_fff409(body).to_bytes(3, "big"), icao
     if df == 11:
         body = bytes([(df << 3) | 5]) + icao.to_bytes(3, "big")
     else:
         body = bytes([(df << 3) | int(rng.integers(0, 8))]) + rng.integers(0, 256, size=3, dtype=np.uint8).tobytes()
     assert len(body) == nbytes - 3
-    return body + (crc24_adsb(body) ^ icao).to_bytes(3, "big"), icao
+    return body + (crc24_fff409(body) ^ icao).to_bytes(3, "big"), icao
 
 
 def frame_pulses(frame):
@@ -357,7 +357,7 @@ def adsb_short_frames(rng):
         elif kind == "df11_checked":
             icao = int(rng.integers(0, 1 << 24))
             body = bytes([(11 << 3) | 5]) + icao.to_bytes(3, "big")
-            frame = body + crc24_adsb(body).to_bytes(3, "big")
+            frame = body + crc24_fff409(body).to_bytes(3, "big")
             addresses.append(icao)
             df, out = 11, "crc_ok"
         else:

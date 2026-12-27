@@ -3,13 +3,16 @@
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
-//! | `crc16_ccitt_false` | `sdrk_proto::crc` | GNU Radio `gr::digital::crc` | one input byte |
-//! | `crc16_x25` | `sdrk_proto::crc` | GNU Radio `gr::digital::crc` | one input byte |
-//! | `crc32` | `sdrk_proto::crc` | GNU Radio `gr::digital::crc` | one input byte |
-//! | `crc24_adsb` | `sdrk_proto::crc` | GNU Radio `gr::digital::crc` | one input byte |
+//! | `crc16_ccitt_false` | `sdrk_proto::crc::crc16_ibm_3740` | GNU Radio `gr::digital::crc` | one input byte |
+//! | `crc16_x25` | `sdrk_proto::crc::crc16_ibm_sdlc` | GNU Radio `gr::digital::crc` | one input byte |
+//! | `crc32` | `sdrk_proto::crc::crc32_iso_hdlc` | GNU Radio `gr::digital::crc` | one input byte |
+//! | `crc24_adsb` | `sdrk_proto::crc::crc24_fff409` | GNU Radio `gr::digital::crc` | one input byte |
 //! | `frame_decode` | `sdrk_proto::frame::Decoder` | none (`info`) | one input bit |
 //! | `frame_encode_block` | `sdrk_blocks::FrameEncodeBlock` | none (`info`) | one output sample (one bit) |
 //! | `frame_decode_block` | `sdrk_blocks::FrameDecodeBlock` | none (`info`) | one input sample (one soft bit) |
+//!
+//! The CRC entries keep the names they had before the functions were named by the CRC
+//! catalogue: the entry names are the keys of the records and limits.
 //!
 //! `sdrk-proto` has no backends and no SIMD (the CRCs are byte-serial table lookups over at
 //! most 256 bytes, the decoder a bit-serial state machine), so `ours` and `scalar` run the
@@ -48,23 +51,23 @@ use super::{Impl, Kernel, Layout, Pcg32};
 /// One of the four CRCs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Crc {
-    /// CRC-16/CCITT-FALSE.
-    Ccitt,
-    /// CRC-16/X-25.
-    X25,
+    /// CRC-16/IBM-3740.
+    Ibm3740,
+    /// CRC-16/IBM-SDLC.
+    IbmSdlc,
     /// CRC-32/ISO-HDLC.
-    Crc32,
-    /// CRC-24 of Mode S.
-    Adsb,
+    IsoHdlc,
+    /// The CRC-24 of polynomial `0xFFF409`.
+    Fff409,
 }
 
 impl Crc {
     fn run(self, d: &[u8]) -> u32 {
         match self {
-            Crc::Ccitt => u32::from(crc::crc16_ccitt_false(d)),
-            Crc::X25 => u32::from(crc::crc16_x25(d)),
-            Crc::Crc32 => crc::crc32(d),
-            Crc::Adsb => crc::crc24_adsb(d),
+            Crc::Ibm3740 => u32::from(crc::crc16_ibm_3740(d)),
+            Crc::IbmSdlc => u32::from(crc::crc16_ibm_sdlc(d)),
+            Crc::IsoHdlc => crc::crc32_iso_hdlc(d),
+            Crc::Fff409 => crc::crc24_fff409(d),
         }
     }
 
@@ -72,10 +75,10 @@ impl Crc {
     fn model(self, d: &[u8]) -> u32 {
         // (width, poly, init, reflected, xorout)
         let (width, poly, init, reflected, xorout): (u32, u32, u32, bool, u32) = match self {
-            Crc::Ccitt => (16, 0x1021, 0xFFFF, false, 0),
-            Crc::X25 => (16, 0x1021, 0xFFFF, true, 0xFFFF),
-            Crc::Crc32 => (32, 0x04C1_1DB7, 0xFFFF_FFFF, true, 0xFFFF_FFFF),
-            Crc::Adsb => (24, 0x00FF_F409, 0, false, 0),
+            Crc::Ibm3740 => (16, 0x1021, 0xFFFF, false, 0),
+            Crc::IbmSdlc => (16, 0x1021, 0xFFFF, true, 0xFFFF),
+            Crc::IsoHdlc => (32, 0x04C1_1DB7, 0xFFFF_FFFF, true, 0xFFFF_FFFF),
+            Crc::Fff409 => (24, 0x00FF_F409, 0, false, 0),
         };
         let mask = if width == 32 {
             u32::MAX
@@ -105,10 +108,10 @@ impl Crc {
     /// library.
     fn gnuradio(self) -> Option<GrCrc> {
         let (width, poly, init, reflected, xorout): (u32, u64, u64, bool, u64) = match self {
-            Crc::Ccitt => (16, 0x1021, 0xFFFF, false, 0),
-            Crc::X25 => (16, 0x1021, 0xFFFF, true, 0xFFFF),
-            Crc::Crc32 => (32, 0x04C1_1DB7, 0xFFFF_FFFF, true, 0xFFFF_FFFF),
-            Crc::Adsb => (24, 0x00FF_F409, 0, false, 0),
+            Crc::Ibm3740 => (16, 0x1021, 0xFFFF, false, 0),
+            Crc::IbmSdlc => (16, 0x1021, 0xFFFF, true, 0xFFFF),
+            Crc::IsoHdlc => (32, 0x04C1_1DB7, 0xFFFF_FFFF, true, 0xFFFF_FFFF),
+            Crc::Fff409 => (24, 0x00FF_F409, 0, false, 0),
         };
         GrCrc::new(width, poly, init, xorout, reflected, reflected)
     }
@@ -494,7 +497,7 @@ mod tests {
     /// GNU Radio's `gr::digital::crc` included when the reference is linked.
     #[test]
     fn the_crc_entries_match_the_model() {
-        for which in [Crc::Ccitt, Crc::X25, Crc::Crc32, Crc::Adsb] {
+        for which in [Crc::Ibm3740, Crc::IbmSdlc, Crc::IsoHdlc, Crc::Fff409] {
             let mut rng = Pcg32::new(479);
             let layout = Layout {
                 n: 1000,

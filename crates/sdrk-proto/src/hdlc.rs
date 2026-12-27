@@ -5,7 +5,7 @@
 //! | --- | --- |
 //! | flags | [`FLAG`] `0x7E` (`01111110`), sent before and after a frame and between frames |
 //! | payload | the packet bytes, each least significant bit first |
-//! | FCS | [`crc16_x25`] of the payload, low byte first (each byte least significant bit first) |
+//! | FCS | [`crc16_ibm_sdlc`] of the payload, low byte first (each byte least significant bit first) |
 //!
 //! Between the flags (over payload and FCS) a 0 bit is inserted after every five 1 bits in a
 //! row (bit stuffing), so the data never shows six 1s; six 1s between two 0s are a flag, seven
@@ -39,7 +39,7 @@
 //! # Ok::<(), sdrk_proto::Error>(())
 //! ```
 
-use crate::crc::crc16_x25;
+use crate::crc::crc16_ibm_sdlc;
 use crate::error::{Error, Result};
 use crate::packet::{MAX_PACKET_BYTES, Packet, PacketFlags};
 
@@ -134,7 +134,7 @@ impl Encoder {
         let tail_bits = tail_flags.checked_mul(8).ok_or(too_many)?;
         Ok(Self {
             packet: *packet,
-            fcs: crc16_x25(packet.data()),
+            fcs: crc16_ibm_sdlc(packet.data()),
             preamble_bits,
             tail_bits,
             body_bits: (len + FCS_BYTES) * 8,
@@ -144,7 +144,7 @@ impl Encoder {
         })
     }
 
-    /// The frame check sequence of the frame ([`crc16_x25`] of the payload).
+    /// The frame check sequence of the frame ([`crc16_ibm_sdlc`] of the payload).
     pub fn fcs(&self) -> u16 {
         self.fcs
     }
@@ -418,7 +418,7 @@ impl Decoder {
         }
         let (payload, fcs) = self.body.get(..n)?.split_at_checked(n - FCS_BYTES)?;
         let sent = u16::from_le_bytes([*fcs.first()?, *fcs.get(1)?]);
-        let ok = crc16_x25(payload) == sent;
+        let ok = crc16_ibm_sdlc(payload) == sent;
         if !ok && !self.emit_bad {
             return None;
         }

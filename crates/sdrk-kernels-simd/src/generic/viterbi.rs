@@ -6,13 +6,17 @@
 //! contiguous loads, the branch metric `b_j` of the register `2j` gives
 //! `m0 = (lo + b, lo − b)` for the new states `(2j, 2j + 1)` and the differences
 //! `d = (hi − lo − 2b, hi − lo + 2b)` of the path through the upper predecessor; the new metric
-//! is `m0 + max(d, 0)` and the decision `d > 0`, in wrapping `i16` as the scalar. The even/odd
-//! states are interleaved by the unpacks of the level (`punpcklwd`/`punpckhwd`, `zip1`/`zip2`,
-//! `i16x8.shuffle`; AVX2 fixes the 128-bit lanes of the metrics by `vperm2i128`, AVX-512
-//! interleaves the two halves by `vpermt2w`), the decisions come from the compare masks in state
-//! order (`packsswb` and `pmovmskb`; at AVX-512 the mask registers of the two compares of the
-//! even and odd states spread to the even and odd bits by `pdep`; a narrowing and a weighted sum
-//! at NEON, `i8x16.narrow_i16x8_s` and `i8x16.bitmask` at SIMD128).
+//! is `m0 + max(d, 0)` and the decision `d > 0`, in wrapping `i16` as the scalar. SSE2, SSE4.2
+//! and NEON form the negated differences `e = −d` instead: the new metric is
+//! `m0 − min(e, 0)` and the decision the sign bit of `e`, which a saturating pack keeps (`e` is
+//! never −2^15 by the bound of the metrics, so the sign is the decision of the scalar), with no
+//! compare. The even/odd states are interleaved by the unpacks of the level
+//! (`punpcklwd`/`punpckhwd`, `zip1`/`zip2`, `i16x8.shuffle`; AVX2 fixes the 128-bit lanes of the
+//! metrics by `vperm2i128`, AVX-512 interleaves the two halves by `vpermt2w`), the decisions come
+//! in state order (`packsswb` and `pmovmskb` of the signs; at AVX-512 the mask registers of the
+//! two compares of the even and odd states spread to the even and odd bits by `pdep`; at NEON
+//! the signs after a saturating narrowing, weighted and summed by three pairwise additions per
+//! word; `i8x16.narrow_i16x8_s` and `i8x16.bitmask` of the compares at SIMD128).
 //!
 //! The `2^n` branch metrics of a step are formed once (`T0` the combinations 0 to 7, `T1` 8 to
 //! 15 for `n = 4`, as `i16` byte pairs) and distributed to the butterflies by a per-code byte

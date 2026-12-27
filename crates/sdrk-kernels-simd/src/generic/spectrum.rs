@@ -68,14 +68,10 @@ pub(crate) fn split<'a, T, U>(input: &'a [T], out: &'a mut [U], block: usize) ->
 /// (`l` values) over the whole blocks of [`UNROLL`] vectors of `l = $l` samples, then over the
 /// remaining whole vectors. Evaluates to the rest for the scalar tail.
 macro_rules! vectors {
-    ($input:expr, $out:expr, $l:expr, |$i:ident, $o:ident| $body:block) => {
-        vectors!($input, $out, $l, UNROLL, |$i, $o| $body)
-    };
-    ($input:expr, $out:expr, $l:expr, $unroll:expr, |$i:ident, $o:ident| $body:block) => {{
+    ($input:expr, $out:expr, $l:expr, |$i:ident, $o:ident| $body:block) => {{
         let l = $l;
-        let unroll = $unroll;
-        let Split { blocks: (bi, bo), rest } = split($input, $out, unroll * l);
-        for (i, o) in bi.chunks_exact(2 * unroll * l).zip(bo.chunks_exact_mut(unroll * l)) {
+        let Split { blocks: (bi, bo), rest } = split($input, $out, UNROLL * l);
+        for (i, o) in bi.chunks_exact(2 * UNROLL * l).zip(bo.chunks_exact_mut(UNROLL * l)) {
             for ($i, $o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(l)) $body
         }
         let Split { blocks: (vi, vo), rest } = split(rest.0, rest.1, l);
@@ -238,15 +234,12 @@ fn mag_sq_vector<S: SimdToken>(simd: S, i: &[f32], o: &mut [f32]) {
     (sa.unzip_low(sb) + sa.unzip_high(sb)).store_slice(o);
 }
 
-/// Vectors per iteration of the generic `C32` loop of `mag_sq` (K-mag_sq-7): 32 on x86, as
-/// the loop that LLVM makes of the scalar's four runs of 32 lanes. At SSE2 and SSE4.2 both are
-/// bound by the two shuffles per vector on `skylake`, and in blocks of 16 vectors the step of
-/// the loop cost `znver2` 0.4 cycles per block more.
-const MAG_SQ_UNROLL: usize = if cfg!(target_arch = "x86_64") {
-    32
-} else {
-    UNROLL
-};
+/// Halves of [`UNROLL`] vectors per iteration of the generic `C32` loop of `mag_sq`
+/// (K-mag_sq-7): two on x86, 32 vectors as in the loop that LLVM makes of the scalar's four
+/// runs of 32 lanes. At SSE2 and SSE4.2 both loops are bound by the two shuffles per vector on
+/// `skylake`, and in blocks of 16 vectors the step of the loop cost `znver2` 0.4 cycles per
+/// block more.
+const MAG_SQ_HALVES: usize = if cfg!(target_arch = "x86_64") { 2 } else { 1 };
 
 /// `re*re + im*im` of `input` (interleaved floats) into `out`, bit-exact with the scalar.
 #[inline(always)]
@@ -255,13 +248,53 @@ fn mag_sq_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) {
     let (Some(input), Some(out)) = (input.get(2 * done..), out.get_mut(done..)) else {
         return;
     };
-    let (input, out) = vectors!(input, out, S::f32s::LEN, MAG_SQ_UNROLL, |i, o| {
+    let (input, out) = if MAG_SQ_HALVES == 2 {
+        mag_sq_f32_pairs(simd, input, out)
+    } else {
+        (input, out)
+    };
+    let (input, out) = vectors!(input, out, S::f32s::LEN, |i, o| {
         mag_sq_vector(simd, i, o);
     });
     for (o, x) in out.iter_mut().zip(input.chunks_exact(2)) {
         if let [re, im] = *x {
             *o = re * re + im * im;
         }
+    }
+}
+
+/// The whole blocks of two times [`UNROLL`] vectors of [`mag_sq_f32`], as two loops of
+/// [`UNROLL`] vectors one after the other: LLVM writes out each, where it keeps a single loop
+/// over twice as many vectors as a loop of two vectors per step. Returns the rest.
+#[inline(always)]
+fn mag_sq_f32_pairs<'a, S: SimdToken>(
+    simd: S,
+    input: &'a [f32],
+    out: &'a mut [f32],
+) -> (&'a [f32], &'a mut [f32]) {
+    let l = S::f32s::LEN;
+    let Split {
+        blocks: (bi, bo),
+        rest,
+    } = split(input, out, 2 * UNROLL * l);
+    for (i, o) in bi
+        .chunks_exact(4 * UNROLL * l)
+        .zip(bo.chunks_exact_mut(2 * UNROLL * l))
+    {
+        let (i0, i1) = i.split_at(2 * UNROLL * l);
+        let (o0, o1) = o.split_at_mut(UNROLL * l);
+        mag_sq_f32_block(simd, i0, o0);
+        mag_sq_f32_block(simd, i1, o1);
+    }
+    rest
+}
+
+/// One block of [`UNROLL`] vectors of [`mag_sq_f32_pairs`].
+#[inline(always)]
+fn mag_sq_f32_block<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) {
+    let l = S::f32s::LEN;
+    for (i, o) in input.chunks_exact(2 * l).zip(out.chunks_exact_mut(l)) {
+        mag_sq_vector(simd, i, o);
     }
 }
 

@@ -20,8 +20,7 @@
       "status": "release"
     },
     "avx512": {
-      "status": "release",
-      "cycle_waiver": "`convert_cs8` at `avx512` 0.25 / 0.21 against `convert_cs8_scalar` 0.24 / 0.21 cycles per sample on `znver4` / `sapphirerapids` (CI run 52018243279): a tie at the second decimal (0.2457 / 0.2449 on `znver4`), the scalar 0.2 % faster since the samples after the last whole block of the block forms take one plain loop (#400, #403)"
+      "status": "release"
     },
     "neon": {
       "status": "release"
@@ -776,12 +775,10 @@
   },
   "mag_sq": {
     "sse2": {
-      "status": "release",
-      "cycle_waiver": "`mag_sq` at `sse2` 0.51 / 0.58 against `mag_sq_scalar` 0.50 / 0.57 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "`mag_sq` at `sse4.2` 0.51 / 0.39 against `mag_sq_scalar` 0.50 / 0.57 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "avx2": {
       "status": "release"
@@ -790,8 +787,7 @@
       "status": "release"
     },
     "avx512": {
-      "status": "release",
-      "cycle_waiver": "`mag_sq` at `avx512` 0.22 / 0.29 against `mag_sq_scalar` 0.35 / 0.25 cycles per sample on `znver4` / `sapphirerapids` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "neon": {
       "status": "release"
@@ -2713,16 +2709,14 @@
   },
   "scale": {
     "sse2": {
-      "status": "release",
-      "cycle_waiver": "`scale` at `sse2` 0.51 / 0.51 against `scale_scalar` 0.50 / 0.50 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "`scale` at `sse4.2` 0.51 / 0.51 against `scale_scalar` 0.50 / 0.50 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "avx2": {
       "status": "release",
-      "cycle_waiver": "`scale` at `avx2` 0.26 / 0.18 against `scale_scalar` 0.25 / 0.18 cycles per sample on `znver3` / `alderlake` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "cycle_waiver": "`scale` at `avx2` 0.26 / 0.18 against `scale_scalar` 0.25 / 0.18 cycles per sample on `znver3` / `alderlake` (CI run 52111537318): 0.2553 against 0.2548 on `znver3`, 0.2 % slower at the rounding to the second decimal; the loops of both are the same (32.06 cycles per block of 128 samples), but inlined into its caller the SIMD call keeps the length error in registers up to the end, which takes one more register (`push rbx`) and two cycles per call (#403)"
     },
     "avx2-runtime": {
       "status": "release"
@@ -2731,12 +2725,10 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "`scale` at `neon` 1.39 / 1.14 against `scale_scalar` 1.28 / 1.02 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "simd128": {
-      "status": "release",
-      "cycle_waiver": "`scale` at `simd128` 0.63 / 0.54 against `scale_scalar` 0.62 / 0.51 cycles per sample on `znver3` / `alderlake` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     }
   },
   "scale_cq15": {
@@ -4554,16 +4546,13 @@
   },
   "add": {
     "sse2": {
-      "status": "release",
-      "cycle_waiver": "`add` at `sse2` 0.51 / 0.56 against `add_scalar` 0.51 / 0.51 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "`add` at `sse4.2` 0.51 / 0.56 against `add_scalar` 0.51 / 0.51 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "avx2": {
-      "status": "release",
-      "cycle_waiver": "`add` at `avx2` 0.38 / 0.26 against `add_scalar` 0.38 / 0.22 cycles per sample on `znver3` / `alderlake` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "avx2-runtime": {
       "status": "release"
@@ -4572,8 +4561,7 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "`add` at `neon` 1.64 / 1.39 against `add_scalar` 1.53 / 1.34 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "simd128": {
       "status": "release"
@@ -4604,12 +4592,10 @@
   },
   "add_real": {
     "sse2": {
-      "status": "release",
-      "cycle_waiver": "`add_real` at `sse2` 0.26 / 0.28 against `add_real_scalar` 0.25 / 0.26 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "`add_real` at `sse4.2` 0.26 / 0.28 against `add_real_scalar` 0.25 / 0.26 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "avx2": {
       "status": "release"
@@ -4621,8 +4607,7 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "`add_real` at `neon` 0.82 / 0.70 against `add_real_scalar` 0.64 / 0.77 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "simd128": {
       "status": "release"
@@ -4676,12 +4661,10 @@
   },
   "mul_real": {
     "sse2": {
-      "status": "release",
-      "cycle_waiver": "`mul_real` at `sse2` 0.26 / 0.28 against `mul_real_scalar` 0.25 / 0.26 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "`mul_real` at `sse4.2` 0.26 / 0.28 against `mul_real_scalar` 0.25 / 0.26 cycles per sample on `skylake` / `znver2` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "avx2": {
       "status": "release"
@@ -4693,8 +4676,7 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "`mul_real` at `neon` 0.82 / 0.70 against `mul_real_scalar` 0.64 / 0.77 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 52018243279): since #400 the scalar takes four runs of 32 lanes, which LLVM vectorises contiguously, and is faster than the SIMD path of the level (#403)"
+      "status": "release"
     },
     "simd128": {
       "status": "release"

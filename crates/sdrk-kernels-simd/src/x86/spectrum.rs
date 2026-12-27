@@ -16,7 +16,8 @@ use core::arch::x86_64::{
     _mm256_max_epi16, _mm256_min_ps, _mm256_mul_ps, _mm256_mulhrs_epi16, _mm256_packs_epi32,
     _mm256_permute4x64_epi64, _mm256_permute4x64_pd, _mm256_set1_epi16, _mm256_set1_epi32,
     _mm256_set1_ps, _mm256_shuffle_ps, _mm256_sqrt_ps, _mm256_srli_epi32, _mm256_sub_epi32,
-    _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm256_xor_si256, _mm512_add_epi16,
+    _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm256_xor_si256, _mm512_add_epi16, _mm512_add_ps,
+    _mm512_mul_ps, _mm512_permutex2var_ps, _mm512_setr_epi32, __m512,
     _mm512_add_epi32, _mm512_cmpeq_epi16_mask, _mm512_cmpge_epi32_mask, _mm512_cmpgt_epi32_mask,
     _mm512_cvtepi32_ps, _mm512_cvtps_epi32, _mm512_cvtsepi32_epi16, _mm512_madd_epi16,
     _mm512_mask_add_epi32, _mm512_mask_mov_epi16, _mm512_mask_sub_epi32, _mm512_max_epi16,
@@ -25,7 +26,7 @@ use core::arch::x86_64::{
     _mm512_srli_epi32, _mm512_sub_epi32,
 };
 use fearless_simd::prelude::*;
-use fearless_simd::{f32x8, i16x8, i16x16, i16x32};
+use fearless_simd::{f32x8, f32x16, i16x8, i16x16, i16x32};
 
 use crate::generic::spectrum::{Split, UNROLL, split, steps, window_steps};
 
@@ -197,30 +198,76 @@ mod mag_sq_avx2 {
 }
 pub(crate) use mag_sq_avx2::mag_sq_f32_avx2;
 
+/// The `C32` samples of one step of [`mag_sq_f32_avx512`].
+const MAG_SQ_AVX512_STEP: usize = 32;
+
+/// Steps per block of [`mag_sq_f32_avx512`].
+const MAG_SQ_AVX512_UNROLL: usize = 4;
+
 fearless_simd::kernel!(
-    /// `mag_sq` of `C32` at AVX-512 (K-mag_sq-4): the AVX2 form in 256-bit registers, the
-    /// parts unzipped with `vshufps` (0x88 the real parts, 0xDD the imaginary ones, within
-    /// each 128-bit half), then squared and added, and the halves put in order with one `vpermpd`. The
-    /// generic code loads 512-bit vectors, which the `znver4` model charges to all four
-    /// FP pipes, and unzips them with two `vpermt2ps` (0.29 against 0.25 cycles per
-    /// sample of the scalar on `znver4`). Also tried (cycles per sample on `znver4` /
-    /// `sapphirerapids`): the 512-bit `vshufps` within the 128-bit lanes and one `vpermpd`
-    /// across them, 0.33 / 0.22, and the 256-bit `vpermt2ps`, 0.36 / 0.26: both slower than
-    /// the scalar (0.25) on `znver4`. This form costs `sapphirerapids` (0.16 of the generic
-    /// code, 0.29 here; accepted, K-mag_sq-4). The same `re * re + im * im`, so the same bits.
+    /// `mag_sq` of `C32` at AVX-512 (K-mag_sq-4): each step of 32 samples takes the first 16
+    /// in 512-bit registers and the other 16 in the AVX2 form of 256-bit registers, so that
+    /// the two forms share the ports of both core models. The 512-bit half unzips the parts
+    /// with two `vpermt2ps` / `vpermi2ps` whose second source is a load folded into the
+    /// permutation: the second vector of the samples comes once from `input` and once from a
+    /// view of it that the compiler cannot relate to it (`black_box`), as in `am_c32_sse`;
+    /// from one load both permutations take it from a register, and the `znver4` model
+    /// charges a 512-bit load that is not folded to its floating-point pipes. The 256-bit
+    /// half unzips with `vshufps` (0x88 the real parts, 0xDD the imaginary ones, within each
+    /// 128-bit half), squares and adds, and puts the halves in order with one `vpermpd`. The
+    /// same `re * re + im * im` in every lane, so the same bits. Returns the number of
+    /// samples done.
     pub(crate) fn mag_sq_f32_avx512(t: Avx512, input: &[f32], out: &mut [f32]) -> usize {
-        steps!(input, out, 8, UNROLL, |i, o| {
-            let (a, b) = i.split_at(8);
-            let a: __m256 = f32x8::from_slice(t, a).into();
-            let b: __m256 = f32x8::from_slice(t, b).into();
-            let re = _mm256_shuffle_ps::<0x88>(a, b);
-            let im = _mm256_shuffle_ps::<0xdd>(a, b);
-            let sum = _mm256_add_ps(_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
-            let sum = _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(_mm256_castps_pd(
-                sum,
-            )));
-            f32x8::simd_from(t, sum).store_array(o);
-        })
+        const S: usize = MAG_SQ_AVX512_STEP;
+        let even = _mm512_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30);
+        let odd = _mm512_setr_epi32(1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31);
+        let again: &[f32] = core::hint::black_box(input);
+        let step = |i: &[f32; 2 * S], a: &[f32; 2 * S], o: &mut [f32; S]| {
+            let (i, _) = i.as_chunks::<16>();
+            let (a, _) = a.as_chunks::<16>();
+            let (o, _) = o.as_chunks_mut::<16>();
+            if let ([i0, i1, i2, i3], [_, a1, _, _], [o0, o1]) = (i, a, o) {
+                let x: __m512 = f32x16::from_slice(t, i0).into();
+                let re = _mm512_permutex2var_ps(x, even, f32x16::from_slice(t, i1).into());
+                let im = _mm512_permutex2var_ps(x, odd, f32x16::from_slice(t, a1).into());
+                let sum = _mm512_add_ps(_mm512_mul_ps(re, re), _mm512_mul_ps(im, im));
+                f32x16::simd_from(t, sum).store_array(o0);
+                let (o2, o3) = o1.split_at_mut(8);
+                for (i, o) in [(i2, o2), (i3, o3)] {
+                    let (lo, hi) = i.split_at(8);
+                    let a: __m256 = f32x8::from_slice(t, lo).into();
+                    let b: __m256 = f32x8::from_slice(t, hi).into();
+                    let re = _mm256_shuffle_ps::<0x88>(a, b);
+                    let im = _mm256_shuffle_ps::<0xdd>(a, b);
+                    let sum = _mm256_add_ps(_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
+                    let sum = _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(
+                        _mm256_castps_pd(sum),
+                    ));
+                    f32x8::simd_from(t, sum).store_slice(o);
+                }
+            }
+        };
+        let n = out.len().min(input.len() / 2).min(again.len() / 2) / S;
+        let (ig, _) = input.as_chunks::<{ 2 * S }>();
+        let (ag, _) = again.as_chunks::<{ 2 * S }>();
+        let (og, _) = out.as_chunks_mut::<S>();
+        let (ig, ag, og) = (
+            ig.get(..n).unwrap_or_default(),
+            ag.get(..n).unwrap_or_default(),
+            og.get_mut(..n).unwrap_or_default(),
+        );
+        let (ib, ir) = ig.as_chunks::<MAG_SQ_AVX512_UNROLL>();
+        let (ab, ar) = ag.as_chunks::<MAG_SQ_AVX512_UNROLL>();
+        let (ob, or) = og.as_chunks_mut::<MAG_SQ_AVX512_UNROLL>();
+        for ((i, a), o) in ib.iter().zip(ab).zip(ob) {
+            for ((i, a), o) in i.iter().zip(a).zip(o) {
+                step(i, a, o);
+            }
+        }
+        for ((i, a), o) in ir.iter().zip(ar).zip(or) {
+            step(i, a, o);
+        }
+        S * n
     }
 );
 

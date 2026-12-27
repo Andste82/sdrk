@@ -277,6 +277,10 @@ fn mag_sq_f32_level<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) -> us
 }
 
 impl MagSq<C32> for Simd {
+    // Inlined into the caller, as the scalar's loop is (K-mag_sq-7): the entry of its own
+    // saved and restored six registers per call, 0.004 cycles per sample at 4096 samples on
+    // `skylake` at `sse2`, where both loops are bound by the two shuffles per vector.
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn mag_sq(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
         let input: &[f32] = bytemuck::cast_slice(input);

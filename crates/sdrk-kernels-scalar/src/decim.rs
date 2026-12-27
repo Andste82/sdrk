@@ -32,8 +32,9 @@ pub(super) trait FbMac: Copy {
     /// products of one tap with the samples of every output (K-resample-6: faster for `Q15`, whose
     /// outputs take one exact `i64` sum each; slower for `CQ15`, CI run 50021949250).
     const BRANCH_DOTS: bool = false;
-    /// Partial sums per output of `fir_decimate` (1 or 4): tap `k` of `N` adds to sum
-    /// `(N - 1 - k) mod SUMS`, and the sums are added at the end in a fixed tree ([`tree`]).
+    /// Partial sums per output of `fir_decimate` (1 or 4; 4 for `C32`, K-fir_decimate-9): tap `k`
+    /// of `N` adds to sum `(N - 1 - k) mod SUMS`, and the sums are added at the end in a fixed
+    /// tree ([`tree`]). `fir` and the polyphase filters keep one sum.
     const SUMS: usize = 1;
     fn zero() -> Self::Acc;
     /// The sum of two accumulators (the tree of [`FbMac::SUMS`]).

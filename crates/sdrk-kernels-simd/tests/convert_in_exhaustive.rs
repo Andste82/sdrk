@@ -58,15 +58,17 @@ fn check(format: &SampleFormat, input: &[u8], what: &str) {
     }
 }
 
-/// Lanes of the widest vector of the paths (AVX-512); the positions of a value in its vector and
-/// in its load repeat with this period.
-const LANES: usize = 16;
+/// The positions of a value of `width` bytes in the widest load of the paths (AVX-512), with
+/// which its position in the vectors repeats: 64 bytes (`U8` to Q15), 16 values of 16 bits.
+const fn lanes(width: usize) -> usize {
+    if width == 1 { 64 } else { 16 }
+}
 
-/// Every one of the `values` (a multiple of `LANES`) patterns of `width` bytes, `LANES` times
-/// rotated by one, so that each value takes every position in a vector.
+/// Every one of the `values` (a multiple of [`lanes`]) patterns of `width` bytes, once per lane
+/// and rotated by one each time, so that each value takes every position in a load.
 fn all_values(width: usize, values: usize) -> Vec<u8> {
-    let mut out = Vec::with_capacity(width * values * LANES);
-    for round in 0..LANES {
+    let mut out = Vec::with_capacity(width * values * lanes(width));
+    for round in 0..lanes(width) {
         for i in 0..values {
             out.extend_from_slice(&((i + round) % values).to_le_bytes()[..width]);
         }

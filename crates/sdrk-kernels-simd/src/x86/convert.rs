@@ -179,12 +179,12 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// SSE4.2 over whole vectors of `I16` (`wide`) or `I8`; returns the number of values
-    /// done. `U8` takes the SSE2 path, which is one instruction per 16 values shorter.
+    /// SSE4.2 of `I16` (`wide`) or `I8`, the whole call (K-convert-10). `U8` takes the SSE2
+    /// path, which is one instruction per 16 values shorter.
     #[inline(always)]
-    pub(crate) fn sse4_2(t: Sse4_2, wide: bool, bytes: &[u8], out: &mut [f32]) -> usize {
+    pub(crate) fn sse4_2(t: Sse4_2, wide: bool, bytes: &[u8], out: &mut [f32]) {
         let store = |p: &mut [f32; 4], v| f32x4::simd_from(t, v).store_array(p);
-        if wide {
+        let done = if wide {
             let scale = _mm_set1_ps(INV_32768);
             // 32 vectors per iteration (K-convert-6): the loop of four instructions per
             // vector is bound by the dispatch of its micro-ops, so the three of the loop
@@ -200,18 +200,20 @@ fearless_simd::kernel!(
                 let v = _mm_cvtepi8_epi32(_mm_cvtsi32_si128(i32::from_le_bytes(*q)));
                 store(p, _mm_mul_ps(_mm_cvtepi32_ps(v), scale));
             })
-        }
+        };
+        let kind = if wide { Kind::I16 } else { Kind::I8 };
+        rest(kind, done, bytes, out);
     }
 );
 
 fearless_simd::kernel!(
-    /// SSE2 over whole vectors, building the float bits (see the module documentation);
-    /// returns the number of values done. Also the path of `U8` at SSE4.2.
+    /// SSE2, the whole call (K-convert-10), building the float bits (see the module
+    /// documentation). Also the path of `U8` at SSE4.2.
     #[inline(always)]
-    pub(crate) fn sse2(t: Sse2, kind: Kind, bytes: &[u8], out: &mut [f32]) -> usize {
+    pub(crate) fn sse2(t: Sse2, kind: Kind, bytes: &[u8], out: &mut [f32]) {
         let zero = _mm_setzero_si128();
         let store = |p: &mut [f32], v| f32x4::simd_from(t, v).store_slice(p);
-        match kind {
+        let done = match kind {
             Kind::I16 => {
                 let flip = _mm_set1_epi16(i16::MIN);
                 let high = _mm_set1_epi16(HIGH_U8_I16 as i16);
@@ -250,6 +252,7 @@ fearless_simd::kernel!(
                     store(p3, f(_mm_unpackhi_epi16(w_hi, high)));
                 })
             }
-        }
+        };
+        rest(kind, done, bytes, out);
     }
 );

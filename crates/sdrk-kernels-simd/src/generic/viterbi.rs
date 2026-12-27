@@ -27,6 +27,17 @@
 //! state of the code, and their decision bits are masked. The metrics live in two buffers of
 //! [`BUF`] values that the steps swap. The traceback is a serial dependence and stays scalar
 //! (`sdrk_core::kernels::conv::traceback`).
+//!
+//! **The max form** (SSE2, SSE4.2 and NEON, the codes with one, two or four whole vectors of
+//! eight butterflies, `k` 5 to 7): every [`RENORM`] steps the metric of state 0 is subtracted
+//! from every metric, which keeps the metrics exact in `i16` (no wrap), so the signed maximum
+//! `max(m0, m1)` is the selection of the modulo compare and the subtraction changes no
+//! difference (decisions, output and `margin` stay those of the scalar). The new metrics are
+//! `max(lo + b, hi − b)` and `max(lo − b, hi + b)`; the decision is the sign of
+//! `m0 − max(m0, m1)` (x86, formed in place with no register copy) or `m1 > m0` (NEON). The
+//! loops are generic over the vectors of the code and its outputs, the tables of a step are
+//! formed one step ahead, and NEON holds the metrics of all states in registers across the
+//! steps.
 // The helpers of the level paths are unused on a target without one.
 #![cfg_attr(
     not(any(
@@ -54,6 +65,12 @@ pub(crate) const BUF: usize = VITERBI_STATES_MAX + 64;
 pub(crate) const IDX: usize = VITERBI_STATES_MAX + 64;
 /// The butterflies of the largest code, plus the padding of the widest vector.
 pub(crate) const COMBOS: usize = VITERBI_STATES_MAX / 2 + 32;
+
+/// The steps between two renormalisations of the max form: after one, every metric lies
+/// within `2B ≤ 16386` of 0 (the spread of the bound), and `RENORM` steps of branch metrics of at
+/// most `128 n ≤ 512` in magnitude keep it below `16386 + 16 · 512 = 24578 < 2^15`, so the metrics
+/// and the sums of a step never wrap.
+pub(crate) const RENORM: usize = 16;
 
 /// The constants of one call.
 pub(crate) struct Plan {

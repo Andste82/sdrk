@@ -1,7 +1,7 @@
 //! `add`, `add_real`, `mul`, `mul_real`, `interleave` and `deinterleave` against the scalar:
-//! bit-exact at every length from 0 to 300, at every start offset within a vector, for random
-//! samples and for the extreme and special values, and the errors of unequal lengths. `mul` `C32`
-//! is fused at `avx2`, `avx512` and `neon` (K-mul-4): there it is within a few roundings of the
+//! bit-exact at every length from 0 to 300 and around the blocks and groups of the vector paths,
+//! at every start offset within a vector, for random samples and for the extreme and special
+//! values, and the errors of unequal lengths. `mul` `C32` is fused at `avx2`, `avx512` and `neon` (K-mul-4): there it is within a few roundings of the
 //! scalar and does not depend on the position of a sample in the call.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
@@ -182,6 +182,47 @@ fn f32_sum_and_product_are_bit_exact() {
             want.iter().zip(&got).all(|(p, q)| same_f32(*p, *q)),
             "mul_real n={n}"
         );
+    }
+}
+
+/// The `f32` sums and products at the lengths around the groups of 32 vectors of the x86 paths
+/// (128, 256 and 512 values at SSE, AVX2 and AVX-512, K-add-7) and their multiples, at every
+/// offset within a vector, with `NaN`, infinities and signed zeros in the groups and in the rest.
+#[test]
+fn f32_sum_and_product_are_bit_exact_around_the_groups_of_512_values() {
+    let mut rng = Rng::new(4512);
+    let max = 2048 + 33;
+    let mut a: Vec<f32> = c32_noise(&mut rng, max + 4, 3.0)
+        .iter()
+        .map(|v| v.re)
+        .collect();
+    let mut b: Vec<f32> = c32_noise(&mut rng, max + 4, 3.0)
+        .iter()
+        .map(|v| v.im)
+        .collect();
+    for i in (5..a.len()).step_by(97) {
+        a[i] = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, -0.0][(i / 97) % 4];
+        b[i - 2] = [0.0, f32::NEG_INFINITY, f32::NAN, f32::MAX][(i / 97) % 4];
+    }
+    for base in [128, 256, 512, 1024, 1536, 2048] {
+        for n in base - 33..=base + 33 {
+            for off in OFFSETS {
+                let (x, y) = (&a[off..off + n], &b[off..off + n]);
+                let (mut want, mut got) = (vec![0.0f32; n], vec![0.0f32; n]);
+                Scalar.add_real(x, y, &mut want).unwrap();
+                Simd.add_real(x, y, &mut got).unwrap();
+                assert!(
+                    want.iter().zip(&got).all(|(p, q)| same_f32(*p, *q)),
+                    "add_real n={n} offset={off}"
+                );
+                Scalar.mul_real(x, y, &mut want).unwrap();
+                Simd.mul_real(x, y, &mut got).unwrap();
+                assert!(
+                    want.iter().zip(&got).all(|(p, q)| same_f32(*p, *q)),
+                    "mul_real n={n} offset={off}"
+                );
+            }
+        }
     }
 }
 

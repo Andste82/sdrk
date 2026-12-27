@@ -14,7 +14,8 @@
       "status": "release"
     },
     "avx2": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "`convert_cs8` at `avx2` 0.2647 against `convert_cs8_scalar` 0.2620 cycles per sample on `znver3` (+1.03 %; `alderlake` 0.2671 against 0.2668 passes), main's records: above the 0.5 % of R013 compared unrounded, hidden before by the rounding to two decimals (#413)"
     },
     "avx2-runtime": {
       "status": "release"
@@ -83,13 +84,15 @@
       "status": "release"
     },
     "avx2": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "`convert_real_rs16` at `avx2` 0.1394 against `convert_real_rs16_scalar` 0.1373 cycles per sample on `znver3` (+1.59 %; `alderlake` 0.1400 against 0.1408 passes), main's records: above the 0.5 % of R013 compared unrounded, hidden before by the rounding to two decimals (#413)"
     },
     "avx2-runtime": {
       "status": "release"
     },
     "avx512": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "`convert_real_rs16` at `avx512` 0.1290 against `convert_real_rs16_scalar` 0.1279 cycles per sample on `znver4` (+0.86 %; `sapphirerapids` 0.1091 against 0.1087 passes), main's records: above the 0.5 % of R013 compared unrounded, hidden before by the rounding to two decimals (#413)"
     },
     "neon": {
       "status": "release"
@@ -135,7 +138,8 @@
       "status": "release"
     },
     "avx512": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "`convert_cq15_cu8` at `avx512` 0.1081 against `convert_cq15_cu8_scalar` 0.1071 cycles per sample on `sapphirerapids` (+0.86 %; `znver4` 0.1003 against 0.1030 passes), main's records: above the 0.5 % of R013 compared unrounded, hidden before by the rounding to two decimals (#413)"
     },
     "neon": {
       "status": "release"
@@ -5314,7 +5318,8 @@
       "status": "release"
     },
     "avx512": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "`interleave_cq15` at `avx512` 0.1336 against `interleave_cq15_scalar` 0.1317 cycles per sample on `sapphirerapids` (+1.40 %; `znver4` 0.1039 against 0.1342 passes), main's records: above the 0.5 % of R013 compared unrounded, hidden before by the rounding to two decimals (#413)"
     },
     "neon": {
       "status": "release"

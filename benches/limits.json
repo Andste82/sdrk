@@ -10107,7 +10107,8 @@
       "unequal": "VOLK's machine of `sse2` runs the `generic` protokernel of `volk_8u_x4_conv_k7_r2_8u` (its first SIMD protokernel, `spiral`, needs SSE3), and no other library decodes the code in one call, so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
-      "status": "release"
+      "status": "dev",
+      "slower_because": "more work: the contract of `viterbi` (K-viterbi-1): the exact maximum-likelihood metrics of the full `i8` soft values in `i16` lanes, compared modulo `2^16`, bit-identical on every level for every code up to `K = 9`, `n = 4` (the spread of the metrics up to `2 B = 16386`, which `u8` lanes cannot hold), and the `margin`; VOLK's `volk_8u_x4_conv_k7_r2_8u` (the Spiral decoder) holds `u8` metrics for this one code, sixteen lanes per 128-bit vector against our eight, with the branch metric shifted right by 3 (the soft values reduced to 5 bits) and a renormalisation per step; the same decoded bits on the workload (999 against the reference decoder for both); ours / VOLK's `spiral` 1.088 / 1.231 (439.53 / 467.42 against 404.14 / 379.61 cycles per sample) on `skylake` / `znver2` (CI run 52116186665; 1.450 / 1.459 in CI run 52104783496 before the forms of K-viterbi-5, 1.233 / 1.228 in CI run 52112320381 with the sign form alone); tried: the decisions from the signs of the negated differences without compares, the loops with and without the second table, the shuffle indices of every vector formed before the steps and the bounds of the metrics checked once (K-viterbi-5); above the 1.10 of `release` on `znver2`, below the 1.50 of `dev`"
     },
     "avx2": {
       "status": "release"
@@ -10120,7 +10121,8 @@
       "unequal": "VOLK 3.3.0 has no AVX-512 protokernel of `volk_8u_x4_conv_k7_r2_8u`: its machine of `avx512` runs the `avx2` one, and no other library decodes the code in one call, so no opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
-      "status": "release"
+      "status": "dev",
+      "slower_because": "more work: the contract of `viterbi` (K-viterbi-1): the exact maximum-likelihood metrics of the full `i8` soft values in `i16` lanes, compared modulo `2^16`, bit-identical on every level for every code up to `K = 9`, `n = 4` (the spread of the metrics up to `2 B = 16386`, which `u8` lanes cannot hold), and the `margin`; VOLK's `volk_8u_x4_conv_k7_r2_8u` (the Spiral decoder) holds `u8` metrics for this one code, sixteen lanes per 128-bit vector against our eight, with the branch metric shifted right by 3 (the soft values reduced to 5 bits) and a renormalisation per step; the same decoded bits on the workload (999 against the reference decoder for both); ours / VOLK's `neonspiral` 1.064 / 1.121 (713.10 / 576.31 against 670.20 / 514.09 cycles per sample) on `cortex-a72` / `cortex-a76` (CI run 52116186665; 1.249 / 1.424 in CI run 52104783496 before the forms of K-viterbi-5); tried: the decisions from the signs of the negated differences after a saturating narrowing, summed by three pairwise additions per word instead of two `addv` per vector, the loops with and without the second table, the bounds of the metrics checked once (K-viterbi-5); above the 1.10 of `release` on `cortex-a76`, below the 1.50 of `dev`"
     },
     "simd128": {
       "status": "release",

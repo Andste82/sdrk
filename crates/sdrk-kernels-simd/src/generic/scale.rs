@@ -75,6 +75,21 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     };
     // SIMD128: blocks of 16 vectors in the loop of `groups2`, whose offsets fold into the
     // loads and stores (K-scale-4, `crate::util::groups3`).
+    // NEON: the blocks of 32 vectors of `zip_neon` (K-scale-4).
+    #[cfg(target_arch = "aarch64")]
+    if let Some(t) = simd.level().as_neon() {
+        let done = crate::aarch64::math::zip_neon::scale_f32(t, input, out, gain);
+        let (_, input) = input.split_at(done.min(input.len()));
+        let (_, out) = out.split_at_mut(done.min(out.len()));
+        for (i, o) in input.chunks_exact(l).zip(out.chunks_exact_mut(l)) {
+            (S::f32s::from_slice(simd, i) * g).store_slice(o);
+        }
+        let k = input.len().min(out.len()) / l * l;
+        for (i, o) in input.iter().zip(out.iter_mut()).skip(k) {
+            *o = *i * gain;
+        }
+        return;
+    }
     let w = if cfg!(target_arch = "wasm32") && l == 4 {
         crate::util::groups2::<_, _, 64, 64>(input, out, |i, o| {
             for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
@@ -92,6 +107,13 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     let (ib, ir) = input.split_at(n);
     let (ob, or) = out.split_at_mut(n);
     for (i, o) in ib.chunks_exact(v * l).zip(ob.chunks_exact_mut(v * l)) {
+        // At AVX-512 one vector after the other (K-add-7).
+        if l == 16 {
+            for (i, o) in i.chunks_exact(l).zip(o.chunks_exact_mut(l)) {
+                (S::f32s::from_slice(simd, i) * g).store_slice(o);
+            }
+            continue;
+        }
         for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
             pair(i, o);
         }
@@ -102,10 +124,13 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
 }
 
 // The entries, one function per level (see `dispatch_fn!`).
-dispatch_fn!(fn run_f32(input: &[f32], out: &mut [f32], gain: f32) => scale_f32);
+// `scale` `C32` is inlined down to the level path, as `add` (K-add-2): the extrapolated
+// instructions around the loop decided the comparison with the scalar's inlined loop.
+dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_f32(input: &[f32], out: &mut [f32], gain: f32) => scale_f32);
 dispatch_fn!(fn run_q15(input: &[i16], out: &mut [i16], gain: i16, done: &mut usize) => scale_q15);
 
 impl Scale<C32> for Simd {
+    #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> {
         check_len(input.len(), output.len())?;
         let x: &[f32] = bytemuck::cast_slice(input);

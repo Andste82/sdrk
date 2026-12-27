@@ -216,9 +216,12 @@ fn zip_f32<S: SimdToken, const MUL: bool>(simd: S, a: &[f32], b: &[f32], out: &m
         op(S::f32s::from_slice(simd, a), S::f32s::from_slice(simd, b)).store_slice(o);
     };
     let scalar = |x: f32, y: f32| if MUL { x * y } else { x + y };
-    // x86 (K-add-7): groups of 32 vectors in pairs, as the `Q15` sums (K-add-3) and as the loop
-    // that LLVM makes of the scalar's four runs of 32 lanes. In groups of eight vectors the
-    // step of the loop costs `znver2` most of a cycle per eight stores.
+    // x86 (K-add-7): groups of 32 vectors, as the loop that LLVM makes of the scalar's four
+    // runs of 32 lanes; in groups of eight the step of the loop cost `znver2` most of a cycle
+    // per eight stores. Below 512 bits in pairs of vectors (two loads, two operations, two
+    // stores), as the `Q15` sums (K-add-3): one vector after the other, the `alderlake`
+    // model dispatches a vector per cycle. At AVX-512 one vector after the other, which the
+    // `znver4` model runs faster than the pairs.
     if cfg!(target_arch = "x86_64") {
         whole_zip(
             l,
@@ -227,6 +230,16 @@ fn zip_f32<S: SimdToken, const MUL: bool>(simd: S, a: &[f32], b: &[f32], out: &m
             b,
             out,
             |a, b, o| {
+                if l == 16 {
+                    for ((a, b), o) in a
+                        .chunks_exact(l)
+                        .zip(b.chunks_exact(l))
+                        .zip(o.chunks_exact_mut(l))
+                    {
+                        vector(a, b, o);
+                    }
+                    return;
+                }
                 for ((a, b), o) in a
                     .chunks_exact(2 * l)
                     .zip(b.chunks_exact(2 * l))
@@ -250,6 +263,10 @@ fn zip_f32<S: SimdToken, const MUL: bool>(simd: S, a: &[f32], b: &[f32], out: &m
 }
 
 dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_f32(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, false>);
+// `add_real` `f32` has a dispatched function of its own: with one caller each, LLVM inlines
+// both into their entries (K-add-2); with the groups of 32 vectors it called the shared one
+// out of line from both.
+dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_real_f32(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, false>);
 dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_mul_f32(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, true>);
 
 /// `out = a + b` of every `Q15` value, saturating (`saturating_add` of the token: `paddsw`,
@@ -1132,7 +1149,7 @@ impl AddReal<f32> for Simd {
     #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn add_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> {
         check3(a.len(), b.len(), out.len())?;
-        run_add_f32(a, b, out);
+        run_add_real_f32(a, b, out);
         Ok(())
     }
 }

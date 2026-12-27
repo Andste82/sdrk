@@ -37,9 +37,35 @@ fearless_simd::kernel!(
             Kind::I16 => run::<_, _, UNROLL>(bytes, out, |q: &[u8; 32], p| {
                 store(p, i16_f32(u8x32::load_array_ref(t, q).into()));
             }),
-            Kind::I8 => run::<_, _, UNROLL>(bytes, out, |q: &[u8; 16], p| {
-                store(p, i8_f32(u8x16::load_array_ref(t, q).into()));
-            }),
+            // Units of 32 bytes (K-convert-8): the first 16 in one 512-bit vector, the other
+            // 16 in two 256-bit ones (`vpmovsxbd` of 8 bytes each, the load folded in), so
+            // that the sign extensions share the vector pipes of both core models; the rest
+            // in units of 16. The same conversion and product of every value.
+            Kind::I8 => {
+                let s8y = _mm256_set1_ps(INV_128);
+                let low64 = |q: &[u8; 8]| _mm_set_epi64x(0, i64::from_le_bytes(*q));
+                let i8_f32y = |q: &[u8; 8]| {
+                    _mm256_mul_ps(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(low64(q))), s8y)
+                };
+                let d =
+                    run::<_, _, { UNROLL / 2 }>(bytes, out, |q: &[u8; 32], p: &mut [f32; 32]| {
+                        let (q, _) = q.as_chunks::<16>();
+                        let (p, _) = p.as_chunks_mut::<16>();
+                        if let ([qa, qb], [pa, pb]) = (q, p) {
+                            store(pa, i8_f32(u8x16::load_array_ref(t, qa).into()));
+                            let (qb, _) = qb.as_chunks::<8>();
+                            let (pb, _) = pb.as_chunks_mut::<8>();
+                            for (q, p) in qb.iter().zip(pb) {
+                                f32x8::simd_from(t, i8_f32y(q)).store_array(p);
+                            }
+                        }
+                    });
+                let b = bytes.get(d..).unwrap_or_default();
+                let o = out.get_mut(d..).unwrap_or_default();
+                d + run::<_, _, UNROLL>(b, o, |q: &[u8; 16], p| {
+                    store(p, i8_f32(u8x16::load_array_ref(t, q).into()));
+                })
+            }
             Kind::U8 => run::<_, _, UNROLL>(bytes, out, |q: &[u8; 16], p| {
                 store(p, u8_f32(u8x16::load_array_ref(t, q).into()));
             }),

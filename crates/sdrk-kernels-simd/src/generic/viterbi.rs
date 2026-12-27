@@ -224,6 +224,8 @@ impl Viterbi for Simd {
         match done {
             // A target without a SIMD path (the facade does not route it here).
             None => return Scalar.viterbi_zero_tail(code, soft, decisions, out),
+            // Ruled out by `BUF`, `IDX` and `COMBOS`; the decisions of the steps before the
+            // failed bound are written, `out` is not (the contract of `Internal`).
             Some(false) => return Err(Error::Internal("viterbi: level bounds")),
             Some(true) => {}
         }

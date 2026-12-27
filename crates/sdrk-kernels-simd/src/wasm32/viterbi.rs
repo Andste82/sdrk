@@ -31,7 +31,7 @@ fearless_simd::kernel!(
         decisions: &mut [u32],
         a: &mut [i16; BUF],
         b: &mut [i16; BUF],
-    ) {
+    ) -> bool {
         let blocks = plan.blocks(8);
         let mask = plan.state_mask() as u32;
         let z = i16x8_splat(0);
@@ -40,7 +40,7 @@ fearless_simd::kernel!(
         let s2: v128 = i16x8::from_slice(t, &SIGN2).into();
         let (Some(ia), Some(ib)) = (plan.idx_a.get(..blocks * 16), plan.idx_b.get(..blocks * 16))
         else {
-            return;
+            return false;
         };
         // One vector of eight butterflies: the sixteen new metrics into `o`, the sixteen
         // decision bits returned.
@@ -95,7 +95,7 @@ fearless_simd::kernel!(
                 old.get(plan.half..plan.half + blocks * 8),
                 new.get_mut(..blocks * 16),
             ) else {
-                return;
+                return false;
             };
             let ld = |s: &[i16]| -> v128 { i16x8::from_slice(t, s).into() };
             if blocks == 1 {
@@ -126,5 +126,6 @@ fearless_simd::kernel!(
             steps += 1;
         }
         settle(steps, plan.states, a, b);
+        true
     }
 );

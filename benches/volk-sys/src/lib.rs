@@ -50,6 +50,11 @@ pub type DotProd = unsafe extern "C" fn(*mut lv_32fc_t, *const lv_32fc_t, *const
 /// The signature of `volk_32f_x2_dot_prod_32f` and its aligned variant.
 pub type DotProdReal = unsafe extern "C" fn(*mut f32, *const f32, *const f32, c_uint);
 
+/// The signature of `volk_8u_x4_conv_k7_r2_8u`: `(Y, X, syms, dec, framebits, excess,
+/// Branchtab)`.
+pub type ConvK7R2 =
+    unsafe extern "C" fn(*mut u8, *mut u8, *mut u8, *mut u8, c_uint, c_uint, *mut u8);
+
 /// The signature of `volk_32f_x2_add_32f` and `volk_32f_x2_subtract_32f` (and their aligned
 /// variants): `out[i] = a[i] +- b[i]`.
 pub type AddSub = unsafe extern "C" fn(*mut f32, *const f32, *const f32, c_uint);
@@ -185,6 +190,13 @@ mod ffi {
         pub fn volk_16i_x2_add_saturated_16i_get_func_desc() -> volk_func_desc_t;
         pub fn volk_16ic_deinterleave_16i_x2_get_func_desc() -> volk_func_desc_t;
     }
+
+    // The add-compare-select of the K = 7, rate 1/2 Viterbi decoder (`viterbi_k7n2`).
+    unsafe extern "C" {
+        pub static mut volk_8u_x4_conv_k7_r2_8u: Option<super::ConvK7R2>;
+
+        pub fn volk_8u_x4_conv_k7_r2_8u_get_func_desc() -> volk_func_desc_t;
+    }
 }
 
 macro_rules! wrappers {
@@ -278,6 +290,26 @@ wrappers! {
     fn volk_16i_x2_add_saturated_16i(out: *mut i16, a: *const i16, b: *const i16, n: u32);
     /// `re[i] = in[i].re`, `im[i] = in[i].im` of 16-bit complex samples.
     fn volk_16ic_deinterleave_16i_x2(re: *mut i16, im: *mut i16, input: *const lv_16sc_t, n: u32);
+}
+
+wrappers! {
+    /// `framebits + excess` steps of the add-compare-select of the K = 7, rate 1/2 Viterbi
+    /// decoder (the Spiral decoder): the `u8` path metrics `x` (64 states, 32-byte aligned for
+    /// the SIMD protokernels) to `y` and back after every step, renormalised to a minimum of 0;
+    /// two symbols per step from `syms` (`0` a sure 0, `255` a sure 1, `128` an erasure);
+    /// the decision bit of state `s` at bit `s & 31` of word `s >> 5` of the 8 bytes of a step in
+    /// `dec` (set when the predecessor `s / 2 + 32` survives; the `generic` protokernel ORs into
+    /// `dec`, the SIMD ones assign); `branchtab[i + 32 j]` the expected symbol `j` (0 or 255) of
+    /// the branch from state `i` with input 0 (32-byte aligned).
+    fn volk_8u_x4_conv_k7_r2_8u(
+        y: *mut u8,
+        x: *mut u8,
+        syms: *mut u8,
+        dec: *mut u8,
+        framebits: c_uint,
+        excess: c_uint,
+        branchtab: *mut u8
+    );
 }
 
 /// The VOLK functions that the first rounds compared only against VOLK's own build
@@ -510,6 +542,7 @@ pub fn implementations(name: &str) -> Option<Vec<Implementation>> {
             "volk_16i_x2_add_saturated_16i" => ffi::volk_16i_x2_add_saturated_16i_get_func_desc,
             "volk_16ic_deinterleave_16i_x2" => ffi::volk_16ic_deinterleave_16i_x2_get_func_desc,
             "volk_32fc_x2_dot_prod_32fc" => ffi::volk_32fc_x2_dot_prod_32fc_get_func_desc,
+            "volk_8u_x4_conv_k7_r2_8u" => ffi::volk_8u_x4_conv_k7_r2_8u_get_func_desc,
             _ => return None,
         };
         // SAFETY: the descriptor functions take no arguments; the descriptor points to static

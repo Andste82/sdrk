@@ -1,0 +1,29 @@
+{
+  "arrays": {
+    "bits": {
+      "dtype": "u8",
+      "file": "degree32.bits.bin",
+      "len": 432
+    }
+  },
+  "case": "degree32",
+  "format_version": 1,
+  "kernel": "lfsr",
+  "model": "int",
+  "notes": "Lfsr: the first 432 bits p(0) ... p(431) of formula 8.41 of EN 300 392-2 with the connection polynomial of degree 32 of taps_hex (bit i the coefficient c_i) and the history of history_hex (bit i - 1 is p(-i)); exact",
+  "params": {
+    "degree": 32,
+    "history_hex": "a7eda01d",
+    "taps_hex": "104c11db6"
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 917,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

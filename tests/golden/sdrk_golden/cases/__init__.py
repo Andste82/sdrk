@@ -10,6 +10,7 @@ from . import (  # noqa: F401
     bit_scramble,
     channelize,
     blocks,
+    conv,
     convert,
     convert_out,
     costas,

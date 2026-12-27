@@ -23,6 +23,9 @@
  *   ties to even): the scalar references of the `convert_out` scalars.
  * - `volk_32fc_x2_multiply_conjugate_32fc_generic` and `volk_32fc_s32f_atan2_32f_generic` (libm's
  *   `atan2f` per sample): the scalar reference of the `quad_demod` scalar.
+ * - `volk_8u_x4_conv_k7_r2_8u_generic`: the add-compare-select of the Spiral Viterbi decoder for
+ *   K = 7, rate 1/2 (`u8` metrics with renormalisation, decisions ORed into `dec`), the
+ *   reference of the `viterbi_k7n2_scalar` entry with the traceback of the measurement binary.
  *
  * VOLK has no 16-bit interleave (the closest kernel, `volk_32f_x2_s32f_interleave_16ic`,
  * converts scaled floats to 16-bit integers, a conversion with a multiply and a rounding per
@@ -53,6 +56,7 @@
 #include <volk/volk_32f_s32f_x2_convert_8u.h>
 #include <volk/volk_32fc_x2_multiply_conjugate_32fc.h>
 #include <volk/volk_32fc_s32f_atan2_32f.h>
+#include <volk/volk_8u_x4_conv_k7_r2_8u.h>
 
 /* `c[i] = (re[i], im[i])` for `n` samples. */
 void sdrk_volk_generic_32f_x2_interleave_32fc(lv_32fc_t* c,
@@ -143,6 +147,20 @@ void sdrk_volk_generic_32fc_s32f_atan2_32f(float* out,
                                            unsigned int n)
 {
     volk_32fc_s32f_atan2_32f_generic(out, c, normalize, n);
+}
+
+/* The add-compare-select of `framebits + excess` steps of the K = 7, rate 1/2 decoder: the
+   metrics `X` (64 bytes) to `Y` and back, two soft symbols per step from `syms`, the decisions
+   ORed into `dec` (8 bytes per step), the branch table `Branchtab` (64 bytes). */
+void sdrk_volk_generic_8u_x4_conv_k7_r2_8u(unsigned char* Y,
+                                          unsigned char* X,
+                                          unsigned char* syms,
+                                          unsigned char* dec,
+                                          unsigned int framebits,
+                                          unsigned int excess,
+                                          unsigned char* Branchtab)
+{
+    volk_8u_x4_conv_k7_r2_8u_generic(Y, X, syms, dec, framebits, excess, Branchtab);
 }
 
 /*

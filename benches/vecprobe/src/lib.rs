@@ -15,6 +15,7 @@
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState};
+use sdrk_core::kernels::conv::{ConvCode, Viterbi, ViterbiInfo};
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -132,6 +133,18 @@ pub fn rds_shape(
     output: &mut [f32],
 ) -> Result<()> {
     Scalar.rds_shape(s, bits, output)
+}
+
+/// `Scalar::viterbi_zero_tail` (not generic, so it is compiled in `sdrk-kernels-scalar` too, as
+/// the kernel `viterbi_zero_tail`; this probe gives it the name of the kernel, `viterbi`).
+#[inline(never)]
+pub fn viterbi(
+    code: &ConvCode,
+    soft: &[i8],
+    decisions: &mut [u32],
+    out: &mut [u8],
+) -> Result<ViterbiInfo> {
+    Scalar.viterbi_zero_tail(code, soft, decisions, out)
 }
 
 /// `Scalar::ddc` and `Scalar::duc` per sample type.

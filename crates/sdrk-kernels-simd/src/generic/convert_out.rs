@@ -56,9 +56,9 @@ use crate::level::dispatch;
 use crate::util;
 
 /// The vector-path kind of a real format, if it has one: the per-value encodings of
-/// [`fast_kind`] with one value per sample (`RS16`, and the real `U8` and `I8` formats). As in
-/// [`fast_kind`], the three well-known formats are recognised by one comparison each before the
-/// field-by-field test (K-convert_out-8).
+/// [`fast_kind`] with one value per sample (`RS16`, and the real `U8` and `I8` formats). The three
+/// well-known real formats are recognised by one comparison each before the field-by-field test
+/// (K-convert_out-8).
 #[inline(always)]
 fn real_kind(format: &SampleFormat) -> Option<Kind> {
     if *format == formats::RS16 {

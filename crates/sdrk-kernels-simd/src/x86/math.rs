@@ -310,10 +310,11 @@ fearless_simd::kernel!(
 /// (0.99 to 1.01 of it); they stay as the explicit form, which keeps the speed independent of the
 /// compiler's auto-vectorisation (K-interleave-3, R035). The AVX2 path of `interleave` `f32` takes
 /// one `vpermps` per four samples (K-interleave-2). The `f32` paths of AVX2 and AVX-512 and
-/// `interleave` `i16` at AVX-512 are `#[inline]` (K-interleave-2; `interleave` at AVX2 only without the run-time detection): where
-/// the level is fixed at compile time, the call into them and its frame go away (a few cycles per
-/// call; the loops of `interleave` at `avx512` and of `deinterleave` at `avx2` run at the bound of
-/// the stores of their core models, where the scalar's vectorised loop runs too).
+/// `interleave` `i16` at AVX-512 are `#[inline]` (K-interleave-2; `interleave` `f32` at AVX2 only
+/// without the run-time detection): where the level is fixed at compile time, the call into them
+/// and its frame go away (a few cycles per call; the loops of `interleave` at `avx512` and of
+/// `deinterleave` at `avx2` run at the bound of the stores, that of `interleave` `i16` on
+/// `sapphirerapids` at the bound of the shuffles, where the scalar's vectorised loop runs too).
 pub(crate) mod split_x86 {
     use core::arch::x86_64::{
         __m128, __m128i, _mm_madd_epi16, _mm_packs_epi32, _mm_set1_epi32, _mm_setr_epi8,

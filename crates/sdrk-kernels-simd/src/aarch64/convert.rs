@@ -32,7 +32,7 @@ fn unrolled8(
     out: &mut [f32],
     mut unit: impl FnMut(&[u8; 16], &mut [f32; 16]),
 ) -> usize {
-    let done = run::<_, _, 1>(bytes, out, |q: &[u8; 128], p: &mut [f32; 128]| {
+    let done = run::<_, _, 1, _>(bytes, out, |q: &[u8; 128], p: &mut [f32; 128]| {
         if let ([q0, q1, q2, q3, q4, q5, q6, q7], [p0, p1, p2, p3, p4, p5, p6, p7]) =
             (q.as_chunks().0, p.as_chunks_mut().0)
         {
@@ -48,7 +48,7 @@ fn unrolled8(
     });
     let bytes = bytes.get(done..).unwrap_or_default();
     let out = out.get_mut(done..).unwrap_or_default();
-    done + run::<_, _, 1>(bytes, out, unit)
+    done + run::<_, _, 1, _>(bytes, out, unit)
 }
 
 fearless_simd::kernel!(
@@ -66,7 +66,7 @@ fearless_simd::kernel!(
             // stores bound the loop there (`llvm-mca`: 19.1 against 21.3 cycles per 64 bytes
             // on `cortex-a72`, 15.0 against 17.0 on `cortex-a76`).
             Kind::I16 => {
-                run::<_, _, { UNROLL / 4 }>(bytes, out, |q: &[u8; 32], p: &mut [f32; 16]| {
+                run::<_, _, { UNROLL / 4 }, _>(bytes, out, |q: &[u8; 32], p: &mut [f32; 16]| {
                     let (q0, q1) = q.split_at(16);
                     let (Ok(q0), Ok(q1)) = (<&[u8; 16]>::try_from(q0), <&[u8; 16]>::try_from(q1))
                     else {

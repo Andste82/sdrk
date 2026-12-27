@@ -1662,8 +1662,10 @@ resample_impl!(ResampleReal, resample_real, ResampleRealState, Q15, Q15);
 )]
 mod tests {
     //! The batched engine must give the bits of the definition evaluated one output at a time
-    //! (taps ascending, one accumulator per output, no FMA) for every split into calls, every
-    //! output buffer size, every phase and every tail.
+    //! (taps ascending into `SUMS` partial sums per output, tap `k` of `N` to sum
+    //! `(N - 1 - k) mod SUMS`, combined in the fixed tree of `FbMac`, no FMA: one sum for `fir`,
+    //! four for the `C32` of `fir_decimate`) for every split into calls, every output buffer
+    //! size, every phase and every tail.
 
     use std::vec;
     use std::vec::Vec;

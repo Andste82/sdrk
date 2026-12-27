@@ -21,6 +21,5 @@
 
 - `C32` scalar with four interleaved sums by tap index (tap `k` to sum `k mod 4`), CI run 52014196290: 137.96 dB, but slower than the one sum at `neon` (33.34 / 40.17 against 30.31 / 22.57 cycles per sample, reference / counter model) and `simd128` (33.09 / 27.76 against 21.89 / 21.04); the sums by window position of K-fir_decimate-9 vectorise in blocks.
 - `C32` scalar with eight interleaved sums by tap index, CI run 52014314778: 140.0 dB, but slower than the one sum at `sse2` (15.53 / 18.08 against 14.55 / 14.69), `neon` (35.71 / 48.20) and `simd128` (30.01 / 30.28).
-
 - `CQ15` scalar with 64-bit words: an exact mixed integer / `f64` split; LLVM spilled it and SLP-vectorised it into NEON, slower.
 - `CQ15` scalar through the generic groups with the dot products of a gathered chunk of taps (as in K-resample-6), CI run 50021949250: slower at every vectorised level.

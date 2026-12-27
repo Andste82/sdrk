@@ -128,7 +128,8 @@ impl Plan {
 }
 
 /// The level path: decodes every step into `decisions` and leaves the final metrics in `a`;
-/// `false` on a level without a path.
+/// `None` on a level without a path, `Some(false)` when a bound of the path fails (never, by
+/// [`BUF`], [`IDX`] and [`COMBOS`]).
 #[inline(always)]
 fn level<S: SimdToken>(
     simd: S,
@@ -137,39 +138,37 @@ fn level<S: SimdToken>(
     decisions: &mut [u32],
     a: &mut [i16; BUF],
     b: &mut [i16; BUF],
-) -> bool {
+) -> Option<bool> {
     let level = simd.level();
     #[cfg(target_arch = "x86_64")]
     {
         if let Some(t) = level.as_avx512() {
-            crate::x86::viterbi::avx512(t, plan, soft, decisions, a, b);
-            return true;
+            return Some(crate::x86::viterbi::avx512(t, plan, soft, decisions, a, b));
         }
         if let Some(t) = level.as_avx2() {
-            crate::x86::viterbi::avx2(t, plan, soft, decisions, a, b);
-            return true;
+            return Some(crate::x86::viterbi::avx2(t, plan, soft, decisions, a, b));
         }
         if let Some(t) = level.as_sse4_2() {
-            crate::x86::viterbi::sse4_2(t, plan, soft, decisions, a, b);
-            return true;
+            return Some(crate::x86::viterbi::sse4_2(t, plan, soft, decisions, a, b));
         }
         if let Some(t) = level.as_sse2() {
-            crate::x86::viterbi::sse2(t, plan, soft, decisions, a, b);
-            return true;
+            return Some(crate::x86::viterbi::sse2(t, plan, soft, decisions, a, b));
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
-        crate::aarch64::viterbi::neon(t, plan, soft, decisions, a, b);
-        return true;
+        return Some(crate::aarch64::viterbi::neon(
+            t, plan, soft, decisions, a, b,
+        ));
     }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     if let Some(t) = level.as_wasm_simd128() {
-        crate::wasm32::viterbi::simd128(t, plan, soft, decisions, a, b);
-        return true;
+        return Some(crate::wasm32::viterbi::simd128(
+            t, plan, soft, decisions, a, b,
+        ));
     }
     let _ = (level, plan, soft, decisions, a, b);
-    false
+    None
 }
 
 #[inline(always)]
@@ -180,7 +179,7 @@ fn run_level<S: SimdToken>(
     decisions: &mut [u32],
     a: &mut [i16; BUF],
     b: &mut [i16; BUF],
-    done: &mut bool,
+    done: &mut Option<bool>,
 ) {
     *done = level(simd, plan, soft, decisions, a, b);
 }
@@ -193,7 +192,7 @@ dispatch_fn!(
         decisions: &mut [u32],
         a: &mut [i16; BUF],
         b: &mut [i16; BUF],
-        done: &mut bool,
+        done: &mut Option<bool>,
     ) => run_level
 );
 
@@ -216,15 +215,17 @@ impl Viterbi for Simd {
         let plan = Plan::new(code);
         let mut a = start(code);
         let mut b = [0i16; BUF];
-        let mut done = false;
+        let mut done = None;
         let steps = out.len();
         let used = decisions
             .get_mut(..steps * plan.words)
             .ok_or(Error::Internal("viterbi: decisions"))?;
         run(&plan, soft, used, &mut a, &mut b, &mut done);
-        if !done {
+        match done {
             // A target without a SIMD path (the facade does not route it here).
-            return Scalar.viterbi_zero_tail(code, soft, decisions, out);
+            None => return Scalar.viterbi_zero_tail(code, soft, decisions, out),
+            Some(false) => return Err(Error::Internal("viterbi: level bounds")),
+            Some(true) => {}
         }
         let metrics = a
             .get(..plan.states)

@@ -8,6 +8,7 @@ use sdrk_core::kernels::basic::Scale;
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState};
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
+use sdrk_core::kernels::conv::{ConvCode, ConvolutionalEncode, Viterbi, ViterbiInfo};
 use sdrk_core::kernels::convert::{Convert, ConvertOut, ConvertOutReal, ConvertReal};
 use sdrk_core::kernels::costas::{Costas, CostasState};
 use sdrk_core::kernels::decim::{
@@ -187,7 +188,8 @@ crate::delegate! {
         ("duc", C32, Chained),
         ("duc", CQ15, Chained),
         ("fm_demod", C32, Chained),
-        ("fm_demod", CQ15, Chained)
+        ("fm_demod", CQ15, Chained),
+        ("viterbi", f32, Fast)
     ]
 }
 
@@ -319,6 +321,32 @@ impl Equalize for crate::Sdrk {
         H: AsRef<[C32]> + AsMut<[C32]>,
     {
         <Fast as Equalize>::equalize(&Fast, s, input, output)
+    }
+}
+
+// `Viterbi` and `ConvolutionalEncode` have no sample-type parameter (their soft and hard bits are
+// `i8` and `u8`), so they are delegated by hand. The decoder runs on the SIMD backend; the row
+// above registers it in the `backend_for` table under `F32`, the type of the soft bits before
+// the quantiser (K-viterbi-7). The encoder is the serial recursion of the scalar on every
+// backend (its SIMD path comes with the first high-rate transmitter), with no row: it is no
+// kernel of the SIMD backend and has no entry of the benchmark table.
+impl Viterbi for crate::Sdrk {
+    #[inline]
+    fn viterbi_zero_tail(
+        &self,
+        code: &ConvCode,
+        soft: &[i8],
+        decisions: &mut [u32],
+        out: &mut [u8],
+    ) -> Result<ViterbiInfo> {
+        <Fast as Viterbi>::viterbi_zero_tail(&Fast, code, soft, decisions, out)
+    }
+}
+
+impl ConvolutionalEncode for crate::Sdrk {
+    #[inline]
+    fn convolutional_encode(&self, code: &ConvCode, bits: &[u8], out: &mut [u8]) -> Result<()> {
+        <Scalar as ConvolutionalEncode>::convolutional_encode(&Scalar, code, bits, out)
     }
 }
 

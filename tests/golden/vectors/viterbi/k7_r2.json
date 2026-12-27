@@ -1,0 +1,57 @@
+{
+  "arrays": {
+    "bits": {
+      "dtype": "u8",
+      "file": "k7_r2.bits.bin",
+      "len": 512
+    },
+    "coded": {
+      "dtype": "u8",
+      "file": "k7_r2.coded.bin",
+      "len": 1024
+    },
+    "decisions": {
+      "dtype": "i32",
+      "file": "k7_r2.decisions.bin",
+      "len": 1024
+    },
+    "output": {
+      "dtype": "u8",
+      "file": "k7_r2.output.bin",
+      "len": 512
+    },
+    "soft": {
+      "dtype": "i8",
+      "file": "k7_r2.soft.bin",
+      "len": 1024
+    }
+  },
+  "case": "k7_r2",
+  "format_version": 1,
+  "kernel": "viterbi",
+  "model": "int",
+  "notes": "viterbi_zero_tail: K7_R2 (171, 133 octal), 512 steps, +-64, sigma 50; bits are the input with the k - 1 zero tail bits, coded the encoder output from state 0, soft the quantised received values (0 an erasure), decisions the packed decision words of every step (u32 bit patterns stored as i32), output the decoded bits of every step, margin in params; exact-integer textbook decoder with the start metrics and the tie rule of docs/kernels/viterbi.md",
+  "params": {
+    "amplitude": 64,
+    "erased": 7,
+    "generators": [
+      79,
+      109
+    ],
+    "inverted": 0,
+    "k": 7,
+    "margin": 226,
+    "sigma": 50,
+    "steps": 512
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 913,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

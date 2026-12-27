@@ -44,6 +44,7 @@
 #include <volk/volk_32fc_x2_multiply_conjugate_32fc.h>
 #include <volk/volk_8i_convert_16i.h>
 #include <volk/volk_8i_s32f_convert_32f.h>
+#include <volk/volk_8u_x4_conv_k7_r2_8u.h>
 
 /* VOLK's `volk_func_desc_t`: the implementations of a kernel on the selected machine. */
 typedef struct {
@@ -96,6 +97,7 @@ GENERIC_KERNEL(volk_32f_x2_multiply_32f)
 GENERIC_KERNEL(volk_32fc_x2_multiply_32fc)
 GENERIC_KERNEL(volk_16i_x2_add_saturated_16i)
 GENERIC_KERNEL(volk_16ic_deinterleave_16i_x2)
+GENERIC_KERNEL(volk_8u_x4_conv_k7_r2_8u)
 
 /* The machine `generic` has no SIMD architecture and therefore an alignment of 1. */
 size_t volk_get_alignment(void) { return 1; }

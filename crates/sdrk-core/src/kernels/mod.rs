@@ -6,6 +6,7 @@ pub mod basic;
 pub mod biquad;
 pub mod channelize;
 pub mod constellation;
+pub mod conv;
 pub mod convert;
 pub mod costas;
 pub mod decim;

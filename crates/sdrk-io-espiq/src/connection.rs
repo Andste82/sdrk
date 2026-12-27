@@ -20,6 +20,9 @@ use std::time::{Duration, Instant};
 
 /// A command is repeated after this long without an answer (4.2).
 pub(crate) const COMMAND_TIMEOUT: Duration = Duration::from_millis(500);
+/// The same while a transmission runs: a lost command must not end in the
+/// dead-man rule (7.4).
+const TX_REPEAT: Duration = Duration::from_millis(150);
 /// The same for `START`.
 pub(crate) const START_TIMEOUT: Duration = Duration::from_secs(3);
 /// Sends of one command before it fails.
@@ -27,6 +30,8 @@ const TRIES: u8 = 4;
 /// The line was silent this long: a frame without CRC that waits for the
 /// next header counts (3.3 step 4).
 const SILENCE: Duration = Duration::from_millis(10);
+/// A pause this long inside a frame: its rest was lost (3.3 step 3).
+const CUT: Duration = Duration::from_millis(100);
 /// A running stream without a report for this long is asked with a `PING`
 /// (6.2).
 const REPORT_TIMEOUT: Duration = Duration::from_secs(1);
@@ -217,8 +222,14 @@ impl State {
         args: &[u8],
         timeout: Duration,
         origin: Origin,
-        limit: u8,
+        mut limit: u8,
     ) -> u16 {
+        // The same time in all, in shorter steps.
+        let mut timeout = timeout;
+        if limit > 1 && self.tx.as_ref().is_some_and(TxRun::reporting) {
+            limit = (timeout * u32::from(limit)).div_duration_f32(TX_REPEAT) as u8;
+            timeout = TX_REPEAT;
+        }
         self.seq = self.seq.wrapping_add(1);
         let mut payload = Vec::with_capacity(2 + args.len());
         payload.extend_from_slice(&opcode.to_le_bytes());
@@ -399,7 +410,8 @@ fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
         conn.cond.notify_all();
         return Err(e);
     }
-    let idle = progress.read == 0 && now.duration_since(io.last_input) >= SILENCE;
+    let silent = now.duration_since(io.last_input);
+    let idle = progress.read == 0 && silent >= SILENCE;
     if progress.read > 0 {
         io.last_input = now;
     }
@@ -407,6 +419,9 @@ fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
         let mut st = conn.state();
         let input = io.input.get(..progress.read).unwrap_or_default();
         io.receiver.feed(input, idle, &mut |f| st.on_frame(&f, now));
+        if idle && silent >= CUT {
+            io.receiver.cut(&mut |f| st.on_frame(&f, now));
+        }
     }
     conn.cond.notify_all();
     Ok(())
@@ -788,6 +803,29 @@ mod tests {
         // The I/O thread takes the free slot before the caller wakes.
         st.submit(op::PING, &[], COMMAND_TIMEOUT, Origin::Ping);
         assert!(st.take_reply(seq).is_some_and(|r| r.is_ok()));
+    }
+
+    #[test]
+    fn a_command_during_a_transmission_is_repeated_before_the_dead_man_time() {
+        let times = |st: &mut State| {
+            let t0 = Instant::now();
+            st.submit(op::STOP, &[], COMMAND_TIMEOUT, Origin::Caller);
+            let mut at = Vec::new();
+            for ms in 0..3000 {
+                let mut out = Vec::new();
+                st.outgoing(&mut out, 0, 0, t0 + Duration::from_millis(ms));
+                if !out.is_empty() {
+                    at.push(ms);
+                }
+            }
+            at
+        };
+        let mut st = State::default();
+        assert_eq!(times(&mut st), [0, 500, 1000, 1500]);
+        st.tx = Some(crate::tx::tests::transmitting());
+        let at = times(&mut st);
+        assert_eq!(at[..4], [0, 150, 300, 450]);
+        assert_eq!(at.len(), 13);
     }
 
     #[test]

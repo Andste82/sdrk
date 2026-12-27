@@ -190,7 +190,7 @@ impl Impl {
 /// Buffer layout of a measurement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
-    /// Samples per call (ignored by the FFTs, whose size is part of the name).
+    /// Samples per call (ignored by the FFTs, whose size is part of the name, and by `viterbi`).
     pub n: usize,
     /// Every buffer starts one complex sample after a 64-byte boundary instead of on it.
     pub misaligned: bool,
@@ -733,7 +733,8 @@ fn soft_ref_of(name: &str) -> qam_family::SoftRef {
     }
 }
 
-/// Prepares the measurement `name` with `layout` (the FFT sizes are fixed by the name).
+/// Prepares the measurement `name` with `layout` (the FFT sizes and the steps of the `viterbi`
+/// entries are fixed by the name).
 pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
     KERNELS.iter().position(|k| *k == name)?;
     let seed_of = name
@@ -1160,19 +1161,19 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "noise_block" => Box::new(gauss_noise_family::NoiseBlockK::new(rng, layout)),
         "viterbi_k5n4" | "viterbi_k5n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
             rng,
-            layout,
+            viterbi_family::STEPS_K5N4,
             sdrk_kernels::kernels::conv::ConvCode::TETRA,
             entry,
         )),
         "viterbi_k7n2" | "viterbi_k7n2_scalar" => Box::new(viterbi_family::ViterbiK::new(
             rng,
-            layout,
+            viterbi_family::STEPS_K7N2,
             sdrk_kernels::kernels::conv::ConvCode::K7_R2,
             entry,
         )),
         "viterbi_k7n4" | "viterbi_k7n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
             rng,
-            layout,
+            viterbi_family::STEPS_K7N4,
             sdrk_kernels::kernels::conv::ConvCode::K7_R4,
             entry,
         )),

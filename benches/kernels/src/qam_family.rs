@@ -2195,8 +2195,8 @@ impl IqOffsetBlockK {
 }
 
 #[inline(never)]
-fn iq_offset_call(block: &mut IqOffsetBlock<ArenaStorage<'static>>, data: &mut [C32]) {
-    block.process_in_place(black_box(data));
+fn iq_offset_call(block: &mut IqOffsetBlock<ArenaStorage<'static>>, x: &[C32], data: &mut [C32]) {
+    let _ = block.process(black_box(x), data);
 }
 
 impl Kernel for IqOffsetBlockK {
@@ -2204,7 +2204,7 @@ impl Kernel for IqOffsetBlockK {
         for _ in 0..k {
             match which {
                 Impl::Ours | Impl::Scalar => {
-                    iq_offset_call(&mut self.block, &mut self.out);
+                    iq_offset_call(&mut self.block, &self.input, &mut self.out);
                 }
                 other => unreachable!("iq_offset_block has no {other:?}"),
             }
@@ -2220,7 +2220,7 @@ impl Kernel for IqOffsetBlockK {
         }
         self.block.reset();
         self.out.copy_from_slice(&self.input);
-        iq_offset_call(&mut self.block, &mut self.out);
+        iq_offset_call(&mut self.block, &self.input, &mut self.out);
         let ok = self.out.iter().enumerate().all(|(t, y)| {
             let im = t
                 .checked_sub(IQ_OFFSET_SAMPLES)
@@ -2277,14 +2277,18 @@ impl QamAcquireBlockK {
             input,
         };
         // Past the skip of the first search, as in the steady state of a search.
-        qam_acquire_call(&mut k.block, &mut k.out);
+        qam_acquire_call(&mut k.block, &k.input, &mut k.out);
         k
     }
 }
 
 #[inline(never)]
-fn qam_acquire_call(block: &mut QamAcquireBlock<ArenaStorage<'static>>, data: &mut [C32]) {
-    let _ = block.process_in_place(black_box(data));
+fn qam_acquire_call(
+    block: &mut QamAcquireBlock<ArenaStorage<'static>>,
+    x: &[C32],
+    data: &mut [C32],
+) {
+    let _ = block.process(black_box(x), data);
 }
 
 impl Kernel for QamAcquireBlockK {
@@ -2292,7 +2296,7 @@ impl Kernel for QamAcquireBlockK {
         for _ in 0..k {
             match which {
                 Impl::Ours | Impl::Scalar => {
-                    qam_acquire_call(&mut self.block, &mut self.out);
+                    qam_acquire_call(&mut self.block, &self.input, &mut self.out);
                 }
                 other => unreachable!("qam_acquire_block has no {other:?}"),
             }

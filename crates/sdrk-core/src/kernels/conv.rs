@@ -257,7 +257,8 @@ pub trait Viterbi {
     /// # Errors
     /// In this order, nothing written: `InvalidParameter` when `out.len() < k − 1`,
     /// `LengthMismatch` when `soft.len() != n · out.len()`, `BufferTooSmall` when `decisions`
-    /// is too short.
+    /// is too short. `Internal` when a bound of a SIMD level path fails, which its buffer sizes
+    /// rule out; it may leave `decisions` partly written, `out` is not written.
     fn viterbi_zero_tail(
         &self,
         code: &ConvCode,

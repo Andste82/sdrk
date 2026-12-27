@@ -1,7 +1,7 @@
 //! Tests of the kernels that need the testkit: block-size invariance with 20 chunk plans per
 //! kernel and type, the frequency mapping of `real_to_complex` (a real tone at `f` appears at
-//! `f - fs/4`, its mirror is removed), `halfband_decimate` against `fir_decimate` with the
-//! expanded taps, and the extremes through the facade.
+//! `f - fs/4`, its mirror is removed), `halfband_decimate` against an explicit model of its `C32`
+//! sums and against `fir_decimate` with the expanded taps, and the extremes through the facade.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -253,35 +253,50 @@ fn a_real_tone_appears_at_f_minus_fs_over_4_and_the_mirror_is_removed() {
     }
 }
 
+/// The `C32` contract of the halfband scalar for the taps `t` (K-halfband_decimate-4), written out
+/// as an explicit model: output `j` refers to input `2 j`, one `f32` sum per component of the
+/// products of every tap but the centre in ascending tap index (zeros before the start; the zero
+/// taps change no bit of a finite sum), no FMA, then the centre product added last.
+/// `fir_decimate` no longer serves as the model: its `C32` scalar adds four interleaved sums
+/// (K-fir_decimate-9).
+fn halfband_model(t: &[f32], x: &[C32]) -> Vec<C32> {
+    let m = (t.len() - 1) / 2;
+    let at = |i: usize, k: usize| if k <= i { x[i - k] } else { C32::ZERO };
+    (0..x.len().div_ceil(2))
+        .map(|j| {
+            let i = 2 * j;
+            let (mut re, mut im) = (0.0f32, 0.0f32);
+            for (k, h) in t.iter().enumerate() {
+                if k != m {
+                    let s = at(i, k);
+                    re += *h * s.re;
+                    im += *h * s.im;
+                }
+            }
+            let c = at(i, m);
+            C32::new(re + t[m] * c.re, im + t[m] * c.im)
+        })
+        .collect()
+}
+
 #[test]
-fn halfband_decimate_equals_fir_decimate_with_the_expanded_taps() {
+fn halfband_decimate_equals_its_model_and_fir_decimate_with_the_expanded_taps() {
     let mut rng = Pcg32::new(2301, 1);
     for n in [11usize, 23, 63] {
         let (hf, hq) = design(n);
         let x = noise_c32(&mut rng, 4001);
-        // The scalar sums the even taps and then the centre tap (K-halfband_decimate-4): the same
-        // as two dense filters, the even taps alone and the centre tap alone, added in `f32`.
-        let m = (n - 1) / 2;
-        let mut even = hf.clone();
-        even[m] = 0.0;
-        let mut centre = vec![0.0f32; n];
-        centre[m] = hf[m];
-        let mut a = FirDecimState::<C32, _, _>::new(even, vec![C32::ZERO; n - 1], 2).unwrap();
-        let mut c = FirDecimState::<C32, _, _>::new(centre, vec![C32::ZERO; n - 1], 2).unwrap();
+        // `C32`: the scalar sums the even taps and then the centre tap (K-halfband_decimate-4),
+        // checked against the model of that contract; it consumes and produces as `fir_decimate`
+        // by 2 with the expanded taps.
+        let want = halfband_model(&hf, &x);
+        let mut a = FirDecimState::<C32, _, _>::new(hf.clone(), vec![C32::ZERO; n - 1], 2).unwrap();
         let mut b = HalfbandState::<C32, _, _>::new(hf, vec![C32::ZERO; n - 1]).unwrap();
-        let (mut ya, mut yc, mut yb) = (
-            vec![C32::ZERO; 2001],
-            vec![C32::ZERO; 2001],
-            vec![C32::ZERO; 2001],
-        );
+        let (mut ya, mut yb) = (vec![C32::ZERO; 2001], vec![C32::ZERO; 2001]);
         let pa = Scalar.fir_decimate(&mut a, &x, &mut ya).unwrap();
-        Scalar.fir_decimate(&mut c, &x, &mut yc).unwrap();
         let pb = Scalar.halfband_decimate(&mut b, &x, &mut yb).unwrap();
         assert_eq!(pa, pb);
-        for (a, c) in ya.iter_mut().zip(&yc) {
-            *a = C32::new(a.re + c.re, a.im + c.im);
-        }
-        assert_eq!(ya, yb);
+        assert_eq!(want, yb[..pb.produced]);
+        // `CQ15`: exact sums, bit for bit with `fir_decimate` by 2.
         let xq: Vec<CQ15> = x
             .iter()
             .map(|s| CQ15 {

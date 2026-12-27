@@ -248,24 +248,9 @@ fn level_bins<S: SimdToken>(
     0
 }
 
-/// Copies the real samples `input` to `dst` (the scratch as floats). On x86 in the loop of the
-/// scalar, which the compiler vectorizes: `copy_from_slice` would call `memcpy`, which takes
-/// `rep movsb` on CPUs with fast string moves, one instruction that SDE counts per byte (4 per
-/// sample). Elsewhere `memcpy` is a vector copy.
+/// Copies the real samples `input` to `dst` (the scratch as floats).
 #[inline(always)]
 fn pack(input: &[f32], dst: &mut [f32]) {
-    #[cfg(target_arch = "x86_64")]
-    for (o, pair) in dst
-        .as_chunks_mut::<2>()
-        .0
-        .iter_mut()
-        .zip(input.chunks_exact(2))
-    {
-        if let [re, im] = *pair {
-            *o = [re, im];
-        }
-    }
-    #[cfg(not(target_arch = "x86_64"))]
     if let Some(dst) = dst.get_mut(..input.len()) {
         dst.copy_from_slice(input);
     }

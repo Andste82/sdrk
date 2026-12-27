@@ -88,15 +88,11 @@ fn single<T: FbMac>(taps: &[T::Tap], hist: &[T], input: &[T], seen: usize) -> Re
     Ok(T::finish(acc))
 }
 
-/// Length of the even-offset samples of a run window (`m` plus `GROUP` per group of the run): 255,
-/// so that the zeroed buffer of a `C32` run stays below 2 KiB (2040 bytes). From 2 KiB on,
-/// glibc's `memset` of the zeroing is `rep stosb`, which the simulated cycles cost per byte (as
-/// `rep movsb`): the 263 samples (2104 bytes) of a group window per group cost
-/// `halfband_decimate_scalar` about 48 cycles per sample on `znver3` (K-halfband_decimate-7).
-const RUN_EVEN: usize = 255;
-/// The longest filter that a group handles (`m + GROUP <= RUN_EVEN`, `m <= 247`); longer ones
-/// are computed one output at a time.
-const GROUP_MAX_TAPS: usize = 2 * (RUN_EVEN - GROUP) + 1;
+/// The longest filter that a group handles (`m <= 255`); longer ones are computed one output at
+/// a time.
+const GROUP_MAX_TAPS: usize = 511;
+/// Length of the even-offset samples of a run window: `m` plus `GROUP` per group of the run.
+const RUN_EVEN: usize = (GROUP_MAX_TAPS - 1) / 2 + GROUP * RUN;
 /// The longest filter that a group of `real_to_complex` handles (`m <= 255`); longer ones are
 /// computed one output at a time.
 const R2C_MAX_TAPS: usize = 511;
@@ -104,8 +100,7 @@ const R2C_MAX_TAPS: usize = 511;
 /// samples, at most 1052 bytes).
 const GROUP_EVEN: usize = (R2C_MAX_TAPS - 1) / 2 + GROUP;
 /// The most groups of a run of the decimator: their samples are split into the even and the
-/// centre samples once for the run, not once per group (K-halfband_decimate-7); a run has as many
-/// groups as `RUN_EVEN` holds for the filter, at most `RUN`.
+/// centre samples once for the run, not once per group (K-halfband_decimate-7).
 const RUN: usize = 8;
 
 /// `GROUP` accumulators plus the products of the tap `h` with the consecutive samples `xs`.
@@ -398,8 +393,6 @@ fn halfband<T: GroupSum>(
     // A group sums `Q15` products in an `i64` without saturation: exact for fewer than 2^32 taps.
     let grouped = n <= GROUP_MAX_TAPS;
     let narrow = grouped && T::narrow(taps);
-    // The groups of a run: `m + GROUP runs <= RUN_EVEN` (at least one for a grouped filter).
-    let runs = (RUN_EVEN.saturating_sub(n / 2) / GROUP).min(RUN);
     let mut even = [T::finish(T::zero()); RUN_EVEN];
     let mut mid = [T::finish(T::zero()); GROUP * RUN];
     let out = output
@@ -409,7 +402,7 @@ fn halfband<T: GroupSum>(
     while t < p.produced {
         let seen = p.first + 1 + 2 * t;
         if grouped && seen >= n && t + GROUP <= p.produced {
-            let len = GROUP * ((p.produced - t) / GROUP).min(runs);
+            let len = GROUP * ((p.produced - t) / GROUP).min(RUN);
             let w = input
                 .get(seen - n..seen + 2 * (len - 1))
                 .ok_or(Error::Internal("halfband window"))?;

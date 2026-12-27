@@ -342,24 +342,18 @@ impl<B: AsRef<[f32]> + AsMut<[f32]>> Register<B> {
         self.pos = ((pos + bits.len()) % a) as u16;
     }
 
-    /// Scrambles `data` in place: `s[n] = x[n] ^ s[n - A] ^ s[n - B]`.
-    pub(crate) fn scramble_in_place(&mut self, data: &mut [f32]) {
-        self.scramble_with::<true>(&[], data);
-    }
-
-    /// Scrambles `x` into `y` (the same length), without a copy of `x` into `y` first (a copy of
-    /// a whole call is a `memcpy`, B-bit_scramble-3).
+    /// Scrambles `x` into `y` (the same length): a copy of `x` into `y`, then
+    /// [`Self::scramble_in_place`].
     pub(crate) fn scramble(&mut self, x: &[f32], y: &mut [f32]) {
-        self.scramble_with::<false>(x, y);
+        y.copy_from_slice(x);
+        self.scramble_in_place(y);
     }
 
-    /// The scrambler: the input is `out` itself for `IN_PLACE`, else `input` (of the length of
-    /// `out`).
+    /// Scrambles `data` in place: `s[n] = x[n] ^ s[n - A] ^ s[n - B]`.
     /// After the first `A` bits it runs in pieces of `B` bits rounded down to whole vectors of 8
     /// (`B` below 8: `B`), each one element-wise loop that reads the output of the pieces before
     /// it (the feedback reaches `B` bits back).
-    #[inline]
-    fn scramble_with<const IN_PLACE: bool>(&mut self, input: &[f32], out: &mut [f32]) {
+    pub(crate) fn scramble_in_place(&mut self, out: &mut [f32]) {
         let (da, db) = (usize::from(self.a), usize::from(self.b));
         let head = out.len().min(da);
         let (mut at_a, mut at_b) = self.starts();
@@ -373,10 +367,8 @@ impl<B: AsRef<[f32]> + AsMut<[f32]>> Register<B> {
                 at_b = next_b;
                 v
             };
-            let v = if IN_PLACE { out.get(i) } else { input.get(i) };
-            let v = v.copied().unwrap_or(0.0);
             if let Some(o) = out.get_mut(i) {
-                *o = flip(v, va, vb);
+                *o = flip(*o, va, vb);
             }
         }
         let piece = if db >= 8 { db & !7 } else { db };
@@ -391,14 +383,8 @@ impl<B: AsRef<[f32]> + AsMut<[f32]>> Register<B> {
             ) else {
                 return;
             };
-            if IN_PLACE {
-                for ((o, &va), &vb) in dst.iter_mut().zip(sa).zip(sb) {
-                    *o = flip(*o, va, vb);
-                }
-            } else if let Some(xs) = input.get(k..k + len) {
-                for (((o, &v), &va), &vb) in dst.iter_mut().zip(xs).zip(sa).zip(sb) {
-                    *o = flip(v, va, vb);
-                }
+            for ((o, &va), &vb) in dst.iter_mut().zip(sa).zip(sb) {
+                *o = flip(*o, va, vb);
             }
             k += len;
         }

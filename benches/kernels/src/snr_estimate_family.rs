@@ -2,15 +2,14 @@
 //!
 //! | entry | measured | comparison | unit of a "sample" |
 //! | --- | --- | --- | --- |
-//! | `snr_estimate_block` | `SnrEstimateBlock::observe` | GNU Radio `mpsk_snr_est_cc` with `SNR_EST_M2M4` (`info`, reference does different work) | one input symbol |
-//! | `snr_estimate_block_svr` | `SnrEstimateBlock::observe` | GNU Radio `mpsk_snr_est_cc` with `SNR_EST_SVR` (`info`, reference does different work) | one input symbol |
+//! | `snr_estimate_block` | `SnrEstimateBlock::process` | GNU Radio `mpsk_snr_est_cc` with `SNR_EST_M2M4` (`info`, reference does different work) | one input symbol |
+//! | `snr_estimate_block_svr` | `SnrEstimateBlock::process` | GNU Radio `mpsk_snr_est_cc` with `SNR_EST_SVR` (`info`, reference does different work) | one input symbol |
 //!
 //! The block runs `qam16` (its default) with a window of 4096 symbols on 4096 16-QAM symbols per
 //! call at Es/N0 20 dB (unit power, complex Gaussian noise), the estimate carried from call to
-//! call, through `observe` (the call of a composite: the work of the estimate without the copy of
-//! `process`, whose library `memcpy` the counts of a `rep movsb` per byte overstate; GNU Radio runs
-//! without its copy likewise); it has no kernel and no backend, so `ours` and `scalar` run the same
-//! code. GNU Radio's block runs the same symbols with `tag_nsamples` 4096 (an estimate per window,
+//! call, through `process` (the copy of the pass-through and the estimate; GNU Radio copies its
+//! input to its output likewise); it has no kernel and no backend, so `ours` and `scalar` run the
+//! same code. GNU Radio's block runs the same symbols with `tag_nsamples` 4096 (an estimate per window,
 //! as ours) and its default `alpha` 0.001. The work differs (B-snr_estimate-4): GNU Radio's
 //! estimators average moments of `|x|` (M2M4: `|x|^2` and `|x|^4`, SVR: `|x|^4` and `|x_n|^2
 //! |x_(n-1)|^2`, with a `cabsf` per `abs` of the source, six per symbol for M2M4 and two for SVR)
@@ -36,13 +35,13 @@ const ES_N0_DB: f64 = 20.0;
 const GR_ALPHA: f64 = 0.001;
 
 #[inline(never)]
-fn ours_call(b: &mut SnrEstimateBlock<ArenaStorage<'static>>, x: &[C32]) {
-    let _ = b.observe(black_box(x));
+fn ours_call(b: &mut SnrEstimateBlock<ArenaStorage<'static>>, x: &[C32], y: &mut [C32]) {
+    let _ = b.process(black_box(x), y);
 }
 
 #[inline(never)]
-fn gr_call(gr: &mut GrMpskSnrEstCc, x: &[[f32; 2]]) {
-    let _ = gr.work(black_box(x));
+fn gr_call(gr: &mut GrMpskSnrEstCc, x: &[[f32; 2]], y: &mut [[f32; 2]]) {
+    let _ = gr.work(black_box(x), y);
 }
 
 fn block() -> SnrEstimateBlock<ArenaStorage<'static>> {
@@ -64,8 +63,12 @@ pub(crate) struct SnrEstimateBlockK {
     ours: SnrEstimateBlock<ArenaStorage<'static>>,
     gr: Option<GrMpskSnrEstCc>,
     x: Vec<C32>,
+    /// The output of ours.
+    y: Vec<C32>,
     /// The symbols for GNU Radio: the history item (the last symbol) and then `x`.
     gr_in: Vec<[f32; 2]>,
+    /// The output of GNU Radio.
+    gr_out: Vec<[f32; 2]>,
 }
 
 impl SnrEstimateBlockK {
@@ -94,6 +97,8 @@ impl SnrEstimateBlockK {
             svr,
             ours: block(),
             gr: GrMpskSnrEstCc::new(svr, WINDOW, GR_ALPHA),
+            y: vec![C32::default(); x.len()],
+            gr_out: vec![[0.0; 2]; x.len()],
             x,
             gr_in,
         }
@@ -104,11 +109,17 @@ impl Kernel for SnrEstimateBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Scalar => ours_call(&mut self.ours, &self.x),
-                Impl::GnuRadio => gr_call(self.gr.as_mut().expect("gnuradio"), &self.gr_in),
+                Impl::Ours | Impl::Scalar => ours_call(&mut self.ours, &self.x, &mut self.y),
+                Impl::GnuRadio => gr_call(
+                    self.gr.as_mut().expect("gnuradio"),
+                    &self.gr_in,
+                    &mut self.gr_out,
+                ),
                 other => unreachable!("snr_estimate has no {other:?}"),
             }
             black_box(&self.ours);
+            black_box(&self.y);
+            black_box(&self.gr_out);
         }
     }
 
@@ -126,10 +137,9 @@ impl Kernel for SnrEstimateBlockK {
             }
             _ => {
                 self.ours = block();
-                self.run(which, 7);
-                let mut out = vec![C32::default(); self.x.len()];
-                let _ = self.ours.process(&self.x, &mut out);
-                if out != self.x {
+                self.y.fill(C32::default());
+                self.run(which, 8);
+                if self.y != self.x {
                     return 0.0;
                 }
                 self.ours.snr_db()

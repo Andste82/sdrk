@@ -7,11 +7,7 @@
 //! output samples to zero while the counter is positive; the counter at input `n` decides the
 //! output at `n`, so the two passes give the samples of the per-sample rule.
 //!
-//! A call runs in sections of `SECTION` samples. One `memcpy` of a large call becomes
-//! `rep movsb` in glibc, which the simulated cycles cost per byte (K-noise_blank-6); a section
-//! of 1 KiB stays below glibc's threshold for it, and the delay line is copied once more per
-//! section. One pass that reads the delayed sample in the loop needs no copy, but is slower at
-//! `neon`; copying in fixed chunks does not help, the compiler joins them into one `memcpy`.
+//! One pass that reads the delayed sample in the loop needs no copy, but is slower at `neon`.
 //!
 //! `CQ15`: the impulse test `q 2^16 > k_q p30` is evaluated in `i64` instead of `i128`. Both
 //! sides are exact there: `q <= 2^31`, so `q 2^16 <= 2^47`; `k_q <= 10^4 2^16 < 2^30`, and the
@@ -26,9 +22,6 @@ use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankParts, NoiseBlankSta
 use sdrk_core::num::{flush_denormal, round_shift};
 use sdrk_core::{C32, CQ15, Sample};
 use sdrk_core::{Error, Result};
-
-/// The samples of a section (see the module docs).
-const SECTION: usize = 128;
 
 /// Writes the input delayed by `hist.len()` into `output` (the old delay line first) and
 /// keeps the last `hist.len()` samples of (delay line ++ input) in `hist`. The lengths of
@@ -86,27 +79,25 @@ impl NoiseBlank<C32> for Scalar {
     {
         check_len(input.len(), output.len())?;
         let mut g = s.parts_mut();
-        for (input, output) in input.chunks(SECTION).zip(output.chunks_mut(SECTION)) {
-            delay(g.hist, input, output)?;
-            let (alpha, k) = (g.alpha_f, g.k_f);
-            let mut p = *g.p_f;
-            let mut count = *g.count;
-            for (o, &x) in output.iter_mut().zip(input) {
-                let q = x.re * x.re + x.im * x.im;
-                let kp = k * p;
-                let impulse = !finite(q) || (p > 0.0 && q > kp);
-                p = if impulse {
-                    flush_denormal(p + alpha * (kp - p))
-                } else if p > 0.0 {
-                    flush_denormal(p + alpha * (q - p))
-                } else {
-                    flush_denormal(q)
-                };
-                blank(&mut g, &mut count, impulse, o);
-            }
-            *g.p_f = p;
-            *g.count = count;
+        delay(g.hist, input, output)?;
+        let (alpha, k) = (g.alpha_f, g.k_f);
+        let mut p = *g.p_f;
+        let mut count = *g.count;
+        for (o, &x) in output.iter_mut().zip(input) {
+            let q = x.re * x.re + x.im * x.im;
+            let kp = k * p;
+            let impulse = !finite(q) || (p > 0.0 && q > kp);
+            p = if impulse {
+                flush_denormal(p + alpha * (kp - p))
+            } else if p > 0.0 {
+                flush_denormal(p + alpha * (q - p))
+            } else {
+                flush_denormal(q)
+            };
+            blank(&mut g, &mut count, impulse, o);
         }
+        *g.p_f = p;
+        *g.count = count;
         Ok(())
     }
 }
@@ -123,29 +114,27 @@ impl NoiseBlank<CQ15> for Scalar {
     {
         check_len(input.len(), output.len())?;
         let mut g = s.parts_mut();
-        for (input, output) in input.chunks(SECTION).zip(output.chunks_mut(SECTION)) {
-            delay(g.hist, input, output)?;
-            let (alpha, k) = (g.alpha_q, g.k_q);
-            let mut p = *g.p_q;
-            let mut count = *g.count;
-            for (o, &x) in output.iter_mut().zip(input) {
-                let (re, im) = (i64::from(x.re.0), i64::from(x.im.0));
-                let q = re * re + im * im;
-                let p30 = p >> 31;
-                let kp = k * p30;
-                let impulse = p30 > 0 && (q << 16) > kp;
-                p = if impulse {
-                    p + alpha * ((kp >> 16) - round_shift(p, 31))
-                } else if p30 > 0 {
-                    p + alpha * (q - round_shift(p, 31))
-                } else {
-                    q << 31
-                };
-                blank(&mut g, &mut count, impulse, o);
-            }
-            *g.p_q = p;
-            *g.count = count;
+        delay(g.hist, input, output)?;
+        let (alpha, k) = (g.alpha_q, g.k_q);
+        let mut p = *g.p_q;
+        let mut count = *g.count;
+        for (o, &x) in output.iter_mut().zip(input) {
+            let (re, im) = (i64::from(x.re.0), i64::from(x.im.0));
+            let q = re * re + im * im;
+            let p30 = p >> 31;
+            let kp = k * p30;
+            let impulse = p30 > 0 && (q << 16) > kp;
+            p = if impulse {
+                p + alpha * ((kp >> 16) - round_shift(p, 31))
+            } else if p30 > 0 {
+                p + alpha * (q - round_shift(p, 31))
+            } else {
+                q << 31
+            };
+            blank(&mut g, &mut count, impulse, o);
         }
+        *g.p_q = p;
+        *g.count = count;
         Ok(())
     }
 }

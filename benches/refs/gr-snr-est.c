@@ -15,14 +15,13 @@
  * - the work function updates the estimator up to every `d_nsamples`-th item and computes
  *   `snr()` there, and updates it with the rest; the block has a history of 2 (`set_history(2)`): `in` points to the item
  *   before the first new one, which SVR reads as `input[i]` next to `input[i + 1]` (M2M4 reads
- *   `input[i]`, so it lags by one item, as in GNU Radio).
+ *   `input[i]`, so it lags by one item, as in GNU Radio);
+ * - the work function first copies `noutput_items` items from `in` to the output (`memcpy`, the
+ *   pass-through), as ours copies its input in `SnrEstimateBlock::process`.
  *
- * Left out: the copy of the input to the output at the start of `work` (`memcpy`, the
- * pass-through; a library copy that both sides would make, which the instruction counts of a
- * `rep movsb` per byte overstate, so the work of the estimate is compared without it: ours is
- * measured by `SnrEstimateBlock::observe`, B-snr_estimate-4), the stream tag of every estimate (`add_item_tag` with `pmt::from_double(snr)`, once per
- * `d_nsamples` items; the estimate is kept in `last_snr` instead), the estimators SIMPLE and SKEW,
- * and the GNU Radio block machinery.
+ * Left out: the stream tag of every estimate (`add_item_tag` with `pmt::from_double(snr)`, once
+ * per `d_nsamples` items; the estimate is kept in `last_snr` instead), the estimators SIMPLE and
+ * SKEW, and the GNU Radio block machinery.
  *
  * Copyright 2011,2012 Free Software Foundation, Inc.
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -32,6 +31,7 @@
 #include <complex.h>
 #include <math.h>
 #include <stddef.h>
+#include <string.h>
 
 typedef struct sdrk_gr_mpsk_snr_est_cc sdrk_gr_mpsk_snr_est_cc;
 
@@ -118,9 +118,14 @@ void sdrk_gr_mpsk_snr_est_cc_init(sdrk_gr_mpsk_snr_est_cc* self, int svr, int ta
     self->last_snr = 0;
 }
 
-/* mpsk_snr_est_cc_impl::work: `in` holds the history item and then `noutput_items` new items. */
-int sdrk_gr_mpsk_snr_est_cc_work(sdrk_gr_mpsk_snr_est_cc* self, int noutput_items, const float _Complex* in)
+/* mpsk_snr_est_cc_impl::work: `in` holds the history item and then `noutput_items` new items;
+ * `out` takes `noutput_items` items. */
+int sdrk_gr_mpsk_snr_est_cc_work(sdrk_gr_mpsk_snr_est_cc* self, int noutput_items, const float _Complex* in,
+                                 float _Complex* out)
 {
+    // This is a pass-through block; copy input to output
+    memcpy(out, in, noutput_items * sizeof(float _Complex));
+
     // Update, calculate, and issue an SNR tag every d_nsamples
     int index = 0, x = 0;
     while (index + (self->d_nsamples - self->d_count) < noutput_items) {

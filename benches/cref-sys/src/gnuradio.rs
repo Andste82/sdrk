@@ -595,6 +595,7 @@ mod snr_est_ffi {
             object: *mut u64,
             noutput_items: core::ffi::c_int,
             input: *const [f32; 2],
+            output: *mut [f32; 2],
         ) -> core::ffi::c_int;
         pub fn sdrk_gr_mpsk_snr_est_cc_last_snr(object: *const u64) -> f64;
     }
@@ -605,7 +606,7 @@ mod snr_est_ffi {
 const GR_SNR_EST_WORDS: usize = 10;
 
 /// GNU Radio's SNR estimator block `gr::digital::mpsk_snr_est_cc(type, tag_nsamples, alpha)` with
-/// the estimator `SNR_EST_M2M4` or `SNR_EST_SVR` (without the copy of its pass-through): it averages the
+/// the estimator `SNR_EST_M2M4` or `SNR_EST_SVR`: it copies its input to its output, averages the
 /// moments of `|x|` exponentially with `alpha` (six `cabsf` per item for M2M4, two for SVR) and
 /// computes the estimate every `tag_nsamples` items.
 pub struct GrMpskSnrEstCc {
@@ -645,29 +646,35 @@ impl GrMpskSnrEstCc {
         Some(GrMpskSnrEstCc { object })
     }
 
-    /// `work(n, in)` with the history of the block, without the copy of the pass-through:
-    /// `input` holds the item before the first new one and then the new items. Returns the new
-    /// items (0 without the library).
+    /// `work(n, in, out)` with the history of the block: `input` holds the item before the first
+    /// new one and then the new items, `output` takes as many items as there are new ones (the
+    /// copy of the pass-through). Returns the new items (0 without the library).
     ///
     /// # Panics
-    /// If `input` is empty or longer than `i32::MAX` items.
-    pub fn work(&mut self, input: &[[f32; 2]]) -> usize {
+    /// If `input` is empty, longer than `i32::MAX` items or `output` shorter than the new items.
+    pub fn work(&mut self, input: &[[f32; 2]], output: &mut [[f32; 2]]) -> usize {
         assert!(!input.is_empty(), "mpsk_snr_est_cc: the history item");
+        assert!(
+            output.len() >= input.len() - 1,
+            "mpsk_snr_est_cc: the output is too short"
+        );
         let n =
             core::ffi::c_int::try_from(input.len() - 1).expect("mpsk_snr_est_cc: too many items");
         #[cfg(has_grsnrest)]
-        // SAFETY: `input` holds `n + 1` items; the object was initialized by `new`.
+        // SAFETY: `input` holds `n + 1` items, `output` at least `n`; the object was initialized
+        // by `new`.
         return unsafe {
             let done = snr_est_ffi::sdrk_gr_mpsk_snr_est_cc_work(
                 self.object.as_mut_ptr(),
                 n,
                 input.as_ptr(),
+                output.as_mut_ptr(),
             );
             usize::try_from(done).unwrap_or(0)
         };
         #[cfg(not(has_grsnrest))]
         {
-            let _ = (n, &mut self.object);
+            let _ = (n, &mut self.object, output);
             0
         }
     }

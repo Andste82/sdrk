@@ -261,43 +261,29 @@ fn mag_sq_f32_tail(input: &[f32], out: &mut [f32]) {
     }
 }
 
-/// The generic `C32` loop of `mag_sq` on x86 (K-mag_sq-7): blocks of 32 vectors, as the loop
-/// that LLVM makes of the scalar's four runs of 32 lanes, then the whole vectors and one last
-/// vector that overlaps the one before (a scalar loop only below one vector), with the bounds
-/// from one count. At SSE2 and SSE4.2 both loops
-/// are bound by the two shuffles per vector on `skylake`; in blocks of 16 vectors the step of
-/// the loop cost `znver2` 0.4 cycles per block more, and each further split of the rest added
-/// instructions to every call. A block runs as two loops of 16 vectors one after the other:
-/// LLVM writes out each, where it keeps a single loop of 32 vectors as a loop of two vectors
-/// per step.
+/// The generic `C32` loop of `mag_sq` on x86 (K-mag_sq-7), in the form of the scalar's
+/// `block::map`: blocks of 128 samples, then one plain loop over the samples after the last
+/// block. At SSE2 and SSE4.2 both loops are bound by the two shuffles per vector on `skylake`;
+/// in blocks of 16 vectors the step of the loop cost `znver2` more, and the splits of the rest
+/// into blocks, vectors and a tail added instructions to every call. A block runs as two loops
+/// of 64 samples one after the other: LLVM writes out each, where it keeps a single loop of 32
+/// vectors as a loop of two vectors per step.
 #[inline(always)]
 fn mag_sq_f32_x86<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) {
-    let l = S::f32s::LEN;
-    let half = UNROLL * l;
     let n = out.len().min(input.len() / 2);
-    let (input, _) = input.split_at(2 * n);
-    let (out, _) = out.split_at_mut(n);
-    if n < l {
-        mag_sq_f32_tail(input, out);
+    let (Some(input), Some(out)) = (input.get(..2 * n), out.get_mut(..n)) else {
         return;
+    };
+    let (blocks, rest) = input.as_chunks::<256>();
+    let (out_blocks, out_rest) = out.as_chunks_mut::<128>();
+    for (o, x) in out_blocks.iter_mut().zip(blocks) {
+        let (x0, x1) = x.split_at(128);
+        let (o0, o1) = o.split_at_mut(64);
+        mag_sq_f32_block(simd, x0, o0);
+        mag_sq_f32_block(simd, x1, o1);
     }
-    let b = n / (2 * half) * (2 * half);
-    let v = n / l * l;
-    {
-        let (ib, ir) = input.split_at(2 * b);
-        let (ob, or) = out.split_at_mut(b);
-        for (i, o) in ib.chunks_exact(4 * half).zip(ob.chunks_exact_mut(2 * half)) {
-            let (i0, i1) = i.split_at(2 * half);
-            let (o0, o1) = o.split_at_mut(half);
-            mag_sq_f32_block(simd, i0, o0);
-            mag_sq_f32_block(simd, i1, o1);
-        }
-        let ((iv, _), (ov, _)) = (ir.split_at(2 * (v - b)), or.split_at_mut(v - b));
-        mag_sq_f32_block(simd, iv, ov);
-    }
-    if v < n {
-        let ((_, i), (_, o)) = (input.split_at(2 * (n - l)), out.split_at_mut(n - l));
-        mag_sq_vector(simd, i, o);
+    for (o, &[re, im]) in out_rest.iter_mut().zip(rest.as_chunks::<2>().0) {
+        *o = re * re + im * im;
     }
 }
 

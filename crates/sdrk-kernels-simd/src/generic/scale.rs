@@ -61,6 +61,7 @@ fn scale_q15<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16], gain: i16, d
 
 /// `x * gain` of every float, bit-exact with the scalar (one multiplication per component,
 /// in the order of the samples).
+#[cfg(not(target_arch = "x86_64"))]
 #[inline(always)]
 fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     let l = S::f32s::LEN;
@@ -101,35 +102,7 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     };
     let (_, input) = input.split_at(w.min(input.len()));
     let (_, out) = out.split_at_mut(w.min(out.len()));
-    // x86 (K-scale-4): blocks of 32 vectors, at SSE the 64 of the scalar's block of 256
-    // floats, then the whole vectors and one last vector that overlaps the one before
-    // (`whole_zip` with the input as both operands, the second unused).
-    if cfg!(target_arch = "x86_64") {
-        let v = if l == 4 { 64 } else { 32 };
-        crate::generic::math::whole_zip(
-            l,
-            v,
-            input,
-            input,
-            out,
-            |i, _, o| {
-                // At AVX-512 one vector after the other (K-add-7).
-                if l == 16 {
-                    for (i, o) in i.chunks_exact(l).zip(o.chunks_exact_mut(l)) {
-                        (S::f32s::from_slice(simd, i) * g).store_slice(o);
-                    }
-                } else {
-                    for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
-                        pair(i, o);
-                    }
-                }
-            },
-            |i, _, o| (S::f32s::from_slice(simd, i) * g).store_slice(o),
-            |x, _| x * gain,
-        );
-        return;
-    }
-    // Elsewhere blocks of eight vectors in pairs.
+    // Blocks of eight vectors in pairs (x86: `scale_c32_x86`).
     let v = 8;
     let n = input.len().min(out.len()) / (v * l) * (v * l);
     let (ib, ir) = input.split_at(n);
@@ -144,27 +117,91 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     }
 }
 
-// `scale` `C32` is inlined down to the level path (K-scale-4): with `inline` only, LLVM kept
-// the entry or the closure of `vectorize` out of line, where the scalar's loop is inlined into
-// its caller, and the call cost more instructions per call than the scalar.
-#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
-fn run_f32(input: &[f32], out: &mut [f32], gain: f32) {
-    if cfg!(all(target_arch = "x86_64", not(feature = "std"))) {
-        crate::level::dispatch_static!(simd => scale_f32(simd, input, out, gain));
+/// `scale` `C32` on x86 (K-scale-4), in the form of the scalar's `block::map`: blocks of 128
+/// samples (at AVX-512 256), 32 vectors (at SSE 64), then one plain loop over the samples
+/// after the last block. Below 512 bits in pairs of vectors, at AVX-512 one vector after the
+/// other (K-add-7). One multiplication per component, so the bits of the scalar.
+#[cfg(target_arch = "x86_64")]
+#[inline(always)]
+fn scale_c32_x86<S: SimdToken>(simd: S, input: &[C32], out: &mut [C32], gain: f32) {
+    let n = input.len().min(out.len());
+    let (Some(input), Some(out)) = (input.get(..n), out.get_mut(..n)) else {
+        return;
+    };
+    if S::f32s::LEN == 16 {
+        scale_c32_blocks::<S, 256>(simd, input, out, gain);
     } else {
-        run_f32_detected(input, out, gain);
+        scale_c32_blocks::<S, 128>(simd, input, out, gain);
     }
 }
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline(always))] fn run_f32_detected(input: &[f32], out: &mut [f32], gain: f32) => scale_f32);
+
+/// The blocks of `B` samples of [`scale_c32_x86`] and the samples after them.
+#[cfg(target_arch = "x86_64")]
+#[inline(always)]
+fn scale_c32_blocks<S: SimdToken, const B: usize>(
+    simd: S,
+    input: &[C32],
+    out: &mut [C32],
+    gain: f32,
+) {
+    let l = S::f32s::LEN;
+    let g = S::f32s::splat(simd, gain);
+    let (blocks, rest) = input.as_chunks::<B>();
+    let (out_blocks, out_rest) = out.as_chunks_mut::<B>();
+    for (o, x) in out_blocks.iter_mut().zip(blocks) {
+        let x: &[f32] = bytemuck::cast_slice(x.as_slice());
+        let o: &mut [f32] = bytemuck::cast_slice_mut(o.as_mut_slice());
+        if l == 16 {
+            for (x, o) in x.chunks_exact(l).zip(o.chunks_exact_mut(l)) {
+                (S::f32s::from_slice(simd, x) * g).store_slice(o);
+            }
+        } else {
+            for (x, o) in x.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
+                let (x0, x1) = x.split_at(l);
+                let (o0, o1) = o.split_at_mut(l);
+                let p0 = S::f32s::from_slice(simd, x0) * g;
+                let p1 = S::f32s::from_slice(simd, x1) * g;
+                p0.store_slice(o0);
+                p1.store_slice(o1);
+            }
+        }
+    }
+    for (o, x) in out_rest.iter_mut().zip(rest) {
+        *o = C32::new(x.re * gain, x.im * gain);
+    }
+}
+
+// `scale` `C32` on x86 is inlined down to the level path (K-scale-4): with `inline` only, LLVM
+// kept the entry or the closure of `vectorize` out of line, where the scalar's loop is inlined
+// into its caller. With the level fixed at compile time without `vectorize`
+// (`dispatch_static!`, K-add-7).
+#[cfg(target_arch = "x86_64")]
+#[inline(always)]
+fn run_c32(input: &[C32], out: &mut [C32], gain: f32) {
+    if cfg!(feature = "std") {
+        run_c32_detected(input, out, gain);
+    } else {
+        crate::level::dispatch_static!(simd => scale_c32_x86(simd, input, out, gain));
+    }
+}
+#[cfg(target_arch = "x86_64")]
+dispatch_fn!(#[inline(always)] fn run_c32_detected(input: &[C32], out: &mut [C32], gain: f32) => scale_c32_x86);
+#[cfg(not(target_arch = "x86_64"))]
+dispatch_fn!(fn run_f32(input: &[f32], out: &mut [f32], gain: f32) => scale_f32);
 dispatch_fn!(fn run_q15(input: &[i16], out: &mut [i16], gain: i16, done: &mut usize) => scale_q15);
 
 impl Scale<C32> for Simd {
-    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+    #[cfg_attr(target_arch = "x86_64", inline(always))]
     fn scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> {
         check_len(input.len(), output.len())?;
-        let x: &[f32] = bytemuck::cast_slice(input);
-        let y: &mut [f32] = bytemuck::cast_slice_mut(output);
-        run_f32(x, y, gain);
+        #[cfg(target_arch = "x86_64")]
+        run_c32(input, output, gain);
+        #[cfg(not(target_arch = "x86_64"))]
+        run_f32(
+            bytemuck::cast_slice(input),
+            bytemuck::cast_slice_mut(output),
+            gain,
+        );
         Ok(())
     }
 }

@@ -7,6 +7,10 @@
 //! | `viterbi_k7n4` | facade, `ConvCode::K7_R4`, 774 steps | none (`info`) | one decoded bit |
 //! | `<entry>_scalar` | `Scalar` | `viterbi_k7n2_scalar`: VOLK's `generic` protokernel plus the traceback; the others none | one decoded bit |
 //!
+//! The steps per call are fixed by the entry (as the size of an FFT entry), not taken from the
+//! layout: `cargo xtask measure` counts the `samples` of the entry's `KernelSpec` per call
+//! (288, 512 and 774), so a call must decode exactly that block.
+//!
 //! Workload: random bits with the `k − 1` zero tail bits, encoded (`convolutional_encode`),
 //! BPSK `±1` plus Gaussian noise at Es/N0 = 2 dB, quantised once (not timed) by
 //! `convert_out_real` to signed 8 bits with the full scale 32 (K-viterbi-4). One call decodes
@@ -35,12 +39,18 @@ use sdrk_kernels::kernels::conv::{ConvCode, ConvolutionalEncode, Viterbi, traceb
 use sdrk_kernels::kernels::convert::ConvertOutReal;
 use sdrk_kernels::{Scalar, Sdrk};
 
-use super::{BiquadEntry, Impl, Kernel, Layout, Pcg32};
+use super::{BiquadEntry, Impl, Kernel, Pcg32};
 
 /// Es/N0 of the workload in dB.
 const ES_N0_DB: f64 = 2.0;
 /// The full scale of the quantiser: `±1` gives `±32`.
 const SOFT_SCALE: u32 = 32;
+/// The steps per call of `viterbi_k5n4` (the `samples` of its entry in `cargo xtask measure`).
+pub(crate) const STEPS_K5N4: usize = 288;
+/// The steps per call of `viterbi_k7n2`.
+pub(crate) const STEPS_K7N2: usize = 512;
+/// The steps per call of `viterbi_k7n4`.
+pub(crate) const STEPS_K7N4: usize = 774;
 /// The start metric of the states other than 0 in VOLK's metrics (its largest branch metric).
 const VOLK_START: u8 = 63;
 
@@ -77,9 +87,8 @@ fn normal(rng: &mut Pcg32) -> f64 {
 }
 
 impl ViterbiK {
-    /// The entry of `code` over `layout.n` steps.
-    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, code: ConvCode, entry: BiquadEntry) -> Self {
-        let steps = layout.n;
+    /// The entry of `code` over `steps` steps per call.
+    pub(crate) fn new(rng: &mut Pcg32, steps: usize, code: ConvCode, entry: BiquadEntry) -> Self {
         let n = code.outputs();
         let tail = code.constraint_length() as usize - 1;
         let bits: Vec<u8> = (0..steps)

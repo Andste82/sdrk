@@ -61,6 +61,11 @@ macro_rules! steps_neon {
         else {
             return;
         };
+        // Every bound of the metrics, checked once before the steps.
+        let (lo_end, hi_end, new_end) = (blocks * 8, plan.half + blocks * 8, blocks * 16);
+        if hi_end > BUF || new_end > BUF {
+            return;
+        }
         // One vector of eight butterflies: the sixteen new metrics into `o`, the sixteen
         // decisions returned as weighted bytes. `e = m0 − m1` are the negated differences of
         // the path through the upper predecessor: `new = m0 − min(e, 0)` and the decision
@@ -112,9 +117,9 @@ macro_rules! steps_neon {
                 }
             };
             let (Some(lo), Some(hi), Some(nw)) = (
-                old.get(..blocks * 8),
-                old.get(plan.half..plan.half + blocks * 8),
-                new.get_mut(..blocks * 16),
+                old.get(..lo_end),
+                old.get(plan.half..hi_end),
+                new.get_mut(..new_end),
             ) else {
                 return;
             };

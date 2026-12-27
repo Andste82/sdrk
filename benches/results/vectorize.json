@@ -217,7 +217,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:30:22",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:81:21",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "8"
@@ -231,7 +231,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:30:22",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:82:21",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "8"
@@ -247,7 +247,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:20:23",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:73:30",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -262,7 +262,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:20:23",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:74:30",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -283,7 +283,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/biquad.rs:313:24",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -300,7 +300,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:185:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -317,7 +317,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:180:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -334,7 +334,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:194:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -423,7 +423,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:535:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:571:21",
               "crates/sdrk-kernels-scalar/src/biquad.rs:768:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -440,7 +440,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:536:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:571:21",
               "crates/sdrk-kernels-scalar/src/biquad.rs:768:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -611,7 +611,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:190:20",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -628,7 +628,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:230:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -645,7 +645,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:235:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -662,7 +662,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:261:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -679,7 +679,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:180:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -696,7 +696,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:185:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -713,7 +713,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:194:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -729,7 +729,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:239:27",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -875,7 +875,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -894,7 +894,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -913,7 +913,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -932,7 +932,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -951,7 +951,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -970,7 +970,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -987,7 +987,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:32:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -1000,7 +1000,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/channelize.rs:409:23",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "8"
@@ -2725,6 +2725,24 @@
           }
         ],
         "slp_trees": 4,
+        "status": "vectorised"
+      },
+      "convolutional_encode": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::ConvolutionalEncode>::convolutional_encode",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:34:27"
+            ],
+            "vectorised": true,
+            "width": "32"
+          }
+        ],
+        "slp_trees": 0,
         "status": "vectorised"
       },
       "costas": {
@@ -5708,7 +5726,7 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/fft.rs:1262:22",
-              "benches/vecprobe/src/lib.rs:102:12"
+              "benches/vecprobe/src/lib.rs:103:12"
             ],
             "vectorised": true,
             "width": "8"
@@ -6837,7 +6855,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:45:5",
               "crates/sdrk-kernels-scalar/src/fft.rs:1229:5",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": false
           }
@@ -6974,7 +6992,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1145:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:22:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -6992,7 +7010,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1145:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:22:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -7010,7 +7028,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1145:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:22:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -7051,7 +7069,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -7070,7 +7088,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -7089,7 +7107,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -8487,7 +8505,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -8506,7 +8524,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -8525,7 +8543,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -8544,7 +8562,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -8562,7 +8580,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -10194,7 +10212,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/halfband.rs:633:24",
               "crates/sdrk-kernels-scalar/src/halfband.rs:657:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -10291,7 +10309,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/halfband.rs:633:24",
               "crates/sdrk-kernels-scalar/src/halfband.rs:657:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -10792,7 +10810,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -10812,7 +10830,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -10832,7 +10850,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -10852,7 +10870,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -11006,7 +11024,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -11026,7 +11044,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -11046,7 +11064,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -11066,7 +11084,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -11712,7 +11730,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/fft.rs:457:27",
               "crates/sdrk-kernels-scalar/src/fft.rs:1295:9",
-              "benches/vecprobe/src/lib.rs:124:12"
+              "benches/vecprobe/src/lib.rs:125:12"
             ],
             "vectorised": false
           },
@@ -12246,6 +12264,364 @@
         "slp_trees": 2,
         "status": "slp"
       },
+      "viterbi": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 6,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "sdrk_core::kernels::conv::margin",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:28:9",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:334:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:25:86",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:82:19"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 2,
+            "location": "library/core/src/slice/iter/macros.rs:279:24",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:92:14"
+            ],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 7,
+        "status": "vectorised"
+      },
+      "viterbi_zero_tail": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 6,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "sdrk_core::kernels::conv::margin",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:28:9",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:334:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:25:86",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:82:19"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 2,
+            "location": "library/core/src/slice/iter/macros.rs:279:24",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:92:14"
+            ],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 7,
+        "status": "vectorised"
+      },
       "window C32": {
         "loops": [
           {
@@ -12588,7 +12964,7 @@
               "crates/sdrk-kernels-scalar/src/xcorr.rs:25:13",
               "crates/sdrk-core/src/kernels/xcorr.rs:376:9",
               "crates/sdrk-kernels-scalar/src/xcorr.rs:24:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "8"
@@ -12814,7 +13190,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:20:23",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:73:30",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -12828,7 +13204,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:20:23",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:74:30",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -12842,7 +13218,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:30:22",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:81:21",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -12856,7 +13232,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:30:22",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:82:21",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -12878,7 +13254,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/biquad.rs:313:24",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -12895,7 +13271,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:180:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -12912,7 +13288,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:185:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -12929,7 +13305,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:194:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13018,7 +13394,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:535:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:571:21",
               "crates/sdrk-kernels-scalar/src/biquad.rs:768:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13035,7 +13411,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:536:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:571:21",
               "crates/sdrk-kernels-scalar/src/biquad.rs:768:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -13207,7 +13583,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:230:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13224,7 +13600,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:235:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13241,7 +13617,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:261:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13258,7 +13634,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:180:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13275,7 +13651,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:185:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13292,7 +13668,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:194:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13308,7 +13684,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:239:27",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13465,7 +13841,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13485,7 +13861,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13505,7 +13881,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13525,7 +13901,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13545,7 +13921,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13565,7 +13941,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13583,7 +13959,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:32:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -13596,7 +13972,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/channelize.rs:409:23",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -15363,6 +15739,24 @@
           }
         ],
         "slp_trees": 4,
+        "status": "vectorised"
+      },
+      "convolutional_encode": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::ConvolutionalEncode>::convolutional_encode",
+            "index": 1,
+            "interleave": 2,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:34:27"
+            ],
+            "vectorised": true,
+            "width": "16"
+          }
+        ],
+        "slp_trees": 1,
         "status": "vectorised"
       },
       "costas": {
@@ -18319,7 +18713,7 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/fft.rs:1262:22",
-              "benches/vecprobe/src/lib.rs:102:12"
+              "benches/vecprobe/src/lib.rs:103:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -19445,7 +19839,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:45:5",
               "crates/sdrk-kernels-scalar/src/fft.rs:1229:5",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": false
           }
@@ -19582,7 +19976,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1145:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:22:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -19663,7 +20057,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -19682,7 +20076,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -19701,7 +20095,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -21074,7 +21468,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -21093,7 +21487,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -21112,7 +21506,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -21131,7 +21525,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -21149,7 +21543,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -22749,7 +23143,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/halfband.rs:633:24",
               "crates/sdrk-kernels-scalar/src/halfband.rs:657:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -22840,7 +23234,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/halfband.rs:633:24",
               "crates/sdrk-kernels-scalar/src/halfband.rs:657:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23338,7 +23732,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23358,7 +23752,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23378,7 +23772,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23398,7 +23792,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23552,7 +23946,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23572,7 +23966,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23592,7 +23986,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -23612,7 +24006,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -24233,7 +24627,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/fft.rs:452:19",
               "crates/sdrk-kernels-scalar/src/fft.rs:1295:9",
-              "benches/vecprobe/src/lib.rs:124:12"
+              "benches/vecprobe/src/lib.rs:125:12"
             ],
             "vectorised": false
           },
@@ -24249,7 +24643,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/fft.rs:457:27",
               "crates/sdrk-kernels-scalar/src/fft.rs:1295:9",
-              "benches/vecprobe/src/lib.rs:124:12"
+              "benches/vecprobe/src/lib.rs:125:12"
             ],
             "vectorised": false
           },
@@ -24805,6 +25199,364 @@
         "slp_trees": 2,
         "status": "slp"
       },
+      "viterbi": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 6,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "sdrk_core::kernels::conv::margin",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:28:9",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:334:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:25:86",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 2,
+            "location": "library/core/src/slice/iter/macros.rs:279:24",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:92:14"
+            ],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 5,
+        "status": "vectorised"
+      },
+      "viterbi_zero_tail": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 6,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "16"
+          },
+          {
+            "function": "sdrk_core::kernels::conv::margin",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:28:9",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:334:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:25:86",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 2,
+            "location": "library/core/src/slice/iter/macros.rs:279:24",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:92:14"
+            ],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 5,
+        "status": "vectorised"
+      },
       "window C32": {
         "loops": [
           {
@@ -25147,7 +25899,7 @@
               "crates/sdrk-kernels-scalar/src/xcorr.rs:25:13",
               "crates/sdrk-core/src/kernels/xcorr.rs:376:9",
               "crates/sdrk-kernels-scalar/src/xcorr.rs:24:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -25378,7 +26130,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:30:22",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:81:21",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -25392,7 +26144,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:30:22",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:82:21",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -25408,7 +26160,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:20:23",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:73:30",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25423,7 +26175,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:20:23",
               "crates/sdrk-kernels-scalar/src/auto_notch.rs:74:30",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -25444,7 +26196,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/biquad.rs:313:24",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25461,7 +26213,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:180:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25478,7 +26230,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:185:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25495,7 +26247,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:194:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25512,7 +26264,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:180:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25529,7 +26281,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:185:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25546,7 +26298,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:194:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25563,7 +26315,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:191:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:750:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -25608,7 +26360,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:535:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:571:21",
               "crates/sdrk-kernels-scalar/src/biquad.rs:768:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25625,7 +26377,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:536:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:571:21",
               "crates/sdrk-kernels-scalar/src/biquad.rs:768:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -25807,7 +26559,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:190:20",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25824,7 +26576,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:230:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25841,7 +26593,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:235:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25858,7 +26610,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:261:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25875,7 +26627,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:185:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25892,7 +26644,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:180:9",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25909,7 +26661,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:194:5",
               "crates/sdrk-kernels-scalar/src/biquad.rs:327:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -25925,7 +26677,7 @@
               "crates/sdrk-kernels-scalar/src/biquad.rs:239:27",
               "crates/sdrk-kernels-scalar/src/biquad.rs:321:17",
               "crates/sdrk-kernels-scalar/src/biquad.rs:784:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26058,7 +26810,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26077,7 +26829,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26096,7 +26848,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26115,7 +26867,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26134,7 +26886,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26153,7 +26905,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:31:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26170,7 +26922,7 @@
               "crates/sdrk-kernels-scalar/src/channelize.rs:32:17",
               "crates/sdrk-core/src/kernels/channelize.rs:440:13",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -26183,7 +26935,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/channelize.rs:409:23",
               "crates/sdrk-kernels-scalar/src/channelize.rs:25:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"
@@ -27896,6 +28648,24 @@
           }
         ],
         "slp_trees": 3,
+        "status": "vectorised"
+      },
+      "convolutional_encode": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::ConvolutionalEncode>::convolutional_encode",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:34:27"
+            ],
+            "vectorised": true,
+            "width": "8"
+          }
+        ],
+        "slp_trees": 0,
         "status": "vectorised"
       },
       "costas": {
@@ -31032,7 +31802,7 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/fft.rs:1262:22",
-              "benches/vecprobe/src/lib.rs:102:12"
+              "benches/vecprobe/src/lib.rs:103:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32088,7 +32858,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:45:5",
               "crates/sdrk-kernels-scalar/src/fft.rs:1229:5",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": false
           },
@@ -32153,7 +32923,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1212:16",
               "crates/sdrk-kernels-scalar/src/fft.rs:1234:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32170,7 +32940,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1208:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1234:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32187,7 +32957,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1208:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1234:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "8"
@@ -32229,7 +32999,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1197:24",
               "crates/sdrk-kernels-scalar/src/fft.rs:1234:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32246,7 +33016,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1197:24",
               "crates/sdrk-kernels-scalar/src/fft.rs:1234:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32262,7 +33032,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1212:16",
               "crates/sdrk-kernels-scalar/src/fft.rs:1232:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32279,7 +33049,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1208:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1232:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32296,7 +33066,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1208:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1232:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "8"
@@ -32338,7 +33108,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1197:24",
               "crates/sdrk-kernels-scalar/src/fft.rs:1232:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32355,7 +33125,7 @@
               "crates/sdrk-kernels-scalar/src/fft.rs:1197:24",
               "crates/sdrk-kernels-scalar/src/fft.rs:1232:9",
               "crates/sdrk-kernels-scalar/src/fft.rs:1283:9",
-              "benches/vecprobe/src/lib.rs:113:12"
+              "benches/vecprobe/src/lib.rs:114:12"
             ],
             "vectorised": true,
             "width": "4"
@@ -32524,7 +33294,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1145:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:22:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -32542,7 +33312,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1145:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:22:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -32560,7 +33330,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1145:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:22:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -32601,7 +33371,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -32620,7 +33390,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -32639,7 +33409,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1179:5",
               "crates/sdrk-kernels-scalar/src/filter.rs:53:9",
               "crates/sdrk-kernels-scalar/src/filter.rs:37:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           }
@@ -34003,7 +34773,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -34022,7 +34792,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -34040,7 +34810,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -34058,7 +34828,7 @@
               "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
               "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -35667,7 +36437,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/halfband.rs:633:24",
               "crates/sdrk-kernels-scalar/src/halfband.rs:657:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -35763,7 +36533,7 @@
             "source": [
               "crates/sdrk-kernels-scalar/src/halfband.rs:633:24",
               "crates/sdrk-kernels-scalar/src/halfband.rs:657:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -36440,7 +37210,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -36460,7 +37230,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -36480,7 +37250,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -36500,7 +37270,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1602:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1549:5",
               "crates/sdrk-kernels-scalar/src/decim.rs:1645:17",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": false
           },
@@ -37087,7 +37857,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/fft.rs:452:19",
               "crates/sdrk-kernels-scalar/src/fft.rs:1295:9",
-              "benches/vecprobe/src/lib.rs:124:12"
+              "benches/vecprobe/src/lib.rs:125:12"
             ],
             "vectorised": false
           },
@@ -37103,7 +37873,7 @@
             "source": [
               "crates/sdrk-core/src/kernels/fft.rs:457:27",
               "crates/sdrk-kernels-scalar/src/fft.rs:1295:9",
-              "benches/vecprobe/src/lib.rs:124:12"
+              "benches/vecprobe/src/lib.rs:125:12"
             ],
             "vectorised": false
           },
@@ -37649,6 +38419,364 @@
         "slp_trees": 0,
         "status": "scalar"
       },
+      "viterbi": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 6,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "sdrk_core::kernels::conv::margin",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:28:9",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:334:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:25:86",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:279:24",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:92:14"
+            ],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 3,
+        "status": "vectorised"
+      },
+      "viterbi_zero_tail": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:154:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:152:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:129:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
+            "index": 6,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:59:36",
+              "crates/sdrk-kernels-scalar/src/conv.rs:137:9",
+              "crates/sdrk-kernels-scalar/src/conv.rs:153:18"
+            ],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "sdrk_core::kernels::conv::margin",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:28:9",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:334:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:25:86",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_kernels_scalar::conv::pack",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:279:24",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/conv.rs:92:14"
+            ],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 3,
+        "status": "vectorised"
+      },
       "window C32": {
         "loops": [
           {
@@ -37991,7 +39119,7 @@
               "crates/sdrk-kernels-scalar/src/xcorr.rs:25:13",
               "crates/sdrk-core/src/kernels/xcorr.rs:376:9",
               "crates/sdrk-kernels-scalar/src/xcorr.rs:24:9",
-              "benches/vecprobe/src/lib.rs:46:20"
+              "benches/vecprobe/src/lib.rs:47:20"
             ],
             "vectorised": true,
             "width": "4"

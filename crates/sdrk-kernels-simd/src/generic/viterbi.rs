@@ -70,6 +70,7 @@ pub(crate) const COMBOS: usize = VITERBI_STATES_MAX / 2 + 32;
 /// within `2B ≤ 16386` of 0 (the spread of the bound), and `RENORM` steps of branch metrics of at
 /// most `128 n ≤ 512` in magnitude keep it below `16386 + 16 · 512 = 24578 < 2^15`, so the metrics
 /// and the sums of a step never wrap.
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 pub(crate) const RENORM: usize = 16;
 
 /// The constants of one call.

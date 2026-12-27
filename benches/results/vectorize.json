@@ -12405,13 +12405,83 @@
           {
             "function": "sdrk_core::kernels::conv::traceback",
             "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:358:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:359:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:360:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:361:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:390:23",
+              "crates/sdrk-core/src/kernels/conv.rs:362:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:25:86",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+              "crates/sdrk-core/src/kernels/conv.rs:366:19"
             ],
             "vectorised": false
           },
@@ -12584,13 +12654,83 @@
           {
             "function": "sdrk_core::kernels::conv::traceback",
             "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:358:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:359:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:360:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:361:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:390:23",
+              "crates/sdrk-core/src/kernels/conv.rs:362:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:25:86",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+              "crates/sdrk-core/src/kernels/conv.rs:366:19"
             ],
             "vectorised": false
           },
@@ -25340,13 +25480,83 @@
           {
             "function": "sdrk_core::kernels::conv::traceback",
             "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:358:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:359:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:360:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:361:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:390:23",
+              "crates/sdrk-core/src/kernels/conv.rs:362:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:25:86",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+              "crates/sdrk-core/src/kernels/conv.rs:366:19"
             ],
             "vectorised": false
           },
@@ -25519,13 +25729,83 @@
           {
             "function": "sdrk_core::kernels::conv::traceback",
             "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:358:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:359:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:360:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:361:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:390:23",
+              "crates/sdrk-core/src/kernels/conv.rs:362:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:25:86",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+              "crates/sdrk-core/src/kernels/conv.rs:366:19"
             ],
             "vectorised": false
           },
@@ -38560,13 +38840,83 @@
           {
             "function": "sdrk_core::kernels::conv::traceback",
             "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:358:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:359:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:360:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:361:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:390:23",
+              "crates/sdrk-core/src/kernels/conv.rs:362:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:25:86",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+              "crates/sdrk-core/src/kernels/conv.rs:366:19"
             ],
             "vectorised": false
           },
@@ -38739,13 +39089,83 @@
           {
             "function": "sdrk_core::kernels::conv::traceback",
             "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:358:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:359:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:360:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:382:24",
+              "crates/sdrk-core/src/kernels/conv.rs:361:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/zip.rs:357:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-core/src/kernels/conv.rs:390:23",
+              "crates/sdrk-core/src/kernels/conv.rs:362:25"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "sdrk_core::kernels::conv::traceback",
+            "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:25:86",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-core/src/kernels/conv.rs:353:19"
+              "crates/sdrk-core/src/kernels/conv.rs:366:19"
             ],
             "vectorised": false
           },

@@ -12710,32 +12710,32 @@
           "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 103.52254303900317,
-              "efficiency": 0.727116974575092
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 96.43611379709112,
+              "efficiency": 0.7359191153531958
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9930467450347372,
-              "cycles_per_sample": 44.288382442902346,
-              "efficiency": 0.8855184577422172
+              "coverage": 0.9913132405086333,
+              "cycles_per_sample": 24.09459912654205,
+              "efficiency": 0.9243105612544911
             },
-            "ratio": 0.4278138958218622
+            "ratio": 0.24985037428238666
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 112.6602379875426,
-              "efficiency": 0.6394115923459328
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 104.97779846031483,
+              "efficiency": 0.6619907174143119
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9930467450347372,
-              "cycles_per_sample": 55.53510809947239,
-              "efficiency": 0.7800212807484781
+              "coverage": 0.9913132405086333,
+              "cycles_per_sample": 30.251905611536277,
+              "efficiency": 0.8942712430957298
             },
-            "ratio": 0.4929432876363458
+            "ratio": 0.2881743192868778
           },
           "samples": 64512,
           "snr_db": {
@@ -12748,30 +12748,30 @@
           "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 103.52254303900317,
-              "efficiency": 0.727116974575092
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 96.43611379709112,
+              "efficiency": 0.7359191153531958
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 103.52254303900317,
-              "efficiency": 0.727116974575092
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 96.43611379709112,
+              "efficiency": 0.7359191153531958
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 112.6602379875426,
-              "efficiency": 0.6394115923459328
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 104.97779846031483,
+              "efficiency": 0.6619907174143119
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 112.6602379875426,
-              "efficiency": 0.6394115923459328
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 104.97779846031483,
+              "efficiency": 0.6619907174143119
             },
             "ratio": 1.0
           },
@@ -12786,32 +12786,32 @@
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9969273746886216,
-              "cycles_per_sample": 64.34389609000885,
-              "efficiency": 0.9182211653373565
+              "coverage": 0.9964314850935244,
+              "cycles_per_sample": 56.77880742692488,
+              "efficiency": 0.9580070569934557
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9950857903451213,
-              "cycles_per_sample": 73.8706918483437,
-              "efficiency": 0.8801217347359294
+              "coverage": 0.9907690274429739,
+              "cycles_per_sample": 38.246292665503255,
+              "efficiency": 0.9607223006245962
             },
-            "ratio": 1.1480605983978351
+            "ratio": 0.6736015495698244
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9969273746886216,
-              "cycles_per_sample": 83.87767584172586,
-              "efficiency": 0.7329968889424029
+              "coverage": 0.9964314850935244,
+              "cycles_per_sample": 75.88073269762073,
+              "efficiency": 0.7709721162230243
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9950857903451213,
-              "cycles_per_sample": 90.56868679633422,
-              "efficiency": 0.8349729722349665
+              "coverage": 0.9907690274429739,
+              "cycles_per_sample": 50.935240400068565,
+              "efficiency": 0.9582279818454215
             },
-            "ratio": 1.079771058120805
+            "ratio": 0.6712539348169164
           },
           "samples": 65536,
           "snr_db": {
@@ -12824,32 +12824,32 @@
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9998583878994903,
-              "cycles_per_sample": 572.6896544724101,
-              "efficiency": 0.9325265085175238
+              "coverage": 0.9935956394298827,
+              "cycles_per_sample": 565.1278371246568,
+              "efficiency": 0.9367135226331912
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9918740466012229,
-              "cycles_per_sample": 142.69200861236195,
-              "efficiency": 0.8330242170526204
+              "coverage": 0.9913469771031577,
+              "cycles_per_sample": 134.85944183808027,
+              "efficiency": 0.8441012023860726
             },
-            "ratio": 0.24916114251062707
+            "ratio": 0.23863528387530616
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9998583878994903,
-              "cycles_per_sample": 671.1484997800578,
-              "efficiency": 0.9834894918166944
+              "coverage": 0.9935956394298827,
+              "cycles_per_sample": 663.2461243583739,
+              "efficiency": 0.9913134339956753
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9918740466012229,
-              "cycles_per_sample": 159.5288237878619,
-              "efficiency": 0.7586936944053844
+              "coverage": 0.9913469771031577,
+              "cycles_per_sample": 151.02179505049412,
+              "efficiency": 0.7794810139264604
             },
-            "ratio": 0.23769526988459502
+            "ratio": 0.22770098384908471
           },
           "samples": 65536,
           "snr_db": {
@@ -12862,32 +12862,32 @@
           "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 152.17161056188982,
-              "efficiency": 0.8459224488446663
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 143.34913062826266,
+              "efficiency": 0.8631401593597529
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9945123394433091,
-              "cycles_per_sample": 86.83061840677234,
-              "efficiency": 0.9072222141596208
+              "coverage": 0.9915115867253391,
+              "cycles_per_sample": 41.1723757376601,
+              "efficiency": 0.9529348039199398
             },
-            "ratio": 0.5706098403384999
+            "ratio": 0.2872174777566636
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 173.3013864425291,
-              "efficiency": 0.7703583298259872
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 164.29876400854178,
+              "efficiency": 0.7922823673531889
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9945123394433091,
-              "cycles_per_sample": 105.59900051387362,
-              "efficiency": 0.8803581468190356
+              "coverage": 0.9915115867253391,
+              "cycles_per_sample": 58.36329288704623,
+              "efficiency": 0.9559242808732535
             },
-            "ratio": 0.6093373093059056
+            "ratio": 0.35522660951978896
           },
           "samples": 61920,
           "snr_db": {
@@ -12900,30 +12900,30 @@
           "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 152.17161056188982,
-              "efficiency": 0.8459224488446663
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 143.34913062826266,
+              "efficiency": 0.8631401593597529
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 152.17161056188982,
-              "efficiency": 0.8459224488446663
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 143.34913062826266,
+              "efficiency": 0.8631401593597529
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 173.3013864425291,
-              "efficiency": 0.7703583298259872
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 164.29876400854178,
+              "efficiency": 0.7922823673531889
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 173.3013864425291,
-              "efficiency": 0.7703583298259872
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 164.29876400854178,
+              "efficiency": 0.7922823673531889
             },
             "ratio": 1.0
           },
@@ -18885,32 +18885,32 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 103.52254303900317,
-              "efficiency": 0.727116974575092
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 96.43611379709112,
+              "efficiency": 0.7359191153531958
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9944529798870819,
-              "cycles_per_sample": 177.96020438859807,
-              "efficiency": 0.8939841752432496
+              "coverage": 0.9942076948002079,
+              "cycles_per_sample": 170.90549232743678,
+              "efficiency": 0.9058094216735111
             },
-            "ratio": 1.7190478437295513
+            "ratio": 1.7722146361790858
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9929412719008234,
-              "cycles_per_sample": 112.6602379875426,
-              "efficiency": 0.6394115923459328
+              "coverage": 0.9925670144377261,
+              "cycles_per_sample": 104.97779846031483,
+              "efficiency": 0.6619907174143119
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9944529798870819,
-              "cycles_per_sample": 187.79978473870284,
-              "efficiency": 0.8696337656117764
+              "coverage": 0.9942076948002079,
+              "cycles_per_sample": 180.00570352809362,
+              "efficiency": 0.8952189076888929
             },
-            "ratio": 1.6669571100983187
+            "ratio": 1.7147025958649902
           },
           "samples": 64512,
           "snr_db": {
@@ -18926,32 +18926,32 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9918740466012229,
-              "cycles_per_sample": 142.69200861236195,
-              "efficiency": 0.8330242170526204
+              "coverage": 0.9913469771031577,
+              "cycles_per_sample": 134.85944183808027,
+              "efficiency": 0.8441012023860726
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9913706995524163,
-              "cycles_per_sample": 499.9012984988841,
-              "efficiency": 0.8605947486568971
+              "coverage": 0.9912545441434818,
+              "cycles_per_sample": 492.3230898494227,
+              "efficiency": 0.8643132674545483
             },
-            "ratio": 3.503358761014566
+            "ratio": 3.6506386437557192
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9918740466012229,
-              "cycles_per_sample": 159.5288237878619,
-              "efficiency": 0.7586936944053844
+              "coverage": 0.9913469771031577,
+              "cycles_per_sample": 151.02179505049412,
+              "efficiency": 0.7794810139264604
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9913706995524163,
-              "cycles_per_sample": 487.4286684266189,
-              "efficiency": 0.8961710185266623
+              "coverage": 0.9912545441434818,
+              "cycles_per_sample": 479.4051162818316,
+              "efficiency": 0.9049635689296894
             },
-            "ratio": 3.055426955788199
+            "ratio": 3.174410131475014
           },
           "samples": 65536,
           "snr_db": {
@@ -18967,32 +18967,32 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 152.17161056188982,
-              "efficiency": 0.8459224488446663
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 143.34913062826266,
+              "efficiency": 0.8631401593597529
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9934858515006615,
-              "cycles_per_sample": 503.19035670702465,
-              "efficiency": 0.9467656839946991
+              "coverage": 0.9934168660606822,
+              "cycles_per_sample": 495.6126846853083,
+              "efficiency": 0.9517619579567381
             },
-            "ratio": 3.3067295197113773
+            "ratio": 3.457381865611353
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9939764680251115,
-              "cycles_per_sample": 173.3013864425291,
-              "efficiency": 0.7703583298259872
+              "coverage": 0.9936928070348241,
+              "cycles_per_sample": 164.29876400854178,
+              "efficiency": 0.7922823673531889
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9934858515006615,
-              "cycles_per_sample": 521.7512652213697,
-              "efficiency": 0.9198373693577245
+              "coverage": 0.9934168660606822,
+              "cycles_per_sample": 513.9257419944125,
+              "efficiency": 0.9290117864820264
             },
-            "ratio": 3.010658344585114
+            "ratio": 3.1279951805826967
           },
           "samples": 61920,
           "snr_db": {
@@ -24798,30 +24798,30 @@
           "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9944529798870819,
-              "cycles_per_sample": 177.96020438859807,
-              "efficiency": 0.8939841752432496
+              "coverage": 0.9942076948002079,
+              "cycles_per_sample": 170.90549232743678,
+              "efficiency": 0.9058094216735111
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9944529798870819,
-              "cycles_per_sample": 177.96020438859807,
-              "efficiency": 0.8939841752432496
+              "coverage": 0.9942076948002079,
+              "cycles_per_sample": 170.90549232743678,
+              "efficiency": 0.9058094216735111
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9944529798870819,
-              "cycles_per_sample": 187.79978473870284,
-              "efficiency": 0.8696337656117764
+              "coverage": 0.9942076948002079,
+              "cycles_per_sample": 180.00570352809362,
+              "efficiency": 0.8952189076888929
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9944529798870819,
-              "cycles_per_sample": 187.79978473870284,
-              "efficiency": 0.8696337656117764
+              "coverage": 0.9942076948002079,
+              "cycles_per_sample": 180.00570352809362,
+              "efficiency": 0.8952189076888929
             },
             "ratio": 1.0
           },
@@ -24839,32 +24839,32 @@
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9975769533755935,
-              "cycles_per_sample": 1137.7711988345582,
-              "efficiency": 0.7202419758829619
+              "coverage": 0.9933372298321809,
+              "cycles_per_sample": 1131.4529370471241,
+              "efficiency": 0.7202372477043317
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9913706995524163,
-              "cycles_per_sample": 499.9012984988841,
-              "efficiency": 0.8605947486568971
+              "coverage": 0.9912545441434818,
+              "cycles_per_sample": 492.3230898494227,
+              "efficiency": 0.8643132674545483
             },
-            "ratio": 0.4393689161853833
+            "ratio": 0.4351246735319737
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9975769533755935,
-              "cycles_per_sample": 1236.4292656020843,
-              "efficiency": 0.776356019822527
+              "coverage": 0.9933372298321809,
+              "cycles_per_sample": 1229.5706867345498,
+              "efficiency": 0.7785330453454299
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9913706995524163,
-              "cycles_per_sample": 487.4286684266189,
-              "efficiency": 0.8961710185266623
+              "coverage": 0.9912545441434818,
+              "cycles_per_sample": 479.4051162818316,
+              "efficiency": 0.9049635689296894
             },
-            "ratio": 0.39422284960981047
+            "ratio": 0.38989634467866074
           },
           "samples": 65536,
           "snr_db": {
@@ -24880,30 +24880,30 @@
           "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9934858515006615,
-              "cycles_per_sample": 503.19035670702465,
-              "efficiency": 0.9467656839946991
+              "coverage": 0.9934168660606822,
+              "cycles_per_sample": 495.6126846853083,
+              "efficiency": 0.9517619579567381
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9934858515006615,
-              "cycles_per_sample": 503.19035670702465,
-              "efficiency": 0.9467656839946991
+              "coverage": 0.9934168660606822,
+              "cycles_per_sample": 495.6126846853083,
+              "efficiency": 0.9517619579567381
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9934858515006615,
-              "cycles_per_sample": 521.7512652213697,
-              "efficiency": 0.9198373693577245
+              "coverage": 0.9934168660606822,
+              "cycles_per_sample": 513.9257419944125,
+              "efficiency": 0.9290117864820264
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9934858515006615,
-              "cycles_per_sample": 521.7512652213697,
-              "efficiency": 0.9198373693577245
+              "coverage": 0.9934168660606822,
+              "cycles_per_sample": 513.9257419944125,
+              "efficiency": 0.9290117864820264
             },
             "ratio": 1.0
           },

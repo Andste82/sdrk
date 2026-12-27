@@ -546,7 +546,9 @@ const fn xcorr(name: &'static str, family: Family, samples: u64) -> KernelSpec {
 }
 
 /// An entry of `viterbi`: one block of `samples` steps (decoded bits) per call, aligned
-/// buffers (the soft bits are bytes; VOLK's metrics are its own aligned buffers).
+/// buffers (the soft bits are bytes; VOLK's metrics are its own aligned buffers). The
+/// measurement binary fixes the same steps per entry (`viterbi_family::STEPS_*`), as the size of
+/// an FFT entry.
 const fn viterbi(name: &'static str, family: Family, samples: u64) -> KernelSpec {
     KernelSpec {
         name,

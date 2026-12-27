@@ -55,8 +55,9 @@ fearless_simd::kernel!(
 #[allow(unsafe_code)]
 pub(crate) mod zip_neon {
     use core::arch::aarch64::{
-        float32x4x2_t, int16x8x2_t, int16x8x4_t, vaddq_f32, vld1q_f32, vld1q_s16, vmulq_f32,
-        vqaddq_s16, vqrdmulhq_s16, vst1q_f32, vst1q_f32_x2, vst1q_s16, vst1q_s16_x2, vst1q_s16_x4,
+        float32x4_t, float32x4x2_t, int16x8x2_t, int16x8x4_t, vaddq_f32, vdupq_n_f32, vld1q_f32,
+        vld1q_s16, vmulq_f32, vqaddq_s16, vqrdmulhq_s16, vst1q_f32, vst1q_f32_x2, vst1q_s16,
+        vst1q_s16_x2, vst1q_s16_x4,
     };
 
     use crate::generic::math::whole_zip;
@@ -107,7 +108,7 @@ pub(crate) mod zip_neon {
     }
 
     zip_kernel!(
-        add_f32,
+        add_f32_rest,
         f32,
         4,
         vld1q_f32,
@@ -118,7 +119,7 @@ pub(crate) mod zip_neon {
         |x: f32, y: f32| x + y
     );
     zip_kernel!(
-        mul_f32,
+        mul_f32_rest,
         f32,
         4,
         vld1q_f32,
@@ -127,6 +128,107 @@ pub(crate) mod zip_neon {
         float32x4x2_t,
         vmulq_f32,
         |x: f32, y: f32| x * y
+    );
+
+    /// Floats per block of [`zip_blocks_f32`] and [`map_blocks_f32`]: 32 vectors.
+    const F32_BLOCK: usize = 128;
+
+    /// `out = op(a, b)` of the whole blocks of [`F32_BLOCK`] floats; returns the number of
+    /// floats done (K-add-8). Each input loads its even vectors through its own pointer and its
+    /// odd vectors through that pointer plus one vector, which the compiler cannot relate to it
+    /// (`core::hint::black_box` once per call, as `split_neon`): no two loads of one pointer
+    /// are neighbours, so LLVM pairs none into an `ldp`, which both core models issue as three
+    /// micro-operations against one of a single `ldr` / `ldur` (the plain loads of the scalar's
+    /// four runs, which LLVM cannot pair either). Each pair of results is stored by one `st1`
+    /// of two registers, which `cortex-a76` issues at half the cost of two `str`.
+    #[inline(always)]
+    fn zip_blocks_f32(
+        a: &[f32],
+        b: &[f32],
+        out: &mut [f32],
+        op: impl Fn(float32x4_t, float32x4_t) -> float32x4_t,
+    ) -> usize {
+        let g = a.len().min(b.len()).min(out.len()) / F32_BLOCK * F32_BLOCK;
+        let (pa, pb, po) = (a.as_ptr(), b.as_ptr(), out.as_mut_ptr());
+        let (qa, qb) = (
+            core::hint::black_box(pa.wrapping_add(4)),
+            core::hint::black_box(pb.wrapping_add(4)),
+        );
+        let mut k = 0;
+        while k < g {
+            let mut j = k;
+            while j < k + F32_BLOCK {
+                // SAFETY: `j + 8 <= g`: the eight floats at `j` of `a`, `b` and `out` (`qa`
+                // is `pa + 4`, `qb` is `pb + 4`).
+                unsafe {
+                    let (x0, x1) = (vld1q_f32(pa.add(j)), vld1q_f32(qa.add(j)));
+                    let (y0, y1) = (vld1q_f32(pb.add(j)), vld1q_f32(qb.add(j)));
+                    vst1q_f32_x2(po.add(j), float32x4x2_t(op(x0, y0), op(x1, y1)));
+                }
+                j += 8;
+            }
+            k += F32_BLOCK;
+        }
+        g
+    }
+
+    /// `out = op(input)` of the whole blocks of [`F32_BLOCK`] floats in the form of
+    /// [`zip_blocks_f32`]; returns the number of floats done.
+    #[inline(always)]
+    fn map_blocks_f32(
+        input: &[f32],
+        out: &mut [f32],
+        op: impl Fn(float32x4_t) -> float32x4_t,
+    ) -> usize {
+        let g = input.len().min(out.len()) / F32_BLOCK * F32_BLOCK;
+        let (pi, po) = (input.as_ptr(), out.as_mut_ptr());
+        let qi = core::hint::black_box(pi.wrapping_add(4));
+        let mut k = 0;
+        while k < g {
+            let mut j = k;
+            while j < k + F32_BLOCK {
+                // SAFETY: `j + 8 <= g`: the eight floats at `j` of `input` and `out` (`qi` is
+                // `pi + 4`).
+                unsafe {
+                    let (x0, x1) = (vld1q_f32(pi.add(j)), vld1q_f32(qi.add(j)));
+                    vst1q_f32_x2(po.add(j), float32x4x2_t(op(x0), op(x1)));
+                }
+                j += 8;
+            }
+            k += F32_BLOCK;
+        }
+        g
+    }
+
+    /// One `f32` sum or product: the blocks of [`zip_blocks_f32`], the rest in `$rest`.
+    macro_rules! zip_f32_kernel {
+        ($name:ident, $rest:ident, $op:ident) => {
+            fearless_simd::kernel!(
+                #[inline(always)]
+                pub(crate) fn $name(t: Neon, a: &[f32], b: &[f32], out: &mut [f32]) {
+                    let done = zip_blocks_f32(a, b, out, |x, y| $op(x, y));
+                    $rest(
+                        t,
+                        a.get(done..).unwrap_or_default(),
+                        b.get(done..).unwrap_or_default(),
+                        out.get_mut(done..).unwrap_or_default(),
+                    );
+                }
+            );
+        };
+    }
+
+    zip_f32_kernel!(add_f32, add_f32_rest, vaddq_f32);
+    zip_f32_kernel!(mul_f32, mul_f32_rest, vmulq_f32);
+
+    fearless_simd::kernel!(
+        /// `x * gain` of the whole blocks of [`F32_BLOCK`] floats of `input` (`scale` `C32`,
+        /// K-scale-4); returns the number of floats done.
+        #[inline(always)]
+        pub(crate) fn scale_f32(_t: Neon, input: &[f32], out: &mut [f32], gain: f32) -> usize {
+            let g = vdupq_n_f32(gain);
+            map_blocks_f32(input, out, |x| vmulq_f32(x, g))
+        }
     );
     /// The saturating sums of 256 values (32 vectors) in groups of four vectors, one `st1` of
     /// four registers per group (`vst1q_s16_x4`). The vectors of `x` come from one pointer, so

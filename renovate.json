@@ -1,6 +1,54 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:recommended"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["* 0-5 1 * *"],
+  "semanticCommits": "disabled",
+  "prConcurrentLimit": 3,
+  "rangeStrategy": "auto",
+  "ignorePaths": ["targets/**"],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"]
+  },
+  "packageRules": [
+    {
+      "description": "The toolchain follows stable on purpose and is not pinned.",
+      "matchManagers": ["rust-toolchain"],
+      "enabled": false
+    },
+    {
+      "description": "Python stays at the version the pinned golden requirements are made for.",
+      "matchDepNames": ["python"],
+      "enabled": false
+    },
+    {
+      "description": "One pull request for the small Rust updates.",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Rust crates (minor and patch)"
+    },
+    {
+      "description": "One pull request for the GitHub Actions.",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "One pull request for the npm package of sdrk-js.",
+      "matchManagers": ["npm"],
+      "groupName": "npm (sdrk-js)"
+    },
+    {
+      "description": "Major updates, and minor updates of 0.x crates (breaking under semver), only after approval in the dependency dashboard.",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchCurrentVersion": "/^0\\./",
+      "matchUpdateTypes": ["minor"],
+      "groupName": null,
+      "dependencyDashboardApproval": true
+    }
   ]
 }

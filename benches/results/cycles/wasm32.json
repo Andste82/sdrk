@@ -12245,6 +12245,234 @@
             "ours": 999.0
           }
         },
+        "viterbi_k5n4": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9990886711157899,
+              "cycles_per_sample": 1935.6498990794164,
+              "efficiency": 0.5731508470545149
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9977907508539781,
+              "cycles_per_sample": 673.8222349471274,
+              "efficiency": 0.5498572485989215
+            },
+            "ratio": 0.3481116266260718
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9990886711157899,
+              "cycles_per_sample": 2077.28513855862,
+              "efficiency": 0.6632545380356599
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9977907508539781,
+              "cycles_per_sample": 548.6339440724206,
+              "efficiency": 0.6883116883116883
+            },
+            "ratio": 0.2641110427685941
+          },
+          "samples": 64512,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "viterbi_k5n4_scalar": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9990886711157899,
+              "cycles_per_sample": 1935.6498990794164,
+              "efficiency": 0.5731508470545149
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9990886711157899,
+              "cycles_per_sample": 1935.6498990794164,
+              "efficiency": 0.5731508470545149
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9990886711157899,
+              "cycles_per_sample": 2077.28513855862,
+              "efficiency": 0.6632545380356599
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9990886711157899,
+              "cycles_per_sample": 2077.28513855862,
+              "efficiency": 0.6632545380356599
+            },
+            "ratio": 1.0
+          },
+          "samples": 64512,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "viterbi_k7n2": {
+          "compared_with": "volk_8u_x4_conv_k7_r2_8u (VOLK 3.3.0 dispatcher; u8 metrics with renormalisation, other work than the i16 modulo metrics of ours) + metrics set, decisions zeroed and the traceback from state 0, as volk_8u_conv_k7_r2puppet_8u",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9997654811367198,
+              "cycles_per_sample": 3423.0478669509607,
+              "efficiency": 0.8719336057654358
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9972825266834779,
+              "cycles_per_sample": 565.5371054310119,
+              "efficiency": 0.6637608982763818
+            },
+            "ratio": 0.16521448937106376
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9997654811367198,
+              "cycles_per_sample": 3343.8038823511456,
+              "efficiency": 0.9141349934498106
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9972825266834779,
+              "cycles_per_sample": 467.6881762331164,
+              "efficiency": 0.7871929150079083
+            },
+            "ratio": 0.1398671072492052
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "viterbi_k7n2_scalar": {
+          "compared_with": "VOLK 3.3.0 volk_8u_x4_conv_k7_r2_8u_generic (benches/refs/volk-generic.c, -O3 -ffp-contract=off; u8 metrics with renormalisation, other work than the i16 modulo metrics of ours) + metrics set, decisions zeroed and the traceback from state 0, as volk_8u_conv_k7_r2puppet_8u",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9997667551063337,
+              "cycles_per_sample": 3423.043505074606,
+              "efficiency": 0.8719336057654358
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.992342478665699,
+              "cycles_per_sample": 1337.0575014204394,
+              "efficiency": 0.8039920963159499
+            },
+            "ratio": 0.39060488113524516
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9997667551063337,
+              "cycles_per_sample": 3343.7996214527716,
+              "efficiency": 0.9141349934498106
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.992342478665699,
+              "cycles_per_sample": 1491.2451989569365,
+              "efficiency": 0.7243742728455624
+            },
+            "ratio": 0.4459732543151133
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "viterbi_k7n4": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9932942449829401,
+              "cycles_per_sample": 1089.6689522684148,
+              "efficiency": 0.787386795775642
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.997591861148584,
+              "cycles_per_sample": 401.6752095744678,
+              "efficiency": 0.7051647902341313
+            },
+            "ratio": 0.36862132185952595
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9932942449829401,
+              "cycles_per_sample": 1158.552301239899,
+              "efficiency": 0.7194154796030972
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.997591861148584,
+              "cycles_per_sample": 342.80367129403163,
+              "efficiency": 0.8123375063361596
+            },
+            "ratio": 0.29588968139561617
+          },
+          "samples": 61920,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "viterbi_k7n4_scalar": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9932942449829401,
+              "cycles_per_sample": 1089.6689522684148,
+              "efficiency": 0.787386795775642
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9932942449829401,
+              "cycles_per_sample": 1089.6689522684148,
+              "efficiency": 0.787386795775642
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9932942449829401,
+              "cycles_per_sample": 1158.552301239899,
+              "efficiency": 0.7194154796030972
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9932942449829401,
+              "cycles_per_sample": 1158.552301239899,
+              "efficiency": 0.7194154796030972
+            },
+            "ratio": 1.0
+          },
+          "samples": 61920,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "window": {
           "compared_with": "KFR 7.2.0 x * w on complex<float> times float (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off)",
           "comparison_kind": "library",

@@ -5,7 +5,7 @@
 ## Contract
 
 - A halfband filter has `N = 4 k + 3` taps, the centre `h[m]` (`m = (N - 1) / 2`, odd) and every tap at an even offset from the centre exactly zero: `h[m ± 2 i] = 0` for `i >= 1` (a tap of `-0.0` counts as zero). `new` rejects any other filter with `InvalidParameter`.
-- The kernel is `fir_decimate` with factor 2 and the same taps. The scalar evaluates only the non-zero taps: the even taps ascending in the tap index, then the centre tap, one accumulator per output, no FMA. The omitted terms are exact zeros: `CQ15` and `Q15` equal `fir_decimate` by 2 bit for bit, `C32` and `f32` have the bits of this sum for finite inputs.
+- The kernel is `fir_decimate` with factor 2 and the same taps. The scalar evaluates only the non-zero taps: the even taps ascending in the tap index, then the centre tap, one accumulator per output, no FMA. The omitted terms are exact zeros: `CQ15` and `Q15` equal `fir_decimate` by 2 bit for bit, `C32` and `f32` have the bits of this sum for finite inputs, not those of `fir_decimate`, whose `C32` scalar adds four interleaved sums (K-fir_decimate-9).
 
 ## Decisions
 

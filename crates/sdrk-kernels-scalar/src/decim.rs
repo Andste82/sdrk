@@ -32,7 +32,13 @@ pub(super) trait FbMac: Copy {
     /// products of one tap with the samples of every output (K-resample-6: faster for `Q15`, whose
     /// outputs take one exact `i64` sum each; slower for `CQ15`, CI run 50021949250).
     const BRANCH_DOTS: bool = false;
+    /// Partial sums per output of `fir_decimate` (1 or 4; 4 for `C32`, K-fir_decimate-9): tap `k`
+    /// of `N` adds to sum `(N - 1 - k) mod SUMS`, and the sums are added at the end in a fixed
+    /// tree ([`tree`]). `fir` and the polyphase filters keep one sum.
+    const SUMS: usize = 1;
     fn zero() -> Self::Acc;
+    /// The sum of two accumulators (the tree of [`FbMac::SUMS`]).
+    fn combine(a: Self::Acc, b: Self::Acc) -> Self::Acc;
     fn mac(acc: &mut Self::Acc, h: Self::Tap, x: Self);
     /// [`FbMac::mac`] where the caller guarantees that the sum cannot saturate (fewer than
     /// 2^32 products of at most 2^30 each in an `i64`): the same result without the check.
@@ -63,6 +69,7 @@ impl FbMac for C32 {
     // Four outputs per step: eight accumulators, the eight taps of a block and the samples of a
     // step fit the 32 floating-point registers of AArch64.
     const STEP: usize = 4;
+    const SUMS: usize = 4;
     type Tap = f32;
     type Acc = (f32, f32);
     #[inline]
@@ -73,6 +80,10 @@ impl FbMac for C32 {
     fn mac(acc: &mut Self::Acc, h: f32, x: C32) {
         acc.0 += h * x.re;
         acc.1 += h * x.im;
+    }
+    #[inline]
+    fn combine(a: Self::Acc, b: Self::Acc) -> Self::Acc {
+        (a.0 + b.0, a.1 + b.1)
     }
     #[inline]
     fn finish(acc: Self::Acc) -> C32 {
@@ -97,6 +108,13 @@ impl FbMac for CQ15 {
     fn mac_exact(acc: &mut Self::Acc, h: Q15, x: CQ15) {
         acc.0.0 = acc.0.0.wrapping_add(i64::from(h.0) * i64::from(x.re.0));
         acc.1.0 = acc.1.0.wrapping_add(i64::from(h.0) * i64::from(x.im.0));
+    }
+    #[inline]
+    fn combine(a: Self::Acc, b: Self::Acc) -> Self::Acc {
+        (
+            Acc64(a.0.0.wrapping_add(b.0.0)),
+            Acc64(a.1.0.wrapping_add(b.1.0)),
+        )
     }
     #[inline]
     fn finish(acc: Self::Acc) -> CQ15 {
@@ -142,6 +160,10 @@ impl FbMac for f32 {
         *acc += h * x;
     }
     #[inline]
+    fn combine(a: f32, b: f32) -> f32 {
+        a + b
+    }
+    #[inline]
     fn finish(acc: f32) -> f32 {
         acc
     }
@@ -163,6 +185,10 @@ impl FbMac for Q15 {
     #[inline]
     fn mac_exact(acc: &mut Acc64, h: Q15, x: Q15) {
         acc.0 = acc.0.wrapping_add(i64::from(h.0) * i64::from(x.0));
+    }
+    #[inline]
+    fn combine(a: Acc64, b: Acc64) -> Acc64 {
+        Acc64(a.0.wrapping_add(b.0))
     }
     #[inline]
     fn finish(acc: Acc64) -> Q15 {
@@ -556,6 +582,9 @@ fn group_strided_loop<T: FbMac, const G: usize>(
     Ok(acc.map(T::finish))
 }
 
+/// Taps per block of [`sum_blocks`] for `fir_decimate`.
+const SUM_BLOCK: usize = 4;
+
 /// Taps per block of [`group_strided_loop`].
 const STRIDED_BLOCK: usize = 4;
 
@@ -634,7 +663,7 @@ fn add_strided<T: FbMac, const G: usize>(
     reason = "the group size and the strides must be constants in the hot loops"
 )]
 #[inline(always)]
-fn group<B: Target, T: FbMac, const G: usize>(
+fn group<B: Target, T: FbMac, const G: usize, const S: usize>(
     target: B,
     branch: &[T::Tap],
     l: usize,
@@ -642,11 +671,228 @@ fn group<B: Target, T: FbMac, const G: usize>(
     w: &[T],
     s: usize,
 ) -> Result<[T; G]> {
+    if S > 1 {
+        let branch = branch.get(..len).unwrap_or_default();
+        return match (l, s) {
+            (1, 1) => group_unit_sums::<B, T, G, S>(target, branch, w),
+            (1, _) => group_strided_sums::<B, T, G, S>(target, branch, w, s),
+            _ => Err(Error::Internal("filter sums")),
+        };
+    }
     match (l, s) {
         (1, 1) => group_unit::<B, T, G>(target, branch.get(..len).unwrap_or_default(), w),
         (_, 1) => group_rows::<B, T, G>(target, branch, l, len, w),
         _ => group_strided::<B, T, G>(target, branch, l, len, w, s),
     }
+}
+
+/// The sum of the partial sums `a` in a fixed tree of adjacent pairs:
+/// `((a0 + a1) + (a2 + a3)) + ((a4 + a5) + (a6 + a7))` for eight.
+#[allow(
+    clippy::inline_always,
+    reason = "the number of sums must be a constant in the hot loops"
+)]
+#[inline(always)]
+fn tree<A: Copy>(a: &[A], add: impl Fn(A, A) -> A) -> Result<A> {
+    Ok(match *a {
+        [a0] => a0,
+        [a0, a1] => add(a0, a1),
+        [a0, a1, a2, a3] => add(add(a0, a1), add(a2, a3)),
+        [a0, a1, a2, a3, a4, a5, a6, a7] => {
+            add(add(add(a0, a1), add(a2, a3)), add(add(a4, a5), add(a6, a7)))
+        }
+        _ => return Err(Error::Internal("filter sums")),
+    })
+}
+
+/// One output of `fir_decimate` (`l = 1`) after `seen` samples of `input`, with `S`
+/// partial sums: tap `k` adds to sum `(len - 1 - k) mod S` (the position of its sample in the
+/// window; taps ascending, no FMA), then [`tree`].
+#[inline]
+fn single_sums<T: FbMac, const S: usize>(
+    taps: &[T::Tap],
+    hist: &[T],
+    input: &[T],
+    seen: usize,
+) -> Result<T> {
+    let internal = || Error::Internal("filter window");
+    let len = taps.len();
+    let in_end = len.min(seen);
+    let xs = input.get(seen - in_end..seen).ok_or_else(internal)?;
+    let old = len - in_end;
+    let hs = hist
+        .get(hist.len().checked_sub(old).ok_or_else(internal)?..)
+        .ok_or_else(internal)?;
+    let mut acc = [T::zero(); S];
+    for (k, (h, x)) in taps
+        .iter()
+        .zip(xs.iter().rev().chain(hs.iter().rev()))
+        .enumerate()
+    {
+        T::mac(acc.get_mut((len - 1 - k) % S).ok_or_else(internal)?, *h, *x);
+    }
+    Ok(T::finish(tree(&acc, T::combine)?))
+}
+
+/// [`group_unit`] with `S` partial sums per output.
+#[allow(
+    clippy::inline_always,
+    reason = "the choice of the out-of-line function must vanish"
+)]
+#[inline(always)]
+fn group_unit_sums<B: Target, T: FbMac, const G: usize, const S: usize>(
+    target: B,
+    taps: &[T::Tap],
+    w: &[T],
+) -> Result<[T; G]> {
+    if B::NATIVE {
+        group_unit_sums_native::<T, G, S>(taps, w)
+    } else {
+        target.hot(
+            #[inline(always)]
+            move || group_unit_sums_loop::<T, G, S>(taps, w),
+        )
+    }
+}
+
+/// [`group_unit_sums`] in the build.
+#[inline(never)]
+fn group_unit_sums_native<T: FbMac, const G: usize, const S: usize>(
+    taps: &[T::Tap],
+    w: &[T],
+) -> Result<[T; G]> {
+    group_unit_sums_loop::<T, G, S>(taps, w)
+}
+
+/// The loop of [`group_unit_sums`]: [`sum_blocks`] in blocks of [`TAP_BLOCK`] taps.
+#[allow(
+    clippy::inline_always,
+    reason = "the loop is compiled in the function of its target"
+)]
+#[inline(always)]
+fn group_unit_sums_loop<T: FbMac, const G: usize, const S: usize>(
+    taps: &[T::Tap],
+    w: &[T],
+) -> Result<[T; G]> {
+    sum_blocks::<T, G, TAP_BLOCK, S>(taps, w, 1)
+}
+
+/// The `G` outputs with the windows `w[t s..t s + len]` (output `t`) of the contiguous taps
+/// `taps` with `S` partial sums per output: the sample at position `p` of a window (tap
+/// `len - 1 - p`) adds to sum `p mod S`, each sum in ascending tap order, and the sums are added
+/// at the end by [`tree`]. The positions from the last multiple of `R` up (the first taps, fewer
+/// than `R`) go first, into an array of their own; the rest in blocks of `R` consecutive
+/// positions from the top, the `R` taps of a block reversed once for all outputs, so that the
+/// samples of a block and the sums lie in the same order (one product of vectors per `S`
+/// samples).
+#[allow(
+    clippy::inline_always,
+    reason = "the group size and the block sizes must be constants in the hot loops"
+)]
+#[inline(always)]
+fn sum_blocks<T: FbMac, const G: usize, const R: usize, const S: usize>(
+    taps: &[T::Tap],
+    w: &[T],
+    s: usize,
+) -> Result<[T; G]> {
+    let internal = || Error::Internal("filter group");
+    let len = taps.len();
+    let mut win: [&[T]; G] = [&[]; G];
+    for (t, v) in win.iter_mut().enumerate() {
+        *v = w.get(t * s..t * s + len).ok_or_else(internal)?;
+    }
+    let blocks = len / R;
+    let top = blocks * R;
+    // The positions `top..len` by index (they stay in memory, and the loop below starts from
+    // vector loads of them; built in its accumulators they kept it to pairs at `neon`).
+    let mut head = [[T::zero(); S]; G];
+    for (a, v) in head.iter_mut().zip(&win) {
+        for p in (top..len).rev() {
+            let h = *taps.get(len - 1 - p).ok_or_else(internal)?;
+            let x = *v.get(p).ok_or_else(internal)?;
+            T::mac_exact(a.get_mut(p % S).ok_or_else(internal)?, h, x);
+        }
+    }
+    let mut acc = head;
+    for c in (0..blocks).rev() {
+        let lo = c * R;
+        let mut hs: [T::Tap; R] = *taps
+            .get(len - lo - R..)
+            .and_then(<[T::Tap]>::first_chunk::<R>)
+            .ok_or_else(internal)?;
+        hs.reverse();
+        for (a, v) in acc.iter_mut().zip(&win) {
+            let xs = v
+                .get(lo..)
+                .and_then(<[T]>::first_chunk::<R>)
+                .ok_or_else(internal)?;
+            // The chunks of `S` positions from the last one: each sum adds its taps in
+            // ascending order.
+            for (hq, xq) in hs
+                .as_chunks::<S>()
+                .0
+                .iter()
+                .zip(xs.as_chunks::<S>().0)
+                .rev()
+            {
+                for ((a, h), x) in a.iter_mut().zip(hq).zip(xq) {
+                    T::mac_exact(a, *h, *x);
+                }
+            }
+        }
+    }
+    let mut out = [T::zero(); G];
+    for (o, a) in out.iter_mut().zip(&acc) {
+        *o = tree(a, T::combine)?;
+    }
+    Ok(out.map(T::finish))
+}
+
+/// [`group_strided`] of contiguous taps (`l = 1`, `fir_decimate`) with `S` partial sums per
+/// output.
+#[allow(
+    clippy::inline_always,
+    reason = "the choice of the out-of-line function must vanish"
+)]
+#[inline(always)]
+fn group_strided_sums<B: Target, T: FbMac, const G: usize, const S: usize>(
+    target: B,
+    taps: &[T::Tap],
+    w: &[T],
+    s: usize,
+) -> Result<[T; G]> {
+    if B::NATIVE {
+        group_strided_sums_native::<T, G, S>(taps, w, s)
+    } else {
+        target.hot(
+            #[inline(always)]
+            move || group_strided_sums_loop::<T, G, S>(taps, w, s),
+        )
+    }
+}
+
+/// [`group_strided_sums`] in the build.
+#[inline(never)]
+fn group_strided_sums_native<T: FbMac, const G: usize, const S: usize>(
+    taps: &[T::Tap],
+    w: &[T],
+    s: usize,
+) -> Result<[T; G]> {
+    group_strided_sums_loop::<T, G, S>(taps, w, s)
+}
+
+/// The loop of [`group_strided_sums`]: [`sum_blocks`] in blocks of [`SUM_BLOCK`] taps.
+#[allow(
+    clippy::inline_always,
+    reason = "the loop is compiled in the function of its target"
+)]
+#[inline(always)]
+fn group_strided_sums_loop<T: FbMac, const G: usize, const S: usize>(
+    taps: &[T::Tap],
+    w: &[T],
+    s: usize,
+) -> Result<[T; G]> {
+    sum_blocks::<T, G, SUM_BLOCK, S>(taps, w, s)
 }
 
 /// The `count` outputs of one phase whose windows lie `s` samples apart, the first one after
@@ -670,7 +916,9 @@ fn progression_of<'a, T: FbMac + 'a, const G: usize>(
     count: usize,
     dst: impl Iterator<Item = &'a mut T>,
 ) -> Result<()> {
-    progression_at::<Native, T, G, false>(Native, taps, l, hist, input, phase, seen, s, count, dst)
+    progression_at::<Native, T, G, false, 1>(
+        Native, taps, l, hist, input, phase, seen, s, count, dst,
+    )
 }
 
 /// [`progression_of`] with the groups compiled for the target `B`.
@@ -680,7 +928,14 @@ fn progression_of<'a, T: FbMac + 'a, const G: usize>(
     reason = "the group size and the strides must be constants in the hot loops"
 )]
 #[inline(always)]
-fn progression_at<'a, B: Target, T: FbMac + 'a, const G: usize, const HEAD: bool>(
+fn progression_at<
+    'a,
+    B: Target,
+    T: FbMac + 'a,
+    const G: usize,
+    const HEAD: bool,
+    const S: usize,
+>(
     target: B,
     taps: &[T::Tap],
     l: usize,
@@ -704,7 +959,7 @@ fn progression_at<'a, B: Target, T: FbMac + 'a, const G: usize, const HEAD: bool
     // its limit (CI run 46155369153), and the instantiations without it keep their code (the
     // Cortex-M4 count of `fir_decimate`, CI run 46157162937).
     if HEAD && grouped && s == 1 && seen < len {
-        t = head_groups::<B, T, G>(
+        t = head_groups::<B, T, G, S>(
             target, branch, l, len, hist, input, seen, s, count, &mut dst,
         )?;
     }
@@ -712,7 +967,7 @@ fn progression_at<'a, B: Target, T: FbMac + 'a, const G: usize, const HEAD: bool
         let at = seen + t * s;
         if grouped && at >= len && t + G <= count {
             let w = input.get(at - len..at + (G - 1) * s).ok_or_else(internal)?;
-            let ys = group::<B, T, G>(target, branch, l, len, w, s)?;
+            let ys = group::<B, T, G, S>(target, branch, l, len, w, s)?;
             for y in ys {
                 *dst.next().ok_or_else(internal)? = y;
             }
@@ -728,14 +983,18 @@ fn progression_at<'a, B: Target, T: FbMac + 'a, const G: usize, const HEAD: bool
             let w = input
                 .get(at - len..at + (TAP_REST_GROUP - 1) * s)
                 .ok_or_else(internal)?;
-            let ys = group::<B, T, TAP_REST_GROUP>(target, branch, l, len, w, s)?;
+            let ys = group::<B, T, TAP_REST_GROUP, S>(target, branch, l, len, w, s)?;
             for y in ys {
                 *dst.next().ok_or_else(internal)? = y;
             }
             t += TAP_REST_GROUP;
         } else {
-            let out = Out { phase, seen: at };
-            *dst.next().ok_or_else(internal)? = single(taps, l, hist, input, out)?;
+            let y = if S == 1 {
+                single(taps, l, hist, input, Out { phase, seen: at })?
+            } else {
+                single_sums::<T, S>(taps, hist, input, at)?
+            };
+            *dst.next().ok_or_else(internal)? = y;
             t += 1;
         }
     }
@@ -761,7 +1020,7 @@ const HEAD_COPY: usize = 240;
     reason = "the group size and the strides must be constants in the hot loops"
 )]
 #[inline(always)]
-fn head_groups<'a, B: Target, T: FbMac + 'a, const G: usize>(
+fn head_groups<'a, B: Target, T: FbMac + 'a, const G: usize, const S: usize>(
     target: B,
     branch: &[T::Tap],
     l: usize,
@@ -800,7 +1059,7 @@ fn head_groups<'a, B: Target, T: FbMac + 'a, const G: usize>(
     for g in 0..groups {
         let at = g * G * s;
         let w = copy.get(at..at + len + (G - 1) * s).ok_or_else(internal)?;
-        for y in group::<B, T, G>(target, branch, l, len, w, s)? {
+        for y in group::<B, T, G, S>(target, branch, l, len, w, s)? {
             *dst.next().ok_or_else(internal)? = y;
         }
     }
@@ -826,11 +1085,15 @@ fn decimation_progression<'a, T: FbMac + 'a>(
     dst: impl Iterator<Item = &'a mut T>,
 ) -> Result<()> {
     if T::WIDE && s == 1 {
-        progression_at::<Native, T, WIDE_GROUP, false>(
+        progression_at::<Native, T, WIDE_GROUP, false, 1>(
+            Native, taps, 1, hist, input, 0, seen, s, count, dst,
+        )
+    } else if T::SUMS == 4 {
+        progression_at::<Native, T, NARROW_GROUP, false, 4>(
             Native, taps, 1, hist, input, 0, seen, s, count, dst,
         )
     } else {
-        progression_at::<Native, T, NARROW_GROUP, false>(
+        progression_at::<Native, T, NARROW_GROUP, false, 1>(
             Native, taps, 1, hist, input, 0, seen, s, count, dst,
         )
     }
@@ -875,23 +1138,23 @@ fn progression_with<'a, B: Target, T: FbMac + 'a>(
 ) -> Result<()> {
     // Windows `s > 1` samples apart take one slice per output: 16 of them spilled.
     if T::STEP == 8 && s == 1 {
-        progression_at::<B, T, { TAP_STEPS * 8 }, true>(
+        progression_at::<B, T, { TAP_STEPS * 8 }, true, 1>(
             target, taps, l, hist, input, phase, seen, s, count, dst,
         )
     } else if T::STEP == 4 && s == 1 {
-        progression_at::<B, T, { TAP_STEPS * 4 }, true>(
+        progression_at::<B, T, { TAP_STEPS * 4 }, true, 1>(
             target, taps, l, hist, input, phase, seen, s, count, dst,
         )
     } else if T::WIDE && s == 1 {
-        progression_at::<B, T, WIDE_GROUP, true>(
+        progression_at::<B, T, WIDE_GROUP, true, 1>(
             target, taps, l, hist, input, phase, seen, s, count, dst,
         )
     } else if s == 1 {
-        progression_at::<B, T, NARROW_GROUP, true>(
+        progression_at::<B, T, NARROW_GROUP, true, 1>(
             target, taps, l, hist, input, phase, seen, s, count, dst,
         )
     } else {
-        progression_at::<B, T, NARROW_GROUP, false>(
+        progression_at::<B, T, NARROW_GROUP, false, 1>(
             target, taps, l, hist, input, phase, seen, s, count, dst,
         )
     }
@@ -1399,8 +1662,10 @@ resample_impl!(ResampleReal, resample_real, ResampleRealState, Q15, Q15);
 )]
 mod tests {
     //! The batched engine must give the bits of the definition evaluated one output at a time
-    //! (taps ascending, one accumulator per output, no FMA) for every split into calls, every
-    //! output buffer size, every phase and every tail.
+    //! (taps ascending into `SUMS` partial sums per output, tap `k` of `N` to sum
+    //! `(N - 1 - k) mod SUMS`, combined in the fixed tree of `FbMac`, no FMA: one sum for `fir`,
+    //! four for the `C32` of `fir_decimate`) for every split into calls, every output buffer
+    //! size, every phase and every tail.
 
     use std::vec;
     use std::vec::Vec;
@@ -1489,7 +1754,7 @@ mod tests {
 
     /// `upfirdn(h, x, up, down)` up to the outputs of the received input, one output at a time:
     /// `y[j] = sum_i h[p + i up] x[b - i]` (taps ascending, zeros before the start).
-    fn model<T: Sample>(taps: &[T::Tap], up: usize, down: usize, x: &[T]) -> Vec<T> {
+    fn model<T: Sample>(taps: &[T::Tap], up: usize, down: usize, x: &[T], sums: usize) -> Vec<T> {
         if x.is_empty() {
             return Vec::new();
         }
@@ -1497,14 +1762,23 @@ mod tests {
         (0..outputs)
             .map(|j| {
                 let (p, b) = ((j * down) % up, (j * down) / up);
-                let mut acc = T::zero();
+                let mut acc = vec![T::zero(); sums];
                 for (i, h) in taps.iter().skip(p).step_by(up).enumerate() {
                     let x = if i <= b { x[b - i] } else { T::default() };
-                    T::mac(&mut acc, *h, x);
+                    T::mac(&mut acc[(taps.len() - 1 - i) % sums], *h, x);
                 }
-                T::finish(acc)
+                T::finish(halves::<T>(&acc))
             })
             .collect()
+    }
+
+    /// The partial sums added as the sum of the sums of both halves.
+    fn halves<T: Sample>(a: &[T::Acc]) -> T::Acc {
+        if a.len() == 1 {
+            return a[0];
+        }
+        let (l, r) = a.split_at(a.len() / 2);
+        T::combine(halves::<T>(l), halves::<T>(r))
     }
 
     /// Which entry point runs.
@@ -1526,7 +1800,12 @@ mod tests {
             Kind::Decimate(m) => (1, m),
             Kind::Resample(l, m) => (l, m),
         };
-        let want = model::<T>(&taps, up, down, &x);
+        // `fir_decimate` takes the partial sums of the type, `fir` and `resample` one sum.
+        let sums = match kind {
+            Kind::Decimate(_) => T::SUMS,
+            _ => 1,
+        };
+        let want = model::<T>(&taps, up, down, &x, sums);
         let hist_len = match kind {
             Kind::Resample(l, _) => n_taps.div_ceil(l),
             _ => n_taps - 1,

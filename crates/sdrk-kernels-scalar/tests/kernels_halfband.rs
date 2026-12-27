@@ -1,7 +1,8 @@
 //! Tests of the halfband kernels of `sdrk-core`: `halfband_decimate`, `halfband_decimate_real` and
-//! `real_to_complex`: construction rules, timing, hand-computed values, equality with
-//! `fir_decimate` with factor 2, the definition of `real_to_complex`, the phase across calls,
-//! the saturating negation, the output-space rules of `Progress`, the extremes and thread safety.
+//! `real_to_complex`: construction rules, timing, hand-computed values, equality with an
+//! explicit model of the `C32` sums and with `fir_decimate` with factor 2 for `CQ15`, the
+//! definition of `real_to_complex`, the phase across calls, the saturating negation, the
+//! output-space rules of `Progress`, the extremes and thread safety.
 
 #![allow(
     clippy::unwrap_used,
@@ -224,36 +225,42 @@ fn hand_computed_values() {
     assert_eq!(y, [0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0]);
 }
 
-/// `fir_decimate` by 2 of `x` with the halfband taps `t`, summed as the halfband scalar does:
-/// the even taps in ascending order, the centre tap last (K-halfband_decimate-4). Two dense filters give exactly
-/// that: the even taps alone, then the centre tap alone, added as `f32` (the omitted zero taps
-/// change no bit of a finite sum).
-fn fir_decimate_centre_last(t: &[f32], x: &[C32]) -> Vec<C32> {
+/// The `C32` contract of the halfband scalar for the taps `t` (K-halfband_decimate-4), written out
+/// as an explicit model: output `j` refers to input `2 j`, one `f32` sum per component of the
+/// products of every tap but the centre in ascending tap index (zeros before the start; the zero
+/// taps change no bit of a finite sum), no FMA, then the centre product added last. `fir_decimate`
+/// no longer serves as the model: its `C32` scalar adds four interleaved sums
+/// (K-fir_decimate-9).
+fn halfband_model(t: &[f32], x: &[C32]) -> Vec<C32> {
     let n = t.len();
     let m = (n - 1) / 2;
-    let mut even = t.to_vec();
-    even[m] = 0.0;
-    let mut centre = vec![0.0f32; n];
-    centre[m] = t[m];
-    let mut a = FirDecimState::<C32, _, _>::new(even, vec![C32::default(); n - 1], 2).unwrap();
-    let mut b = FirDecimState::<C32, _, _>::new(centre, vec![C32::default(); n - 1], 2).unwrap();
-    let ya = whole(x, |i, o| Scalar.fir_decimate(&mut a, i, o).unwrap());
-    let yb = whole(x, |i, o| Scalar.fir_decimate(&mut b, i, o).unwrap());
-    ya.iter()
-        .zip(&yb)
-        .map(|(p, q)| C32::new(p.re + q.re, p.im + q.im))
+    let at = |i: usize, k: usize| if k <= i { x[i - k] } else { C32::default() };
+    (0..x.len().div_ceil(2))
+        .map(|j| {
+            let i = 2 * j;
+            let (mut re, mut im) = (0.0f32, 0.0f32);
+            for (k, h) in t.iter().enumerate() {
+                if k != m {
+                    let s = at(i, k);
+                    re += *h * s.re;
+                    im += *h * s.im;
+                }
+            }
+            let c = at(i, m);
+            C32::new(re + t[m] * c.re, im + t[m] * c.im)
+        })
         .collect()
 }
 
 #[test]
-fn halfband_equals_fir_decimate_by_two() {
+fn halfband_equals_its_model_and_fir_decimate_by_two() {
     let mut rng = Lcg(23);
     for n in LENS {
         let x = rand_c32(&mut rng, 777, 1.0);
         let t = taps_f32(n);
         let mut b =
             HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-        let want = fir_decimate_centre_last(&t, &x);
+        let want = halfband_model(&t, &x);
         let got = whole(&x, |i, o| Scalar.halfband_decimate(&mut b, i, o).unwrap());
         // Finite inputs: the omitted zero taps change no bit (a zero result compares equal).
         assert_eq!(want, got, "n {n}");
@@ -365,14 +372,14 @@ fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
 #[test]
 fn filters_longer_than_the_group_limit_are_computed_per_output() {
     // Above 495 taps the scalar does not group (K-halfband_decimate-7); the result is the same as
-    // `fir_decimate`.
+    // the model (`C32`) and as `fir_decimate` (`CQ15`).
     let mut rng = Lcg(515);
     for n in [495usize, 499, 511, 515, 1023] {
         let x = rand_c32(&mut rng, 2300, 1.0);
         let t = taps_f32(n);
         let mut b =
             HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-        let want = fir_decimate_centre_last(&t, &x);
+        let want = halfband_model(&t, &x);
         let got = whole(&x, |i, o| Scalar.halfband_decimate(&mut b, i, o).unwrap());
         assert_eq!(want, got, "n {n}");
         let xq = rand_cq15(&mut rng, 2300);

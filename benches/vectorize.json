@@ -93,11 +93,7 @@
     "expect": "recursion"
   },
   "ddc C32": {
-    "expect": "vectorise",
-    "decided": {
-      "avx2": "K-fir-10",
-      "simd128": "K-fir-10"
-    }
+    "expect": "vectorise"
   },
   "ddc CQ15": {
     "expect": "vectorise"
@@ -189,9 +185,10 @@
   },
   "fir_decimate C32": {
     "expect": "vectorise",
-    "decided": {
-      "avx2": "K-fir-10",
-      "simd128": "K-fir-10"
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `fir_decimate_scalar` 6.72 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `fir_decimate_scalar` 2.14 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `fir_decimate_scalar` 2.14 (`avx2` and `neon`, the smaller)"
     }
   },
   "fir_decimate CQ15": {

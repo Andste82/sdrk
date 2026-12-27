@@ -3209,11 +3209,11 @@
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9935606147307144,
-              "cycles_per_sample": 26.36331994464833,
-              "efficiency": 0.9108989005260004
+              "coverage": 0.9901319633066641,
+              "cycles_per_sample": 19.025803462889485,
+              "efficiency": 0.8769144903955373
             },
-            "ratio": 0.5254227593056254
+            "ratio": 0.37918555684437577
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -3224,16 +3224,16 @@
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9935606147307144,
-              "cycles_per_sample": 26.435573084484798,
-              "efficiency": 0.9570157329070342
+              "coverage": 0.9901319633066641,
+              "cycles_per_sample": 21.240825552141356,
+              "efficiency": 0.9464850448799532
             },
-            "ratio": 0.5189825418154338
+            "ratio": 0.41699938185862007
           },
           "samples": 65536,
           "snr_db": {
             "comparison": 108.09,
-            "ours": 133.31
+            "ours": 137.57
           }
         },
         "deemphasis": {
@@ -5071,11 +5071,11 @@
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9928529901201201,
-              "cycles_per_sample": 21.04145173584588,
-              "efficiency": 0.9721705675351492
+              "coverage": 0.9902658848429852,
+              "cycles_per_sample": 13.699225493758624,
+              "efficiency": 0.9583077135143511
             },
-            "ratio": 0.654439135911677
+            "ratio": 0.4260784572920629
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -5086,16 +5086,16 @@
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9928529901201201,
-              "cycles_per_sample": 21.894047475521777,
-              "efficiency": 0.9493291641476296
+              "coverage": 0.9902658848429852,
+              "cycles_per_sample": 16.72656955951811,
+              "efficiency": 0.9336957540905199
             },
-            "ratio": 0.6616688529513152
+            "ratio": 0.5055004154270921
           },
           "samples": 65536,
           "snr_db": {
             "comparison": 134.33,
-            "ours": 133.29
+            "ours": 138.15
           }
         },
         "fir_interpolate": {
@@ -6623,9 +6623,9 @@
           "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9906076283930743,
-              "cycles_per_sample": 40.30070229596137,
-              "efficiency": 0.9679739547894266
+              "coverage": 0.9912428114982221,
+              "cycles_per_sample": 31.262106593957398,
+              "efficiency": 0.9322734351599066
             },
             "cpu": "alderlake",
             "ours": {
@@ -6633,14 +6633,14 @@
               "cycles_per_sample": 16.776181180185215,
               "efficiency": 0.9859118097951081
             },
-            "ratio": 0.41627515711720975
+            "ratio": 0.5366299014356204
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9906076283930743,
-              "cycles_per_sample": 42.67382134326133,
-              "efficiency": 0.9244217467678717
+              "coverage": 0.9912428114982221,
+              "cycles_per_sample": 39.880423240771385,
+              "efficiency": 0.8711042793500554
             },
             "cpu": "znver3",
             "ours": {
@@ -6648,11 +6648,11 @@
               "cycles_per_sample": 22.73033402868154,
               "efficiency": 0.8780222761428935
             },
-            "ratio": 0.532652884442722
+            "ratio": 0.5699622065556063
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 139.91,
+            "comparison": 143.25,
             "ours": 143.95
           }
         },

@@ -45,7 +45,8 @@ fn word2(c0: uint8x16_t, c1: uint8x16_t) -> u32 {
 }
 
 /// The steps of a code; `$two` says whether the table `T1` is used (`n = 4`), a constant of
-/// each of the two loops.
+/// each of the two loops. The value is `false` when a bound fails (never, by `BUF` and `IDX`),
+/// `true` when every step is decoded.
 macro_rules! steps_neon {
     ($t:ident, $plan:ident, $soft:ident, $decisions:ident, $a:ident, $b:ident, $two:literal) => {{
         let t = $t;
@@ -59,12 +60,12 @@ macro_rules! steps_neon {
         let weights: uint8x16_t = u8x16::from_slice(t, &WEIGHTS).into();
         let (Some(ia), Some(ib)) = (plan.idx_a.get(..blocks * 16), plan.idx_b.get(..blocks * 16))
         else {
-            return;
+            return false;
         };
         // Every bound of the metrics, checked once before the steps.
         let (lo_end, hi_end, new_end) = (blocks * 8, plan.half + blocks * 8, blocks * 16);
         if hi_end > BUF || new_end > BUF {
-            return;
+            return false;
         }
         // One vector of eight butterflies: the sixteen new metrics into `o`, the sixteen
         // decisions returned as weighted bytes. `e = m0 − m1` are the negated differences of
@@ -121,7 +122,7 @@ macro_rules! steps_neon {
                 old.get(plan.half..hi_end),
                 new.get_mut(..new_end),
             ) else {
-                return;
+                return false;
             };
             let ld = |s: &[i16]| -> int16x8_t { i16x8::from_slice(t, s).into() };
             if blocks == 1 {
@@ -152,6 +153,7 @@ macro_rules! steps_neon {
             steps += 1;
         }
         settle(steps, plan.states, $a, $b);
+        true
     }};
 }
 
@@ -163,12 +165,12 @@ fearless_simd::kernel!(
         decisions: &mut [u32],
         a: &mut [i16; BUF],
         b: &mut [i16; BUF],
-    ) {
+    ) -> bool {
         // Two loops, with and without `T1`, so that no step tests it per vector.
         if plan.two {
-            steps_neon!(t, plan, soft, decisions, a, b, true);
+            steps_neon!(t, plan, soft, decisions, a, b, true)
         } else {
-            steps_neon!(t, plan, soft, decisions, a, b, false);
+            steps_neon!(t, plan, soft, decisions, a, b, false)
         }
     }
 );

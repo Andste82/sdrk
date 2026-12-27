@@ -185,6 +185,31 @@ macro_rules! dispatch_fn {
 }
 pub(crate) use dispatch_fn;
 
+/// Runs `$body` with `$simd` bound to the token of the level fixed at compile time on x86
+/// without the feature `std`, without `vectorize`: the target has the features of that level
+/// anyway, and `vectorize` hands the body to a function of its own as a closure, whose
+/// captured arguments the caller stores on the stack and the callee loads back; LLVM inlined
+/// that function into a large caller only some of the time. Elsewhere [`dispatch!`].
+macro_rules! dispatch_static {
+    ($simd:ident => $body:expr) => {{
+        #[cfg(all(target_arch = "x86_64", not(feature = "std")))]
+        {
+            match fearless_simd::Level::baseline() {
+                fearless_simd::Level::Avx512($simd) => $body,
+                fearless_simd::Level::Avx2($simd) => $body,
+                fearless_simd::Level::Sse4_2($simd) => $body,
+                fearless_simd::Level::Sse2($simd) => $body,
+                _ => $crate::level::dispatch!($simd => $body),
+            }
+        }
+        #[cfg(not(all(target_arch = "x86_64", not(feature = "std"))))]
+        {
+            $crate::level::dispatch!($simd => $body)
+        }
+    }};
+}
+pub(crate) use dispatch_static;
+
 /// The SSE2 token if the level is the plain SSE2 baseline of x86 and nothing better (unlike
 /// `Level::as_sse2`, which also answers at SSE4.2 and above).
 #[cfg(target_arch = "x86_64")]

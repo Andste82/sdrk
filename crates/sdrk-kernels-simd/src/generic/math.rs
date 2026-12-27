@@ -198,6 +198,27 @@ pub(crate) fn whole_zip_token<E: Copy>(
     );
 }
 
+/// `out = a + b` (`MUL = false`) or `a * b` (`MUL = true`) of the whole pairs of vectors of
+/// `a`, `b` and `out`: two loads, two operations, two stores.
+#[inline(always)]
+fn zip_pairs<S: SimdToken, const MUL: bool>(simd: S, a: &[f32], b: &[f32], out: &mut [f32]) {
+    let l = S::f32s::LEN;
+    let op = |x: S::f32s, y: S::f32s| if MUL { x * y } else { x + y };
+    for ((a, b), o) in a
+        .chunks_exact(2 * l)
+        .zip(b.chunks_exact(2 * l))
+        .zip(out.chunks_exact_mut(2 * l))
+    {
+        let (a0, a1) = a.split_at(l);
+        let (b0, b1) = b.split_at(l);
+        let (o0, o1) = o.split_at_mut(l);
+        let s0 = op(S::f32s::from_slice(simd, a0), S::f32s::from_slice(simd, b0));
+        let s1 = op(S::f32s::from_slice(simd, a1), S::f32s::from_slice(simd, b1));
+        s0.store_slice(o0);
+        s1.store_slice(o1);
+    }
+}
+
 /// `out = a + b` (`MUL = false`) or `a * b` (`MUL = true`) of every float. `FLOATS` is the
 /// block of the scalar of the caller (four runs of 32 lanes: 256 floats for `C32`, 128 for
 /// `f32`), whose vectors are a group at SSE.
@@ -260,18 +281,15 @@ fn zip_f32<S: SimdToken, const MUL: bool, const FLOATS: usize>(
             b,
             out,
             |a, b, o| {
-                for ((a, b), o) in a
-                    .chunks_exact(2 * l)
-                    .zip(b.chunks_exact(2 * l))
-                    .zip(o.chunks_exact_mut(2 * l))
-                {
-                    let (a0, a1) = a.split_at(l);
-                    let (b0, b1) = b.split_at(l);
-                    let (o0, o1) = o.split_at_mut(l);
-                    let s0 = op(S::f32s::from_slice(simd, a0), S::f32s::from_slice(simd, b0));
-                    let s1 = op(S::f32s::from_slice(simd, a1), S::f32s::from_slice(simd, b1));
-                    s0.store_slice(o0);
-                    s1.store_slice(o1);
+                // A group of 64 vectors as two loops of 32, which LLVM writes out each; a
+                // single loop of 64 it keeps as a loop of one pair per step.
+                if l == 4 && FLOATS > 128 {
+                    let ((a0, a1), (b0, b1)) = (a.split_at(32 * l), b.split_at(32 * l));
+                    let (o0, o1) = o.split_at_mut(32 * l);
+                    zip_pairs::<_, MUL>(simd, a0, b0, o0);
+                    zip_pairs::<_, MUL>(simd, a1, b1, o1);
+                } else {
+                    zip_pairs::<_, MUL>(simd, a, b, o);
                 }
             },
             vector,
@@ -282,12 +300,27 @@ fn zip_f32<S: SimdToken, const MUL: bool, const FLOATS: usize>(
     whole_zip_token(l, 8, a, b, out, vector, scalar);
 }
 
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_f32(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, false, 256>);
-// `add_real` `f32` has a dispatched function of its own: with one caller each, LLVM inlines
-// both into their entries (K-add-2); with the groups of 32 vectors it called the shared one
-// out of line from both.
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_real_f32(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, false, 128>);
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_mul_f32(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, true, 128>);
+/// The `f32` sums and products of `add` `C32` (`FLOATS` 256), `add_real` and `mul_real`
+/// (128), inlined down to the level path (K-add-2): with the level fixed at compile time on
+/// x86 without `vectorize` (`dispatch_static!`, K-add-7), otherwise through the dispatched
+/// functions. Each kernel has a function of its own: with one caller each, LLVM inlines each
+/// into its entry; with the groups of 32 vectors it called a shared one out of line.
+macro_rules! zip_f32_entry {
+    ($name:ident, $detected:ident, $mul:literal, $floats:literal) => {
+        #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+        fn $name(a: &[f32], b: &[f32], out: &mut [f32]) {
+            if cfg!(all(target_arch = "x86_64", not(feature = "std"))) {
+                crate::level::dispatch_static!(simd => zip_f32::<_, $mul, $floats>(simd, a, b, out));
+            } else {
+                $detected(a, b, out);
+            }
+        }
+        dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn $detected(a: &[f32], b: &[f32], out: &mut [f32]) => zip_f32::<_, $mul, $floats>);
+    };
+}
+zip_f32_entry!(run_add_f32, run_add_f32_detected, false, 256);
+zip_f32_entry!(run_add_real_f32, run_add_real_f32_detected, false, 128);
+zip_f32_entry!(run_mul_f32, run_mul_f32_detected, true, 128);
 
 /// `out = a + b` of every `Q15` value, saturating (`saturating_add` of the token: `paddsw`,
 /// `sqadd`, `i16x8.add_sat_s`).

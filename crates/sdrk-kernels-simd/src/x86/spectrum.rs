@@ -199,14 +199,14 @@ mod mag_sq_avx2 {
 pub(crate) use mag_sq_avx2::mag_sq_f32_avx2;
 
 /// The `C32` samples of one step of [`mag_sq_f32_avx512`].
-const MAG_SQ_AVX512_STEP: usize = 24;
+const MAG_SQ_AVX512_STEP: usize = 40;
 
 /// Steps per block of [`mag_sq_f32_avx512`].
 const MAG_SQ_AVX512_UNROLL: usize = 4;
 
 fearless_simd::kernel!(
-    /// `mag_sq` of `C32` at AVX-512 (K-mag_sq-4): each step of 24 samples takes the first 16
-    /// in 512-bit registers and the other eight in the AVX2 form of 256-bit registers, so that
+    /// `mag_sq` of `C32` at AVX-512 (K-mag_sq-4): each step of 40 samples takes the first 16
+    /// in 512-bit registers and the other 24 in the AVX2 form of 256-bit registers, so that
     /// the two forms share the ports of both core models. The 512-bit half unzips the parts
     /// with two `vpermt2ps` / `vpermi2ps` whose second source is a load folded into the
     /// permutation: the second vector of the samples comes once from `input` and once from a
@@ -226,22 +226,24 @@ fearless_simd::kernel!(
             let (i, _) = i.as_chunks::<16>();
             let (a, _) = a.as_chunks::<16>();
             let (o0, o1) = o.split_at_mut(16);
-            if let ([i0, i1, i2], [_, a1, _]) = (i, a) {
+            if let ([i0, i1, rest @ ..], [_, a1, ..]) = (i, a) {
                 let x: __m512 = f32x16::from_slice(t, i0).into();
                 let re = _mm512_permutex2var_ps(x, even, f32x16::from_slice(t, i1).into());
                 let im = _mm512_permutex2var_ps(x, odd, f32x16::from_slice(t, a1).into());
                 let sum = _mm512_add_ps(_mm512_mul_ps(re, re), _mm512_mul_ps(im, im));
                 f32x16::simd_from(t, sum).store_slice(o0);
-                let (lo, hi) = i2.split_at(8);
-                let a: __m256 = f32x8::from_slice(t, lo).into();
-                let b: __m256 = f32x8::from_slice(t, hi).into();
-                let re = _mm256_shuffle_ps::<0x88>(a, b);
-                let im = _mm256_shuffle_ps::<0xdd>(a, b);
-                let sum = _mm256_add_ps(_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
-                let sum = _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(
-                    _mm256_castps_pd(sum),
-                ));
-                f32x8::simd_from(t, sum).store_slice(o1);
+                for (i, o) in rest.iter().zip(o1.chunks_exact_mut(8)) {
+                    let (lo, hi) = i.split_at(8);
+                    let a: __m256 = f32x8::from_slice(t, lo).into();
+                    let b: __m256 = f32x8::from_slice(t, hi).into();
+                    let re = _mm256_shuffle_ps::<0x88>(a, b);
+                    let im = _mm256_shuffle_ps::<0xdd>(a, b);
+                    let sum = _mm256_add_ps(_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
+                    let sum = _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(
+                        _mm256_castps_pd(sum),
+                    ));
+                    f32x8::simd_from(t, sum).store_slice(o);
+                }
             }
         };
         let n = out.len().min(input.len() / 2).min(again.len() / 2) / S;

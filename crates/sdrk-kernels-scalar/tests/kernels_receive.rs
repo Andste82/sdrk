@@ -155,22 +155,69 @@ fn fir_decimate_reset_restarts_the_phase_and_the_history() {
     assert_eq!(a, y[..again.produced]);
 }
 
-#[test]
-fn fir_decimate_with_factor_one_equals_fir() {
-    let x = random_c32(300, 2);
-    let taps = taps_f32(21, 3);
-    let mut fir = FirState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; 20]).unwrap();
-    let mut dec = FirDecimState::<C32, _, _>::new(taps, vec![C32::ZERO; 20], 1).unwrap();
-    let (mut a, mut b) = (vec![C32::ZERO; 300], vec![C32::ZERO; 300]);
-    Scalar.fir(&mut fir, &x, &mut a).unwrap();
-    let p = Scalar.fir_decimate(&mut dec, &x, &mut b).unwrap();
-    assert_eq!((p.consumed, p.produced), (300, 300));
-    assert_eq!(
-        bytemuck::cast_slice::<C32, u32>(&a),
-        bytemuck::cast_slice::<C32, u32>(&b)
-    );
-    assert_eq!(fir.history(), dec.history());
+/// The `C32` contract of the `fir_decimate` scalar (K-fir_decimate-9) for the output after input
+/// `i`, written out: tap `k` of `N` adds `h[k] x[i - k]` (zeros before the start) to sum
+/// `(N - 1 - k) mod 4`, each sum in ascending tap order, no FMA, the sums added as
+/// `(s0 + s1) + (s2 + s3)`.
+fn fir_decimate_c32_model(taps: &[f32], x: &[C32], i: usize) -> C32 {
+    let n = taps.len();
+    let mut re = [0.0f32; 4];
+    let mut im = [0.0f32; 4];
+    for (k, h) in taps.iter().enumerate() {
+        let s = if k <= i { x[i - k] } else { C32::ZERO };
+        re[(n - 1 - k) % 4] += *h * s.re;
+        im[(n - 1 - k) % 4] += *h * s.im;
+    }
+    C32::new(
+        (re[0] + re[1]) + (re[2] + re[3]),
+        (im[0] + im[1]) + (im[2] + im[3]),
+    )
+}
 
+/// The `C32` contract of the `fir` scalar (K-fir-4): one ascending sum per output, no FMA.
+fn fir_c32_model(taps: &[f32], x: &[C32], i: usize) -> C32 {
+    let (mut re, mut im) = (0.0f32, 0.0f32);
+    for (k, h) in taps.iter().enumerate() {
+        let s = if k <= i { x[i - k] } else { C32::ZERO };
+        re += *h * s.re;
+        im += *h * s.im;
+    }
+    C32::new(re, im)
+}
+
+#[test]
+fn fir_decimate_with_factor_one_follows_its_contract() {
+    // `C32`: since K-fir_decimate-9 `fir_decimate` with `M = 1` no longer equals `fir` bit for
+    // bit: each follows its own contract, checked against its model; the history is the same.
+    // Every remainder of `N` modulo 4 (the taps before the first full block of four).
+    for (n, seed) in [(21usize, 3u64), (22, 6), (23, 7), (24, 8)] {
+        let x = random_c32(300, 2);
+        let taps = taps_f32(n, seed);
+        let mut fir = FirState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; n - 1]).unwrap();
+        let mut dec =
+            FirDecimState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; n - 1], 1).unwrap();
+        let (mut a, mut b) = (vec![C32::ZERO; 300], vec![C32::ZERO; 300]);
+        Scalar.fir(&mut fir, &x, &mut a).unwrap();
+        let p = Scalar.fir_decimate(&mut dec, &x, &mut b).unwrap();
+        assert_eq!((p.consumed, p.produced), (300, 300));
+        let want_fir: Vec<C32> = (0..300).map(|i| fir_c32_model(&taps, &x, i)).collect();
+        let want_dec: Vec<C32> = (0..300)
+            .map(|i| fir_decimate_c32_model(&taps, &x, i))
+            .collect();
+        assert_eq!(
+            bytemuck::cast_slice::<C32, u32>(&a),
+            bytemuck::cast_slice::<C32, u32>(&want_fir),
+            "fir, n {n}"
+        );
+        assert_eq!(
+            bytemuck::cast_slice::<C32, u32>(&b),
+            bytemuck::cast_slice::<C32, u32>(&want_dec),
+            "fir_decimate, n {n}"
+        );
+        assert_eq!(fir.history(), dec.history());
+    }
+
+    // `CQ15`: exact `i64` sums in both, so `M = 1` still equals `fir`.
     let x = random_cq15(300, 4);
     let taps = taps_q15(21, 5);
     let mut fir = FirState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::ZERO; 20]).unwrap();

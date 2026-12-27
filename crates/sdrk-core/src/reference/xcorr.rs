@@ -88,6 +88,7 @@ impl XcorrFft<C32> for Reference {
                 }
                 Ok(())
             },
+            <[C32]>::copy_from_slice,
         )
     }
 }

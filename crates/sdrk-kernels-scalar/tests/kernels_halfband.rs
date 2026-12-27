@@ -1,7 +1,8 @@
 //! Tests of the halfband kernels of `sdrk-core`: `halfband_decimate`, `halfband_decimate_real` and
 //! `real_to_complex`: construction rules, timing, hand-computed values, equality with an
-//! explicit model of the `C32` sums and with `fir_decimate` with factor 2 for `CQ15`, the definition of `real_to_complex`, the phase across calls,
-//! the saturating negation, the output-space rules of `Progress`, the extremes and thread safety.
+//! explicit model of the `C32` sums and with `fir_decimate` with factor 2 for `CQ15`, the
+//! definition of `real_to_complex`, the phase across calls, the saturating negation, the
+//! output-space rules of `Progress`, the extremes and thread safety.
 
 #![allow(
     clippy::unwrap_used,

@@ -149,8 +149,10 @@ impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> Ti
 pub trait FirDecimate<T: ComplexSample> {
     /// Computes `y[m] = y_full[m * M]` (see [`FirDecimState`]) and returns how many
     /// input samples were consumed and how many outputs were produced.
-    /// Accumulation as in [`Fir`](crate::kernels::filter::Fir): `f32` ascending in `k` without FMA,
-    /// `CQ15` in `i64` with one rounding and saturation per output.
+    /// Accumulation: `C32` in four interleaved `f32` sums per output without FMA (tap `k` of `N`
+    /// to sum `(N - 1 - k) mod 4`, each ascending in `k`, combined as `(s0 + s1) + (s2 + s3)`,
+    /// K-fir_decimate-9), so `M = 1` does not equal [`Fir`](crate::kernels::filter::Fir) bit for
+    /// bit; `CQ15` in `i64` with one rounding and saturation per output, as in `Fir`.
     fn fir_decimate<Taps, Hist>(
         &self,
         state: &mut FirDecimState<T, Taps, Hist>,

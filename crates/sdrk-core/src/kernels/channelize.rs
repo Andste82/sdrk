@@ -404,9 +404,16 @@ where
             need.min(rest.len())
         };
         let (now, later) = rest.split_at(take);
-        hist.get_mut(*pos..*pos + take)
+        // An element loop, not `copy_from_slice`: a hop is short (`M / 2` samples), and the
+        // call of `memcpy` that the slice copy becomes costs more than the copy itself.
+        for (h, x) in hist
+            .get_mut(*pos..*pos + take)
             .ok_or_else(internal)?
-            .copy_from_slice(now);
+            .iter_mut()
+            .zip(now)
+        {
+            *h = *x;
+        }
         *pos += take;
         consumed += take;
         rest = later;

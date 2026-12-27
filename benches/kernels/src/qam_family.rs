@@ -2164,9 +2164,8 @@ const IQ_OFFSET_SAMPLES: usize = BLOCK_SPS / 2;
 
 /// The block `iq_offset` (`part` `imag`, `samples_per_symbol` 8: a delay of 4 samples; the last
 /// stage of `psk_mod` with `offset`) over `n` samples of random values in ±1 per call, in place as
-/// in `psk_mod` (the buffer is delayed again by every call; the copy of `Block::process` is a
-/// `memcpy` that glibc does with `rep movsb` under the counters of `avx2` and `avx512`, which count
-/// every byte as one execution, the artifact of the cycle tables).
+/// in `psk_mod` (the buffer is delayed again by every call; `Block::process` with its copy of the
+/// input is 3 to 22 % slower, a form the composite does not run).
 pub(crate) struct IqOffsetBlockK {
     block: IqOffsetBlock<ArenaStorage<'static>>,
     input: Vec<C32>,
@@ -2195,8 +2194,8 @@ impl IqOffsetBlockK {
 }
 
 #[inline(never)]
-fn iq_offset_call(block: &mut IqOffsetBlock<ArenaStorage<'static>>, x: &[C32], data: &mut [C32]) {
-    let _ = block.process(black_box(x), data);
+fn iq_offset_call(block: &mut IqOffsetBlock<ArenaStorage<'static>>, data: &mut [C32]) {
+    block.process_in_place(black_box(data));
 }
 
 impl Kernel for IqOffsetBlockK {
@@ -2204,7 +2203,7 @@ impl Kernel for IqOffsetBlockK {
         for _ in 0..k {
             match which {
                 Impl::Ours | Impl::Scalar => {
-                    iq_offset_call(&mut self.block, &self.input, &mut self.out);
+                    iq_offset_call(&mut self.block, &mut self.out);
                 }
                 other => unreachable!("iq_offset_block has no {other:?}"),
             }
@@ -2220,7 +2219,7 @@ impl Kernel for IqOffsetBlockK {
         }
         self.block.reset();
         self.out.copy_from_slice(&self.input);
-        iq_offset_call(&mut self.block, &self.input, &mut self.out);
+        iq_offset_call(&mut self.block, &mut self.out);
         let ok = self.out.iter().enumerate().all(|(t, y)| {
             let im = t
                 .checked_sub(IQ_OFFSET_SAMPLES)
@@ -2243,8 +2242,8 @@ impl Kernel for IqOffsetBlockK {
 }
 
 /// The block `qam_acquire` with `correct` `false` (the mode of `qam_demod`) while it
-/// searches, in place as in `qam_demod` (`correct` `false` leaves the buffer as it is; the copy
-/// of `Block::process` is the `rep movsb` artifact of `iq_offset_block`): `n` symbols of circular
+/// searches, in place as in `qam_demod` (`correct` `false` leaves the buffer as it is;
+/// `Block::process` adds the copy of `iq_offset_block`, up to 1.2 % slower): `n` symbols of circular
 /// complex Gaussian noise of unit power per call (no signal, the same every call), so every symbol goes through the normalized fourth power and
 /// every 512 symbols through the 1024-point `fft` and the peak search; the share of the
 /// acquisition in `qam_demod_search_block`.
@@ -2277,18 +2276,14 @@ impl QamAcquireBlockK {
             input,
         };
         // Past the skip of the first search, as in the steady state of a search.
-        qam_acquire_call(&mut k.block, &k.input, &mut k.out);
+        qam_acquire_call(&mut k.block, &mut k.out);
         k
     }
 }
 
 #[inline(never)]
-fn qam_acquire_call(
-    block: &mut QamAcquireBlock<ArenaStorage<'static>>,
-    x: &[C32],
-    data: &mut [C32],
-) {
-    let _ = block.process(black_box(x), data);
+fn qam_acquire_call(block: &mut QamAcquireBlock<ArenaStorage<'static>>, data: &mut [C32]) {
+    let _ = block.process_in_place(black_box(data));
 }
 
 impl Kernel for QamAcquireBlockK {
@@ -2296,7 +2291,7 @@ impl Kernel for QamAcquireBlockK {
         for _ in 0..k {
             match which {
                 Impl::Ours | Impl::Scalar => {
-                    qam_acquire_call(&mut self.block, &self.input, &mut self.out);
+                    qam_acquire_call(&mut self.block, &mut self.out);
                 }
                 other => unreachable!("qam_acquire_block has no {other:?}"),
             }

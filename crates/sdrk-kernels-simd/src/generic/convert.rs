@@ -28,7 +28,7 @@
 //!
 //! The generic `fearless_simd` code runs on a level without a path, and the values after the
 //! last whole vector go through the scalar formulas. To `CQ15` the generic code widens and
-//! shifts (`I16` is a copy). `convert_real` of the same formats with `Layout::Real` converts the
+//! shifts (`I16` is a copy); `U8` has a path of its own at AVX-512 (K-convert-9). `convert_real` of the same formats with `Layout::Real` converts the
 //! values one by one in the code of `convert` to `f32`, and in pairs through `convert` to `Q15`.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
@@ -59,22 +59,11 @@ impl Kind {
     }
 }
 
-/// The vector-path kind of a format, if it has one.
-///
-/// The three well-known formats are recognised by one comparison each before the field-by-field
-/// test, which also accepts the 8-bit formats with an `Endian::Big` tag (meaningless for one
-/// byte).
+/// The vector-path kind of a format, if it has one, by one test of its fields, which also
+/// accepts the 8-bit formats with an `Endian::Big` tag (meaningless for one byte). A comparison
+/// with the well-known formats before it tests the same fields twice (K-convert-10).
 #[inline(always)]
 pub(crate) fn fast_kind(format: &SampleFormat) -> Option<Kind> {
-    if *format == formats::CS16 {
-        return Some(Kind::I16);
-    }
-    if *format == formats::CS8 {
-        return Some(Kind::I8);
-    }
-    if *format == formats::CU8 {
-        return Some(Kind::U8);
-    }
     if format.layout() != Layout::Interleaved
         || format.swap_iq()
         || format.full_scale() != FullScale::PowerOfTwo
@@ -97,9 +86,6 @@ pub(crate) fn fast_kind(format: &SampleFormat) -> Option<Kind> {
 /// instructions per call at SSE4.2.)
 #[inline(always)]
 fn fast_kind_real(format: &SampleFormat) -> Option<Kind> {
-    if *format == formats::RS16 {
-        return Some(Kind::I16);
-    }
     if format.layout() != Layout::Real
         || format.swap_iq()
         || format.full_scale() != FullScale::PowerOfTwo
@@ -187,10 +173,10 @@ pub(crate) const I16_MAGIC: f32 = 257.0;
 /// unrolled completely, also in a kernel that is not inlined into its caller.
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 #[inline(always)]
-pub(crate) fn run<const IN: usize, const OUT: usize, const U: usize>(
+pub(crate) fn run<const IN: usize, const OUT: usize, const U: usize, T>(
     bytes: &[u8],
-    out: &mut [f32],
-    mut unit: impl FnMut(&[u8; IN], &mut [f32; OUT]),
+    out: &mut [T],
+    mut unit: impl FnMut(&[u8; IN], &mut [T; OUT]),
 ) -> usize {
     let (ib, _) = bytes.as_chunks::<IN>();
     let (ob, _) = out.as_chunks_mut::<OUT>();
@@ -218,6 +204,18 @@ pub(crate) fn run<const IN: usize, const OUT: usize, const U: usize>(
         unit(b, o);
     }
     n * OUT
+}
+
+/// The values after the first `done`, usually none (the lengths of SDR buffers are multiples of
+/// the vectors), by the scalar formulas.
+#[inline(always)]
+pub(crate) fn rest(kind: Kind, done: usize, bytes: &[u8], out: &mut [f32]) {
+    if done == out.len() {
+        return;
+    }
+    let bytes = bytes.get(done * kind.width()..).unwrap_or_default();
+    let out = out.get_mut(done..).unwrap_or_default();
+    tail(kind, bytes, out);
 }
 
 /// The scalar formulas for the values after the last whole vector.
@@ -297,43 +295,49 @@ fn generic<S: SimdToken>(simd: S, kind: Kind, bytes: &[u8], out: &mut [f32]) -> 
     }
 }
 
-/// The path of the current level over whole vectors, if it has one; returns the number of
-/// values done.
+/// The whole call by the path of the current level: `true` where the level has one, `false`
+/// where the generic code runs. The paths of AVX2 and AVX-512 do the values after the last whole
+/// vector themselves (K-convert-10), after the others [`rest`] does them.
 #[inline(always)]
-fn level_path<S: SimdToken>(simd: S, kind: Kind, bytes: &[u8], out: &mut [f32]) -> Option<usize> {
+fn level_path<S: SimdToken>(simd: S, kind: Kind, bytes: &[u8], out: &mut [f32]) -> bool {
     let level = simd.level();
     // SSE2 has no `pmovsx`, and for `U8` the float bits are as short as the conversion.
     let float_bits = kind == Kind::U8 || is_sse2_baseline(simd);
     #[cfg(target_arch = "x86_64")]
     {
         if let Some(t) = level.as_avx512() {
-            return Some(crate::x86::convert::avx512(t, kind, bytes, out));
+            crate::x86::convert::avx512(t, kind, bytes, out);
+            return true;
         }
         if let Some(t) = level.as_avx2() {
-            return Some(crate::x86::convert::avx2(t, kind, bytes, out));
+            crate::x86::convert::avx2(t, kind, bytes, out);
+            return true;
         }
         if float_bits && let Some(t) = level.as_sse2() {
-            return Some(crate::x86::convert::sse2(t, kind, bytes, out));
+            let done = crate::x86::convert::sse2(t, kind, bytes, out);
+            rest(kind, done, bytes, out);
+            return true;
         }
         if let Some(t) = level.as_sse4_2() {
-            return Some(crate::x86::convert::sse4_2(
-                t,
-                kind == Kind::I16,
-                bytes,
-                out,
-            ));
+            let done = crate::x86::convert::sse4_2(t, kind == Kind::I16, bytes, out);
+            rest(kind, done, bytes, out);
+            return true;
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
-        return Some(crate::aarch64::convert::neon(t, kind, bytes, out));
+        let done = crate::aarch64::convert::neon(t, kind, bytes, out);
+        rest(kind, done, bytes, out);
+        return true;
     }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     if let Some(t) = level.as_wasm_simd128() {
-        return Some(crate::wasm32::convert::simd128(t, kind, bytes, out));
+        let done = crate::wasm32::convert::simd128(t, kind, bytes, out);
+        rest(kind, done, bytes, out);
+        return true;
     }
     let _ = (level, float_bits, kind, bytes, out);
-    None
+    false
 }
 
 // The entries of the paths, one function per level (see `dispatch_fn!`): with the level
@@ -348,17 +352,10 @@ dispatch_fn!(fn u8_q15_run(input: &[u8], out: &mut [i16]) => u8_to_q15);
 /// `CU8`, `CS8` or `CS16` to `C32` (as interleaved `f32`).
 #[inline(always)]
 fn f32_in<S: SimdToken>(simd: S, kind: Kind, bytes: &[u8], out: &mut [f32]) {
-    let done = match level_path(simd, kind, bytes, out) {
-        Some(done) => done,
-        None => generic(simd, kind, bytes, out),
-    };
-    // Usually nothing is left (the lengths of SDR buffers are multiples of the vectors).
-    if done == out.len() {
-        return;
+    if !level_path(simd, kind, bytes, out) {
+        let done = generic(simd, kind, bytes, out);
+        rest(kind, done, bytes, out);
     }
-    let bytes = bytes.get(done * kind.width()..).unwrap_or_default();
-    let out = out.get_mut(done..).unwrap_or_default();
-    tail(kind, bytes, out);
 }
 
 /// Runs `unit` (one vector of bytes to two vectors of Q15 values) over all whole vectors, four
@@ -446,12 +443,24 @@ fn u8_to_q15<S: SimdToken>(simd: S, bytes: &[u8], out: &mut [i16]) {
             out.get_mut(first..).unwrap_or_default(),
         )
     };
-    let done = q15_blocks(simd, bytes, out, |v| {
-        let (lo, hi) = v.widen();
-        let lo: S::i16s = lo.bitcast();
-        let hi: S::i16s = hi.bitcast();
-        (((lo + lo) - c255) << 7u32, ((hi + hi) - c255) << 7u32)
-    });
+    // AVX-512 over all whole vectors by its own path (K-convert-9), the other levels by the
+    // generic vectors.
+    #[cfg(target_arch = "x86_64")]
+    let path = simd
+        .level()
+        .as_avx512()
+        .map(|t| crate::x86::convert::u8_q15_avx512(t, bytes, out));
+    #[cfg(not(target_arch = "x86_64"))]
+    let path: Option<usize> = None;
+    let done = match path {
+        Some(done) => done,
+        None => q15_blocks(simd, bytes, out, |v| {
+            let (lo, hi) = v.widen();
+            let lo: S::i16s = lo.bitcast();
+            let hi: S::i16s = hi.bitcast();
+            (((lo + lo) - c255) << 7u32, ((hi + hi) - c255) << 7u32)
+        }),
+    };
     let (bytes, out) = (
         bytes.get(done..).unwrap_or_default(),
         out.get_mut(done..).unwrap_or_default(),

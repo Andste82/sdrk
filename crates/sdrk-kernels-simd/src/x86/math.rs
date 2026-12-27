@@ -309,8 +309,8 @@ fearless_simd::kernel!(
 /// `deinterleave` (`f32`) tie the scalar's loop, which LLVM vectorizes with the same instructions
 /// (0.99 to 1.01 of it); they stay as the explicit form, which keeps the speed independent of the
 /// compiler's auto-vectorisation (K-interleave-3, R035). The AVX2 path of `interleave` `f32` takes
-/// one `vpermps` per four samples (K-interleave-2). The `f32` paths of AVX2 and AVX-512 are
-/// `#[inline]` (K-interleave-2; `interleave` at AVX2 only without the run-time detection): where
+/// one `vpermps` per four samples (K-interleave-2). The `f32` paths of AVX2 and AVX-512 and
+/// `interleave` `i16` at AVX-512 are `#[inline]` (K-interleave-2; `interleave` at AVX2 only without the run-time detection): where
 /// the level is fixed at compile time, the call into them and its frame go away (a few cycles per
 /// call; the loops of `interleave` at `avx512` and of `deinterleave` at `avx2` run at the bound of
 /// the stores of their core models, where the scalar's vectorised loop runs too).
@@ -513,6 +513,7 @@ pub(crate) mod split_x86 {
                 reason = "the lint counts the 64-byte temporaries of the eight inlined steps before \
                           optimization; the loop keeps them in registers"
             )]
+            #[inline]
             pub(crate) fn avx512(t: Avx512, re: &[i16], im: &[i16], out: &mut [i16]) {
                 let (lo, hi) = (
                     i16x32::from_slice(t, &LO).into(),

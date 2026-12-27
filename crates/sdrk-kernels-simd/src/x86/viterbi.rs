@@ -97,7 +97,8 @@ const BLOCKS128: usize = crate::generic::viterbi::COMBOS / 8;
 /// The steps at 128 bits. `$pre` holds a value per vector of the call (its shuffle indices or
 /// sign masks, formed before the steps), `$tables` forms the tables of a step from its soft
 /// values and `$bm` the branch metrics of a vector from its value and the tables. Every bound
-/// is checked once before the steps.
+/// is checked once before the steps; the value is `false` when one fails (never, by `BUF`,
+/// `IDX` and `COMBOS`), `true` when every step is decoded.
 macro_rules! steps128 {
     ($t:ident, $plan:ident, $soft:ident, $decisions:ident, $a:ident, $b:ident, $pre:ident,
      |$q:ident| $tables:expr, |$v:ident, $tab:ident| $bm:expr) => {{
@@ -105,10 +106,10 @@ macro_rules! steps128 {
         let mask = $plan.state_mask() as u32;
         let (lo_end, hi_end, new_end) = (blocks * 8, $plan.half + blocks * 8, blocks * 16);
         let Some(pre) = $pre.get(..blocks) else {
-            return;
+            return false;
         };
         if hi_end > BUF || new_end > BUF {
-            return;
+            return false;
         }
         let (mut old, mut new): (&mut [i16; BUF], &mut [i16; BUF]) = (&mut *$a, &mut *$b);
         let mut steps = 0;
@@ -122,7 +123,7 @@ macro_rules! steps128 {
                 old.get($plan.half..hi_end),
                 new.get_mut(..new_end),
             ) else {
-                return;
+                return false;
             };
             let ld = |s: &[i16]| -> __m128i { i16x8::from_slice($t, s).into() };
             if blocks == 1 {
@@ -142,7 +143,7 @@ macro_rules! steps128 {
                     let (o0, o1) = o.split_at_mut(16);
                     let [p0, p1] = [p.first().copied(), p.get(1).copied()];
                     let (Some($v), Some(v1)) = (p0, p1) else {
-                        return;
+                        return false;
                     };
                     let b0 = block128($t, ld(l0), ld(h0), $bm, o0);
                     let $v = v1;
@@ -154,6 +155,7 @@ macro_rules! steps128 {
             steps += 1;
         }
         settle(steps, $plan.states, $a, $b);
+        true
     }};
 }
 
@@ -166,7 +168,7 @@ fearless_simd::kernel!(
         decisions: &mut [u32],
         a: &mut [i16; BUF],
         b: &mut [i16; BUF],
-    ) {
+    ) -> bool {
         // The shuffle indices of every vector of the call.
         let mut pre = [(_mm_setzero_si128(), _mm_setzero_si128()); BLOCKS128];
         for ((p, xa), xb) in pre
@@ -192,7 +194,7 @@ fearless_simd::kernel!(
                 pre,
                 |q| tables(q, n),
                 |v, tab| _mm_or_si128(_mm_shuffle_epi8(tab.0, v.0), _mm_shuffle_epi8(tab.1, v.1))
-            );
+            )
         } else {
             steps128!(
                 t,
@@ -204,7 +206,7 @@ fearless_simd::kernel!(
                 pre,
                 |q| tables(q, n),
                 |v, tab| _mm_shuffle_epi8(tab.0, v.0)
-            );
+            )
         }
     }
 );
@@ -219,7 +221,7 @@ fearless_simd::kernel!(
         decisions: &mut [u32],
         a: &mut [i16; BUF],
         b: &mut [i16; BUF],
-    ) {
+    ) -> bool {
         // Per vector the sign masks of the four outputs and their sum.
         let mut masks = [[0i16; COMBOS]; 4];
         let mut sums = [0i16; COMBOS];
@@ -271,7 +273,7 @@ fearless_simd::kernel!(
                 }
                 _mm_sub_epi16(acc, v[4])
             }
-        );
+        )
     }
 );
 
@@ -286,13 +288,13 @@ fearless_simd::kernel!(
         decisions: &mut [u32],
         a: &mut [i16; BUF],
         b: &mut [i16; BUF],
-    ) {
+    ) -> bool {
         let blocks = plan.blocks(16);
         let mask = plan.state_mask() as u32;
         let z = _mm256_setzero_si256();
         let (Some(ia), Some(ib)) = (plan.idx_a.get(..blocks * 32), plan.idx_b.get(..blocks * 32))
         else {
-            return;
+            return false;
         };
         let (mut old, mut new): (&mut [i16; BUF], &mut [i16; BUF]) = (&mut *a, &mut *b);
         let mut steps = 0;
@@ -310,7 +312,7 @@ fearless_simd::kernel!(
                 old.get(plan.half..plan.half + blocks * 16),
                 new.get_mut(..blocks * 32),
             ) else {
-                return;
+                return false;
             };
             for (((((l, h), o), xa), xb), wd) in lo
                 .chunks_exact(16)
@@ -355,6 +357,7 @@ fearless_simd::kernel!(
             steps += 1;
         }
         settle(steps, plan.states, a, b);
+        true
     }
 );
 
@@ -380,7 +383,7 @@ fearless_simd::kernel!(
         decisions: &mut [u32],
         a: &mut [i16; BUF],
         b: &mut [i16; BUF],
-    ) {
+    ) -> bool {
         let blocks = plan.blocks(32);
         let mask = plan.state_mask();
         let z = _mm512_setzero_si512();
@@ -388,7 +391,7 @@ fearless_simd::kernel!(
         let zip_hi: __m512i = i16x32::from_slice(t, &ZIP_HI).into();
         let (Some(ia), Some(ib)) = (plan.idx_a.get(..blocks * 64), plan.idx_b.get(..blocks * 64))
         else {
-            return;
+            return false;
         };
         let (mut old, mut new): (&mut [i16; BUF], &mut [i16; BUF]) = (&mut *a, &mut *b);
         let mut steps = 0;
@@ -403,7 +406,7 @@ fearless_simd::kernel!(
                 old.get(plan.half..plan.half + blocks * 32),
                 new.get_mut(..blocks * 64),
             ) else {
-                return;
+                return false;
             };
             let mut words = w.iter_mut();
             for ((((l, h), o), xa), xb) in lo
@@ -450,5 +453,6 @@ fearless_simd::kernel!(
             steps += 1;
         }
         settle(steps, plan.states, a, b);
+        true
     }
 );

@@ -1,0 +1,59 @@
+{
+  "arrays": {
+    "bits": {
+      "dtype": "u8",
+      "file": "tetra_noisy.bits.bin",
+      "len": 80
+    },
+    "coded": {
+      "dtype": "u8",
+      "file": "tetra_noisy.coded.bin",
+      "len": 320
+    },
+    "decisions": {
+      "dtype": "i32",
+      "file": "tetra_noisy.decisions.bin",
+      "len": 80
+    },
+    "output": {
+      "dtype": "u8",
+      "file": "tetra_noisy.output.bin",
+      "len": 80
+    },
+    "soft": {
+      "dtype": "i8",
+      "file": "tetra_noisy.soft.bin",
+      "len": 320
+    }
+  },
+  "case": "tetra_noisy",
+  "format_version": 1,
+  "kernel": "viterbi",
+  "model": "int",
+  "notes": "viterbi_zero_tail: TETRA, 80 steps, +-32 plus noise sigma 40, clamped; bits are the input with the k - 1 zero tail bits, coded the encoder output from state 0, soft the quantised received values (0 an erasure), decisions the packed decision words of every step (u32 bit patterns stored as i32), output the decoded bits of every step, margin in params; exact-integer textbook decoder with the start metrics and the tie rule of docs/kernels/viterbi.md",
+  "params": {
+    "amplitude": 32,
+    "erased": 2,
+    "generators": [
+      19,
+      29,
+      23,
+      27
+    ],
+    "inverted": 0,
+    "k": 5,
+    "margin": 174,
+    "sigma": 40,
+    "steps": 80
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 911,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

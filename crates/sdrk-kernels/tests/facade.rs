@@ -1356,3 +1356,46 @@ fn the_kernels_that_run_the_scalar_are_exactly_the_listed_ones() {
     assert!(not_accelerated::listed("costas"));
     assert!(!not_accelerated::listed("costas_scalar"));
 }
+
+#[test]
+fn backend_table_lists_viterbi() {
+    // `viterbi` has SIMD paths on every level, registered under `F32` (K-viterbi-7); the
+    // encoder `convolutional_encode` is no kernel of the backends and has no row.
+    assert_eq!(backend_for("viterbi", SampleType::F32), ACCEL);
+    for ty in [SampleType::Q15, SampleType::C32, SampleType::CQ15] {
+        assert_eq!(backend_for("viterbi", ty), "none", "{ty:?}");
+    }
+    assert_eq!(backend_for("convolutional_encode", SampleType::F32), "none");
+}
+
+#[test]
+fn viterbi_and_the_encoder_give_the_bits_of_the_scalar() -> Result<()> {
+    use sdrk_kernels::kernels::conv::{ConvCode, ConvolutionalEncode, Viterbi};
+    let mut s = 7u64;
+    for code in [ConvCode::TETRA, ConvCode::K7_R2, ConvCode::K7_R4] {
+        let steps = 100;
+        let n = code.outputs();
+        let bits: Vec<u8> = (0..steps)
+            .map(|i| {
+                if i + 6 < steps {
+                    (lcg(&mut s) & 1) as u8
+                } else {
+                    0
+                }
+            })
+            .collect();
+        let mut a = vec![0u8; n * steps];
+        let mut b = vec![1u8; n * steps];
+        Sdrk.convolutional_encode(&code, &bits, &mut a)?;
+        Scalar.convolutional_encode(&code, &bits, &mut b)?;
+        assert_eq!(a, b);
+        let soft: Vec<i8> = (0..n * steps).map(|_| (lcg(&mut s) >> 8) as i8).collect();
+        let words = steps * code.decision_words();
+        let (mut d1, mut d2) = (vec![0u32; words], vec![1u32; words]);
+        let (mut o1, mut o2) = (vec![0u8; steps], vec![1u8; steps]);
+        let i1 = Sdrk.viterbi_zero_tail(&code, &soft, &mut d1, &mut o1)?;
+        let i2 = Scalar.viterbi_zero_tail(&code, &soft, &mut d2, &mut o2)?;
+        assert_eq!((d1, o1, i1), (d2, o2, i2));
+    }
+    Ok(())
+}

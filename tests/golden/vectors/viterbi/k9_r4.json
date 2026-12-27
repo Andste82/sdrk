@@ -1,0 +1,59 @@
+{
+  "arrays": {
+    "bits": {
+      "dtype": "u8",
+      "file": "k9_r4.bits.bin",
+      "len": 128
+    },
+    "coded": {
+      "dtype": "u8",
+      "file": "k9_r4.coded.bin",
+      "len": 512
+    },
+    "decisions": {
+      "dtype": "i32",
+      "file": "k9_r4.decisions.bin",
+      "len": 1024
+    },
+    "output": {
+      "dtype": "u8",
+      "file": "k9_r4.output.bin",
+      "len": 128
+    },
+    "soft": {
+      "dtype": "i8",
+      "file": "k9_r4.soft.bin",
+      "len": 512
+    }
+  },
+  "case": "k9_r4",
+  "format_version": 1,
+  "kernel": "viterbi",
+  "model": "int",
+  "notes": "viterbi_zero_tail: K = 9, rate 1/4 (generators 463, 535, 733, 745 octal in the bit convention), 128 steps, +-100, sigma 60, -128 and 127 included; bits are the input with the k - 1 zero tail bits, coded the encoder output from state 0, soft the quantised received values (0 an erasure), decisions the packed decision words of every step (u32 bit patterns stored as i32), output the decoded bits of every step, margin in params; exact-integer textbook decoder with the start metrics and the tie rule of docs/kernels/viterbi.md",
+  "params": {
+    "amplitude": 100,
+    "erased": 0,
+    "generators": [
+      307,
+      349,
+      475,
+      485
+    ],
+    "inverted": 0,
+    "k": 9,
+    "margin": 768,
+    "sigma": 60,
+    "steps": 128
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 915,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

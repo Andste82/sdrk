@@ -199,14 +199,14 @@ mod mag_sq_avx2 {
 pub(crate) use mag_sq_avx2::mag_sq_f32_avx2;
 
 /// The `C32` samples of one step of [`mag_sq_f32_avx512`].
-const MAG_SQ_AVX512_STEP: usize = 40;
+const MAG_SQ_AVX512_STEP: usize = 32;
 
 /// Steps per block of [`mag_sq_f32_avx512`].
 const MAG_SQ_AVX512_UNROLL: usize = 4;
 
 fearless_simd::kernel!(
-    /// `mag_sq` of `C32` at AVX-512 (K-mag_sq-4): each step of 40 samples takes the first 16
-    /// in 512-bit registers and the other 24 in the AVX2 form of 256-bit registers, so that
+    /// `mag_sq` of `C32` at AVX-512 (K-mag_sq-4): each step of 32 samples takes the first 16
+    /// in 512-bit registers and the other 16 in the AVX2 form of 256-bit registers, so that
     /// the two forms share the ports of both core models. The 512-bit half unzips the parts
     /// with two `vpermt2ps` / `vpermi2ps` whose second source is a load folded into the
     /// permutation: the second vector of the samples comes once from `input` and once from a

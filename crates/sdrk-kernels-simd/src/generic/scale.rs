@@ -101,24 +101,40 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     };
     let (_, input) = input.split_at(w.min(input.len()));
     let (_, out) = out.split_at_mut(w.min(out.len()));
-    // Blocks of 32 vectors on x86 (K-scale-4), at SSE the 64 of the scalar's block of 256
-    // floats; eight elsewhere; in pairs.
-    let v = match (cfg!(target_arch = "x86_64"), l) {
-        (true, 4) => 64,
-        (true, _) => 32,
-        _ => 8,
-    };
+    // x86 (K-scale-4): blocks of 32 vectors, at SSE the 64 of the scalar's block of 256
+    // floats, then the whole vectors and one last vector that overlaps the one before
+    // (`whole_zip` with the input as both operands, the second unused).
+    if cfg!(target_arch = "x86_64") {
+        let v = if l == 4 { 64 } else { 32 };
+        crate::generic::math::whole_zip(
+            l,
+            v,
+            input,
+            input,
+            out,
+            |i, _, o| {
+                // At AVX-512 one vector after the other (K-add-7).
+                if l == 16 {
+                    for (i, o) in i.chunks_exact(l).zip(o.chunks_exact_mut(l)) {
+                        (S::f32s::from_slice(simd, i) * g).store_slice(o);
+                    }
+                } else {
+                    for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
+                        pair(i, o);
+                    }
+                }
+            },
+            |i, _, o| (S::f32s::from_slice(simd, i) * g).store_slice(o),
+            |x, _| x * gain,
+        );
+        return;
+    }
+    // Elsewhere blocks of eight vectors in pairs.
+    let v = 8;
     let n = input.len().min(out.len()) / (v * l) * (v * l);
     let (ib, ir) = input.split_at(n);
     let (ob, or) = out.split_at_mut(n);
     for (i, o) in ib.chunks_exact(v * l).zip(ob.chunks_exact_mut(v * l)) {
-        // At AVX-512 one vector after the other (K-add-7).
-        if l == 16 {
-            for (i, o) in i.chunks_exact(l).zip(o.chunks_exact_mut(l)) {
-                (S::f32s::from_slice(simd, i) * g).store_slice(o);
-            }
-            continue;
-        }
         for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
             pair(i, o);
         }
@@ -128,7 +144,6 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     }
 }
 
-// The entries, one function per level (see `dispatch_fn!`).
 // `scale` `C32` is inlined down to the level path (K-scale-4): with `inline` only, LLVM kept
 // the entry or the closure of `vectorize` out of line, where the scalar's loop is inlined into
 // its caller, and the call cost more instructions per call than the scalar.

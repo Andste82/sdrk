@@ -65,19 +65,35 @@ fn scale_q15<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16], gain: i16, d
 fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
     let l = S::f32s::LEN;
     let g = S::f32s::splat(simd, gain);
-    // Blocks of 32 vectors on x86 (K-scale-4), in pairs; eight elsewhere.
+    let pair = |i: &[f32], o: &mut [f32]| {
+        let (i0, i1) = i.split_at(l);
+        let (o0, o1) = o.split_at_mut(l);
+        let p0 = S::f32s::from_slice(simd, i0) * g;
+        let p1 = S::f32s::from_slice(simd, i1) * g;
+        p0.store_slice(o0);
+        p1.store_slice(o1);
+    };
+    // SIMD128: blocks of 16 vectors in the loop of `groups2`, whose offsets fold into the
+    // loads and stores (K-scale-4, `crate::util::groups3`).
+    let w = if cfg!(target_arch = "wasm32") && l == 4 {
+        crate::util::groups2::<_, _, 64, 64>(input, out, |i, o| {
+            for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
+                pair(i, o);
+            }
+        }) * 64
+    } else {
+        0
+    };
+    let (_, input) = input.split_at(w.min(input.len()));
+    let (_, out) = out.split_at_mut(w.min(out.len()));
+    // Blocks of 32 vectors on x86 (K-scale-4), eight elsewhere, in pairs.
     let v = if cfg!(target_arch = "x86_64") { 32 } else { 8 };
     let n = input.len().min(out.len()) / (v * l) * (v * l);
     let (ib, ir) = input.split_at(n);
     let (ob, or) = out.split_at_mut(n);
     for (i, o) in ib.chunks_exact(v * l).zip(ob.chunks_exact_mut(v * l)) {
         for (i, o) in i.chunks_exact(2 * l).zip(o.chunks_exact_mut(2 * l)) {
-            let (i0, i1) = i.split_at(l);
-            let (o0, o1) = o.split_at_mut(l);
-            let p0 = S::f32s::from_slice(simd, i0) * g;
-            let p1 = S::f32s::from_slice(simd, i1) * g;
-            p0.store_slice(o0);
-            p1.store_slice(o1);
+            pair(i, o);
         }
     }
     for (i, o) in ir.iter().zip(or) {

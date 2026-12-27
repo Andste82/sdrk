@@ -140,8 +140,9 @@ pub(crate) mod zip_neon {
     /// are neighbours, so LLVM pairs none into an `ldp`, which both core models issue as three
     /// micro-operations against one of a single `ldr` / `ldur` (the plain loads of the scalar's
     /// four runs, which LLVM cannot pair either). Each pair of results is stored by one `st1`
-    /// of two registers, which `cortex-a76` issues at half the cost of two `str`.
-    #[inline(always)]
+    /// of two registers, which `cortex-a76` issues at half the cost of two `str`. Out of line:
+    /// inlined into its caller, the loop of `mul_real` came out slower than that of `add_real`.
+    #[inline(never)]
     fn zip_blocks_f32(
         a: &[f32],
         b: &[f32],

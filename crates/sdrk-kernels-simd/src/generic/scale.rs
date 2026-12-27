@@ -129,13 +129,22 @@ fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
 }
 
 // The entries, one function per level (see `dispatch_fn!`).
-// `scale` `C32` is inlined down to the level path, as `add` (K-add-2): the extrapolated
-// instructions around the loop decided the comparison with the scalar's inlined loop.
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_f32(input: &[f32], out: &mut [f32], gain: f32) => scale_f32);
+// `scale` `C32` is inlined down to the level path (K-scale-4): with `inline` only, LLVM kept
+// the entry or the closure of `vectorize` out of line, where the scalar's loop is inlined into
+// its caller, and the call cost more instructions per call than the scalar.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn run_f32(input: &[f32], out: &mut [f32], gain: f32) {
+    if cfg!(all(target_arch = "x86_64", not(feature = "std"))) {
+        crate::level::dispatch_static!(simd => scale_f32(simd, input, out, gain));
+    } else {
+        run_f32_detected(input, out, gain);
+    }
+}
+dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline(always))] fn run_f32_detected(input: &[f32], out: &mut [f32], gain: f32) => scale_f32);
 dispatch_fn!(fn run_q15(input: &[i16], out: &mut [i16], gain: i16, done: &mut usize) => scale_q15);
 
 impl Scale<C32> for Simd {
-    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
     fn scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> {
         check_len(input.len(), output.len())?;
         let x: &[f32] = bytemuck::cast_slice(input);

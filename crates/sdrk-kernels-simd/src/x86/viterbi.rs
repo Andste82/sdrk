@@ -7,15 +7,15 @@
               optimization; the loops keep them in registers"
 )]
 use core::arch::x86_64::{
-    __m128i, __m256i, __m512i, _mm_add_epi16, _mm_cmpgt_epi16, _mm_max_epi16, _mm_movemask_epi8,
-    _mm_or_si128, _mm_packs_epi16, _mm_set1_epi16, _mm_setr_epi16, _mm_setzero_si128,
-    _mm_shuffle_epi8, _mm_sign_epi16, _mm_sub_epi16, _mm_unpackhi_epi16, _mm_unpacklo_epi16,
-    _mm_xor_si128, _mm256_add_epi16, _mm256_broadcastsi128_si256, _mm256_cmpgt_epi16,
-    _mm256_max_epi16, _mm256_movemask_epi8, _mm256_or_si256, _mm256_packs_epi16,
-    _mm256_permute2x128_si256, _mm256_setzero_si256, _mm256_shuffle_epi8, _mm256_sub_epi16,
-    _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm512_add_epi16, _mm512_broadcast_i32x4,
-    _mm512_cmpgt_epi16_mask, _mm512_max_epi16, _mm512_or_si512, _mm512_permutex2var_epi16,
-    _mm512_setzero_si512, _mm512_shuffle_epi8, _mm512_sub_epi16, _pdep_u64,
+    __m128i, __m256i, __m512i, _mm_add_epi16, _mm_min_epi16, _mm_movemask_epi8, _mm_or_si128,
+    _mm_packs_epi16, _mm_set1_epi16, _mm_setr_epi16, _mm_setzero_si128, _mm_shuffle_epi8,
+    _mm_sign_epi16, _mm_sub_epi16, _mm_unpackhi_epi16, _mm_unpacklo_epi16, _mm_xor_si128,
+    _mm256_add_epi16, _mm256_broadcastsi128_si256, _mm256_cmpgt_epi16, _mm256_max_epi16,
+    _mm256_movemask_epi8, _mm256_or_si256, _mm256_packs_epi16, _mm256_permute2x128_si256,
+    _mm256_setzero_si256, _mm256_shuffle_epi8, _mm256_sub_epi16, _mm256_unpackhi_epi16,
+    _mm256_unpacklo_epi16, _mm512_add_epi16, _mm512_broadcast_i32x4, _mm512_cmpgt_epi16_mask,
+    _mm512_max_epi16, _mm512_or_si512, _mm512_permutex2var_epi16, _mm512_setzero_si512,
+    _mm512_shuffle_epi8, _mm512_sub_epi16, _pdep_u64,
 };
 
 use fearless_simd::prelude::*;
@@ -73,21 +73,22 @@ fn block128<S: fearless_simd::Simd>(
     let z = _mm_setzero_si128();
     let m00 = _mm_add_epi16(lo, bm);
     let m01 = _mm_sub_epi16(lo, bm);
-    let d = _mm_sub_epi16(hi, lo);
+    // `e = m0 − m1`, the negated differences of the path through the upper predecessor:
+    // `new = m0 − min(e, 0)` and the decision `e < 0`, its sign bit (`e` never is −2^15 by
+    // the bound of the metrics, so `e < 0` is `m1 − m0 > 0` of the scalar).
+    let d = _mm_sub_epi16(lo, hi);
     let b2 = _mm_add_epi16(bm, bm);
-    let de = _mm_sub_epi16(d, b2);
-    let dodd = _mm_add_epi16(d, b2);
-    let dl = _mm_unpacklo_epi16(de, dodd);
-    let dh = _mm_unpackhi_epi16(de, dodd);
-    let nl = _mm_add_epi16(_mm_unpacklo_epi16(m00, m01), _mm_max_epi16(dl, z));
-    let nh = _mm_add_epi16(_mm_unpackhi_epi16(m00, m01), _mm_max_epi16(dh, z));
+    let ee = _mm_add_epi16(d, b2);
+    let eo = _mm_sub_epi16(d, b2);
+    let el = _mm_unpacklo_epi16(ee, eo);
+    let eh = _mm_unpackhi_epi16(ee, eo);
+    let nl = _mm_sub_epi16(_mm_unpacklo_epi16(m00, m01), _mm_min_epi16(el, z));
+    let nh = _mm_sub_epi16(_mm_unpackhi_epi16(m00, m01), _mm_min_epi16(eh, z));
     let (n0, n1) = new.split_at_mut(8);
     i16x8::simd_from(t, nl).store_slice(n0);
     i16x8::simd_from(t, nh).store_slice(n1);
-    _mm_movemask_epi8(_mm_packs_epi16(
-        _mm_cmpgt_epi16(dl, z),
-        _mm_cmpgt_epi16(dh, z),
-    )) as u32
+    // The saturating pack keeps the signs, `pmovmskb` takes them in state order.
+    _mm_movemask_epi8(_mm_packs_epi16(el, eh)) as u32
 }
 
 /// The steps at 128 bits; `bm(block, step tables)` forms the branch metrics of a vector.
@@ -158,23 +159,33 @@ fearless_simd::kernel!(
                 .map_or(_mm_setzero_si128(), |c| u8x16::from_slice(t, c).into())
         };
         let n = plan.n;
-        steps128!(
-            t,
-            plan,
-            soft,
-            decisions,
-            a,
-            b,
-            |q| tables(q, n),
-            |blk, tab| {
-                let bm = _mm_shuffle_epi8(tab.0, idx(&plan.idx_a, blk));
-                if plan.two {
-                    _mm_or_si128(bm, _mm_shuffle_epi8(tab.1, idx(&plan.idx_b, blk)))
-                } else {
-                    bm
-                }
-            }
-        );
+        // Two loops, with and without `T1`, so that no step tests it per vector.
+        if plan.two {
+            steps128!(
+                t,
+                plan,
+                soft,
+                decisions,
+                a,
+                b,
+                |q| tables(q, n),
+                |blk, tab| _mm_or_si128(
+                    _mm_shuffle_epi8(tab.0, idx(&plan.idx_a, blk)),
+                    _mm_shuffle_epi8(tab.1, idx(&plan.idx_b, blk))
+                )
+            );
+        } else {
+            steps128!(
+                t,
+                plan,
+                soft,
+                decisions,
+                a,
+                b,
+                |q| tables(q, n),
+                |blk, tab| _mm_shuffle_epi8(tab.0, idx(&plan.idx_a, blk))
+            );
+        }
     }
 );
 

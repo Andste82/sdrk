@@ -2897,6 +2897,29 @@ impl Kernel for PulseMatchBlockK {
     }
 }
 
+/// The library of a soft-bit entry by its name: `_lut` GNU Radio's look-up table, `_liquid`
+/// liquid-dsp, otherwise GNU Radio's `calc_soft_dec`.
+pub(crate) fn soft_ref_of(name: &str) -> SoftRef {
+    if name.ends_with("_lut") {
+        SoftRef::GrLut
+    } else if name.ends_with("_liquid") {
+        SoftRef::Liquid
+    } else {
+        SoftRef::GrCalc
+    }
+}
+
+/// The constellation of a QAM entry of `costas` or `equalize` (its name without `_scalar`).
+pub(crate) fn qam_of(name: &str) -> Qam {
+    match name {
+        "costas_qam16" | "equalize_qam16" => Qam::Qam16,
+        "costas_qam64" | "equalize_qam64" => Qam::Qam64,
+        "costas_qam256" | "equalize_qam256" => Qam::Qam256,
+        "costas_qam1024" | "equalize_qam1024" => Qam::Qam1024,
+        other => unreachable!("no QAM entry {other}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{Impl, Layout, prepare};

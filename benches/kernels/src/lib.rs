@@ -3,70 +3,133 @@
 //!
 //! The binary `count` drives them; `cargo measure` runs the binary under the profiler of each
 //! level and decides which comparison gates which level.
+//!
+//! A family of entries is a module `<family>_family` and a feature of the same name; `all`, the
+//! default, is every family. `cargo measure` builds the families of the entries it measures and
+//! `all` for the records (`tools/xtask/src/families.rs`, which holds the family of every entry).
+//! The arm of an entry in [`prepare`] names its feature by `family!`.
+#![cfg_attr(
+    not(feature = "all"),
+    allow(
+        unused,
+        reason = "a build of some families leaves out users of the shared code"
+    )
+)]
 
 use cref_sys::{KfrBiquad, cmsis_dsp};
 use sdrk_kernels::kernels::fft::Scaling;
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15};
 
+#[cfg(feature = "agc")]
 mod agc_family;
+#[cfg(feature = "am")]
 mod am_family;
+#[cfg(feature = "biquad")]
 mod biquad_family;
+#[cfg(feature = "bit_scramble")]
 mod bit_scramble_family;
+#[cfg(feature = "channelize")]
 mod channelize_family;
+#[cfg(feature = "coding")]
 mod coding_family;
+#[cfg(feature = "convert")]
 mod convert_family;
+#[cfg(feature = "costas")]
 mod costas_family;
+#[cfg(feature = "dot")]
 mod dot_family;
+#[cfg(feature = "equalize")]
 mod equalize_family;
+#[cfg(feature = "fft")]
 mod fft_family;
+#[cfg(any(feature = "fir", feature = "fused"))]
 mod fir_family;
+#[cfg(feature = "fm")]
 mod fm_family;
+#[cfg(feature = "fused")]
 mod fused_family;
+#[cfg(feature = "gauss_noise")]
 mod gauss_noise_family;
+#[cfg(feature = "halfband")]
 mod halfband_family;
+#[cfg(feature = "ism")]
 mod ism_family;
+#[cfg(feature = "math")]
 mod math_family;
+#[cfg(feature = "morse")]
 mod morse_family;
+#[cfg(feature = "noise")]
 mod noise_family;
+#[cfg(any(feature = "fused", feature = "onepole"))]
 mod onepole_family;
+#[cfg(feature = "proto")]
 mod proto_family;
+#[cfg(feature = "psk_ber")]
 pub mod psk_ber;
+#[cfg(any(feature = "psk", feature = "psk_ber", feature = "qam"))]
 mod psk_family;
+#[cfg(any(feature = "psk", feature = "psk_ber", feature = "qam"))]
 mod qam_family;
+#[cfg(feature = "rds")]
 mod rds_family;
+#[cfg(feature = "rds_tx")]
 mod rds_tx_family;
+#[cfg(any(feature = "fused", feature = "rotate"))]
 mod rotate_family;
+#[cfg(feature = "scramble")]
 mod scramble_family;
+#[cfg(feature = "snr_estimate")]
 mod snr_estimate_family;
+#[cfg(feature = "spectrum")]
 mod spectrum_family;
+#[cfg(feature = "stereo")]
 mod stereo_family;
+#[cfg(feature = "stereo_tx")]
 mod stereo_tx_family;
+#[cfg(feature = "symbol")]
 mod symbol_family;
+#[cfg(any(feature = "coding", feature = "viterbi"))]
 mod viterbi_family;
+#[cfg(feature = "xcorr")]
 mod xcorr_family;
 
+#[cfg(feature = "agc")]
 use agc_family::{AgcK, SquelchK};
+#[cfg(feature = "biquad")]
 use biquad_family::{BiquadK, BiquadRealK};
+#[cfg(feature = "convert")]
 use convert_family::{ConvertIn, ConvertOutK, ConvertQ15In, in_format, out_format};
+#[cfg(feature = "dot")]
 use dot_family::{DotC32K, DotCq15K, DotF32K, DotQ15K, ScaleCq15K, ScaleK};
+#[cfg(feature = "fft")]
 use fft_family::{FftK, FftQ15K, RfftK};
+#[cfg(feature = "fir")]
 use fir_family::{
     DecimateK, Entry, FirFamK, FirK, INTERP, INTERP_SHORT, INTERP_SHORT_TAPS, INTERP_TAPS, Mode,
     PolyK, PolyRealK, RESAMPLE_DOWN, RESAMPLE_TAPS, RESAMPLE_UP,
 };
+#[cfg(feature = "fm")]
 use fm_family::{FmModK, FmModQ15K, QuadK, QuadQ15K};
+#[cfg(feature = "halfband")]
 use halfband_family::{
     DecimateK as HalfbandK, DecimateRealK as HalfbandRealK, FirDecimateX2K, RealToComplexK,
     ShiftedK,
 };
+#[cfg(feature = "math")]
 use math_family::{
     ComplexC32K, ComplexCq15K, Op, OscC32K, OscCq15K, RealF32K, RealQ15K, SplitC32K, SplitCq15K,
 };
+#[cfg(feature = "onepole")]
 use onepole_family::{DcBlockK, DcBlockRealK, DeemphasisK, PreemphK};
+#[cfg(feature = "qam")]
+use qam_family::{qam_of, soft_ref_of};
+#[cfg(feature = "rotate")]
 use rotate_family::{RotateK, RotateQ15K};
+#[cfg(feature = "spectrum")]
 use spectrum_family::{
     MagK, MagQ15K, MagSqK, MagSqQ15K, PowerDbK, PowerDbQ15K, WindowK, WindowQ15K,
 };
+#[cfg(feature = "stereo")]
 use stereo_family::{MatrixCq15K as StereoMatrixCq15K, MatrixK as StereoMatrixK, PllF32K, PllQ15K};
 
 /// Samples per call unless overridden.
@@ -713,22 +776,52 @@ pub const KERNELS: [&str; 340] = [
     "viterbi_block",
 ];
 
-/// The library of a soft-bit entry by its name: `_lut` GNU Radio's look-up table, `_liquid`
-/// liquid-dsp, otherwise GNU Radio's `calc_soft_dec`.
-fn soft_ref_of(name: &str) -> qam_family::SoftRef {
-    if name.ends_with("_lut") {
-        qam_family::SoftRef::GrLut
-    } else if name.ends_with("_liquid") {
-        qam_family::SoftRef::Liquid
-    } else {
-        qam_family::SoftRef::GrCalc
+/// Why [`prepare`] has no measurement for a name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unprepared {
+    /// No entry of [`KERNELS`] has the name.
+    Unknown,
+    /// The entry belongs to the family named, whose feature this build does not have.
+    NotBuilt(&'static str),
+}
+
+impl std::fmt::Display for Unprepared {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Unprepared::Unknown => write!(f, "no such kernel (`count list` names them)"),
+            Unprepared::NotBuilt(family) => write!(
+                f,
+                "not in this build of the measurement binary: it needs the feature `{family}`"
+            ),
+        }
     }
+}
+
+/// The arm of an entry in [`prepare`]: the measurement where the build has the feature of the
+/// family, otherwise the error that names the feature.
+macro_rules! family {
+    ($feature:literal, $kernel:expr) => {{
+        #[cfg(feature = $feature)]
+        {
+            Ok(Box::new($kernel))
+        }
+        #[cfg(not(feature = $feature))]
+        {
+            Err(Unprepared::NotBuilt($feature))
+        }
+    }};
 }
 
 /// Prepares the measurement `name` with `layout` (the FFT sizes and the steps of the `viterbi`
 /// entries are fixed by the name).
-pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
-    KERNELS.iter().position(|k| *k == name)?;
+///
+/// # Errors
+/// An unknown name, or an entry of a family that is not in this build.
+pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared> {
+    let own = KERNELS
+        .iter()
+        .position(|k| *k == name)
+        .ok_or(Unprepared::Unknown)?;
     let seed_of = name
         .strip_suffix("_scalar")
         .or_else(|| name.strip_suffix("_airspy"))
@@ -741,10 +834,7 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         .unwrap_or(name);
     // An entry without an entry of its base name (`stereo_pll_scalar`: `stereo_pll` has no SIMD
     // entry) takes the seed of its own position.
-    let idx = KERNELS
-        .iter()
-        .position(|k| *k == seed_of)
-        .or_else(|| KERNELS.iter().position(|k| *k == name))? as u64;
+    let idx = KERNELS.iter().position(|k| *k == seed_of).unwrap_or(own) as u64;
     let (simd, scalar) = (BiquadEntry::Simd, BiquadEntry::Scalar);
     let entry = if name.ends_with("_scalar") {
         scalar
@@ -755,7 +845,7 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
     let cq15 = |c: CQ15| (c.re.0, c.im.0);
     let mut rng = Pcg32::new(1000 + idx);
     let rng = &mut rng;
-    Some(match name {
+    match name {
         "convert_cs8"
         | "convert_cs16"
         | "convert_cu8"
@@ -764,13 +854,19 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         | "convert_cs16_scalar"
         | "convert_cu8_scalar"
         | "convert_real_rs16_scalar" => {
-            Box::new(ConvertIn::new(rng, layout, in_format(seed_of), entry))
+            family!(
+                "convert",
+                ConvertIn::new(rng, layout, in_format(seed_of), entry)
+            )
         }
         "convert_cq15_cs8"
         | "convert_cq15_cu8"
         | "convert_cq15_cs8_scalar"
         | "convert_cq15_cu8_scalar" => {
-            Box::new(ConvertQ15In::new(rng, layout, in_format(seed_of), entry))
+            family!(
+                "convert",
+                ConvertQ15In::new(rng, layout, in_format(seed_of), entry)
+            )
         }
         "convert_out_cs16"
         | "convert_out_cs8"
@@ -778,7 +874,10 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         | "convert_out_cs16_scalar"
         | "convert_out_cs8_scalar"
         | "convert_out_cu8_scalar" => {
-            Box::new(ConvertOutK::new(rng, layout, out_format(seed_of), entry))
+            family!(
+                "convert",
+                ConvertOutK::new(rng, layout, out_format(seed_of), entry)
+            )
         }
         "convert_out_real_rs16"
         | "convert_out_real_rs8"
@@ -786,268 +885,330 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         | "convert_out_real_rs16_scalar"
         | "convert_out_real_rs8_scalar"
         | "convert_out_real_ru8_scalar" => {
-            Box::new(ConvertOutK::real(rng, layout, out_format(seed_of), entry))
+            family!(
+                "convert",
+                ConvertOutK::real(rng, layout, out_format(seed_of), entry)
+            )
         }
-        "rotate" => Box::new(RotateK::new(rng, layout, simd)),
-        "rotate_cq15" => Box::new(RotateQ15K::new(rng, layout, simd)),
-        "rotate_scalar" => Box::new(RotateK::new(rng, layout, scalar)),
-        "rotate_cq15_scalar" => Box::new(RotateQ15K::new(rng, layout, scalar)),
-        "fir" => Box::new(FirK::new(rng, layout)),
-        "fir_decimate" => Box::new(DecimateK::new(rng, layout)),
-        "fir_interpolate" => Box::new(PolyK::new(rng, layout, INTERP_TAPS, INTERP, 1)),
+        "rotate" => family!("rotate", RotateK::new(rng, layout, simd)),
+        "rotate_cq15" => family!("rotate", RotateQ15K::new(rng, layout, simd)),
+        "rotate_scalar" => family!("rotate", RotateK::new(rng, layout, scalar)),
+        "rotate_cq15_scalar" => family!("rotate", RotateQ15K::new(rng, layout, scalar)),
+        "fir" => family!("fir", FirK::new(rng, layout)),
+        "fir_decimate" => family!("fir", DecimateK::new(rng, layout)),
+        "fir_interpolate" => family!("fir", PolyK::new(rng, layout, INTERP_TAPS, INTERP, 1)),
         "fir_interpolate_short" => {
-            Box::new(PolyK::new(rng, layout, INTERP_SHORT_TAPS, INTERP_SHORT, 1))
+            family!(
+                "fir",
+                PolyK::new(rng, layout, INTERP_SHORT_TAPS, INTERP_SHORT, 1)
+            )
         }
-        "resample" => Box::new(PolyK::new(
-            rng,
-            layout,
-            RESAMPLE_TAPS,
-            RESAMPLE_UP,
-            RESAMPLE_DOWN,
-        )),
+        "resample" => family!(
+            "fir",
+            PolyK::new(rng, layout, RESAMPLE_TAPS, RESAMPLE_UP, RESAMPLE_DOWN,)
+        ),
         "fir_interpolate_real" => {
-            Box::new(PolyRealK::<f32>::new(rng, layout, INTERP_TAPS, INTERP, 1))
+            family!(
+                "fir",
+                PolyRealK::<f32>::new(rng, layout, INTERP_TAPS, INTERP, 1)
+            )
         }
-        "resample_real" => Box::new(PolyRealK::<f32>::new(
-            rng,
-            layout,
-            RESAMPLE_TAPS,
-            RESAMPLE_UP,
-            RESAMPLE_DOWN,
-        )),
+        "resample_real" => family!(
+            "fir",
+            PolyRealK::<f32>::new(rng, layout, RESAMPLE_TAPS, RESAMPLE_UP, RESAMPLE_DOWN,)
+        ),
         "fir_interpolate_real_q15" => {
-            Box::new(PolyRealK::<Q15>::new(rng, layout, INTERP_TAPS, INTERP, 1))
+            family!(
+                "fir",
+                PolyRealK::<Q15>::new(rng, layout, INTERP_TAPS, INTERP, 1)
+            )
         }
-        "resample_real_q15" => Box::new(PolyRealK::<Q15>::new(
-            rng,
-            layout,
-            RESAMPLE_TAPS,
-            RESAMPLE_UP,
-            RESAMPLE_DOWN,
-        )),
-        "mag_sq" => Box::new(MagSqK::new(rng, layout, simd)),
-        "mag_sq_q15" => Box::new(MagSqQ15K::new(rng, layout, simd)),
-        "mag_sq_scalar" => Box::new(MagSqK::new(rng, layout, scalar)),
-        "mag_sq_q15_scalar" => Box::new(MagSqQ15K::new(rng, layout, scalar)),
-        "quad_demod" => Box::new(QuadK::new(rng, layout, false)),
-        "quad_demod_cq15" => Box::new(QuadQ15K::new(rng, layout, false)),
-        "quad_demod_scalar" => Box::new(QuadK::new(rng, layout, true)),
-        "quad_demod_cq15_scalar" => Box::new(QuadQ15K::new(rng, layout, true)),
-        "fm_mod" => Box::new(FmModK::new(rng, layout, simd)),
-        "fm_mod_cq15" => Box::new(FmModQ15K::new(rng, layout, simd)),
-        "fm_mod_scalar" => Box::new(FmModK::new(rng, layout, scalar)),
-        "fm_mod_cq15_scalar" => Box::new(FmModQ15K::new(rng, layout, scalar)),
-        "squelch" => Box::new(SquelchK::<C32>::new(rng, layout)),
-        "squelch_cq15" => Box::new(SquelchK::<CQ15>::new(rng, layout)),
-        "mag" => Box::new(MagK::new(rng, layout, simd)),
-        "mag_q15" => Box::new(MagQ15K::new(rng, layout, simd)),
-        "window" => Box::new(WindowK::new(rng, layout, simd)),
-        "window_cq15" => Box::new(WindowQ15K::new(rng, layout, simd)),
-        "power_db" => Box::new(PowerDbK::new(rng, layout, simd)),
-        "power_db_q15" => Box::new(PowerDbQ15K::new(rng, layout, simd)),
-        "mag_scalar" => Box::new(MagK::new(rng, layout, scalar)),
-        "mag_q15_scalar" => Box::new(MagQ15K::new(rng, layout, scalar)),
-        "window_scalar" => Box::new(WindowK::new(rng, layout, scalar)),
-        "window_cq15_scalar" => Box::new(WindowQ15K::new(rng, layout, scalar)),
-        "power_db_scalar" => Box::new(PowerDbK::new(rng, layout, scalar)),
-        "power_db_q15_scalar" => Box::new(PowerDbQ15K::new(rng, layout, scalar)),
+        "resample_real_q15" => family!(
+            "fir",
+            PolyRealK::<Q15>::new(rng, layout, RESAMPLE_TAPS, RESAMPLE_UP, RESAMPLE_DOWN,)
+        ),
+        "mag_sq" => family!("spectrum", MagSqK::new(rng, layout, simd)),
+        "mag_sq_q15" => family!("spectrum", MagSqQ15K::new(rng, layout, simd)),
+        "mag_sq_scalar" => family!("spectrum", MagSqK::new(rng, layout, scalar)),
+        "mag_sq_q15_scalar" => family!("spectrum", MagSqQ15K::new(rng, layout, scalar)),
+        "quad_demod" => family!("fm", QuadK::new(rng, layout, false)),
+        "quad_demod_cq15" => family!("fm", QuadQ15K::new(rng, layout, false)),
+        "quad_demod_scalar" => family!("fm", QuadK::new(rng, layout, true)),
+        "quad_demod_cq15_scalar" => family!("fm", QuadQ15K::new(rng, layout, true)),
+        "fm_mod" => family!("fm", FmModK::new(rng, layout, simd)),
+        "fm_mod_cq15" => family!("fm", FmModQ15K::new(rng, layout, simd)),
+        "fm_mod_scalar" => family!("fm", FmModK::new(rng, layout, scalar)),
+        "fm_mod_cq15_scalar" => family!("fm", FmModQ15K::new(rng, layout, scalar)),
+        "squelch" => family!("agc", SquelchK::<C32>::new(rng, layout)),
+        "squelch_cq15" => family!("agc", SquelchK::<CQ15>::new(rng, layout)),
+        "mag" => family!("spectrum", MagK::new(rng, layout, simd)),
+        "mag_q15" => family!("spectrum", MagQ15K::new(rng, layout, simd)),
+        "window" => family!("spectrum", WindowK::new(rng, layout, simd)),
+        "window_cq15" => family!("spectrum", WindowQ15K::new(rng, layout, simd)),
+        "power_db" => family!("spectrum", PowerDbK::new(rng, layout, simd)),
+        "power_db_q15" => family!("spectrum", PowerDbQ15K::new(rng, layout, simd)),
+        "mag_scalar" => family!("spectrum", MagK::new(rng, layout, scalar)),
+        "mag_q15_scalar" => family!("spectrum", MagQ15K::new(rng, layout, scalar)),
+        "window_scalar" => family!("spectrum", WindowK::new(rng, layout, scalar)),
+        "window_cq15_scalar" => family!("spectrum", WindowQ15K::new(rng, layout, scalar)),
+        "power_db_scalar" => family!("spectrum", PowerDbK::new(rng, layout, scalar)),
+        "power_db_q15_scalar" => family!("spectrum", PowerDbQ15K::new(rng, layout, scalar)),
         "halfband_decimate" | "halfband_decimate_scalar" => {
-            Box::new(HalfbandK::<C32>::new(rng, layout, entry))
+            family!("halfband", HalfbandK::<C32>::new(rng, layout, entry))
         }
         "halfband_decimate_cq15" | "halfband_decimate_cq15_scalar" => {
-            Box::new(HalfbandK::<CQ15>::new(rng, layout, entry))
+            family!("halfband", HalfbandK::<CQ15>::new(rng, layout, entry))
         }
         "halfband_decimate_real" | "halfband_decimate_real_scalar" => {
-            Box::new(HalfbandRealK::<f32>::new(rng, layout, entry))
+            family!("halfband", HalfbandRealK::<f32>::new(rng, layout, entry))
         }
         "halfband_decimate_real_q15" | "halfband_decimate_real_q15_scalar" => {
-            Box::new(HalfbandRealK::<Q15>::new(rng, layout, entry))
+            family!("halfband", HalfbandRealK::<Q15>::new(rng, layout, entry))
         }
         "real_to_complex" | "real_to_complex_scalar" | "real_to_complex_airspy" => {
-            Box::new(RealToComplexK::<C32>::new(rng, layout, entry))
+            family!("halfband", RealToComplexK::<C32>::new(rng, layout, entry))
         }
         "real_to_complex_cq15" | "real_to_complex_cq15_scalar" => {
-            Box::new(RealToComplexK::<CQ15>::new(rng, layout, entry))
+            family!("halfband", RealToComplexK::<CQ15>::new(rng, layout, entry))
         }
-        "halfband_ref_fir_decimate" => Box::new(FirDecimateX2K::<C32>::new(rng, layout)),
-        "halfband_ref_fir_decimate_cq15" => Box::new(FirDecimateX2K::<CQ15>::new(rng, layout)),
-        "halfband_ref_shifted" => Box::new(ShiftedK::<C32>::new(rng, layout)),
-        "halfband_ref_shifted_cq15" => Box::new(ShiftedK::<CQ15>::new(rng, layout)),
+        "halfband_ref_fir_decimate" => family!("halfband", FirDecimateX2K::<C32>::new(rng, layout)),
+        "halfband_ref_fir_decimate_cq15" => {
+            family!("halfband", FirDecimateX2K::<CQ15>::new(rng, layout))
+        }
+        "halfband_ref_shifted" => family!("halfband", ShiftedK::<C32>::new(rng, layout)),
+        "halfband_ref_shifted_cq15" => family!("halfband", ShiftedK::<CQ15>::new(rng, layout)),
         "stereo_matrix" | "stereo_matrix_scalar" => {
-            Box::new(StereoMatrixK::new(rng, layout, entry))
+            family!("stereo", StereoMatrixK::new(rng, layout, entry))
         }
         "stereo_matrix_cq15" | "stereo_matrix_cq15_scalar" => {
-            Box::new(StereoMatrixCq15K::new(rng, layout, entry))
+            family!("stereo", StereoMatrixCq15K::new(rng, layout, entry))
         }
-        "stereo_pll_scalar" => Box::new(PllF32K::new(rng, layout)),
-        "stereo_pll_q15_scalar" => Box::new(PllQ15K::new(rng, layout)),
-        "agc" => Box::new(AgcK::<C32>::new(rng, layout, false)),
-        "agc_cq15" => Box::new(AgcK::<CQ15>::new(rng, layout, false)),
-        "agc_scalar" => Box::new(AgcK::<C32>::new(rng, layout, true)),
-        "dc_block_real" => Box::new(DcBlockRealK::<f32>::new(rng, layout, simd)),
-        "dc_block_real_q15" => Box::new(DcBlockRealK::<Q15>::new(rng, layout, simd)),
-        "dc_block_real_scalar" => Box::new(DcBlockRealK::<f32>::new(rng, layout, scalar)),
-        "deemphasis" => Box::new(DeemphasisK::<f32>::new(rng, layout, simd)),
-        "deemphasis_q15" => Box::new(DeemphasisK::<Q15>::new(rng, layout, simd)),
-        "deemphasis_scalar" => Box::new(DeemphasisK::<f32>::new(rng, layout, scalar)),
-        "preemph_limit" | "preemph_limit_scalar" => Box::new(PreemphK::<f32>::new(rng, layout)),
+        "stereo_pll_scalar" => family!("stereo", PllF32K::new(rng, layout)),
+        "stereo_pll_q15_scalar" => family!("stereo", PllQ15K::new(rng, layout)),
+        "agc" => family!("agc", AgcK::<C32>::new(rng, layout, false)),
+        "agc_cq15" => family!("agc", AgcK::<CQ15>::new(rng, layout, false)),
+        "agc_scalar" => family!("agc", AgcK::<C32>::new(rng, layout, true)),
+        "dc_block_real" => family!("onepole", DcBlockRealK::<f32>::new(rng, layout, simd)),
+        "dc_block_real_q15" => family!("onepole", DcBlockRealK::<Q15>::new(rng, layout, simd)),
+        "dc_block_real_scalar" => family!("onepole", DcBlockRealK::<f32>::new(rng, layout, scalar)),
+        "deemphasis" => family!("onepole", DeemphasisK::<f32>::new(rng, layout, simd)),
+        "deemphasis_q15" => family!("onepole", DeemphasisK::<Q15>::new(rng, layout, simd)),
+        "deemphasis_scalar" => family!("onepole", DeemphasisK::<f32>::new(rng, layout, scalar)),
+        "preemph_limit" | "preemph_limit_scalar" => {
+            family!("onepole", PreemphK::<f32>::new(rng, layout))
+        }
         "preemph_limit_q15" | "preemph_limit_q15_scalar" => {
-            Box::new(PreemphK::<Q15>::new(rng, layout))
+            family!("onepole", PreemphK::<Q15>::new(rng, layout))
         }
         "noise_blank" | "noise_blank_scalar" => {
-            Box::new(noise_family::NoiseBlankK::<C32>::new(rng, layout))
+            family!("noise", noise_family::NoiseBlankK::<C32>::new(rng, layout))
         }
         "noise_blank_cq15" | "noise_blank_cq15_scalar" => {
-            Box::new(noise_family::NoiseBlankK::<CQ15>::new(rng, layout))
+            family!("noise", noise_family::NoiseBlankK::<CQ15>::new(rng, layout))
         }
-        "auto_notch" | "auto_notch_scalar" => Box::new(noise_family::AutoNotchK::new(rng, layout)),
-        "ddc" | "ddc_scalar" => Box::new(fused_family::DdcK::<C32>::new(rng, layout, entry)),
+        "auto_notch" | "auto_notch_scalar" => {
+            family!("noise", noise_family::AutoNotchK::new(rng, layout))
+        }
+        "ddc" | "ddc_scalar" => {
+            family!("fused", fused_family::DdcK::<C32>::new(rng, layout, entry))
+        }
         "ddc_cq15" | "ddc_cq15_scalar" => {
-            Box::new(fused_family::DdcK::<CQ15>::new(rng, layout, entry))
+            family!("fused", fused_family::DdcK::<CQ15>::new(rng, layout, entry))
         }
-        "duc" | "duc_scalar" => Box::new(fused_family::DucK::<C32>::new(rng, layout, entry)),
+        "duc" | "duc_scalar" => {
+            family!("fused", fused_family::DucK::<C32>::new(rng, layout, entry))
+        }
         "duc_cq15" | "duc_cq15_scalar" => {
-            Box::new(fused_family::DucK::<CQ15>::new(rng, layout, entry))
+            family!("fused", fused_family::DucK::<CQ15>::new(rng, layout, entry))
         }
         "fm_demod" | "fm_demod_scalar" => {
-            Box::new(fused_family::FmDemodK::<C32>::new(rng, layout, entry))
+            family!(
+                "fused",
+                fused_family::FmDemodK::<C32>::new(rng, layout, entry)
+            )
         }
         "fm_demod_cq15" | "fm_demod_cq15_scalar" => {
-            Box::new(fused_family::FmDemodK::<CQ15>::new(rng, layout, entry))
+            family!(
+                "fused",
+                fused_family::FmDemodK::<CQ15>::new(rng, layout, entry)
+            )
         }
-        "am_mod" | "am_mod_scalar" => Box::new(am_family::AmModC32K::new(rng, layout, entry)),
+        "am_mod" | "am_mod_scalar" => family!("am", am_family::AmModC32K::new(rng, layout, entry)),
         "am_mod_cq15" | "am_mod_cq15_scalar" => {
-            Box::new(am_family::AmModCq15K::new(rng, layout, entry))
+            family!("am", am_family::AmModCq15K::new(rng, layout, entry))
         }
         "preemph_limit_stereo" | "preemph_limit_stereo_scalar" => {
-            Box::new(stereo_tx_family::PreemphStereoK::new(rng, layout))
+            family!(
+                "stereo_tx",
+                stereo_tx_family::PreemphStereoK::new(rng, layout)
+            )
         }
         "stereo_encode" | "stereo_encode_scalar" => {
-            Box::new(stereo_tx_family::StereoEncodeK::new(rng, layout))
+            family!(
+                "stereo_tx",
+                stereo_tx_family::StereoEncodeK::new(rng, layout)
+            )
         }
-        "rds_shape" | "rds_shape_scalar" => Box::new(rds_tx_family::RdsShapeK::new(rng, layout)),
+        "rds_shape" | "rds_shape_scalar" => {
+            family!("rds_tx", rds_tx_family::RdsShapeK::new(rng, layout))
+        }
         "stereo_encode_rds" | "stereo_encode_rds_scalar" => {
-            Box::new(rds_tx_family::StereoEncodeRdsK::new(rng, layout))
+            family!("rds_tx", rds_tx_family::StereoEncodeRdsK::new(rng, layout))
         }
-        "crc16_ccitt_false" => Box::new(proto_family::CrcK::new(
-            rng,
-            layout,
-            proto_family::Crc::Ibm3740,
-        )),
-        "crc16_x25" => Box::new(proto_family::CrcK::new(
-            rng,
-            layout,
-            proto_family::Crc::IbmSdlc,
-        )),
-        "crc32" => Box::new(proto_family::CrcK::new(
-            rng,
-            layout,
-            proto_family::Crc::IsoHdlc,
-        )),
-        "crc24_adsb" => Box::new(proto_family::CrcK::new(
-            rng,
-            layout,
-            proto_family::Crc::Fff409,
-        )),
-        "frame_decode" => Box::new(proto_family::FrameDecodeK::new(rng, layout)),
-        "frame_encode_block" => Box::new(proto_family::FrameEncodeBlockK::new(rng, layout)),
-        "frame_decode_block" => Box::new(proto_family::FrameDecodeBlockK::new(rng, layout)),
-        "symbol_sync" => Box::new(symbol_family::SymbolSyncK::c32(rng, layout, false)),
-        "symbol_sync_scalar" => Box::new(symbol_family::SymbolSyncK::c32(rng, layout, true)),
-        "symbol_sync_real" => Box::new(symbol_family::SymbolSyncK::f32(rng, layout)),
-        "costas" => Box::new(costas_family::CostasK::new(rng, layout, false)),
-        "costas_scalar" => Box::new(costas_family::CostasK::new(rng, layout, true)),
-        "rds_demod_block" => Box::new(rds_family::RdsDemodBlockK::new(rng, layout)),
-        "rds_decode_block" => Box::new(rds_family::RdsDecodeBlockK::new(rng, layout)),
-        "morse_encode_block" => Box::new(morse_family::MorseEncodeBlockK::new(rng, layout)),
-        "morse_decode_block" => Box::new(morse_family::MorseDecodeBlockK::new(rng, layout)),
+        "crc16_ccitt_false" => family!(
+            "proto",
+            proto_family::CrcK::new(rng, layout, proto_family::Crc::Ibm3740,)
+        ),
+        "crc16_x25" => family!(
+            "proto",
+            proto_family::CrcK::new(rng, layout, proto_family::Crc::IbmSdlc,)
+        ),
+        "crc32" => family!(
+            "proto",
+            proto_family::CrcK::new(rng, layout, proto_family::Crc::IsoHdlc,)
+        ),
+        "crc24_adsb" => family!(
+            "proto",
+            proto_family::CrcK::new(rng, layout, proto_family::Crc::Fff409,)
+        ),
+        "frame_decode" => family!("proto", proto_family::FrameDecodeK::new(rng, layout)),
+        "frame_encode_block" => family!("proto", proto_family::FrameEncodeBlockK::new(rng, layout)),
+        "frame_decode_block" => family!("proto", proto_family::FrameDecodeBlockK::new(rng, layout)),
+        "symbol_sync" => family!(
+            "symbol",
+            symbol_family::SymbolSyncK::c32(rng, layout, false)
+        ),
+        "symbol_sync_scalar" => {
+            family!("symbol", symbol_family::SymbolSyncK::c32(rng, layout, true))
+        }
+        "symbol_sync_real" => family!("symbol", symbol_family::SymbolSyncK::f32(rng, layout)),
+        "costas" => family!("costas", costas_family::CostasK::new(rng, layout, false)),
+        "costas_scalar" => family!("costas", costas_family::CostasK::new(rng, layout, true)),
+        "rds_demod_block" => family!("rds", rds_family::RdsDemodBlockK::new(rng, layout)),
+        "rds_decode_block" => family!("rds", rds_family::RdsDecodeBlockK::new(rng, layout)),
+        "morse_encode_block" => family!("morse", morse_family::MorseEncodeBlockK::new(rng, layout)),
+        "morse_decode_block" => family!("morse", morse_family::MorseDecodeBlockK::new(rng, layout)),
         "dot_complex" | "dot_complex_scalar" => {
-            Box::new(equalize_family::DotComplexK::new(rng, layout, entry))
+            family!(
+                "equalize",
+                equalize_family::DotComplexK::new(rng, layout, entry)
+            )
         }
-        "equalize" => Box::new(equalize_family::EqualizeK::new(rng, layout, false)),
-        "equalize_scalar" => Box::new(equalize_family::EqualizeK::new(rng, layout, true)),
-        "xcorr_fft_n512" | "xcorr_fft_n512_scalar" => Box::new(xcorr_family::XcorrK::new(
-            rng,
-            layout,
-            127,
-            512,
-            512,
-            name.ends_with("_scalar"),
-        )),
-        "xcorr_fft_n4096" | "xcorr_fft_n4096_scalar" => Box::new(xcorr_family::XcorrK::new(
-            rng,
-            layout,
-            1023,
-            4096,
-            4096,
-            name.ends_with("_scalar"),
-        )),
-        "correlate_block" => Box::new(xcorr_family::CorrelateBlockK::new(rng, layout)),
-        "channelize" => Box::new(channelize_family::ChannelizeK::new(rng, layout, false)),
-        "channelize_scalar" => Box::new(channelize_family::ChannelizeK::new(rng, layout, true)),
-        "channelize_block" => Box::new(channelize_family::ChannelizeBlockK::new(rng, layout)),
+        "equalize" => family!(
+            "equalize",
+            equalize_family::EqualizeK::new(rng, layout, false)
+        ),
+        "equalize_scalar" => family!(
+            "equalize",
+            equalize_family::EqualizeK::new(rng, layout, true)
+        ),
+        "xcorr_fft_n512" | "xcorr_fft_n512_scalar" => family!(
+            "xcorr",
+            xcorr_family::XcorrK::new(rng, layout, 127, 512, 512, name.ends_with("_scalar"),)
+        ),
+        "xcorr_fft_n4096" | "xcorr_fft_n4096_scalar" => family!(
+            "xcorr",
+            xcorr_family::XcorrK::new(rng, layout, 1023, 4096, 4096, name.ends_with("_scalar"),)
+        ),
+        "correlate_block" => family!("xcorr", xcorr_family::CorrelateBlockK::new(rng, layout)),
+        "channelize" => family!(
+            "channelize",
+            channelize_family::ChannelizeK::new(rng, layout, false)
+        ),
+        "channelize_scalar" => family!(
+            "channelize",
+            channelize_family::ChannelizeK::new(rng, layout, true)
+        ),
+        "channelize_block" => family!(
+            "channelize",
+            channelize_family::ChannelizeBlockK::new(rng, layout)
+        ),
         "symbol_demap_qam16_block"
         | "symbol_demap_qam16_block_lut"
-        | "symbol_demap_qam16_block_liquid" => Box::new(qam_family::SymbolDemapQamBlockK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam16,
-            soft_ref_of(name),
-        )),
+        | "symbol_demap_qam16_block_liquid" => family!(
+            "qam",
+            qam_family::SymbolDemapQamBlockK::new(
+                rng,
+                layout,
+                sdrk_core::kernels::constellation::Qam::Qam16,
+                soft_ref_of(name),
+            )
+        ),
         "symbol_demap_qam64_block"
         | "symbol_demap_qam64_block_lut"
-        | "symbol_demap_qam64_block_liquid" => Box::new(qam_family::SymbolDemapQamBlockK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam64,
-            soft_ref_of(name),
-        )),
-        "symbol_demap_qam256_block" => Box::new(qam_family::SymbolDemapQamBlockK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam256,
-            qam_family::SoftRef::None,
-        )),
-        "qam_soft_bits_qam16"
-        | "qam_soft_bits_qam16_lut"
-        | "qam_soft_bits_qam16_liquid"
-        | "qam_soft_bits_qam16_scalar" => Box::new(qam_family::QamSoftBitsK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam16,
-            soft_ref_of(name),
-        )),
-        "qam_soft_bits_qam64" | "qam_soft_bits_qam64_lut" | "qam_soft_bits_qam64_liquid" => {
-            Box::new(qam_family::QamSoftBitsK::new(
+        | "symbol_demap_qam64_block_liquid" => family!(
+            "qam",
+            qam_family::SymbolDemapQamBlockK::new(
                 rng,
                 layout,
                 sdrk_core::kernels::constellation::Qam::Qam64,
                 soft_ref_of(name),
-            ))
-        }
-        "qam_soft_bits_qpsk" | "qam_soft_bits_qpsk_scalar" => {
-            Box::new(qam_family::QamSoftBitsK::new(
-                rng,
-                layout,
-                sdrk_core::kernels::constellation::Qam::Qpsk,
-                qam_family::SoftRef::None,
-            ))
-        }
-        "qam_soft_bits_qam256" | "qam_soft_bits_qam256_scalar" => {
-            Box::new(qam_family::QamSoftBitsK::new(
+            )
+        ),
+        "symbol_demap_qam256_block" => family!(
+            "qam",
+            qam_family::SymbolDemapQamBlockK::new(
                 rng,
                 layout,
                 sdrk_core::kernels::constellation::Qam::Qam256,
                 qam_family::SoftRef::None,
-            ))
-        }
-        "qam_soft_bits_qam1024" | "qam_soft_bits_qam1024_scalar" => {
-            Box::new(qam_family::QamSoftBitsK::new(
+            )
+        ),
+        "qam_soft_bits_qam16"
+        | "qam_soft_bits_qam16_lut"
+        | "qam_soft_bits_qam16_liquid"
+        | "qam_soft_bits_qam16_scalar" => family!(
+            "qam",
+            qam_family::QamSoftBitsK::new(
                 rng,
                 layout,
-                sdrk_core::kernels::constellation::Qam::Qam1024,
-                qam_family::SoftRef::None,
-            ))
+                sdrk_core::kernels::constellation::Qam::Qam16,
+                soft_ref_of(name),
+            )
+        ),
+        "qam_soft_bits_qam64" | "qam_soft_bits_qam64_lut" | "qam_soft_bits_qam64_liquid" => {
+            family!(
+                "qam",
+                qam_family::QamSoftBitsK::new(
+                    rng,
+                    layout,
+                    sdrk_core::kernels::constellation::Qam::Qam64,
+                    soft_ref_of(name),
+                )
+            )
+        }
+        "qam_soft_bits_qpsk" | "qam_soft_bits_qpsk_scalar" => {
+            family!(
+                "qam",
+                qam_family::QamSoftBitsK::new(
+                    rng,
+                    layout,
+                    sdrk_core::kernels::constellation::Qam::Qpsk,
+                    qam_family::SoftRef::None,
+                )
+            )
+        }
+        "qam_soft_bits_qam256" | "qam_soft_bits_qam256_scalar" => {
+            family!(
+                "qam",
+                qam_family::QamSoftBitsK::new(
+                    rng,
+                    layout,
+                    sdrk_core::kernels::constellation::Qam::Qam256,
+                    qam_family::SoftRef::None,
+                )
+            )
+        }
+        "qam_soft_bits_qam1024" | "qam_soft_bits_qam1024_scalar" => {
+            family!(
+                "qam",
+                qam_family::QamSoftBitsK::new(
+                    rng,
+                    layout,
+                    sdrk_core::kernels::constellation::Qam::Qam1024,
+                    qam_family::SoftRef::None,
+                )
+            )
         }
         "costas_qam16"
         | "costas_qam16_scalar"
@@ -1056,12 +1217,10 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         | "costas_qam256"
         | "costas_qam256_scalar"
         | "costas_qam1024"
-        | "costas_qam1024_scalar" => Box::new(qam_family::CostasQamK::new(
-            rng,
-            layout,
-            qam_of(seed_of),
-            name.ends_with("_scalar"),
-        )),
+        | "costas_qam1024_scalar" => family!(
+            "qam",
+            qam_family::CostasQamK::new(rng, layout, qam_of(seed_of), name.ends_with("_scalar"),)
+        ),
         "equalize_qam16"
         | "equalize_qam16_scalar"
         | "equalize_qam64"
@@ -1069,315 +1228,377 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         | "equalize_qam256"
         | "equalize_qam256_scalar"
         | "equalize_qam1024"
-        | "equalize_qam1024_scalar" => Box::new(qam_family::EqualizeQamK::new(
-            rng,
-            layout,
-            qam_of(seed_of),
-            name.ends_with("_scalar"),
-        )),
-        "qam_mod_block" | "qam_mod_block_liquid" => Box::new(qam_family::QamModBlockK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam16,
-            name.ends_with("_liquid"),
-        )),
-        "qam_mod_qam256_block" | "qam_mod_qam256_block_liquid" => {
-            Box::new(qam_family::QamModBlockK::new(
+        | "equalize_qam1024_scalar" => family!(
+            "qam",
+            qam_family::EqualizeQamK::new(rng, layout, qam_of(seed_of), name.ends_with("_scalar"),)
+        ),
+        "qam_mod_block" | "qam_mod_block_liquid" => family!(
+            "qam",
+            qam_family::QamModBlockK::new(
                 rng,
                 layout,
-                sdrk_core::kernels::constellation::Qam::Qam256,
+                sdrk_core::kernels::constellation::Qam::Qam16,
                 name.ends_with("_liquid"),
-            ))
+            )
+        ),
+        "qam_mod_qam256_block" | "qam_mod_qam256_block_liquid" => {
+            family!(
+                "qam",
+                qam_family::QamModBlockK::new(
+                    rng,
+                    layout,
+                    sdrk_core::kernels::constellation::Qam::Qam256,
+                    name.ends_with("_liquid"),
+                )
+            )
         }
-        "psk_mod_block" | "psk_mod_block_liquid" => Box::new(qam_family::PskModBlockK::new(
-            rng,
-            layout,
-            name.ends_with("_liquid"),
-        )),
-        "symbol_map_block" => Box::new(qam_family::SymbolMapBlockK::new(
-            rng,
-            layout,
-            qam_family::MapKind::Qam16,
-            false,
-        )),
-        "symbol_map_block_liquid" => Box::new(qam_family::SymbolMapBlockK::new(
-            rng,
-            layout,
-            qam_family::MapKind::Qam16,
-            true,
-        )),
-        "symbol_map_block_qpsk" => Box::new(qam_family::SymbolMapBlockK::new(
-            rng,
-            layout,
-            qam_family::MapKind::Qpsk,
-            false,
-        )),
-        "symbol_map_block_qpsk_liquid" => Box::new(qam_family::SymbolMapBlockK::new(
-            rng,
-            layout,
-            qam_family::MapKind::Qpsk,
-            true,
-        )),
-        "symbol_map_block_qam64" => Box::new(qam_family::SymbolMapBlockK::new(
-            rng,
-            layout,
-            qam_family::MapKind::Qam64,
-            false,
-        )),
-        "symbol_map_block_qam64_liquid" => Box::new(qam_family::SymbolMapBlockK::new(
-            rng,
-            layout,
-            qam_family::MapKind::Qam64,
-            true,
-        )),
-        "iq_offset_block" => Box::new(qam_family::IqOffsetBlockK::new(rng, layout)),
-        "qam_acquire_block" => Box::new(qam_family::QamAcquireBlockK::new(rng, layout)),
-        "qam_frame_encode_block" => Box::new(qam_family::QamFrameEncodeBlockK::new(rng, layout)),
-        "qam_frame_decode_block" => Box::new(qam_family::QamFrameDecodeBlockK::new(rng, layout)),
-        "pulse_shape_block" => Box::new(qam_family::PulseShapeBlockK::new(rng, layout, false)),
+        "psk_mod_block" | "psk_mod_block_liquid" => family!(
+            "qam",
+            qam_family::PskModBlockK::new(rng, layout, name.ends_with("_liquid"),)
+        ),
+        "symbol_map_block" => family!(
+            "qam",
+            qam_family::SymbolMapBlockK::new(rng, layout, qam_family::MapKind::Qam16, false,)
+        ),
+        "symbol_map_block_liquid" => family!(
+            "qam",
+            qam_family::SymbolMapBlockK::new(rng, layout, qam_family::MapKind::Qam16, true,)
+        ),
+        "symbol_map_block_qpsk" => family!(
+            "qam",
+            qam_family::SymbolMapBlockK::new(rng, layout, qam_family::MapKind::Qpsk, false,)
+        ),
+        "symbol_map_block_qpsk_liquid" => family!(
+            "qam",
+            qam_family::SymbolMapBlockK::new(rng, layout, qam_family::MapKind::Qpsk, true,)
+        ),
+        "symbol_map_block_qam64" => family!(
+            "qam",
+            qam_family::SymbolMapBlockK::new(rng, layout, qam_family::MapKind::Qam64, false,)
+        ),
+        "symbol_map_block_qam64_liquid" => family!(
+            "qam",
+            qam_family::SymbolMapBlockK::new(rng, layout, qam_family::MapKind::Qam64, true,)
+        ),
+        "iq_offset_block" => family!("qam", qam_family::IqOffsetBlockK::new(rng, layout)),
+        "qam_acquire_block" => family!("qam", qam_family::QamAcquireBlockK::new(rng, layout)),
+        "qam_frame_encode_block" => {
+            family!("qam", qam_family::QamFrameEncodeBlockK::new(rng, layout))
+        }
+        "qam_frame_decode_block" => {
+            family!("qam", qam_family::QamFrameDecodeBlockK::new(rng, layout))
+        }
+        "pulse_shape_block" => {
+            family!("qam", qam_family::PulseShapeBlockK::new(rng, layout, false))
+        }
         "pulse_shape_block_liquid" => {
-            Box::new(qam_family::PulseShapeBlockK::new(rng, layout, true))
+            family!("qam", qam_family::PulseShapeBlockK::new(rng, layout, true))
         }
-        "pulse_match_block" => Box::new(qam_family::PulseMatchBlockK::new(rng, layout, false)),
+        "pulse_match_block" => {
+            family!("qam", qam_family::PulseMatchBlockK::new(rng, layout, false))
+        }
         "pulse_match_block_liquid" => {
-            Box::new(qam_family::PulseMatchBlockK::new(rng, layout, true))
+            family!("qam", qam_family::PulseMatchBlockK::new(rng, layout, true))
         }
         "gauss_noise_c32" | "gauss_noise_c32_scalar" | "gauss_noise_c32_fastnoise" => {
-            Box::new(gauss_noise_family::GaussNoiseC32K::new(rng, layout))
+            family!(
+                "gauss_noise",
+                gauss_noise_family::GaussNoiseC32K::new(rng, layout)
+            )
         }
         "gauss_noise_f32"
         | "gauss_noise_f32_scalar"
         | "gauss_noise_f32_fastnoise"
         | "gauss_noise_f32_ziggurat" => {
-            Box::new(gauss_noise_family::GaussNoiseF32K::new(rng, layout))
+            family!(
+                "gauss_noise",
+                gauss_noise_family::GaussNoiseF32K::new(rng, layout)
+            )
         }
         "gauss_noise_q15" | "gauss_noise_q15_scalar" => {
-            Box::new(gauss_noise_family::GaussNoiseQ15K::new(rng, layout))
+            family!(
+                "gauss_noise",
+                gauss_noise_family::GaussNoiseQ15K::new(rng, layout)
+            )
         }
-        "noise_block" => Box::new(gauss_noise_family::NoiseBlockK::new(rng, layout)),
-        "viterbi_k5n4" | "viterbi_k5n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
-            rng,
-            viterbi_family::STEPS_K5N4,
-            viterbi_family::tetra_code(),
-            entry,
-        )),
-        "viterbi_k7n2" | "viterbi_k7n2_scalar" => Box::new(viterbi_family::ViterbiK::new(
-            rng,
-            viterbi_family::STEPS_K7N2,
-            sdrk_kernels::kernels::conv::ConvCode::K7_R2,
-            entry,
-        )),
-        "viterbi_k7n4" | "viterbi_k7n4_scalar" => Box::new(viterbi_family::ViterbiK::new(
-            rng,
-            viterbi_family::STEPS_K7N4,
-            viterbi_family::dab_code(),
-            entry,
-        )),
-        "depuncture_block" => Box::new(coding_family::DepunctureBlockK::new(rng, layout)),
-        "bit_deinterleave_block" => {
-            Box::new(coding_family::BitDeinterleaveBlockK::new(rng, layout))
-        }
-        "viterbi_block" => Box::new(coding_family::ViterbiBlockK::new(rng)),
+        "noise_block" => family!(
+            "gauss_noise",
+            gauss_noise_family::NoiseBlockK::new(rng, layout)
+        ),
+        "viterbi_k5n4" | "viterbi_k5n4_scalar" => family!(
+            "viterbi",
+            viterbi_family::ViterbiK::new(
+                rng,
+                viterbi_family::STEPS_K5N4,
+                viterbi_family::tetra_code(),
+                entry,
+            )
+        ),
+        "viterbi_k7n2" | "viterbi_k7n2_scalar" => family!(
+            "viterbi",
+            viterbi_family::ViterbiK::new(
+                rng,
+                viterbi_family::STEPS_K7N2,
+                sdrk_kernels::kernels::conv::ConvCode::K7_R2,
+                entry,
+            )
+        ),
+        "viterbi_k7n4" | "viterbi_k7n4_scalar" => family!(
+            "viterbi",
+            viterbi_family::ViterbiK::new(
+                rng,
+                viterbi_family::STEPS_K7N4,
+                viterbi_family::dab_code(),
+                entry,
+            )
+        ),
+        "depuncture_block" => family!("coding", coding_family::DepunctureBlockK::new(rng, layout)),
+        "bit_deinterleave_block" => family!(
+            "coding",
+            coding_family::BitDeinterleaveBlockK::new(rng, layout)
+        ),
+        "viterbi_block" => family!("coding", coding_family::ViterbiBlockK::new(rng)),
         "scramble_c32_b1" | "scramble_c32_b1_scalar" => {
-            Box::new(scramble_family::ScrambleC32K::new(rng, layout, 1, entry))
+            family!(
+                "scramble",
+                scramble_family::ScrambleC32K::new(rng, layout, 1, entry)
+            )
         }
         "scramble_c32_b2" | "scramble_c32_b2_scalar" | "scramble_c32_b2_dvbs2" => {
-            Box::new(scramble_family::ScrambleC32K::new(rng, layout, 2, entry))
+            family!(
+                "scramble",
+                scramble_family::ScrambleC32K::new(rng, layout, 2, entry)
+            )
         }
         "scramble_c32_b8" | "scramble_c32_b8_scalar" => {
-            Box::new(scramble_family::ScrambleC32K::new(rng, layout, 8, entry))
+            family!(
+                "scramble",
+                scramble_family::ScrambleC32K::new(rng, layout, 8, entry)
+            )
         }
         "scramble_cq15_b2" | "scramble_cq15_b2_scalar" => {
-            Box::new(scramble_family::ScrambleCq15K::new(rng, layout, 2, entry))
+            family!(
+                "scramble",
+                scramble_family::ScrambleCq15K::new(rng, layout, 2, entry)
+            )
         }
         "scramble_cq15_b8" | "scramble_cq15_b8_scalar" => {
-            Box::new(scramble_family::ScrambleCq15K::new(rng, layout, 8, entry))
+            family!(
+                "scramble",
+                scramble_family::ScrambleCq15K::new(rng, layout, 8, entry)
+            )
         }
-        "scramble_block" => Box::new(scramble_family::ScrambleBlockK::new(rng, layout)),
-        "snr_estimate_block" => Box::new(snr_estimate_family::SnrEstimateBlockK::new(
-            rng, layout, false,
-        )),
-        "snr_estimate_block_svr" => Box::new(snr_estimate_family::SnrEstimateBlockK::new(
-            rng, layout, true,
-        )),
+        "scramble_block" => family!(
+            "scramble",
+            scramble_family::ScrambleBlockK::new(rng, layout)
+        ),
+        "snr_estimate_block" => family!(
+            "snr_estimate",
+            snr_estimate_family::SnrEstimateBlockK::new(rng, layout, false,)
+        ),
+        "snr_estimate_block_svr" => family!(
+            "snr_estimate",
+            snr_estimate_family::SnrEstimateBlockK::new(rng, layout, true,)
+        ),
         "bit_scramble_block" => {
-            Box::new(bit_scramble_family::ScrambleBlockK::new(rng, layout, false))
+            family!(
+                "bit_scramble",
+                bit_scramble_family::ScrambleBlockK::new(rng, layout, false)
+            )
         }
         "bit_descramble_block" => {
-            Box::new(bit_scramble_family::ScrambleBlockK::new(rng, layout, true))
+            family!(
+                "bit_scramble",
+                bit_scramble_family::ScrambleBlockK::new(rng, layout, true)
+            )
         }
         "bit_scramble_in_place_block" => {
-            Box::new(bit_scramble_family::ScrambleBlockK::new(rng, layout, false).in_place())
+            family!(
+                "bit_scramble",
+                bit_scramble_family::ScrambleBlockK::new(rng, layout, false).in_place()
+            )
         }
         "bit_descramble_in_place_block" => {
-            Box::new(bit_scramble_family::ScrambleBlockK::new(rng, layout, true).in_place())
+            family!(
+                "bit_scramble",
+                bit_scramble_family::ScrambleBlockK::new(rng, layout, true).in_place()
+            )
         }
-        "psk_demod_block" => Box::new(psk_family::PskDemodBlockK::new(rng, layout)),
-        "qam_demod_block" => Box::new(qam_family::QamDemodBlockK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam16,
-        )),
-        "qam_demod_qam256_block" => Box::new(qam_family::QamDemodBlockK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam256,
-        )),
-        "qam_demod_search_block" => Box::new(qam_family::QamDemodSearchK::new(rng, layout)),
-        "frame_decode_four_block" => Box::new(qam_family::FrameDecodeFourBlockK::new(rng, layout)),
+        "psk_demod_block" => family!("psk", psk_family::PskDemodBlockK::new(rng, layout)),
+        "qam_demod_block" => family!(
+            "qam",
+            qam_family::QamDemodBlockK::new(
+                rng,
+                layout,
+                sdrk_core::kernels::constellation::Qam::Qam16,
+            )
+        ),
+        "qam_demod_qam256_block" => family!(
+            "qam",
+            qam_family::QamDemodBlockK::new(
+                rng,
+                layout,
+                sdrk_core::kernels::constellation::Qam::Qam256,
+            )
+        ),
+        "qam_demod_search_block" => family!("qam", qam_family::QamDemodSearchK::new(rng, layout)),
+        "frame_decode_four_block" => {
+            family!("qam", qam_family::FrameDecodeFourBlockK::new(rng, layout))
+        }
         "channel_select_block" => {
-            Box::new(channelize_family::ChannelSelectBlockK::new(rng, layout))
+            family!(
+                "channelize",
+                channelize_family::ChannelSelectBlockK::new(rng, layout)
+            )
         }
-        "channel_bank_channelize" => Box::new(channelize_family::ChannelBankK::new(rng, layout)),
-        "channel_bank_ddc" => Box::new(channelize_family::DdcBankK::new(rng, layout)),
-        "band_pulse_detect_block" => Box::new(ism_family::BandPulseDetectBlockK::new(rng, layout)),
-        "dc_block" => Box::new(DcBlockK::<C32>::new(rng, layout, simd)),
-        "dc_block_cq15" => Box::new(DcBlockK::<CQ15>::new(rng, layout, simd)),
-        "dc_block_scalar" => Box::new(DcBlockK::<C32>::new(rng, layout, scalar)),
-        "biquad" => Box::new(BiquadK::new(rng, layout, simd, c32)),
-        "biquad_cq15" => Box::new(BiquadK::new(rng, layout, simd, cq15)),
-        "biquad_real" => Box::new(BiquadRealK::<f32>::new(rng, layout, simd)),
-        "biquad_real_q15" => Box::new(BiquadRealK::<Q15>::new(rng, layout, simd)),
-        "biquad_scalar" => Box::new(BiquadK::new(rng, layout, scalar, c32)),
-        "biquad_cq15_scalar" => Box::new(BiquadK::new(rng, layout, scalar, cq15)),
-        "biquad_real_scalar" => Box::new(BiquadRealK::<f32>::new(rng, layout, scalar)),
-        "biquad_real_q15_scalar" => Box::new(BiquadRealK::<Q15>::new(rng, layout, scalar)),
-        "fft_64" | "fft_64_scalar" => Box::new(FftK::new(rng, 64)),
-        "fft_1024" | "fft_1024_scalar" => Box::new(FftK::new(rng, 1024)),
-        "fft_4096" | "fft_4096_scalar" => Box::new(FftK::new(rng, 4096)),
+        "channel_bank_channelize" => family!(
+            "channelize",
+            channelize_family::ChannelBankK::new(rng, layout)
+        ),
+        "channel_bank_ddc" => family!("channelize", channelize_family::DdcBankK::new(rng, layout)),
+        "band_pulse_detect_block" => {
+            family!("ism", ism_family::BandPulseDetectBlockK::new(rng, layout))
+        }
+        "dc_block" => family!("onepole", DcBlockK::<C32>::new(rng, layout, simd)),
+        "dc_block_cq15" => family!("onepole", DcBlockK::<CQ15>::new(rng, layout, simd)),
+        "dc_block_scalar" => family!("onepole", DcBlockK::<C32>::new(rng, layout, scalar)),
+        "biquad" => family!("biquad", BiquadK::new(rng, layout, simd, c32)),
+        "biquad_cq15" => family!("biquad", BiquadK::new(rng, layout, simd, cq15)),
+        "biquad_real" => family!("biquad", BiquadRealK::<f32>::new(rng, layout, simd)),
+        "biquad_real_q15" => family!("biquad", BiquadRealK::<Q15>::new(rng, layout, simd)),
+        "biquad_scalar" => family!("biquad", BiquadK::new(rng, layout, scalar, c32)),
+        "biquad_cq15_scalar" => family!("biquad", BiquadK::new(rng, layout, scalar, cq15)),
+        "biquad_real_scalar" => family!("biquad", BiquadRealK::<f32>::new(rng, layout, scalar)),
+        "biquad_real_q15_scalar" => family!("biquad", BiquadRealK::<Q15>::new(rng, layout, scalar)),
+        "fft_64" | "fft_64_scalar" => family!("fft", FftK::new(rng, 64)),
+        "fft_1024" | "fft_1024_scalar" => family!("fft", FftK::new(rng, 1024)),
+        "fft_4096" | "fft_4096_scalar" => family!("fft", FftK::new(rng, 4096)),
         "fft_cq15_1024" | "fft_cq15_1024_scalar" => {
-            Box::new(FftQ15K::new(rng, 1024, Scaling::BlockFloat, 8000.0))
+            family!("fft", FftQ15K::new(rng, 1024, Scaling::BlockFloat, 8000.0))
         }
         "fft_cq15_1024_default" | "fft_cq15_1024_default_scalar" => {
-            Box::new(FftQ15K::new(rng, 1024, Scaling::Default, 8000.0))
+            family!("fft", FftQ15K::new(rng, 1024, Scaling::Default, 8000.0))
         }
-        "rfft_1024" | "rfft_1024_scalar" => Box::new(RfftK::new(rng, 1024)),
-        "dot" => Box::new(DotC32K::new(rng, layout, simd)),
-        "dot_cq15" => Box::new(DotCq15K::new(rng, layout, simd)),
-        "dot_real" => Box::new(DotF32K::new(rng, layout, simd)),
-        "dot_real_q15" => Box::new(DotQ15K::new(rng, layout, simd)),
-        "add" | "add_scalar" => Box::new(ComplexC32K::new(rng, layout, entry, Op::Add)),
-        "add_cq15" | "add_cq15_scalar" => Box::new(ComplexCq15K::new(rng, layout, entry, Op::Add)),
-        "add_real" | "add_real_scalar" => Box::new(RealF32K::new(rng, layout, entry, Op::Add)),
+        "rfft_1024" | "rfft_1024_scalar" => family!("fft", RfftK::new(rng, 1024)),
+        "dot" => family!("dot", DotC32K::new(rng, layout, simd)),
+        "dot_cq15" => family!("dot", DotCq15K::new(rng, layout, simd)),
+        "dot_real" => family!("dot", DotF32K::new(rng, layout, simd)),
+        "dot_real_q15" => family!("dot", DotQ15K::new(rng, layout, simd)),
+        "add" | "add_scalar" => family!("math", ComplexC32K::new(rng, layout, entry, Op::Add)),
+        "add_cq15" | "add_cq15_scalar" => {
+            family!("math", ComplexCq15K::new(rng, layout, entry, Op::Add))
+        }
+        "add_real" | "add_real_scalar" => {
+            family!("math", RealF32K::new(rng, layout, entry, Op::Add))
+        }
         "add_real_q15" | "add_real_q15_scalar" => {
-            Box::new(RealQ15K::new(rng, layout, entry, Op::Add))
+            family!("math", RealQ15K::new(rng, layout, entry, Op::Add))
         }
-        "mul" | "mul_scalar" => Box::new(ComplexC32K::new(rng, layout, entry, Op::Mul)),
-        "mul_cq15" | "mul_cq15_scalar" => Box::new(ComplexCq15K::new(rng, layout, entry, Op::Mul)),
-        "mul_real" | "mul_real_scalar" => Box::new(RealF32K::new(rng, layout, entry, Op::Mul)),
+        "mul" | "mul_scalar" => family!("math", ComplexC32K::new(rng, layout, entry, Op::Mul)),
+        "mul_cq15" | "mul_cq15_scalar" => {
+            family!("math", ComplexCq15K::new(rng, layout, entry, Op::Mul))
+        }
+        "mul_real" | "mul_real_scalar" => {
+            family!("math", RealF32K::new(rng, layout, entry, Op::Mul))
+        }
         "mul_real_q15" | "mul_real_q15_scalar" => {
-            Box::new(RealQ15K::new(rng, layout, entry, Op::Mul))
+            family!("math", RealQ15K::new(rng, layout, entry, Op::Mul))
         }
-        "oscillate" | "oscillate_scalar" => Box::new(OscC32K::new(layout, entry)),
-        "oscillate_cq15" | "oscillate_cq15_scalar" => Box::new(OscCq15K::new(layout, entry)),
-        "interleave" | "interleave_scalar" => Box::new(SplitC32K::new(rng, layout, entry, false)),
+        "oscillate" | "oscillate_scalar" => family!("math", OscC32K::new(layout, entry)),
+        "oscillate_cq15" | "oscillate_cq15_scalar" => family!("math", OscCq15K::new(layout, entry)),
+        "interleave" | "interleave_scalar" => {
+            family!("math", SplitC32K::new(rng, layout, entry, false))
+        }
         "interleave_cq15" | "interleave_cq15_scalar" => {
-            Box::new(SplitCq15K::new(rng, layout, entry, false))
+            family!("math", SplitCq15K::new(rng, layout, entry, false))
         }
         "deinterleave" | "deinterleave_scalar" => {
-            Box::new(SplitC32K::new(rng, layout, entry, true))
+            family!("math", SplitC32K::new(rng, layout, entry, true))
         }
         "deinterleave_cq15" | "deinterleave_cq15_scalar" => {
-            Box::new(SplitCq15K::new(rng, layout, entry, true))
+            family!("math", SplitCq15K::new(rng, layout, entry, true))
         }
-        "scale" => Box::new(ScaleK::new(rng, layout, simd)),
-        "scale_cq15" => Box::new(ScaleCq15K::new(rng, layout, simd)),
-        "dot_scalar" => Box::new(DotC32K::new(rng, layout, scalar)),
-        "dot_cq15_scalar" => Box::new(DotCq15K::new(rng, layout, scalar)),
-        "dot_real_scalar" => Box::new(DotF32K::new(rng, layout, scalar)),
-        "dot_real_q15_scalar" => Box::new(DotQ15K::new(rng, layout, scalar)),
-        "scale_scalar" => Box::new(ScaleK::new(rng, layout, scalar)),
-        "scale_cq15_scalar" => Box::new(ScaleCq15K::new(rng, layout, scalar)),
-        "fir_cq15" => Box::new(FirFamK::<CQ15>::new(rng, layout, Mode::Fir, Entry::Simd)),
-        "fir_decimate_cq15" => Box::new(FirFamK::<CQ15>::new(
-            rng,
-            layout,
-            Mode::Decimate,
-            Entry::Simd,
-        )),
-        "fir_interpolate_cq15" => Box::new(FirFamK::<CQ15>::new(
-            rng,
-            layout,
-            Mode::Interpolate,
-            Entry::Simd,
-        )),
-        "resample_cq15" => Box::new(FirFamK::<CQ15>::new(
-            rng,
-            layout,
-            Mode::Resample,
-            Entry::Simd,
-        )),
-        "fir_scalar" => Box::new(FirFamK::<C32>::new(rng, layout, Mode::Fir, Entry::Scalar)),
-        "fir_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(rng, layout, Mode::Fir, Entry::Scalar)),
-        "fir_decimate_scalar" => Box::new(FirFamK::<C32>::new(
-            rng,
-            layout,
-            Mode::Decimate,
-            Entry::Scalar,
-        )),
-        "fir_decimate_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(
-            rng,
-            layout,
-            Mode::Decimate,
-            Entry::Scalar,
-        )),
-        "fir_interpolate_scalar" => Box::new(FirFamK::<C32>::new(
-            rng,
-            layout,
-            Mode::Interpolate,
-            Entry::Scalar,
-        )),
-        "fir_interpolate_short_scalar" => Box::new(FirFamK::<C32>::new(
-            rng,
-            layout,
-            Mode::InterpolateShort,
-            Entry::Scalar,
-        )),
-        "fir_interpolate_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(
-            rng,
-            layout,
-            Mode::Interpolate,
-            Entry::Scalar,
-        )),
-        "resample_scalar" => Box::new(FirFamK::<C32>::new(
-            rng,
-            layout,
-            Mode::Resample,
-            Entry::Scalar,
-        )),
-        "resample_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(
-            rng,
-            layout,
-            Mode::Resample,
-            Entry::Scalar,
-        )),
-        "fir_interpolate_real_scalar" => Box::new(FirFamK::<f32>::new(
-            rng,
-            layout,
-            Mode::Interpolate,
-            Entry::Scalar,
-        )),
-        "fir_interpolate_real_q15_scalar" => Box::new(FirFamK::<Q15>::new(
-            rng,
-            layout,
-            Mode::Interpolate,
-            Entry::Scalar,
-        )),
-        "resample_real_scalar" => Box::new(FirFamK::<f32>::new(
-            rng,
-            layout,
-            Mode::Resample,
-            Entry::Scalar,
-        )),
-        "resample_real_q15_scalar" => Box::new(FirFamK::<Q15>::new(
-            rng,
-            layout,
-            Mode::Resample,
-            Entry::Scalar,
-        )),
-        "fft_cq15_1024_full_scale" => Box::new(FftQ15K::new(rng, 1024, Scaling::Default, 32767.0)),
-        _ => return None,
-    })
+        "scale" => family!("dot", ScaleK::new(rng, layout, simd)),
+        "scale_cq15" => family!("dot", ScaleCq15K::new(rng, layout, simd)),
+        "dot_scalar" => family!("dot", DotC32K::new(rng, layout, scalar)),
+        "dot_cq15_scalar" => family!("dot", DotCq15K::new(rng, layout, scalar)),
+        "dot_real_scalar" => family!("dot", DotF32K::new(rng, layout, scalar)),
+        "dot_real_q15_scalar" => family!("dot", DotQ15K::new(rng, layout, scalar)),
+        "scale_scalar" => family!("dot", ScaleK::new(rng, layout, scalar)),
+        "scale_cq15_scalar" => family!("dot", ScaleCq15K::new(rng, layout, scalar)),
+        "fir_cq15" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Fir, Entry::Simd)
+        ),
+        "fir_decimate_cq15" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Decimate, Entry::Simd,)
+        ),
+        "fir_interpolate_cq15" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Interpolate, Entry::Simd,)
+        ),
+        "resample_cq15" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Resample, Entry::Simd,)
+        ),
+        "fir_scalar" => family!(
+            "fir",
+            FirFamK::<C32>::new(rng, layout, Mode::Fir, Entry::Scalar)
+        ),
+        "fir_cq15_scalar" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Fir, Entry::Scalar)
+        ),
+        "fir_decimate_scalar" => family!(
+            "fir",
+            FirFamK::<C32>::new(rng, layout, Mode::Decimate, Entry::Scalar,)
+        ),
+        "fir_decimate_cq15_scalar" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Decimate, Entry::Scalar,)
+        ),
+        "fir_interpolate_scalar" => family!(
+            "fir",
+            FirFamK::<C32>::new(rng, layout, Mode::Interpolate, Entry::Scalar,)
+        ),
+        "fir_interpolate_short_scalar" => family!(
+            "fir",
+            FirFamK::<C32>::new(rng, layout, Mode::InterpolateShort, Entry::Scalar,)
+        ),
+        "fir_interpolate_cq15_scalar" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Interpolate, Entry::Scalar,)
+        ),
+        "resample_scalar" => family!(
+            "fir",
+            FirFamK::<C32>::new(rng, layout, Mode::Resample, Entry::Scalar,)
+        ),
+        "resample_cq15_scalar" => family!(
+            "fir",
+            FirFamK::<CQ15>::new(rng, layout, Mode::Resample, Entry::Scalar,)
+        ),
+        "fir_interpolate_real_scalar" => family!(
+            "fir",
+            FirFamK::<f32>::new(rng, layout, Mode::Interpolate, Entry::Scalar,)
+        ),
+        "fir_interpolate_real_q15_scalar" => family!(
+            "fir",
+            FirFamK::<Q15>::new(rng, layout, Mode::Interpolate, Entry::Scalar,)
+        ),
+        "resample_real_scalar" => family!(
+            "fir",
+            FirFamK::<f32>::new(rng, layout, Mode::Resample, Entry::Scalar,)
+        ),
+        "resample_real_q15_scalar" => family!(
+            "fir",
+            FirFamK::<Q15>::new(rng, layout, Mode::Resample, Entry::Scalar,)
+        ),
+        "fft_cq15_1024_full_scale" => {
+            family!("fft", FftQ15K::new(rng, 1024, Scaling::Default, 32767.0))
+        }
+        _ => Err(Unprepared::Unknown),
+    }
 }
 
 /// SDE's SSC marker that starts the counted region (`count run` puts it after the warm-up).
@@ -1427,18 +1648,6 @@ pub fn region_stop() {
 // into the measurement loops: the kernel's code is then compiled the same however a loop around
 // it changes (inlined into `FftK::run`, the C32 FFT once moved by 0.35 instructions per sample
 // when only the loop changed), and each call is a real call, as the references' are.
-
-/// The constellation of a QAM entry of `costas` or `equalize` (its name without `_scalar`).
-fn qam_of(name: &str) -> sdrk_core::kernels::constellation::Qam {
-    use sdrk_core::kernels::constellation::Qam;
-    match name {
-        "costas_qam16" | "equalize_qam16" => Qam::Qam16,
-        "costas_qam64" | "equalize_qam64" => Qam::Qam64,
-        "costas_qam256" | "equalize_qam256" => Qam::Qam256,
-        "costas_qam1024" | "equalize_qam1024" => Qam::Qam1024,
-        other => unreachable!("no QAM entry {other}"),
-    }
-}
 
 /// The first `values` floats of `out` (at most `2 out.len()`).
 fn floats(out: &mut [C32], values: usize) -> &mut [f32] {

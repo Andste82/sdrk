@@ -38,17 +38,18 @@ use sdrk_blocks::{
     BiquadConfig, BiquadRealBlock, Block, BlockDescription, ChannelSelectBlock,
     ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, ConvertBlock, ConvertConfig,
     ConvertOutBlock, ConvertOutConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig,
-    DcBlockRealBlock, DdcBlock, DdcConfig, DecimateConfig, DeemphasisConfig, DelayConfig, DucBlock,
-    DucConfig, EqConstellation, EqualizeBlock, EqualizeConfig, Error, FirBlock, FirConfig,
-    FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig,
-    FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig,
-    FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameRotations,
-    FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig, HdlcDecodeBlock, HdlcDecodeConfig,
-    HdlcEncodeBlock, HdlcEncodeConfig, ImagPartBlock, InterpolateConfig, IqOffsetBlock,
-    IqOffsetConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
-    MorseEncodeConfig, MulBlock, MulRealBlock, Mutability, NcoBlock, NcoConfig, NcoRealBlock,
-    NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseRealBlock, OokDemodBlock,
-    OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamValue, PortType, PreemphLimitBlock,
+    DcBlockRealBlock, DdcBlock, DdcConfig, DecimateConfig, DeemphasisConfig, DelayConfig,
+    DemapOutput, DucBlock, DucConfig, EqConstellation, EqualizeBlock, EqualizeConfig, Error,
+    FftBlock, FftConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig,
+    FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig,
+    FmStereoRdsModBlock, FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig,
+    FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FskDemodBlock, FskDemodConfig,
+    FskModBlock, FskModConfig, HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock,
+    HdlcEncodeConfig, ImagPartBlock, InterpolateConfig, IqOffsetBlock, IqOffsetConfig,
+    MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
+    MulBlock, MulRealBlock, Mutability, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
+    NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseRealBlock, OokDemodBlock, OokDemodConfig,
+    OokModBlock, OokModConfig, ParamKind, ParamShape, ParamValue, PortType, PreemphLimitBlock,
     PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PulseKeyBlock,
     PulseKeyConfig, QamAcquireBlock, QamAcquireConfig, QamDemodConfig, QamFrameDecodeBlock,
     QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModConfig, QuadDemodConfig,
@@ -57,9 +58,10 @@ use sdrk_blocks::{
     ScaleBlock, ScaleConfig, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
     SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock, SpectrumConfig,
     SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig,
-    StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SymbolDemapBlock, SymbolDemapConfig,
+    StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
+    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SymbolDemapBlock, SymbolDemapConfig,
     SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolSyncBlock, SymbolSyncConfig,
-    Ted, ToComplexBlock, all_descriptions,
+    Ted, ToComplexBlock, ToLanesBlock, ToLanesConfig, all_descriptions,
 };
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
@@ -83,8 +85,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 92);
-    assert_eq!(all_descriptions().len(), 92);
+    assert_eq!(kinds.len(), 95);
+    assert_eq!(all_descriptions().len(), 95);
     for kind in [
         "convert",
         "convert_out",
@@ -151,6 +153,9 @@ fn every_kind_is_described_once() {
         "morse_decode",
         "channelize",
         "channel_select",
+        "to_lanes",
+        "fft",
+        "subcarrier_demap",
         "band_pulse_detect",
         "adsb_parse",
         "sensor_decode",
@@ -269,7 +274,7 @@ fn parameters_are_well_formed() {
                         || (o.starts_with(|c: char| c.is_ascii_digit())
                             && is_snake_case(&format!("x{o}")))));
                 }
-                ParamKind::Bool { .. } | ParamKind::Format => {}
+                ParamKind::Bool { .. } | ParamKind::Format | ParamKind::Structured(_) => {}
                 _ => panic!("{what}: new kind without a test"),
             }
         }
@@ -414,6 +419,13 @@ fn config_defaults_match_the_descriptions() {
         |n| ChannelSelectConfig::default().get(n),
         &[],
     );
+    defaults_match("to_lanes", |n| ToLanesConfig::default().get(n), &[]);
+    defaults_match("fft", |n| FftConfig::default().get(n), &[]);
+    defaults_match(
+        "subcarrier_demap",
+        |n| SubcarrierDemapConfig::default().get(n),
+        &[],
+    );
     defaults_match(
         "band_pulse_detect",
         |n| BandPulseDetectConfig::default().get(n),
@@ -460,6 +472,15 @@ fn config_round_trip(
 ) {
     let d = find(kind);
     for p in d.params {
+        // A structured parameter is a field of the config and has no `ParamValue`.
+        if matches!(p.kind, ParamKind::Structured(_)) {
+            assert_eq!(get(p.name), Err(Error::WrongParamType));
+            assert_eq!(
+                set(p.name, ParamValue::Bool(true)),
+                Err(Error::WrongParamType)
+            );
+            continue;
+        }
         let given = samples.iter().find(|(n, _)| *n == p.name).map(|(_, v)| *v);
         let sample = given.unwrap_or_else(|| match p.kind {
             ParamKind::F64 { min, max, .. } => ParamValue::F64(min + (max - min) / 3.0),
@@ -580,6 +601,9 @@ fn configs_accept_every_described_parameter() {
     round_trip!("morse_decode", MorseDecodeConfig);
     round_trip!("channelize", ChannelizeConfig);
     round_trip!("channel_select", ChannelSelectConfig);
+    round_trip!("to_lanes", ToLanesConfig<'_>);
+    round_trip!("fft", FftConfig);
+    round_trip!("subcarrier_demap", SubcarrierDemapConfig<'_>);
     round_trip!("band_pulse_detect", BandPulseDetectConfig);
     round_trip!("adsb_parse", AdsbParseConfig);
     round_trip!("sensor_decode", SensorDecodeConfig);
@@ -599,6 +623,10 @@ fn check_block_params<B: Block>(kind: &str, block: &mut B) {
     let d = find(kind);
     assert_eq!(block.description().kind, kind);
     for p in d.params {
+        if matches!(p.kind, ParamKind::Structured(_)) {
+            assert_eq!(block.param(p.name), Err(Error::WrongParamType));
+            continue;
+        }
         let value = block
             .param(p.name)
             .unwrap_or_else(|e| panic!("{kind}.{}: {e}", p.name));
@@ -976,6 +1004,31 @@ fn blocks_accept_and_report_every_described_parameter() {
         &mut ChannelSelectBlock::new(&ChannelSelectConfig { channel: -3 }, 16).unwrap(),
     );
     check_block_params(
+        "to_lanes",
+        &mut ToLanesBlock::new(&ToLanesConfig::dab_mode1(), &mut s).unwrap(),
+    );
+    check_block_params(
+        "fft",
+        &mut FftBlock::new(&FftConfig::default(), 16, &mut s).unwrap(),
+    );
+    let demap = SubcarrierDemapConfig::dab_mode1();
+    check_block_params(
+        "subcarrier_demap",
+        &mut SubcarrierDemapBlock::new(&demap, 2048, &mut s).unwrap(),
+    );
+    check_block_params(
+        "subcarrier_demap",
+        &mut SubcarrierDemapLanesBlock::new(
+            &SubcarrierDemapConfig {
+                output: DemapOutput::Lanes,
+                ..demap
+            },
+            2048,
+            &mut s,
+        )
+        .unwrap(),
+    );
+    check_block_params(
         "band_pulse_detect",
         &mut BandPulseDetectBlock::new(
             &BandPulseDetectConfig::default(),
@@ -1225,8 +1278,12 @@ fn the_symbol_kinds_describe_their_ports_and_parameters() {
     assert_eq!(
         names,
         [
+            ("preset", Mutability::Build),
             ("constellation", Mutability::Build),
             ("scale", Mutability::Runtime),
+            ("bit_order", Mutability::Build),
+            ("planar_block", Mutability::Build),
+            ("invert", Mutability::Build),
         ]
     );
     assert_eq!(
@@ -2101,6 +2158,17 @@ fn kind_text(k: &ParamKind) -> String {
             options[usize::from(*default)]
         ),
         ParamKind::Format => "sample format name, no default".to_string(),
+        ParamKind::Structured(ParamShape::FrameSegments) => {
+            "list of `{len, keep}`, default empty".to_string()
+        }
+        ParamKind::Structured(ParamShape::CarrierRanges) => {
+            "list of `[first, last]`, default empty".to_string()
+        }
+        ParamKind::Structured(ParamShape::Permutation) => {
+            "none / bit_reverse / `{table: [...]}` / `{lcg: {a, c, modulus, keep_min, keep_max, \
+             skip}}`, default none"
+                .to_string()
+        }
         _ => "?".to_string(),
     }
 }

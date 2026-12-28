@@ -499,6 +499,7 @@ fn symbol_demap_fsk4_follows_the_table_at_corner_values() {
     let cfg = SymbolDemapConfig {
         constellation: SymbolDemapConstellation::Fsk4,
         scale: 2.0,
+        ..SymbolDemapConfig::default()
     };
     let mut slice = SymbolDemapBlock::<f32, _>::new(&cfg, rate(1200), &mut VecStorage).unwrap();
     let third = 1.0f32 / 3.0;

@@ -1,0 +1,820 @@
+//! `to_lanes`: a stream cut into symbols, one step of a lane stream per symbol without its guard
+//! interval, with a frame pattern and the tag of every step.
+
+use sdrk_core::C32;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_proto::dab::{MODE_I, Mode};
+
+use super::{PRESET_DAB_MODE1, PRESET_OPTIONS, check_count, head, head_mut, tail, unknown};
+use crate::block::{Block, BlockTiming, ParamValue, check_runtime};
+use crate::describe::{
+    BlockDescription, LaneElem, Mutability, ParamDesc, ParamKind, ParamShape, PortDesc, PortType,
+    Unit,
+};
+use crate::error::{Error, Result};
+use crate::ports::{LANE_TAG_FRAME_START, Lanes, LanesMut};
+use crate::storage::{Plan, Storage};
+
+const GUARD_OPTIONS: &[&str] = &["cp", "zp", "none"];
+
+const MIN_FFT: usize = 16;
+const MAX_FFT: usize = 65_536;
+
+/// The largest number of symbols of a frame: the index of a step has 16 bits.
+const MAX_SYMBOLS: u64 = 65_536;
+
+/// The bit of a stored segment that says that it is kept; the others are its length.
+const KEEP: u32 = 1 << 31;
+
+/// Description of the `to_lanes` block.
+pub static DESCRIPTION: BlockDescription = BlockDescription {
+    kind: "to_lanes",
+    summary: "Cuts a stream into symbols without their guard interval, one lane step of fft_size \
+        samples per symbol.",
+    details: "Reads complex samples and writes a lane stream of width fft_size: each symbol of \
+        guard_len + fft_size samples gives one time step, the fft_size samples of its window \
+        (lane n is sample n of the window); fft follows. The guard interval precedes the useful \
+        part and is discarded, whether it is a cyclic prefix (cp) or silence (zp). The window \
+        starts at the end of the guard interval, or up to guard_len samples before it \
+        (window_offset below 0), which keeps echoes and timing errors of either sign inside a \
+        cyclic prefix and turns the carriers by a phase that is constant in time. frame describes \
+        a transmission frame as a list of segments, each kept (one symbol) or dropped (a null \
+        symbol, a preamble), and repeats; without it every symbol is kept. Every step carries a \
+        tag: with a frame the index of the symbol among the kept ones of its frame, and bit 31 on \
+        the first; without one 0. frame_start sets the input sample at which the next frame (or, \
+        without a frame pattern, the next symbol) starts: a synchroniser writes it while the \
+        block runs, the input up to it is discarded, a symbol in progress with it, and the \
+        pattern starts again. The output rate is the input rate times the kept symbols of a frame \
+        divided by the length of the frame; delay 0. The preset dab_mode1 sets the numbers of DAB \
+        transmission mode I at 2.048 MS/s.",
+    inputs: &[PortDesc {
+        name: "in",
+        types: &[PortType::C32],
+        description: "Complex samples at the sample rate of the transmission.",
+    }],
+    outputs: &[PortDesc {
+        name: "out",
+        types: &[PortType::Lanes {
+            elem: LaneElem::C32,
+            width_param: "fft_size",
+        }],
+        description: "One time step of fft_size samples per kept symbol, with its tag.",
+    }],
+    params: &[
+        ParamDesc {
+            name: "preset",
+            unit: Unit::None,
+            kind: ParamKind::Choice {
+                options: PRESET_OPTIONS,
+                default: 0,
+            },
+            typical: "dab_mode1 for DAB",
+            mutability: Mutability::Build,
+            description: "Sets fft_size, guard, guard_len and frame: none, or dab_mode1 (2048, cp, \
+                504, a dropped null symbol of 2656 samples and 76 kept symbols of 2552). A \
+                parameter given beside it wins.",
+        },
+        ParamDesc {
+            name: "fft_size",
+            unit: Unit::Samples,
+            kind: ParamKind::I64 {
+                min: MIN_FFT as i64,
+                max: MAX_FFT as i64,
+                default: None,
+            },
+            typical: "2048",
+            mutability: Mutability::Build,
+            description: "Length of the useful part of a symbol and width of the lane stream, a \
+                power of two. Required unless a preset gives it; there is no default.",
+        },
+        ParamDesc {
+            name: "guard",
+            unit: Unit::None,
+            kind: ParamKind::Choice {
+                options: GUARD_OPTIONS,
+                default: 0,
+            },
+            typical: "cp",
+            mutability: Mutability::Build,
+            description: "The guard interval in front of every symbol: cp (a cyclic prefix), zp \
+                (silence) or none (then guard_len is 0).",
+        },
+        ParamDesc {
+            name: "guard_len",
+            unit: Unit::Samples,
+            kind: ParamKind::I64 {
+                min: 0,
+                max: MAX_FFT as i64,
+                default: Some(0),
+            },
+            typical: "fft_size / 4",
+            mutability: Mutability::Build,
+            description: "Length of the guard interval, 0 to fft_size.",
+        },
+        ParamDesc {
+            name: "frame",
+            unit: Unit::None,
+            kind: ParamKind::Structured(ParamShape::FrameSegments),
+            typical: "empty by default; a dropped null symbol, then the kept symbols",
+            mutability: Mutability::Build,
+            description: "The frame as a list of segments {len, keep} that repeats: a kept segment \
+                is one symbol (len = guard_len + fft_size), a dropped one is skipped. Empty: every \
+                symbol is kept and there is no frame.",
+        },
+        ParamDesc {
+            name: "window_offset",
+            unit: Unit::Samples,
+            kind: ParamKind::I64 {
+                min: -(MAX_FFT as i64),
+                max: 0,
+                default: Some(0),
+            },
+            typical: "0; -guard_len / 2 with a cyclic prefix and echoes",
+            mutability: Mutability::Runtime,
+            description: "Start of the window relative to the end of the guard interval, \
+                -guard_len to 0; applies from the next symbol that starts.",
+        },
+        ParamDesc {
+            name: "frame_start",
+            unit: Unit::Samples,
+            kind: ParamKind::I64 {
+                min: 0,
+                max: i64::MAX,
+                default: Some(0),
+            },
+            typical: "0; written by a synchroniser",
+            mutability: Mutability::Runtime,
+            description: "Input sample, counted from the start or the last reset, at which the \
+                next frame starts. The input up to it is discarded and the pattern starts again; \
+                a sample that the block has already read is out of range.",
+        },
+    ],
+    required: &[],
+};
+
+/// The guard interval in front of every symbol.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
+pub enum Guard {
+    /// A cyclic prefix.
+    #[default]
+    Cp,
+    /// Silence (zero padding); discarded like a cyclic prefix.
+    Zp,
+    /// No guard interval.
+    None,
+}
+
+/// One segment of the frame of [`ToLanesConfig`].
+///
+/// ```
+/// use sdrk_blocks::FrameSegment;
+/// let null = FrameSegment { len: 2656, keep: false };
+/// assert!(!null.keep);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FrameSegment {
+    /// Length in samples, 1 to `2^31 - 1`.
+    pub len: u32,
+    /// Whether the segment is a symbol that gives a step.
+    pub keep: bool,
+}
+
+/// The segments of a transmission frame of `mode`, `N` = its symbols and the null symbol.
+const fn dab_frame<const N: usize>(mode: &Mode) -> [FrameSegment; N] {
+    let mut out = [FrameSegment {
+        len: mode.symbol_len() as u32,
+        keep: true,
+    }; N];
+    if let Some((first, _)) = out.split_first_mut() {
+        *first = FrameSegment {
+            len: mode.null_len as u32,
+            keep: false,
+        };
+    }
+    out
+}
+
+static DAB_MODE1_FRAME: [FrameSegment; MODE_I.symbols_per_frame + 1] = dab_frame(&MODE_I);
+
+/// Configuration of [`ToLanesBlock`]. The frame is borrowed; the block copies it into its
+/// storage.
+///
+/// ```
+/// use sdrk_blocks::ToLanesConfig;
+/// let cfg = ToLanesConfig::dab_mode1();
+/// assert_eq!((cfg.fft_size, cfg.guard_len, cfg.frame.len()), (2048, 504, 77));
+/// assert!(cfg.validate().is_ok());
+/// // No default for the size.
+/// assert!(ToLanesConfig::default().validate().is_err());
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToLanesConfig<'a> {
+    /// Length of the useful part, a power of two from 16 to 65 536 (0: not given).
+    pub fft_size: usize,
+    /// The guard interval.
+    pub guard: Guard,
+    /// Length of the guard interval, 0 to `fft_size`.
+    pub guard_len: usize,
+    /// The frame that repeats; empty: every symbol is kept.
+    pub frame: &'a [FrameSegment],
+    /// Start of the window relative to the end of the guard interval, `-guard_len` to 0.
+    pub window_offset: i64,
+    /// Input sample at which the first frame starts.
+    pub frame_start: u64,
+}
+
+impl Default for ToLanesConfig<'_> {
+    fn default() -> Self {
+        Self {
+            fft_size: 0,
+            guard: Guard::Cp,
+            guard_len: 0,
+            frame: &[],
+            window_offset: 0,
+            frame_start: 0,
+        }
+    }
+}
+
+/// `v` as a `usize` parameter.
+fn count_value(v: usize) -> ParamValue {
+    ParamValue::I64(i64::try_from(v).unwrap_or(i64::MAX))
+}
+
+impl ToLanesConfig<'_> {
+    /// The reason of the `InvalidParameter` of an `fft_size` that was not given.
+    pub const FFT_SIZE_MISSING: &'static str = "fft_size is required: give it or a preset";
+
+    /// DAB transmission mode I at 2.048 MS/s (the preset `dab_mode1`), the numbers of
+    /// [`sdrk_proto::dab::MODE_I`].
+    pub fn dab_mode1() -> Self {
+        let mut cfg = Self::default();
+        cfg.apply_dab_mode1();
+        cfg
+    }
+
+    fn apply_dab_mode1(&mut self) {
+        self.fft_size = MODE_I.fft_size;
+        self.guard = Guard::Cp;
+        self.guard_len = MODE_I.guard_len;
+        self.frame = &DAB_MODE1_FRAME;
+    }
+
+    /// Samples of one symbol, `guard_len + fft_size`.
+    pub const fn symbol_len(&self) -> usize {
+        self.guard_len.saturating_add(self.fft_size)
+    }
+
+    /// Samples of one frame and its kept symbols (without a frame: one symbol).
+    pub(crate) fn period(&self) -> (u64, u64) {
+        if self.frame.is_empty() {
+            return (self.symbol_len() as u64, 1);
+        }
+        self.frame.iter().fold((0u64, 0u64), |(len, kept), s| {
+            (
+                len.saturating_add(u64::from(s.len)),
+                kept + u64::from(s.keep),
+            )
+        })
+    }
+
+    /// The input that surely completes a step: the longest run of dropped samples between two
+    /// symbols, and one symbol.
+    pub fn min_input(&self) -> usize {
+        let (mut run, mut longest) = (0usize, 0usize);
+        // Twice, so that a run across the end of the frame counts whole.
+        for s in self.frame.iter().chain(self.frame) {
+            run = if s.keep {
+                0
+            } else {
+                run.saturating_add(s.len as usize)
+            };
+            longest = longest.max(run);
+        }
+        longest.saturating_add(self.symbol_len())
+    }
+
+    /// Checks the sizes, the frame and the window.
+    ///
+    /// # Errors
+    /// `InvalidParameter` for a missing `fft_size` or one that is not a power of two, for a
+    /// `guard_len` beside `guard` `none` and for a frame without a kept segment, with a kept
+    /// segment that is not one symbol long, with a segment of length 0 or above `2^31 - 1`, or
+    /// with more than 65 536 kept symbols; `OutOfRange` for `fft_size`, `guard_len`,
+    /// `window_offset` and `frame_start`.
+    pub fn validate(&self) -> Result<()> {
+        let invalid = |name, reason| Err(Error::InvalidParameter { name, reason });
+        if self.fft_size == 0 {
+            return invalid("fft_size", Self::FFT_SIZE_MISSING);
+        }
+        check_count("fft_size", self.fft_size, MIN_FFT, MAX_FFT)?;
+        if !self.fft_size.is_power_of_two() {
+            return invalid("fft_size", "the fft size must be a power of two");
+        }
+        check_count("guard_len", self.guard_len, 0, self.fft_size)?;
+        if self.guard == Guard::None && self.guard_len != 0 {
+            return invalid("guard_len", "guard none has no guard interval");
+        }
+        self.check_window(self.window_offset)?;
+        if i64::try_from(self.frame_start).is_err() {
+            return Err(Error::OutOfRange {
+                name: "frame_start",
+                min: 0.0,
+                max: i64::MAX as f64,
+                got: self.frame_start as f64,
+            });
+        }
+        for s in self.frame {
+            if s.len == 0 || s.len >= KEEP {
+                return invalid("frame", "a segment has 1 to 2147483647 samples");
+            }
+            if s.keep && s.len as usize != self.symbol_len() {
+                return invalid(
+                    "frame",
+                    "a kept segment is one symbol of guard_len + fft_size samples",
+                );
+            }
+        }
+        match self.period().1 {
+            0 => invalid("frame", "a frame keeps at least one symbol"),
+            1..=MAX_SYMBOLS => Ok(()),
+            _ => invalid("frame", "a frame keeps at most 65536 symbols"),
+        }
+    }
+
+    fn check_window(&self, offset: i64) -> Result<()> {
+        let min = -i64::try_from(self.guard_len).unwrap_or(i64::MAX);
+        if (min..=0).contains(&offset) {
+            Ok(())
+        } else {
+            Err(Error::OutOfRange {
+                name: "window_offset",
+                min: min as f64,
+                max: 0.0,
+                got: offset as f64,
+            })
+        }
+    }
+
+    /// Sets a parameter by its description name; checks kind and range. `preset` `dab_mode1` sets
+    /// the parameters it names, `none` changes nothing. `frame` is a structured parameter
+    /// (`WrongParamType`): assign the field.
+    ///
+    /// # Errors
+    /// `UnknownParameter`, `WrongParamType`, `OutOfRange`.
+    pub fn set(&mut self, name: &str, value: ParamValue) -> Result<()> {
+        let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
+        p.check(&value)?;
+        match p.name {
+            "preset" => {
+                if value.as_choice()? == PRESET_DAB_MODE1 {
+                    self.apply_dab_mode1();
+                }
+            }
+            "fft_size" => self.fft_size = value.as_usize()?,
+            "guard" => {
+                self.guard = match value.as_choice()? {
+                    1 => Guard::Zp,
+                    2 => Guard::None,
+                    _ => Guard::Cp,
+                };
+            }
+            "guard_len" => self.guard_len = value.as_usize()?,
+            "window_offset" => self.window_offset = value.as_i64()?,
+            "frame_start" => self.frame_start = value.as_i64()?.unsigned_abs(),
+            _ => return unknown(),
+        }
+        Ok(())
+    }
+
+    /// Current value of a parameter; `preset` is the preset whose values the configuration holds.
+    ///
+    /// # Errors
+    /// `UnknownParameter`; `WrongParamType` for `frame`, which has no [`ParamValue`].
+    pub fn get(&self, name: &str) -> Result<ParamValue> {
+        match name {
+            "preset" => {
+                let mut preset = *self;
+                preset.apply_dab_mode1();
+                Ok(ParamValue::Choice(if preset == *self {
+                    PRESET_DAB_MODE1
+                } else {
+                    0
+                }))
+            }
+            "fft_size" => Ok(count_value(self.fft_size)),
+            "guard" => Ok(ParamValue::Choice(match self.guard {
+                Guard::Cp => 0,
+                Guard::Zp => 1,
+                Guard::None => 2,
+            })),
+            "guard_len" => Ok(count_value(self.guard_len)),
+            "frame" => Err(Error::WrongParamType),
+            "window_offset" => Ok(ParamValue::I64(self.window_offset)),
+            "frame_start" => Ok(ParamValue::I64(
+                i64::try_from(self.frame_start).unwrap_or(i64::MAX),
+            )),
+            _ => unknown(),
+        }
+    }
+}
+
+/// Where the block stands in its input.
+#[derive(Debug, Clone, Copy)]
+enum Place {
+    /// Between two segments, or in a dropped one.
+    Skip {
+        /// Samples to discard.
+        left: u64,
+    },
+    /// `at` samples of a kept symbol are read; its window starts at `window`.
+    Symbol {
+        /// Samples of the symbol read so far.
+        at: usize,
+        /// First sample of the window.
+        window: usize,
+    },
+}
+
+/// Cuts a `C32` stream into symbols and writes the window of each as one step of a lane stream of
+/// width `fft_size`, with its tag (see [`Lanes`]).
+///
+/// The sample that completes a window is read only when the output has room for the step, so no
+/// finished step waits in the block. Storage: `fft_size` samples and the frame.
+///
+/// ```
+/// use sdrk_blocks::{
+///     AlignedBytes, ArenaStorage, Block, FrameSegment, LanesMut, ToLanesBlock, ToLanesConfig,
+/// };
+/// use sdrk_kernels::C32;
+/// // A null symbol of 10 samples, then two symbols of 4 + 16 samples.
+/// let symbol = FrameSegment { len: 20, keep: true };
+/// let frame = [FrameSegment { len: 10, keep: false }, symbol, symbol];
+/// let cfg = ToLanesConfig { fft_size: 16, guard_len: 4, frame: &frame, ..ToLanesConfig::default() };
+/// let mut mem = AlignedBytes([0u8; 256]);
+/// let mut arena = ArenaStorage::new(&mut mem.0);
+/// let mut block = ToLanesBlock::new(&cfg, &mut arena)?;
+/// let input: Vec<C32> = (0..50).map(|n| C32::new(n as f32, 0.0)).collect();
+/// let (mut data, mut tags) = ([C32::default(); 32], [0; 2]);
+/// let p = block.process(&input, LanesMut::new(&mut data, &mut tags, 16)?)?;
+/// assert_eq!((p.consumed, p.produced), (50, 2));
+/// assert_eq!((data[0].re, data[16].re), (14.0, 34.0)); // after the guard intervals
+/// assert_eq!(tags, [0x8000_0000, 1]);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub struct ToLanesBlock<S: Storage> {
+    fft_size: usize,
+    guard: Guard,
+    guard_len: usize,
+    preset: u16,
+    window_offset: i64,
+    /// The value of the parameter `frame_start`, and that of the construction (`reset`).
+    frame_start: u64,
+    first_start: u64,
+    /// The segments, the length with [`KEEP`]; empty without a frame.
+    frame: S::Buf<u32>,
+    /// Samples of a period of the pattern and its kept symbols.
+    period: (u64, u64),
+    min_input: usize,
+    /// The first samples of a window that a call did not complete.
+    held: S::Buf<C32>,
+    place: Place,
+    /// The segment that begins next.
+    next: usize,
+    /// Kept symbols of the current frame so far.
+    symbol: u32,
+    /// Samples read and steps written since the last reset.
+    read: u64,
+    steps: u64,
+    /// The input sample at which the pattern started last, and the steps before it.
+    base: (u64, u64),
+}
+
+impl<S: Storage> core::fmt::Debug for ToLanesBlock<S> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("ToLanesBlock")
+            .field("fft_size", &self.fft_size)
+            .field("guard_len", &self.guard_len)
+            .field("window_offset", &self.window_offset)
+            .field("place", &self.place)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<S: Storage> ToLanesBlock<S> {
+    /// Creates the block; `config.frame` is copied.
+    ///
+    /// # Errors
+    /// See [`ToLanesConfig::validate`]; `Storage` if the storage is too small.
+    pub fn new(config: &ToLanesConfig<'_>, storage: &mut S) -> Result<Self> {
+        config.validate()?;
+        let held = storage.alloc::<C32>(config.fft_size)?;
+        let mut frame = storage.alloc::<u32>(config.frame.len())?;
+        for (d, s) in frame.as_mut().iter_mut().zip(config.frame) {
+            *d = s.len | if s.keep { KEEP } else { 0 };
+        }
+        let mut block = Self {
+            fft_size: config.fft_size,
+            guard: config.guard,
+            guard_len: config.guard_len,
+            preset: config.get("preset")?.as_choice()?,
+            window_offset: config.window_offset,
+            frame_start: config.frame_start,
+            first_start: config.frame_start,
+            frame,
+            period: config.period(),
+            min_input: config.min_input(),
+            held,
+            place: Place::Skip { left: 0 },
+            next: 0,
+            symbol: 0,
+            read: 0,
+            steps: 0,
+            base: (0, 0),
+        };
+        block.reset();
+        Ok(block)
+    }
+
+    /// Bytes of storage that [`ToLanesBlock::new`] takes from an arena.
+    ///
+    /// # Errors
+    /// See [`ToLanesConfig::validate`].
+    pub fn storage_bytes(config: &ToLanesConfig<'_>) -> Result<usize> {
+        config.validate()?;
+        let mut plan = Plan::default();
+        plan.add::<C32>(config.fft_size)?;
+        plan.add::<u32>(config.frame.len())?;
+        Ok(plan.bytes())
+    }
+
+    /// The rate of the steps: `rate_in` times the kept symbols of a frame divided by its length.
+    ///
+    /// # Errors
+    /// See [`ToLanesConfig::validate`]; `Core` if the rate does not fit.
+    pub fn rate_out(config: &ToLanesConfig<'_>, rate_in: Rate) -> Result<Rate> {
+        config.validate()?;
+        let (len, kept) = config.period();
+        Ok(rate_in.scale(Ratio::new(kept, len)?)?)
+    }
+
+    /// The width of the output, `fft_size`.
+    pub fn width(&self) -> usize {
+        self.fft_size
+    }
+
+    /// The number of input samples read since the construction or the last reset: the smallest
+    /// `frame_start` that is not yet in the past.
+    pub fn position(&self) -> u64 {
+        self.read
+    }
+
+    fn check_start(&self, start: u64) -> Result<()> {
+        // The same value again changes nothing, also when the block has passed it.
+        if start >= self.read || start == self.frame_start {
+            Ok(())
+        } else {
+            Err(Error::OutOfRange {
+                name: "frame_start",
+                min: self.read as f64,
+                max: i64::MAX as f64,
+                got: start as f64,
+            })
+        }
+    }
+
+    /// Lets the pattern start at the input sample `start`, not before `self.read`.
+    fn start_at(&mut self, start: u64) {
+        self.frame_start = start;
+        self.place = Place::Skip {
+            left: start.saturating_sub(self.read),
+        };
+        self.next = 0;
+        self.symbol = 0;
+        self.base = (start, self.steps);
+    }
+
+    /// Enters the segment that begins next.
+    fn enter(&mut self) {
+        let frame = self.frame.as_ref();
+        let segment = if frame.is_empty() {
+            KEEP
+        } else {
+            if self.next >= frame.len() {
+                self.next = 0;
+                self.symbol = 0;
+            }
+            frame.get(self.next).copied().unwrap_or(KEEP)
+        };
+        if !frame.is_empty() {
+            self.next += 1;
+        }
+        self.place = if segment & KEEP == 0 {
+            Place::Skip {
+                left: u64::from(segment),
+            }
+        } else {
+            // `-guard_len <= window_offset <= 0`.
+            let early = usize::try_from(self.window_offset.unsigned_abs()).unwrap_or(0);
+            Place::Symbol {
+                at: 0,
+                window: self.guard_len.saturating_sub(early),
+            }
+        };
+    }
+
+    /// The tag of the symbol in progress.
+    fn tag(&self) -> u32 {
+        match self.symbol {
+            _ if self.frame.as_ref().is_empty() => 0,
+            0 => LANE_TAG_FRAME_START,
+            i => i,
+        }
+    }
+
+    /// The windows that end within the first `n` samples of the pattern.
+    fn windows_within(&self, n: u64) -> u64 {
+        let end = self
+            .guard_len
+            .saturating_add(self.fft_size)
+            .saturating_sub(usize::try_from(self.window_offset.unsigned_abs()).unwrap_or(0))
+            as u64;
+        let (len, kept) = self.period;
+        let len = len.max(1);
+        let mut rest = n % len;
+        let mut count = (n / len).saturating_mul(kept);
+        if self.frame.as_ref().is_empty() {
+            return count.saturating_add(u64::from(rest >= end));
+        }
+        for s in self.frame.as_ref() {
+            count = count.saturating_add(u64::from(s & KEEP != 0 && rest >= end));
+            rest = rest.saturating_sub(u64::from(s & !KEEP));
+        }
+        count
+    }
+}
+
+impl<S: Storage> Block for ToLanesBlock<S> {
+    type In = C32;
+    type Out = Lanes<C32>;
+
+    fn description(&self) -> &'static BlockDescription {
+        &DESCRIPTION
+    }
+
+    fn process(&mut self, input: &[C32], mut output: LanesMut<'_, C32>) -> Result<Progress> {
+        let n = self.fft_size;
+        if output.width() != n {
+            return Err(Error::Core(sdrk_core::Error::LengthMismatch {
+                expected: n,
+                got: output.width(),
+            }));
+        }
+        let room = output.steps();
+        let (mut pos, mut done) = (0usize, 0usize);
+        loop {
+            let rest = tail(input, pos)?;
+            let taken = match self.place {
+                Place::Skip { left: 0 } => {
+                    if rest.is_empty() {
+                        break;
+                    }
+                    self.enter();
+                    continue;
+                }
+                Place::Skip { left } => {
+                    let k = usize::try_from(left).unwrap_or(usize::MAX).min(rest.len());
+                    self.place = Place::Skip {
+                        left: left - k as u64,
+                    };
+                    k
+                }
+                Place::Symbol { at, window } => {
+                    let end = window + n;
+                    let len = self.guard_len + n;
+                    let k = if at < window {
+                        rest.len().min(window - at)
+                    } else if at < end {
+                        let filled = at - window;
+                        let mut k = rest.len().min(end - at);
+                        let step = if k == end - at && done < room {
+                            output.step_and_tag_mut(done)
+                        } else {
+                            None
+                        };
+                        if let Some((step, tag)) = step {
+                            // The window is complete: what earlier calls held, then the input.
+                            let held = head(self.held.as_ref(), filled)?;
+                            head_mut(step, filled)?.copy_from_slice(held);
+                            super::tail_mut(step, filled)?.copy_from_slice(head(rest, k)?);
+                            *tag = self.tag();
+                            done += 1;
+                            self.steps = self.steps.saturating_add(1);
+                            self.symbol = self.symbol.saturating_add(1);
+                        } else {
+                            // The last sample stays in the input until there is room.
+                            k = k.min(end - at - 1);
+                            let held = super::tail_mut(self.held.as_mut(), filled)?;
+                            head_mut(held, k)?.copy_from_slice(head(rest, k)?);
+                        }
+                        k
+                    } else {
+                        rest.len().min(len - at)
+                    };
+                    self.place = if at + k == len {
+                        Place::Skip { left: 0 }
+                    } else {
+                        Place::Symbol { at: at + k, window }
+                    };
+                    k
+                }
+            };
+            if taken == 0 {
+                break;
+            }
+            pos += taken;
+            self.read = self.read.saturating_add(taken as u64);
+        }
+        Ok(Progress {
+            consumed: pos,
+            produced: done,
+        })
+    }
+
+    fn timing(&self) -> BlockTiming {
+        BlockTiming {
+            ratio: Ratio::new(self.period.1, self.period.0).unwrap_or(Ratio::ONE),
+            kind: if self.frame.as_ref().is_empty() {
+                RatioKind::Constant
+            } else {
+                RatioKind::Variable
+            },
+            delay: Delay::ZERO,
+        }
+    }
+
+    /// Starts the input count at 0 again with the `frame_start` of the construction: one that was
+    /// written since counted from the start before.
+    fn reset(&mut self) {
+        self.read = 0;
+        self.steps = 0;
+        self.start_at(self.first_start);
+    }
+
+    fn set_param(&mut self, name: &str, value: ParamValue) -> Result<()> {
+        self.check_param(name, &value)?;
+        match name {
+            "window_offset" => self.window_offset = value.as_i64()?,
+            "frame_start" => {
+                let start = value.as_i64()?.unsigned_abs();
+                if start != self.frame_start {
+                    self.start_at(start);
+                }
+            }
+            _ => return unknown(),
+        }
+        Ok(())
+    }
+
+    fn param(&self, name: &str) -> Result<ParamValue> {
+        if name == "preset" {
+            return Ok(ParamValue::Choice(self.preset));
+        }
+        ToLanesConfig {
+            fft_size: self.fft_size,
+            guard: self.guard,
+            guard_len: self.guard_len,
+            frame: &[],
+            window_offset: self.window_offset,
+            frame_start: self.frame_start,
+        }
+        .get(name)
+    }
+
+    fn check_param(&self, name: &str, value: &ParamValue) -> Result<()> {
+        let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
+        check_runtime(p, value)?;
+        match p.name {
+            "window_offset" => ToLanesConfig {
+                fft_size: self.fft_size,
+                guard_len: self.guard_len,
+                ..ToLanesConfig::default()
+            }
+            .check_window(value.as_i64()?),
+            "frame_start" => self.check_start(value.as_i64()?.unsigned_abs()),
+            _ => Ok(()),
+        }
+    }
+
+    fn min_input(&self) -> usize {
+        self.min_input
+    }
+
+    /// The windows complete within the first `rel_in` samples, so that the step after them is the
+    /// first that holds sample `rel_in`.
+    fn map_index(&self, rel_in: u64) -> u64 {
+        let (start, before) = self.base;
+        before.saturating_add(self.windows_within(rel_in.saturating_sub(start)))
+    }
+}

@@ -1,6 +1,7 @@
 //! `symbol_demap`: symbols to soft bits (`f32`, a value above 0 means bit 1) for real levels, BPSK,
 //! QPSK, 4-FSK levels, 8PSK (max-log soft bits) and the square QAM of 16 to 1024 points
-//! (piecewise-linear max-log soft bits, the kernel `qam_soft_bits`). A stateless per-symbol map.
+//! (piecewise-linear max-log soft bits, the kernel `qam_soft_bits`). A per-symbol map; the bit
+//! order `planar` groups the bits of QPSK blocks.
 
 use core::marker::PhantomData;
 
@@ -8,7 +9,9 @@ use sdrk_core::C32;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
-use super::{multiply_rate, unknown};
+use sdrk_proto::dab::MODE_I;
+
+use super::{PRESET_DAB_MODE1, PRESET_OPTIONS, check_count, multiply_rate, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
 use crate::describe::{
     BlockDescription, Mutability, ParamDesc, ParamKind, PortDesc, PortType, Unit,
@@ -76,6 +79,11 @@ pub(crate) const PSK8_POINTS: [(f32, f32); 8] = [
 /// of 4-FSK.
 const TWO_THIRDS: f32 = 2.0 / 3.0;
 
+const BIT_ORDER_OPTIONS: &[&str] = &["interleaved", "planar"];
+
+/// The largest `planar_block`.
+const MAX_PLANAR_BLOCK: usize = 65_536;
+
 /// Smallest `scale` (B-symbol_demap-2).
 const MIN_SCALE: f64 = 1e-9;
 /// Largest `scale` (B-symbol_demap-2).
@@ -106,8 +114,12 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         ratios sets scale to 2 / sigma^2 of the noise per component. NaN and infinite \
         symbols pass through as NaN and infinite soft bits, except for 8psk: there an \
         infinite symbol, or one so large that its squared distances overflow (a part above \
-        about 1.8e19), gives NaN soft bits (inf - inf). No state, delay 0; the output \
-        rate is the symbol rate times the bits per symbol.",
+        about 1.8e19), gives NaN soft bits (inf - inf). invert negates every soft bit, for a \
+        mapping in which the bit 0 is the positive level (DAB). bit_order planar, for qpsk, \
+        groups the bits of each block of planar_block symbols: first the bits of all real parts, \
+        then those of all imaginary parts; bpsk has one bit per symbol and is not affected. The \
+        preset dab_mode1 sets the mapping of DAB transmission mode I. Delay 0; the output rate is \
+        the symbol rate times the bits per symbol.",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32, PortType::F32],
@@ -120,6 +132,18 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         description: "Soft bits, bits-per-symbol samples per input symbol; above 0 is a 1.",
     }],
     params: &[
+        ParamDesc {
+            name: "preset",
+            unit: Unit::None,
+            kind: ParamKind::Choice {
+                options: PRESET_OPTIONS,
+                default: 0,
+            },
+            typical: "dab_mode1 for DAB",
+            mutability: Mutability::Build,
+            description: "Sets constellation, bit_order, planar_block and invert: none, or \
+                dab_mode1 (qpsk, planar, 1536, true). A parameter given beside it wins.",
+        },
         ParamDesc {
             name: "constellation",
             unit: Unit::None,
@@ -147,6 +171,39 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             typical: "1.0; 2 / sigma^2 for log-likelihood ratios",
             mutability: Mutability::Runtime,
             description: "Factor of every soft bit.",
+        },
+        ParamDesc {
+            name: "bit_order",
+            unit: Unit::None,
+            kind: ParamKind::Choice {
+                options: BIT_ORDER_OPTIONS,
+                default: 0,
+            },
+            typical: "interleaved; planar for DAB",
+            mutability: Mutability::Build,
+            description: "interleaved (the bits of a symbol follow each other) or planar (per \
+                block of planar_block symbols first the bits of the real parts, then those of \
+                the imaginary parts; qpsk, and bpsk without effect).",
+        },
+        ParamDesc {
+            name: "planar_block",
+            unit: Unit::None,
+            kind: ParamKind::I64 {
+                min: 0,
+                max: MAX_PLANAR_BLOCK as i64,
+                default: Some(0),
+            },
+            typical: "0; the active carriers of an OFDM symbol with planar",
+            mutability: Mutability::Build,
+            description: "Symbols of a planar block; planar with qpsk needs at least 1.",
+        },
+        ParamDesc {
+            name: "invert",
+            unit: Unit::None,
+            kind: ParamKind::Bool { default: false },
+            typical: "false; true for DAB",
+            mutability: Mutability::Build,
+            description: "Negates every soft bit: swaps the bits 0 and 1 of the constellation.",
         },
     ],
     required: &[],
@@ -262,6 +319,18 @@ impl SymbolDemapConstellation {
     }
 }
 
+/// The order of the soft bits of [`SymbolDemapBlock`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
+pub enum BitOrder {
+    /// The bits of a symbol follow each other.
+    #[default]
+    Interleaved,
+    /// Per block of `planar_block` QPSK symbols first the bits of the real parts, then those of
+    /// the imaginary parts.
+    Planar,
+}
+
 /// Configuration of [`SymbolDemapBlock`].
 ///
 /// ```
@@ -277,6 +346,12 @@ pub struct SymbolDemapConfig {
     pub constellation: SymbolDemapConstellation,
     /// Factor of every soft bit (1e-9 to 1e9; changeable at run time).
     pub scale: f64,
+    /// The order of the soft bits.
+    pub bit_order: BitOrder,
+    /// Symbols of a planar block (0 to 65 536; at least 1 for `planar` with `qpsk`).
+    pub planar_block: usize,
+    /// Negates every soft bit.
+    pub invert: bool,
 }
 
 impl Default for SymbolDemapConfig {
@@ -284,6 +359,9 @@ impl Default for SymbolDemapConfig {
         Self {
             constellation: SymbolDemapConstellation::Bpsk,
             scale: 1.0,
+            bit_order: BitOrder::Interleaved,
+            planar_block: 0,
+            invert: false,
         }
     }
 }
@@ -302,15 +380,59 @@ fn check_scale(v: f64) -> Result<()> {
 }
 
 impl SymbolDemapConfig {
-    /// Checks the range of `scale`.
-    ///
-    /// # Errors
-    /// `OutOfRange` for `scale` outside 1e-9 to 1e9 (NaN included).
-    pub fn validate(&self) -> Result<()> {
-        check_scale(self.scale)
+    /// The mapping of DAB transmission mode I (the preset `dab_mode1`): QPSK whose bit 0 is the
+    /// positive level (EN 300 401, clause 14.5), planar per OFDM symbol.
+    pub fn dab_mode1() -> Self {
+        let mut cfg = Self::default();
+        cfg.apply_dab_mode1();
+        cfg
     }
 
-    /// Sets a parameter by its description name; checks kind and range.
+    fn apply_dab_mode1(&mut self) {
+        self.constellation = SymbolDemapConstellation::Qpsk;
+        self.bit_order = BitOrder::Planar;
+        self.planar_block = MODE_I.carriers;
+        self.invert = true;
+    }
+
+    /// Checks the ranges and the bit order.
+    ///
+    /// # Errors
+    /// `OutOfRange` for `scale` outside 1e-9 to 1e9 (NaN included) and for `planar_block` above
+    /// 65 536; `InvalidParameter` for `planar` with a constellation other than `qpsk` and `bpsk`
+    /// (`bit_order`) or, with `qpsk`, without a `planar_block`.
+    pub fn validate(&self) -> Result<()> {
+        check_scale(self.scale)?;
+        check_count("planar_block", self.planar_block, 0, MAX_PLANAR_BLOCK)?;
+        if self.bit_order == BitOrder::Planar {
+            match self.constellation {
+                SymbolDemapConstellation::Bpsk => {}
+                SymbolDemapConstellation::Qpsk if self.planar_block > 0 => {}
+                SymbolDemapConstellation::Qpsk => {
+                    return Err(Error::InvalidParameter {
+                        name: "planar_block",
+                        reason: "planar needs the number of symbols of a block",
+                    });
+                }
+                _ => {
+                    return Err(Error::InvalidParameter {
+                        name: "bit_order",
+                        reason: "planar is defined for qpsk and bpsk",
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The symbols of a planar block, if the block reorders its bits.
+    fn planar(&self) -> Option<usize> {
+        (self.bit_order == BitOrder::Planar && self.constellation == SymbolDemapConstellation::Qpsk)
+            .then_some(self.planar_block)
+    }
+
+    /// Sets a parameter by its description name; checks kind and range. `preset` `dab_mode1` sets
+    /// the parameters it names, `none` changes nothing.
     ///
     /// # Errors
     /// `UnknownParameter`, `WrongParamType`, `OutOfRange`.
@@ -318,23 +440,54 @@ impl SymbolDemapConfig {
         let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
         p.check(&value)?;
         match p.name {
+            "preset" => {
+                if value.as_choice()? == PRESET_DAB_MODE1 {
+                    self.apply_dab_mode1();
+                }
+            }
             "constellation" => {
                 self.constellation = SymbolDemapConstellation::from_index(value.as_choice()?);
             }
             "scale" => self.scale = value.as_f64()?,
+            "bit_order" => {
+                self.bit_order = if value.as_choice()? == 1 {
+                    BitOrder::Planar
+                } else {
+                    BitOrder::Interleaved
+                };
+            }
+            "planar_block" => self.planar_block = value.as_usize()?,
+            "invert" => self.invert = value.as_bool()?,
             _ => return unknown(),
         }
         Ok(())
     }
 
-    /// Current value of a parameter.
+    /// Current value of a parameter; `preset` is the preset whose values the configuration holds.
     ///
     /// # Errors
     /// `UnknownParameter`.
     pub fn get(&self, name: &str) -> Result<ParamValue> {
         match name {
+            "preset" => {
+                let mut preset = *self;
+                preset.apply_dab_mode1();
+                Ok(ParamValue::Choice(if preset == *self {
+                    PRESET_DAB_MODE1
+                } else {
+                    0
+                }))
+            }
             "constellation" => Ok(ParamValue::Choice(self.constellation.index())),
             "scale" => Ok(ParamValue::F64(self.scale)),
+            "bit_order" => Ok(ParamValue::Choice(match self.bit_order {
+                BitOrder::Interleaved => 0,
+                BitOrder::Planar => 1,
+            })),
+            "planar_block" => Ok(ParamValue::I64(
+                i64::try_from(self.planar_block).unwrap_or(i64::MAX),
+            )),
+            "invert" => Ok(ParamValue::Bool(self.invert)),
             _ => unknown(),
         }
     }
@@ -391,7 +544,12 @@ pub(crate) fn soft_bits<T: SymbolDemapElem>(scale: f32, input: &[T], output: &mu
 /// `E = 2`, 16-QAM `v`, `2 - |v|`; see
 /// [`SymbolDemapConstellation`]).
 /// A call takes `min(input.len(), output.len() / bits_per_symbol)` symbols. Timing: constant
-/// ratio `bits_per_symbol / 1`, delay 0. The block needs no storage.
+/// ratio `bits_per_symbol / 1`, delay 0. With `invert` every soft bit is negated.
+///
+/// `planar` with `qpsk` writes per block of `planar_block` symbols the bits of the real parts,
+/// then those of the imaginary parts, which it holds in a storage of `planar_block` values. The
+/// last symbol of a block stays in the input until its last bit is written. Every other
+/// configuration has no state and needs no storage.
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};
@@ -399,7 +557,11 @@ pub(crate) fn soft_bits<T: SymbolDemapElem>(scale: f32, input: &[T], output: &mu
 ///     ArenaStorage, Block, ParamValue, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
 /// };
 /// let mut arena = ArenaStorage::new(&mut []);
-/// let cfg = SymbolDemapConfig { constellation: SymbolDemapConstellation::Qpsk, scale: 2.0 };
+/// let cfg = SymbolDemapConfig {
+///     constellation: SymbolDemapConstellation::Qpsk,
+///     scale: 2.0,
+///     ..SymbolDemapConfig::default()
+/// };
 /// let mut demap = SymbolDemapBlock::<C32, _>::new(&cfg, Rate::hz(1200)?, &mut arena)?;
 /// let mut bits = [0.0f32; 4];
 /// let p = demap.process(&[C32::new(0.5, -1.0), C32::new(-0.25, 0.75)], &mut bits)?;
@@ -409,14 +571,77 @@ pub(crate) fn soft_bits<T: SymbolDemapElem>(scale: f32, input: &[T], output: &mu
 /// assert_eq!(bits, [2.0 * (0.5 * r2), 2.0 * (-1.0 * r2), 2.0 * (-0.25 * r2), 2.0 * (0.75 * r2)]);
 /// demap.set_param("scale", ParamValue::F64(1.0))?;
 /// // `real` needs f32 symbols
-/// let real = SymbolDemapConfig { constellation: SymbolDemapConstellation::Real, scale: 1.0 };
+/// let real = SymbolDemapConfig { constellation: SymbolDemapConstellation::Real, ..cfg };
 /// assert!(SymbolDemapBlock::<C32, _>::new(&real, Rate::hz(1200)?, &mut arena).is_err());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-#[derive(Debug)]
 pub struct SymbolDemapBlock<T: SymbolDemapElem, S: Storage> {
     config: SymbolDemapConfig,
-    _marker: PhantomData<fn() -> (T, S)>,
+    planar: Option<Planar<S>>,
+    _marker: PhantomData<fn() -> T>,
+}
+
+impl<T: SymbolDemapElem, S: Storage> core::fmt::Debug for SymbolDemapBlock<T, S> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("SymbolDemapBlock")
+            .field("config", &self.config)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The bit order `planar`: the soft bits of the imaginary parts of the block in progress.
+struct Planar<S: Storage> {
+    held: S::Buf<f32>,
+    /// Soft bits of the block written so far, below two per symbol.
+    at: usize,
+}
+
+impl<S: Storage> Planar<S> {
+    /// QPSK symbols to soft bits with the factor `s`, the values of `qam_soft_bits` in the
+    /// planar order.
+    fn process<T: SymbolDemapElem>(&mut self, s: f32, input: &[T], output: &mut [f32]) -> Progress {
+        let held = self.held.as_mut();
+        let block = held.len();
+        let (mut consumed, mut produced) = (0, 0);
+        loop {
+            let x = input.get(consumed..).unwrap_or_default();
+            let out = output.get_mut(produced..).unwrap_or_default();
+            // The last symbol of the block, still in the input, stands for the bits that wait.
+            if x.is_empty() || out.is_empty() {
+                break;
+            }
+            let n = if self.at < block {
+                let held = held.get_mut(self.at..).unwrap_or_default();
+                let n = x.len().min(out.len()).min(held.len());
+                for ((o, h), v) in out.iter_mut().zip(held).zip(x) {
+                    let (re, im) = v.parts();
+                    *o = s * (re * core::f32::consts::SQRT_2);
+                    *h = s * (im * core::f32::consts::SQRT_2);
+                }
+                consumed += n;
+                if self.at + n == block {
+                    consumed -= 1;
+                }
+                n
+            } else {
+                let held = held.get(self.at - block..).unwrap_or_default();
+                let n = out.len().min(held.len());
+                for (o, h) in out.iter_mut().zip(held) {
+                    *o = *h;
+                }
+                if n == held.len() {
+                    consumed += 1;
+                }
+                n
+            };
+            produced += n;
+            self.at += n;
+            if self.at == 2 * block {
+                self.at = 0;
+            }
+        }
+        Progress { consumed, produced }
+    }
 }
 
 impl<T: SymbolDemapElem, S: Storage> SymbolDemapBlock<T, S> {
@@ -434,27 +659,37 @@ impl<T: SymbolDemapElem, S: Storage> SymbolDemapBlock<T, S> {
         }
     }
 
-    /// Creates the block; it needs no storage.
+    /// Creates the block.
     ///
     /// # Errors
-    /// `OutOfRange` for `scale`; `InvalidParameter` for a constellation that does not take
-    /// `T` (`real` and `fsk4` need `f32`, `bpsk`, `qpsk`, `8psk` and `qam16` to `qam1024` need
-    /// `C32`).
-    pub fn new(config: &SymbolDemapConfig, _rate_in: Rate, _storage: &mut S) -> Result<Self> {
+    /// See [`SymbolDemapConfig::validate`]; `InvalidParameter` for a constellation that does not
+    /// take `T` (`real` and `fsk4` need `f32`, `bpsk`, `qpsk`, `8psk` and `qam16` to `qam1024`
+    /// need `C32`); `Storage` if the storage is too small.
+    pub fn new(config: &SymbolDemapConfig, _rate_in: Rate, storage: &mut S) -> Result<Self> {
         Self::check(config)?;
+        let planar = match config.planar() {
+            Some(block) => Some(Planar {
+                held: storage.alloc::<f32>(block)?,
+                at: 0,
+            }),
+            None => None,
+        };
         Ok(Self {
             config: *config,
+            planar,
             _marker: PhantomData,
         })
     }
 
-    /// Exact bytes of storage the block needs (zero).
+    /// Exact bytes of storage the block needs: 4 per symbol of a planar block, otherwise 0.
     ///
     /// # Errors
     /// As [`SymbolDemapBlock::new`].
     pub fn storage_bytes(config: &SymbolDemapConfig, _rate_in: Rate) -> Result<usize> {
         Self::check(config)?;
-        Ok(Plan::default().bytes())
+        let mut plan = Plan::default();
+        plan.add::<f32>(config.planar().unwrap_or(0))?;
+        Ok(plan.bytes())
     }
 
     /// Output rate: the input rate times the bits per symbol.
@@ -482,6 +717,10 @@ impl<T: SymbolDemapElem, S: Storage> Block for SymbolDemapBlock<T, S> {
 
     fn process(&mut self, input: &[T], output: &mut [f32]) -> Result<Progress> {
         let s = self.config.scale as f32;
+        let s = if self.config.invert { -s } else { s };
+        if let Some(planar) = &mut self.planar {
+            return Ok(planar.process(s, input, output));
+        }
         let n = match self.config.constellation {
             SymbolDemapConstellation::Qpsk => qam_soft_bits(Qam::Qpsk, s, input, output)?,
             SymbolDemapConstellation::Fsk4 => {
@@ -521,7 +760,11 @@ impl<T: SymbolDemapElem, S: Storage> Block for SymbolDemapBlock<T, S> {
         }
     }
 
-    fn reset(&mut self) {}
+    fn reset(&mut self) {
+        if let Some(planar) = &mut self.planar {
+            planar.at = 0;
+        }
+    }
 
     fn set_param(&mut self, name: &str, value: ParamValue) -> Result<()> {
         match runtime_param(&DESCRIPTION, name, &value)? {

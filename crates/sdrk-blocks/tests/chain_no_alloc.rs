@@ -17,8 +17,10 @@ use std::cell::Cell;
 
 use common::{Aligned, rate};
 use sdrk_blocks::{
-    ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FmDemodBlock,
-    FmDemodConfig, FrameOut, ParamValue, SpectrumBlock, SpectrumConfig, chain,
+    ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FftBlock,
+    FftConfig, FmDemodBlock, FmDemodConfig, FrameOut, LanesMut, LanesRef, Packet, ParamValue,
+    SpectrumBlock, SpectrumConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SymbolDemapBlock,
+    SymbolDemapConfig, ToLanesBlock, ToLanesConfig, chain,
 };
 use sdrk_kernels::{C32, CQ15};
 
@@ -166,5 +168,52 @@ fn a_chain_into_a_frame_block_does_not_allocate() {
         frames
     });
     assert!(frames > 100);
+    assert_eq!(allocations, 0);
+}
+
+#[test]
+fn the_symbols_of_ofdm_do_not_allocate() {
+    let mut mem = Aligned::new(1 << 16);
+    let mut arena = ArenaStorage::new(mem.bytes(1 << 16));
+    let mut cut = ToLanesBlock::new(&ToLanesConfig::dab_mode1(), &mut arena).unwrap();
+    let mut fft = FftBlock::new(&FftConfig::default(), 2048, &mut arena).unwrap();
+    let mut gather =
+        SubcarrierDemapBlock::new(&SubcarrierDemapConfig::dab_mode1(), 2048, &mut arena).unwrap();
+    let mut demap =
+        SymbolDemapBlock::<C32, _>::new(&SymbolDemapConfig::dab_mode1(), rate(1000), &mut arena)
+            .unwrap();
+    let input = vec![C32::new(0.5, -0.5); 4000];
+    let (mut a, mut b) = (vec![C32::default(); 4096], vec![C32::default(); 4096]);
+    let (mut tags_a, mut tags_b) = ([0; 2], [0; 2]);
+    let mut carriers = vec![C32::default(); 3072];
+    let mut bits = vec![0.0f32; 6144];
+    let mut packets = [Packet::default(); 2];
+    let (produced, allocations) = count_allocations(|| {
+        let mut produced = 0;
+        for i in 0..400usize {
+            let end = 1 + (i * 37) % 4000;
+            let out = LanesMut::new(&mut a, &mut tags_a, 2048).unwrap();
+            let steps = cut.process(&input[..end], out).unwrap().produced;
+            let step = LanesRef::new(&a[..steps * 2048], &tags_a[..steps], 2048).unwrap();
+            let out = LanesMut::new(&mut b, &mut tags_b, 2048).unwrap();
+            fft.process(step, out).unwrap();
+            let step = LanesRef::new(&b[..steps * 2048], &tags_b[..steps], 2048).unwrap();
+            let n = gather
+                .process(step, (&mut carriers, &mut packets))
+                .unwrap()
+                .produced;
+            produced += demap.process(&carriers[..n], &mut bits).unwrap().produced;
+            if i % 100 == 99 {
+                let start = i64::try_from(cut.position()).unwrap() + 50;
+                cut.set_param("frame_start", ParamValue::I64(start))
+                    .unwrap();
+            }
+        }
+        cut.reset();
+        gather.reset();
+        demap.reset();
+        produced
+    });
+    assert!(produced > 100_000, "{produced}");
     assert_eq!(allocations, 0);
 }

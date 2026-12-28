@@ -425,6 +425,7 @@ impl SymbolDemapQamBlockK {
         let cfg = SymbolDemapConfig {
             constellation,
             scale: 1.0,
+            ..SymbolDemapConfig::default()
         };
         let block = SymbolDemapBlock::new(
             &cfg,

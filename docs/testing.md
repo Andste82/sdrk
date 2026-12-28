@@ -37,7 +37,7 @@ The reference signal comes from the independent NumPy modulator `tests/golden/sd
 
 ## Channelizer tests
 
-The kernel `channelize` is tested in `sdrk-kernels-scalar/tests/kernels_channelize.rs`, `sdrk-kernels-simd/tests/channelize.rs` and `tests/suite/tests/golden_channelize.rs`; the lane streams in `sdrk-blocks/tests/lanes.rs` and `sdrk-pipeline/src/lanes_test.rs`; the kinds `channelize` and `channel_select` in `sdrk-blocks/tests/channelize_blocks.rs` and `sdrk-pipeline/tests/channelize_kinds.rs`. The flow `pmr446_monitor` runs on the NFM channel scenes of `sdrk_testkit::nfm::ChannelScene` (`sdrk-pipeline/tests/pmr446.rs`): a scene renders transmitters with tone, noise or silence audio from seeded streams, so it gives the same samples in any chunking.
+The kernel `channelize` is tested in `sdrk-kernels-scalar/tests/kernels_channelize.rs`, `sdrk-kernels-simd/tests/channelize.rs` and `tests/suite/tests/golden_channelize.rs`; the lane streams in `sdrk-blocks/tests/lanes.rs` and `sdrk-pipeline/src/lanes_test.rs`; the kinds `channelize` and `channel_select` in `sdrk-blocks/tests/channelize_blocks.rs` and `sdrk-pipeline/tests/channelize_kinds.rs`. The blocks and kinds of OFDM symbols (`to_lanes`, `fft`, `subcarrier_demap`, the planar order of `symbol_demap`) are tested in `sdrk-blocks/tests/ofdm_blocks.rs` and `sdrk-pipeline/tests/ofdm_kinds.rs`. The flow `pmr446_monitor` runs on the NFM channel scenes of `sdrk_testkit::nfm::ChannelScene` (`sdrk-pipeline/tests/pmr446.rs`): a scene renders transmitters with tone, noise or silence audio from seeded streams, so it gives the same samples in any chunking.
 
 ## ISM band transmissions
 

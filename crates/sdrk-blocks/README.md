@@ -215,6 +215,9 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `morse_decode` | Decodes Morse code (CW) from the envelope of a keyed carrier or tone to text packets. | `in`: f32 | `out`: packets | - |
 | `channelize` | Polyphase channelizer: splits a complex band into channels lanes of a lane stream at twice the channel spacing. | `in`: c32 | `out`: lanes&lt;c32&gt; | - |
 | `channel_select` | Copies one channel of a lane stream into an ordinary complex stream. | `in`: lanes&lt;c32&gt; | `out`: c32 | `channel` |
+| `to_lanes` | Cuts a stream into symbols without their guard interval, one lane step of fft_size samples per symbol. | `in`: c32 | `out`: lanes&lt;c32&gt; | - |
+| `fft` | Fast Fourier transform (fft) of every step of a lane stream: N samples in, N carriers out. | `in`: lanes&lt;c32&gt; | `out`: lanes&lt;c32&gt; | - |
+| `subcarrier_demap` | Reads the active carriers of every fft step in the order of a frequency interleaver. | `in`: lanes&lt;c32&gt; | `out`: c32, lanes&lt;c32&gt;; `tags`: packets | - |
 | `band_pulse_detect` | Detects short-range transmissions in every lane of a channelizer and emits their pulse trains as packets. | `in`: lanes&lt;c32&gt; | `out`: packets | - |
 | `adsb_parse` | Parses the frames of adsb_decode into aircraft messages as JSON text packets. | `in`: packets | `out`: packets | - |
 | `sensor_decode` | Decodes the pulse trains of band_pulse_detect into sensor readings as JSON text packets. | `in`: packets | `out`: packets | - |
@@ -374,8 +377,12 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `symbol_sync` | `damping` | - | build | f64, 0.1 to 4, default 0.7071 | 0.7071 |
 | `symbol_sync` | `max_deviation` | - | build | f64, 0 to 0.05, default 0.005 | 0.005 (5000 ppm) |
 | `symbol_sync` | `ted_gain` | - | build | f64, 0.000001 to 1000000, default 1 | 1.0 (the detector slope per symbol: about 1.08 for gardner and 1.78 for mm on a raised-cosine 0.35 input of amplitude 1) |
+| `symbol_demap` | `preset` | - | build | choice none / dab_mode1, default none | dab_mode1 for DAB |
 | `symbol_demap` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024 / real / fsk4, default bpsk | bpsk; real after an FSK discriminator, qpsk for QPSK, fsk4 for 4-FSK, 8psk for 8PSK, qam16 to qam1024 for QAM |
 | `symbol_demap` | `scale` | - | runtime | f64, 0.000000001 to 1000000000, default 1 | 1.0; 2 / sigma^2 for log-likelihood ratios |
+| `symbol_demap` | `bit_order` | - | build | choice interleaved / planar, default interleaved | interleaved; planar for DAB |
+| `symbol_demap` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
+| `symbol_demap` | `invert` | - | build | flag, default false | false; true for DAB |
 | `fsk_mod` | `levels` | - | build | integer, 2 to 4, default 2 | 2; 4 for M17 and DMR |
 | `fsk_mod` | `samples_per_symbol` | - | build | integer, 2 to 64, no default | 8; 4 before a duc |
 | `fsk_mod` | `deviation_hz` | Hz | runtime | f64, 0 to 1000000000000, no default | symbol rate / 2 for 2-FSK with h = 1, symbol rate / 4 for GMSK |
@@ -461,6 +468,20 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `channelize` | `stopband` | ratio | build | f64, 0.000001 to 1.5, default 1 | 1.0 (search grid), 0.6 (channel plan) |
 | `channelize` | `attenuation_db` | dB | build | f64, 20 to 120, default 60 | 60 |
 | `channel_select` | `channel` | - | build | integer, any value, no default | 0 (the centre channel), -1 the channel below |
+| `to_lanes` | `preset` | - | build | choice none / dab_mode1, default none | dab_mode1 for DAB |
+| `to_lanes` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
+| `to_lanes` | `guard` | - | build | choice cp / zp / none, default cp | cp |
+| `to_lanes` | `guard_len` | samples | build | integer, 0 to 65536, default 0 | fft_size / 4 |
+| `to_lanes` | `frame` | - | build | list of `{len, keep}`, default empty | empty by default; a dropped null symbol, then the kept symbols |
+| `to_lanes` | `window_offset` | samples | runtime | integer, -65536 to 0, default 0 | 0; -guard_len / 2 with a cyclic prefix and echoes |
+| `to_lanes` | `frame_start` | samples | runtime | integer, 0 to 9223372036854775807, default 0 | 0; written by a synchroniser |
+| `fft` | `shift` | - | build | flag, default false | false; true for a display from the lowest to the highest frequency |
+| `fft` | `scale` | - | build | choice none / unitary / inverse, default none | none |
+| `subcarrier_demap` | `preset` | - | build | choice none / dab_mode1, default none | dab_mode1 for DAB |
+| `subcarrier_demap` | `output` | - | build | choice stream / lanes, default stream | stream |
+| `subcarrier_demap` | `active` | - | build | list of `[first, last]`, default empty | empty by default, all carriers; [[-26, 26]] |
+| `subcarrier_demap` | `skip_dc` | - | build | flag, default true | true |
+| `subcarrier_demap` | `permutation` | - | build | none / bit_reverse / `{table: [...]}` / `{lcg: {a, c, modulus, keep_min, keep_max, skip}}`, default none | none by default; the frequency interleaver of the transmission |
 | `band_pulse_detect` | `modulation` | - | build | choice ook / fsk / auto, default auto | auto |
 | `band_pulse_detect` | `min_snr_db` | dB | runtime | f64, 0 to 60, default 9 | 9 |
 | `band_pulse_detect` | `min_pulse_us` | us | build | f64, 0.1 to 100000, default 40 | 40 |
@@ -481,6 +502,7 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `symbol_map` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024, default bpsk | bpsk; qpsk, 8psk or qam16 to qam1024 for more bits per symbol |
 | `symbol_map` | `differential` | - | build | flag, default false | false; true for a receiver without carrier recovery |
 | `symbol_map` | `variant` | - | build | choice plain / pi4, default plain | plain; pi4 for pi/4-DQPSK (TETRA) |
+| `symbol_map` | `invert` | - | build | flag, default false | false; true for a mapping whose bit 0 is the positive level |
 | `iq_offset` | `samples_per_symbol` | - | build | integer, 2 to 1024, no default | 8 (the samples per symbol of the modulator) |
 | `iq_offset` | `part` | - | build | choice imag / real, default imag | imag in a transmitter, real in a receiver |
 | `qam_acquire` | `correct` | - | build | flag, default false | false behind a receiver that takes the estimate; true in front of a costas |

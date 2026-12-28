@@ -63,7 +63,7 @@ fn the_kinds_are_registered_without_kernels() {
         assert!(f.kernels().is_empty(), "{kind}");
         assert_eq!(f.description().kind, kind);
     }
-    assert_eq!(registry.descriptions().count(), 92);
+    assert_eq!(registry.descriptions().count(), 95);
 }
 
 #[test]
@@ -212,6 +212,7 @@ fn the_chain_equals_the_blocks() {
         constellation: SymbolMapConstellation::Qpsk,
         differential: true,
         variant: SymbolMapVariant::Pi4,
+        ..SymbolMapConfig::default()
     };
     let mut map = SymbolMapBlock::<VecStorage>::new(&map_cfg, r, &mut VecStorage).unwrap();
     let mut points = vec![C32::default(); bits.len() / 2];

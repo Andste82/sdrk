@@ -164,6 +164,10 @@ impl Splitter<'_> {
             return;
         };
         let sample_type = match source.checked.output {
+            // The second output of a node carries packets.
+            _ if source.packets.is_some() && edge.from_port.as_deref() == source.packets_port => {
+                None
+            }
             PortKind::Stream(ty) => input_type(ty),
             // Lanes cannot cross groups: no pipeline input takes a lane stream.
             PortKind::Frames { .. } | PortKind::Lanes { .. } => None,
@@ -205,6 +209,7 @@ impl Splitter<'_> {
             from: edge.from.clone(),
             to: name.clone(),
             port: None,
+            from_port: edge.from_port.clone(),
         });
         let consumer = self.part(to_group);
         consumer.inputs.insert(
@@ -220,6 +225,7 @@ impl Splitter<'_> {
             from: name,
             to: edge.to.clone(),
             port: edge.port,
+            from_port: None,
         });
     }
 

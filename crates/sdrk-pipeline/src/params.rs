@@ -84,6 +84,7 @@ pub(crate) fn to_param(desc: &ParamDesc, value: &Value) -> Result<ParamValue, Pa
             ParamValue::Format(spec.to_format().map_err(ParamIssue::Invalid)?)
         }
         (ParamKind::Format, _) => return Err(ParamIssue::WrongType("a format name or object")),
+        // A structured parameter has no `ParamValue` (see `structured`); it is a build parameter.
         _ => return Err(ParamIssue::WrongType("a supported value")),
     };
     desc.check(&pv).map_err(ParamIssue::Range)?;
@@ -160,7 +161,11 @@ pub(crate) fn check_params<'a>(
             });
             continue;
         };
-        if let Err(issue) = to_param(p, value) {
+        let read = match p.kind {
+            ParamKind::Structured(shape) => crate::structured::parse(shape, value).map(|_| ()),
+            _ => to_param(p, value).map(|_| ()),
+        };
+        if let Err(issue) = read {
             let code = match &issue {
                 ParamIssue::WrongType(_) => DiagCode::WrongType,
                 ParamIssue::Invalid(_) => DiagCode::InvalidValue,

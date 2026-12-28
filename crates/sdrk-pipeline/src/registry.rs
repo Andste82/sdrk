@@ -15,17 +15,17 @@ use crate::kinds::{
     BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, ChannelSelectKind,
     ChannelizeKind, ConvertKind, ConvertOutKind, CorrelateKind, CostasKind, DcBlockKind, DdcKind,
     DecimateKind, DeemphasisKind, DelayKind, DepunctureKind, DucKind, EqualizeKind, Factory,
-    FirKind, FmDemodKind, FmModKind, FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind,
-    FrameDecodeKind, FrameEncodeKind, FskDemodKind, FskModKind, HalfbandDecimateKind,
-    HdlcDecodeKind, HdlcEncodeKind, ImagPartKind, InterpolateKind, IqOffsetKind, Kind, MagKind,
-    MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MulKind, NcoKind, NoiseBlankKind, NoiseKind,
-    OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
-    PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
-    QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind,
-    RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind, ScrambleKind,
-    SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumKind, SquelchKind, SsbDemodKind,
-    SsbModKind, StereoMatrixKind, StereoPllKind, SymbolDemapKind, SymbolMapKind, SymbolSyncKind,
-    ToComplexKind, ViterbiKind,
+    FftKind, FirKind, FmDemodKind, FmModKind, FmStereoDemodKind, FmStereoModKind,
+    FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind, FskDemodKind, FskModKind,
+    HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind, ImagPartKind, InterpolateKind,
+    IqOffsetKind, Kind, MagKind, MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MulKind,
+    NcoKind, NoiseBlankKind, NoiseKind, OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind,
+    PskModKind, PulseKeyKind, PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind,
+    QamDemodKind, QamFrameDecodeKind, QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind,
+    RdsDemodKind, RdsEncodeKind, RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind,
+    ScrambleKind, SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumKind, SquelchKind,
+    SsbDemodKind, SsbModKind, StereoMatrixKind, StereoPllKind, SubcarrierDemapKind,
+    SymbolDemapKind, SymbolMapKind, SymbolSyncKind, ToComplexKind, ToLanesKind, ViterbiKind,
 };
 use crate::model::{PipelineSpec, PortName, Precision};
 use crate::node::Node;
@@ -145,6 +145,9 @@ pub struct Checked {
     pub delay: Delay,
     /// Smallest input count that is guaranteed to produce an output (sizes the buffers).
     pub min_input: usize,
+    /// True if the node also writes packets to the second output of its description, beside the
+    /// samples of `output` (`tags` of `subcarrier_demap`).
+    pub packet_output: bool,
     pub(crate) config: Box<dyn Any + Send + Sync>,
 }
 
@@ -158,6 +161,7 @@ impl core::fmt::Debug for Checked {
             .field("taps", &self.taps)
             .field("delay", &self.delay)
             .field("min_input", &self.min_input)
+            .field("packet_output", &self.packet_output)
             .finish_non_exhaustive()
     }
 }
@@ -258,7 +262,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 92);
+/// assert_eq!(registry.descriptions().count(), 95);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -353,6 +357,9 @@ impl Registry {
         register::<MorseDecodeKind>(&mut factories);
         register::<ChannelizeKind>(&mut factories);
         register::<ChannelSelectKind>(&mut factories);
+        register::<ToLanesKind>(&mut factories);
+        register::<FftKind>(&mut factories);
+        register::<SubcarrierDemapKind>(&mut factories);
         register::<BandPulseDetectKind>(&mut factories);
         register::<AdsbParseKind>(&mut factories);
         register::<SensorDecodeKind>(&mut factories);

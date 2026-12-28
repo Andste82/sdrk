@@ -86,6 +86,13 @@ test("the ports of a node with two inputs and its alignment are written", async 
   for (const edge of file.edges) builder.edge(edge.from, edge.to, edge.port);
   for (const [name, spec] of Object.entries(file.outputs)) builder.output(name, spec);
   assert.deepStrictEqual(JSON.parse(builder.toJson()), file);
+  // The output port of the source, with and without an input port.
+  const ports = new module.FlowBuilder("t");
+  ports.edge("demap", "frames", undefined, "tags").edge("demap", "mix", "b", "out");
+  assert.deepStrictEqual(ports.toObject().edges, [
+    { from: "demap", to: "frames", from_port: "tags" },
+    { from: "demap", to: "mix", port: "b", from_port: "out" },
+  ]);
   // `align` is a node option.
   const plain = new module.FlowBuilder("t").node("sum", "add", {}, { align: "none" });
   assert.equal(plain.toObject().nodes.sum.align, "none");

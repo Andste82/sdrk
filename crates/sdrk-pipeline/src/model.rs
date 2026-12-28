@@ -697,6 +697,8 @@ pub enum AlignMode {
 /// assert_eq!(e.port, None);
 /// let e: EdgeSpec = serde_json::from_str(r#"{"from":"pilot","to":"pll","port":"b"}"#)?;
 /// assert_eq!(e.port, Some(PortName::B));
+/// let e: EdgeSpec = serde_json::from_str(r#"{"from":"demap","to":"frames","from_port":"tags"}"#)?;
+/// assert_eq!(e.from_port.as_deref(), Some("tags"));
 /// # Ok::<(), serde_json::Error>(())
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -710,6 +712,11 @@ pub struct EdgeSpec {
     /// Not allowed when the destination is an output.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<PortName>,
+    /// The output port of the source node, by its name in the description of the kind (for
+    /// example `"tags"` of `subcarrier_demap`); the first one when omitted. Not allowed when the
+    /// source is an input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_port: Option<String>,
 }
 
 impl EdgeSpec {
@@ -717,7 +724,7 @@ impl EdgeSpec {
     ///
     /// ```
     /// use sdrk_pipeline::{EdgeSpec, PortName};
-    /// let e = EdgeSpec { from: "x".into(), to: "y".into(), port: None };
+    /// let e = EdgeSpec { from: "x".into(), to: "y".into(), port: None, from_port: None };
     /// assert_eq!(e.port_or_default(), PortName::A);
     /// ```
     pub fn port_or_default(&self) -> PortName {

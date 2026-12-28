@@ -16,38 +16,41 @@ use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, AmModBlock, AmModConfig, AutoNotchConfig, AutoNotchRealBlock,
     BandPulseDetectBlock, BandPulseDetectConfig, BiquadBlock, BiquadConfig, BiquadRealBlock,
     BitDeinterleaveBlock, BitDescrambleBlock, BitInterleaveBlock, BitInterleaveConfig,
-    BitScrambleBlock, BitScrambleConfig, Block, BlockDescription, BlockSample, ChannelSelectBlock,
-    ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, ConvertBlock, ConvertConfig,
-    ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock, ConvertRealBlock, CorrelateBlock,
-    CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig, DcBlockRealBlock,
-    DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock, DeemphasisBlock,
-    DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig, DelayRealBlock,
-    DepunctureBlock, DesignSpec, DucBlock, DucConfig, EqualizeBlock, EqualizeConfig, FirBlock,
-    FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock,
-    FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock,
-    FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig,
-    FrameRotations, FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig,
-    HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock, HdlcDecodeBlock,
-    HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, ImagPartBlock, InterpolateBlock,
-    InterpolateConfig, InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig,
-    MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
-    MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig,
-    NoiseBlock, NoiseConfig, NoiseRealBlock, OokDemodBlock, OokDemodConfig, OokModBlock,
-    OokModConfig, ParamValue, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock,
-    PskDemodConfig, PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig,
-    PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock,
-    PunctureConfig, QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig,
-    QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig,
-    QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES,
-    RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock,
-    RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
+    BitScrambleBlock, BitScrambleConfig, Block, BlockDescription, BlockSample, CarrierRange,
+    ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, ConvertBlock,
+    ConvertConfig, ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock, ConvertRealBlock,
+    CorrelateBlock, CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig,
+    DcBlockRealBlock, DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock,
+    DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
+    DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DucBlock, DucConfig, EqualizeBlock,
+    EqualizeConfig, FftBlock, FftConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig,
+    FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock,
+    FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig, FrameDecodeBlock,
+    FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FrameSegment,
+    FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig, HalfbandDecimateBlock,
+    HalfbandDecimateConfig, HalfbandDecimateRealBlock, HdlcDecodeBlock, HdlcDecodeConfig,
+    HdlcEncodeBlock, HdlcEncodeConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig,
+    InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock,
+    MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig, MulBlock,
+    MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock,
+    NoiseConfig, NoiseRealBlock, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig,
+    ParamKind, ParamValue, Permutation, PortType, PreemphLimitBlock, PreemphLimitConfig,
+    PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PskVariant, PulseKeyBlock,
+    PulseKeyConfig, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig,
+    PunctureBlock, PunctureConfig, QamAcquireBlock, QamAcquireConfig, QamDemodBlock,
+    QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock,
+    QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig,
+    RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig,
+    RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
     ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig, ScrambleBlock,
     ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
     SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock, SpectrumConfig,
     SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig,
-    StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SymbolDemapBlock, SymbolDemapConfig,
+    StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
+    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SymbolDemapBlock, SymbolDemapConfig,
     SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
-    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ViterbiBlock, ViterbiConfig,
+    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock,
+    ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -56,10 +59,12 @@ use serde_json::{Map, Value};
 use crate::model::Precision;
 use crate::node::{
     ClockedNode, FrameNode, LanesNode, Node, PacketInNode, PacketOutNode, PairNode, StreamNode,
+    StreamPacketsNode,
 };
 use crate::params::{check_params, to_param};
 use crate::registry::{BlockFactory, Checked, PortKind, input_port_type, port_accepts};
 use crate::storage::VecStorage;
+use crate::structured::{self, PermutationSpec, Structured};
 use crate::validate::{DiagCode, Diagnostic};
 
 type BlockResult<T> = Result<T, sdrk_blocks::Error>;
@@ -94,6 +99,17 @@ pub(crate) trait Kind: Send + Sync + 'static {
     fn default_cfg() -> Self::Cfg;
     /// Sets one parameter (kind and absolute range are checked).
     fn set(cfg: &mut Self::Cfg, name: &str, value: ParamValue) -> BlockResult<()>;
+    /// Sets one structured parameter (`ParamKind::Structured`). The default has none.
+    fn set_structured(cfg: &mut Self::Cfg, name: &str, value: Structured) -> BlockResult<()> {
+        let _ = (cfg, name, value);
+        Err(sdrk_blocks::Error::UnknownParameter)
+    }
+    /// Whether the node also writes packets to the second output of the description. The
+    /// default does not.
+    fn packet_output(cfg: &Self::Cfg) -> bool {
+        let _ = cfg;
+        false
+    }
     /// Takes the width of the lane stream at port `a` before [`Kind::plan`] (only called for
     /// a kind whose port `a` accepts lanes). The default ignores it.
     fn input_width(cfg: &mut Self::Cfg, width: usize) -> BlockResult<()> {
@@ -186,11 +202,24 @@ fn parse_params<K: Kind>(
         return Err(diags);
     }
     let mut cfg = K::default_cfg();
-    for (name, value) in params {
-        if let Some(p) = desc.param(name)
-            && let Ok(pv) = to_param(p, value)
-            && let Err(e) = K::set(&mut cfg, name, pv)
-        {
+    // The preset first: a parameter given beside it wins.
+    let preset = |name: &str| name == "preset";
+    let first = params.iter().filter(|(k, _)| preset(k));
+    for (name, value) in first.chain(params.iter().filter(|(k, _)| !preset(k))) {
+        let Some(p) = desc.param(name) else {
+            continue;
+        };
+        let result = match p.kind {
+            ParamKind::Structured(shape) => match structured::parse(shape, value) {
+                Ok(v) => K::set_structured(&mut cfg, name, v),
+                Err(_) => continue,
+            },
+            _ => match to_param(p, value) {
+                Ok(v) => K::set(&mut cfg, name, v),
+                Err(_) => continue,
+            },
+        };
+        if let Err(e) = result {
             diags.push(set_error(name, &e));
         }
     }
@@ -248,6 +277,7 @@ impl<K: Kind> BlockFactory for Factory<K> {
             taps: f.taps,
             delay: f.delay,
             min_input: f.min_input,
+            packet_output: K::packet_output(&cfg),
             config: Box::new(Held {
                 cfg,
                 input,
@@ -3351,10 +3381,16 @@ impl Kind for SymbolDemapKind {
     fn kernels() -> &'static [&'static str] {
         &[]
     }
-    /// `qpsk` and `qam16` to `qam1024` call the kernel `qam_soft_bits` (K-qam_soft_bits-1,
-    /// K-qam_soft_bits-6); the other constellations call no kernel.
+    /// `qpsk` (`interleaved`) and `qam16` to `qam1024` call the kernel `qam_soft_bits`
+    /// (K-qam_soft_bits-1, K-qam_soft_bits-6); the others call no kernel.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
-        match params.get("constellation").and_then(Value::as_str) {
+        let text = |name: &str| params.get(name).and_then(Value::as_str);
+        let dab = text("preset") == Some("dab_mode1");
+        let preset = |v: &'static str| dab.then_some(v);
+        // The planar order writes its bits itself.
+        let planar = text("bit_order").or(preset("planar")) == Some("planar");
+        match text("constellation").or(preset("qpsk")) {
+            Some("qpsk") if planar => Self::kernels(),
             Some("qpsk" | "qam16" | "qam64" | "qam256" | "qam1024") => &["qam_soft_bits"],
             _ => Self::kernels(),
         }
@@ -5282,6 +5318,305 @@ impl Kind for ChannelSelectKind {
             &cfg.config,
             cfg.width,
         )?)))
+    }
+}
+
+// ------------------------------------------------------------------ to_lanes
+
+/// The configuration of `to_lanes` with a frame of its own.
+#[derive(Debug, Clone)]
+pub(crate) struct ToLanesCfg {
+    config: ToLanesConfig<'static>,
+    /// The parameter `frame`; without it that of the preset, or none.
+    frame: Option<Vec<FrameSegment>>,
+}
+
+impl ToLanesCfg {
+    fn view(&self) -> ToLanesConfig<'_> {
+        ToLanesConfig {
+            frame: self.frame.as_deref().unwrap_or(self.config.frame),
+            ..self.config
+        }
+    }
+}
+
+pub(crate) struct ToLanesKind;
+
+impl Kind for ToLanesKind {
+    type Cfg = ToLanesCfg;
+
+    const KIND: &'static str = "to_lanes";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> ToLanesCfg {
+        ToLanesCfg {
+            config: ToLanesConfig::default(),
+            frame: None,
+        }
+    }
+    fn set(cfg: &mut ToLanesCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(cfg: &mut ToLanesCfg, name: &str, value: Structured) -> BlockResult<()> {
+        match (name, value) {
+            ("frame", Structured::Segments(v)) => cfg.frame = Some(v),
+            _ => return Err(sdrk_blocks::Error::WrongParamType),
+        }
+        Ok(())
+    }
+    fn plan(cfg: &ToLanesCfg, input: PortType, rate: Rate, _p: Precision) -> BlockResult<Figures> {
+        if input != PortType::C32 {
+            return Err(mismatch("to_lanes needs c32 samples"));
+        }
+        let cfg = cfg.view();
+        Ok(Figures {
+            rate_out: ToLanesBlock::<VecStorage>::rate_out(&cfg, rate)?,
+            memory_bytes: ToLanesBlock::<VecStorage>::storage_bytes(&cfg)?,
+            // One copy per sample.
+            cost: 1.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: cfg.min_input(),
+            output: PortKind::Lanes {
+                elem: PortType::C32,
+                width: cfg.fft_size,
+            },
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        match e {
+            sdrk_blocks::Error::InvalidParameter { reason, .. }
+                if *reason == ToLanesConfig::FFT_SIZE_MISSING =>
+            {
+                d.code = DiagCode::MissingParam;
+            }
+            // The limits follow from other parameters, not from the rate.
+            sdrk_blocks::Error::OutOfRange { .. } => d.code = DiagCode::OutOfRange,
+            _ => {}
+        }
+    }
+    fn build(
+        cfg: &ToLanesCfg,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(LanesNode::new(ToLanesBlock::new(
+            &cfg.view(),
+            st,
+        )?)))
+    }
+}
+
+/// An input whose width the block does not take is a `type_mismatch` of the node.
+fn width_mismatch(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+    if let sdrk_blocks::Error::InvalidParameter { name: "width", .. } = e {
+        d.path = String::new();
+        d.code = DiagCode::TypeMismatch;
+    }
+}
+
+// ----------------------------------------------------------------------- fft
+
+/// The configuration of `fft` with the width of its input.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct FftCfg {
+    config: FftConfig,
+    width: usize,
+}
+
+pub(crate) struct FftKind;
+
+impl Kind for FftKind {
+    type Cfg = FftCfg;
+
+    const KIND: &'static str = "fft";
+    fn kernels() -> &'static [&'static str] {
+        &["fft"]
+    }
+    fn default_cfg() -> FftCfg {
+        FftCfg {
+            config: FftConfig::default(),
+            width: 0,
+        }
+    }
+    fn set(cfg: &mut FftCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn input_width(cfg: &mut FftCfg, width: usize) -> BlockResult<()> {
+        cfg.width = width;
+        Ok(())
+    }
+    fn plan(cfg: &FftCfg, input: PortType, rate: Rate, _p: Precision) -> BlockResult<Figures> {
+        if !input.is_lanes() {
+            return Err(mismatch("fft needs a lane stream"));
+        }
+        let memory_bytes = FftBlock::<VecStorage>::storage_bytes(cfg.width)?;
+        let n = cfg.width as f64;
+        Ok(Figures {
+            rate_out: rate,
+            memory_bytes,
+            // The transform, and one product per value for a scale.
+            cost: 2.5 * n * n.log2() + n,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: PortKind::Lanes {
+                elem: PortType::C32,
+                width: cfg.width,
+            },
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        width_mismatch(e, d);
+    }
+    fn build(
+        cfg: &FftCfg,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(LanesNode::new(FftBlock::new(
+            &cfg.config,
+            cfg.width,
+            st,
+        )?)))
+    }
+}
+
+// --------------------------------------------------------- subcarrier_demap
+
+/// The configuration of `subcarrier_demap` with lists of its own and the width of its input.
+#[derive(Debug, Clone)]
+pub(crate) struct SubcarrierDemapCfg {
+    config: SubcarrierDemapConfig<'static>,
+    /// The parameters `active` and `permutation`; without them those of the preset or the
+    /// defaults.
+    active: Option<Vec<CarrierRange>>,
+    permutation: Option<PermutationSpec>,
+    width: usize,
+}
+
+impl SubcarrierDemapCfg {
+    fn view(&self) -> SubcarrierDemapConfig<'_> {
+        let permutation: Permutation<'_> = match &self.permutation {
+            Some(p) => p.view(),
+            None => self.config.permutation,
+        };
+        SubcarrierDemapConfig {
+            active: self.active.as_deref().unwrap_or(self.config.active),
+            permutation,
+            ..self.config
+        }
+    }
+}
+
+pub(crate) struct SubcarrierDemapKind;
+
+impl Kind for SubcarrierDemapKind {
+    type Cfg = SubcarrierDemapCfg;
+
+    const KIND: &'static str = "subcarrier_demap";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> SubcarrierDemapCfg {
+        SubcarrierDemapCfg {
+            config: SubcarrierDemapConfig::default(),
+            active: None,
+            permutation: None,
+            width: 0,
+        }
+    }
+    fn set(cfg: &mut SubcarrierDemapCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(
+        cfg: &mut SubcarrierDemapCfg,
+        name: &str,
+        value: Structured,
+    ) -> BlockResult<()> {
+        match (name, value) {
+            ("active", Structured::Ranges(v)) => cfg.active = Some(v),
+            ("permutation", Structured::Permutation(v)) => cfg.permutation = Some(v),
+            _ => return Err(sdrk_blocks::Error::WrongParamType),
+        }
+        Ok(())
+    }
+    fn packet_output(cfg: &SubcarrierDemapCfg) -> bool {
+        cfg.config.output == DemapOutput::Stream
+    }
+    fn input_width(cfg: &mut SubcarrierDemapCfg, width: usize) -> BlockResult<()> {
+        cfg.width = width;
+        Ok(())
+    }
+    fn plan(
+        cfg: &SubcarrierDemapCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !input.is_lanes() {
+            return Err(mismatch("subcarrier_demap needs a lane stream"));
+        }
+        let (config, width) = (cfg.view(), cfg.width);
+        // The constructors check the permutation on the table they compute.
+        let (rate_out, carriers, output) = match config.output {
+            DemapOutput::Lanes => {
+                let k = SubcarrierDemapLanesBlock::new(&config, width, &mut VecStorage)?.carriers();
+                (
+                    rate,
+                    k,
+                    PortKind::Lanes {
+                        elem: PortType::C32,
+                        width: k,
+                    },
+                )
+            }
+            _ => (
+                SubcarrierDemapBlock::<VecStorage>::rate_out(&config, width, rate)?,
+                SubcarrierDemapBlock::new(&config, width, &mut VecStorage)?.carriers(),
+                stream(PortType::C32),
+            ),
+        };
+        Ok(Figures {
+            rate_out,
+            memory_bytes: SubcarrierDemapBlock::<VecStorage>::storage_bytes(&config, width)?,
+            // One table lookup and copy per carrier.
+            cost: carriers as f64,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output,
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        width_mismatch(e, d);
+        // The limits follow from the width, not from the rate.
+        if let sdrk_blocks::Error::OutOfRange { .. } = e {
+            d.code = DiagCode::OutOfRange;
+        }
+    }
+    fn build(
+        cfg: &SubcarrierDemapCfg,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        let config = cfg.view();
+        Ok(if config.output == DemapOutput::Lanes {
+            Box::new(LanesNode::new(SubcarrierDemapLanesBlock::new(
+                &config, cfg.width, st,
+            )?))
+        } else {
+            Box::new(StreamPacketsNode::new(SubcarrierDemapBlock::new(
+                &config, cfg.width, st,
+            )?))
+        })
     }
 }
 

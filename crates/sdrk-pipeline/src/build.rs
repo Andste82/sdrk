@@ -8,7 +8,7 @@ use sdrk_kernels::{Delay, Rate};
 
 use crate::analysis::{
     OutPath, OutSource, Plan, PlanDst, PlanInput, PlanNode, PlanOutput, PlanStream, chain_to,
-    elem_size, output_paths, output_tree, output_unit_rate,
+    elem_size, output_paths, output_tree, output_unit_rate, producer_of,
 };
 use crate::latency::{PathNode, path_latency};
 use crate::model::{PipelineSpec, UnderrunPolicy};
@@ -129,6 +129,7 @@ fn build_nodes(
                 PlanDst::Stream(s) => Dst::Stream(s),
                 PlanDst::Frames { output } => Dst::Frames(output),
             },
+            packets: pn.packets,
             ratio,
             changed: 0,
             consumed: 0,
@@ -514,7 +515,7 @@ fn silence_group(
     let Some(stream) = streams.get(sid) else {
         return Vec::new();
     };
-    let Some(pn) = plan_nodes.iter().find(|n| n.dst == PlanDst::Stream(sid)) else {
+    let Some(pn) = plan_nodes.iter().find(|n| n.writes(sid)) else {
         return Vec::new();
     };
     let Some(factory) = registry.factory(&pn.kind) else {
@@ -565,10 +566,7 @@ fn connect_paths(
         let mut up = Vec::new();
         let mut cur = nodes.get(k).map(|n| n.src);
         while let Some(sid) = cur {
-            match plan_nodes
-                .iter()
-                .position(|n| n.dst == PlanDst::Stream(sid))
-            {
+            match producer_of(plan_nodes, sid) {
                 Some(p) => {
                     up.push(p);
                     cur = plan_nodes.get(p).map(|n| n.src);

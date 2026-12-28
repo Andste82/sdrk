@@ -29,7 +29,7 @@ use serde::{Serialize, Serializer};
 /// | `RateUnsupported` | 2 | the block rejects its configuration for the sample rate at its input | `nodes.<name>.params.<param>` (the named parameter) |
 /// | `LimitExceeded` | 2 | a resource limit is exceeded | `nodes.<name>` (taps), `nodes` (the global limits) |
 /// | `UnknownGroup` | 1 | a node names a group that `groups` does not declare | `nodes.<name>.group` |
-/// | `UnknownPort` | 2 | an edge names an input port that the destination does not have (`port` on an output, `b` on a one-input node) | `edges[i].port` |
+/// | `UnknownPort` | 2 | an edge names an input port that the destination does not have (`port` on an output, `b` on a one-input node) or an output port that the source does not have | `edges[i].port`, `edges[i].from_port` |
 /// | `RateMismatch` | 2 | the two inputs of a node have different sample rates | `edges[i].to` of the port-`b` edge |
 /// | `ClockDomain` | 2 | the two inputs of a node derive from different pipeline inputs (different clocks) | `edges[i].to` of the port-`b` edge |
 /// | `MisalignedInputs` | 2 | the group delays of the two paths into a node differ by a fraction of a sample or by more than 65 536 samples (an error), or differ and `align` is `none` (a warning) | `nodes.<name>` |

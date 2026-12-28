@@ -134,6 +134,47 @@ fn nothing_allocates_after_build() {
 }
 
 #[test]
+fn a_node_with_two_outputs_does_not_allocate() {
+    let spec = json!({
+        "sdrk": 1, "name": "ofdm",
+        "settings": { "max_chunk": 4096 },
+        "inputs": { "iq": { "type": "c32", "rate_hz": 2_048_000 } },
+        "nodes": {
+            "cut": { "kind": "to_lanes", "params": { "preset": "dab_mode1" } },
+            "fft": { "kind": "fft" },
+            "carriers": { "kind": "subcarrier_demap", "params": { "preset": "dab_mode1" } },
+            "bits": { "kind": "symbol_demap", "params": { "preset": "dab_mode1" } }
+        },
+        "edges": [
+            { "from": "iq", "to": "cut" },
+            { "from": "cut", "to": "fft" },
+            { "from": "fft", "to": "carriers" },
+            { "from": "carriers", "to": "bits" },
+            { "from": "carriers", "to": "frames", "from_port": "tags" },
+            { "from": "bits", "to": "soft" }
+        ],
+        "outputs": { "soft": { "type": "stream" }, "frames": { "type": "packets" } }
+    });
+    let mut pipeline = common::build(&spec.to_string());
+    let input = vec![sdrk_kernels::C32::new(0.5, -0.25); 4096];
+    let mut bits = vec![0f32; 16_384];
+    let mut packets = [sdrk_blocks::Packet::default(); 4];
+    pipeline.push("iq", InputData::C32(&input)).unwrap();
+    let ((soft, frames), allocations) = count_allocations(|| {
+        let (mut soft, mut frames) = (0usize, 0usize);
+        for i in 0..200usize {
+            let n = 1 + (i * 997) % 4096;
+            pipeline.push("iq", InputData::C32(&input[..n])).unwrap();
+            soft += pipeline.read_stream("soft", &mut bits).unwrap();
+            frames += pipeline.read_packets("frames", &mut packets).unwrap();
+        }
+        (soft, frames)
+    });
+    assert!(soft > 300_000 && frames >= 2, "{soft} {frames}");
+    assert_eq!(allocations, 0);
+}
+
+#[test]
 fn the_counter_notices_allocations() {
     // Guards the test above against a counter that never counts.
     let (_, n) = count_allocations(|| std::hint::black_box(vec![1u8; 100]));

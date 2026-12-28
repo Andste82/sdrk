@@ -441,7 +441,7 @@ impl Checker {
         };
         for (i, item) in items.iter().enumerate() {
             let path = format!("edges[{i}]");
-            let Some(map) = self.object(item, &path, &["from", "to", "port"]) else {
+            let Some(map) = self.object(item, &path, &["from", "to", "port", "from_port"]) else {
                 continue;
             };
             for key in ["from", "to"] {
@@ -451,6 +451,9 @@ impl Checker {
             }
             if let Some(v) = map.get("port") {
                 self.one_of(v, &join(&path, "port"), &["a", "b"]);
+            }
+            if let Some(v) = map.get("from_port") {
+                self.string(v, &join(&path, "from_port"));
             }
         }
     }

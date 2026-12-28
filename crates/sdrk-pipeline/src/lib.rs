@@ -34,6 +34,7 @@ mod runner_time;
 mod schema;
 mod storage;
 mod structure;
+mod structured;
 mod time;
 mod validate;
 pub mod wire;
@@ -52,7 +53,7 @@ pub use model::{
 };
 pub use node::{
     ClockedNode, FrameNode, LanesNode, Node, NodeElem, NodeInput, NodeOutput, NodePort, NodeSlice,
-    PacketInNode, PacketOutNode, PairNode, StreamNode,
+    PacketInNode, PacketOutNode, PairNode, StreamNode, StreamPacketsNode,
 };
 pub use pull::{PullError, PullSource};
 pub use registry::{BlockFactory, BuildOptions, Checked, Limits, PortInfo, PortKind, Registry};

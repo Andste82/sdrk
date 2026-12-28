@@ -224,6 +224,22 @@ pub trait Node: Send {
     fn consumed_packets(&self) -> usize {
         0
     }
+    /// The call of a node with a stream and packets beside it as its output (`packet_output` of
+    /// [`Checked`](crate::Checked)): the samples go to `output`, the packets to `packets`; returns
+    /// the progress and the number of packets written. The runner calls it instead of
+    /// [`Node::process`]. The default is an error.
+    ///
+    /// # Errors
+    /// The errors of the block.
+    fn process_with_packets(
+        &mut self,
+        input: NodeInput<'_>,
+        output: NodeOutput<'_>,
+        packets: &mut [Packet],
+    ) -> Result<(Progress, usize), BlockError> {
+        let _ = (input, output, packets);
+        Err(mismatch())
+    }
     /// The reading `index` of the block (see `Block::reading`); `None` for nodes without
     /// readings.
     fn reading(&self, index: usize) -> Option<(&'static str, f64)> {
@@ -657,6 +673,68 @@ where
 
     fn consumed_packets(&self) -> usize {
         self.block.consumed_packets()
+    }
+
+    fn reading(&self, index: usize) -> Option<(&'static str, f64)> {
+        self.block.reading(index)
+    }
+
+    forward_node!();
+}
+
+/// A [`Node`] around a [`Block`] that writes a stream and packets beside it
+/// (`Out = Clocked<O, Packets>`), such as `subcarrier_demap` with its tag packets. The runner
+/// calls [`Node::process_with_packets`]; [`Node::process`] is an error.
+///
+/// ```
+/// use sdrk_blocks::{Packet, SubcarrierDemapBlock, SubcarrierDemapConfig};
+/// use sdrk_kernels::C32;
+/// use sdrk_pipeline::{Node, NodeInput, NodeOutput, StreamPacketsNode, VecStorage};
+/// let config = SubcarrierDemapConfig::default(); // every carrier but 0
+/// let mut node = StreamPacketsNode::new(SubcarrierDemapBlock::new(&config, 4, &mut VecStorage)?);
+/// let input = NodeInput::Lanes { data: &[C32::default(); 4], tags: &[0x8000_0000], width: 4 };
+/// let (mut out, mut tags) = ([C32::default(); 3], [Packet::default(); 1]);
+/// let (p, packets) = node.process_with_packets(input, NodeOutput::C32(&mut out), &mut tags)?;
+/// assert_eq!((p.consumed, p.produced, packets), (1, 3, 1));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[derive(Debug)]
+pub struct StreamPacketsNode<B: Block> {
+    block: B,
+}
+
+impl<B: Block> StreamPacketsNode<B> {
+    /// Wraps a block with a stream and packets as its output.
+    pub fn new(block: B) -> Self {
+        Self { block }
+    }
+}
+
+impl<B, I, O> Node for StreamPacketsNode<B>
+where
+    B: Block<In = I, Out = Clocked<O, Packets>>,
+    I: NodePort,
+    O: NodeSlice,
+{
+    fn process(
+        &mut self,
+        _input: NodeInput<'_>,
+        _output: NodeOutput<'_>,
+        _meta: &mut Option<FrameMeta>,
+    ) -> Result<Progress, BlockError> {
+        Err(mismatch())
+    }
+
+    fn process_with_packets(
+        &mut self,
+        input: NodeInput<'_>,
+        output: NodeOutput<'_>,
+        packets: &mut [Packet],
+    ) -> Result<(Progress, usize), BlockError> {
+        let input = <I as NodePort>::input(input).ok_or_else(mismatch)?;
+        let output = <O as NodeSlice>::output(output).ok_or_else(mismatch)?;
+        let p = self.block.process(input, (output, packets))?;
+        Ok((p, self.block.produced_packets()))
     }
 
     fn reading(&self, index: usize) -> Option<(&'static str, f64)> {

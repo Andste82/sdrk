@@ -278,7 +278,8 @@ fn the_energy_dispersal_sequences_match_the_registers() {
     };
     let rate = Rate::hz(1000).unwrap();
     // DAB: the payload of a logical frame of 288 bytes as two fragments, one block.
-    let cfg = AdditiveScrambleConfig::default();
+    let mut cfg = AdditiveScrambleConfig::default();
+    cfg.set_register(&dab::energy_dispersal().unwrap());
     let mut s = AdditiveScrambleBlock::new(&cfg, rate, &mut VecStorage).unwrap();
     let zeros = [0u8; 288];
     let mut got = Vec::new();
@@ -290,7 +291,7 @@ fn the_energy_dispersal_sequences_match_the_registers() {
     assert_eq!(got, bytes(ensemble_bits), "additive_scramble dab");
     // DVB-T: 8 packets of 188 zero bytes, the sync bytes passed, the register restarted after 8.
     let mut cfg = AdditiveScrambleConfig::default();
-    cfg.set("sequence", ParamValue::Choice(1)).unwrap();
+    cfg.set_register(&dvb::energy_dispersal().unwrap());
     cfg.set("block_bytes", ParamValue::I64(1504)).unwrap();
     cfg.set("skip_bytes", ParamValue::I64(1)).unwrap();
     cfg.set("skip_period", ParamValue::I64(188)).unwrap();

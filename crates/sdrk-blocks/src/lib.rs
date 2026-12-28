@@ -28,7 +28,7 @@ pub use block::{Block, BlockTiming, FrameMeta, ParamValue};
 pub use blocks::add::{AddBlock, AddRealBlock};
 pub use blocks::additive_descramble::{AdditiveDescrambleBlock, AdditiveDescrambleRealBlock};
 pub use blocks::additive_scramble::{
-    AdditiveScrambleBlock, AdditiveScrambleConfig, AdditiveScrambleRealBlock, AdditiveSequence,
+    AdditiveScrambleBlock, AdditiveScrambleConfig, AdditiveScrambleRealBlock,
 };
 pub use blocks::adsb_decode::{
     ADSB_ADDRESS_PARITY, ADSB_CHUNK, ADSB_ICAO_CAPACITY, ADSB_ICAO_SLOTS, ADSB_ICAO_TTL,
@@ -109,9 +109,7 @@ pub use blocks::pulse_key::{
 };
 pub use blocks::pulse_match::{PulseMatchBlock, PulseMatchConfig};
 pub use blocks::pulse_shape::{PULSE_SHAPE_MAX_SPS, PulseShapeBlock, PulseShapeConfig};
-pub use blocks::puncture::{
-    PunctureBlock, PunctureConfig, PunctureMode, PunctureProfile, PunctureRule,
-};
+pub use blocks::puncture::{PunctureBlock, PunctureConfig, PunctureMode, PunctureRule};
 pub use blocks::qam_acquire::{
     AcquireWindow, QAM_ACQUISITION_SKIP, QAM_ACQUISITION_SYMBOLS, QamAcquireBlock, QamAcquireConfig,
 };

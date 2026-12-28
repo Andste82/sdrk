@@ -1,12 +1,16 @@
 //! `depuncture`: the soft bits of a punctured code back at their mother positions, an erasure
-//! 0.0 at every punctured one; the receive side of `puncture` (B-depuncture-1 to
-//! B-depuncture-3).
+//! 0.0 at every punctured one; the receive side of `puncture` (B-depuncture-1,
+//! B-depuncture-2).
 
 use core::marker::PhantomData;
 
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 
-use super::puncture::{Engine, PUNCTURE_PARAMS, PunctureConfig, runtime_next, set_runtime};
+use sdrk_proto::fec::PatternPuncture;
+
+use super::puncture::{
+    Engine, PUNCTURE_PARAMS, PunctureConfig, runtime_next, set_profile_runtime, set_runtime,
+};
 use crate::block::{Block, BlockTiming, ParamValue};
 use crate::describe::{BlockDescription, PortDesc, PortType};
 use crate::error::Result;
@@ -22,9 +26,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         (an erasure, no information) everywhere else; the padding bits of a block are skipped. \
         Mode block applies the whole profile to every block of the stream (counted from the \
         start or the last reset: the input must start at a block start), mode stream repeats \
-        one pattern. The profile and its arguments are runtime parameters (a DAB sub-channel \
-        changes with the service): a change takes effect at the next block start, an invalid \
-        combination is refused and leaves the profile unchanged. The erasures of a block are \
+        one pattern. The profile parameters are runtime parameters: a change takes effect at the \
+        next block start once the combination is valid; until then the last valid profile \
+        keeps running, and the parameters read back as set. The erasures of a block are \
         written without waiting for input; a new block starts only with input at hand. The \
         output goes to viterbi with block_bits the mother bits of a block. The rate rises by \
         the inverse code rate.",
@@ -55,7 +59,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// let mut cfg = PunctureConfig::default();
 /// cfg.set("outputs", ParamValue::I64(2))?;
 /// cfg.set("mode", ParamValue::Choice(1))?; // stream
-/// cfg.set("profile", ParamValue::Choice(6))?; // dvb_3_4: X1 Y1 Y2 X3
+/// cfg.set("pattern", ParamValue::I64(0b110110))?; // rate 3/4: X1 Y1 Y2 X3
+/// cfg.set("pattern_bits", ParamValue::I64(6))?;
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let mut d = DepunctureBlock::new(&cfg, Rate::hz(1000)?, &mut arena)?;
 /// let mut out = [9.0f32; 6];
@@ -104,6 +109,28 @@ impl<S: Storage> DepunctureBlock<S> {
     /// The configuration of the block.
     pub fn config(&self) -> PunctureConfig {
         self.config
+    }
+
+    /// Sets the profile `p` at run time, all its parameters at once: it takes the next block
+    /// start (B-depuncture-1). A protocol chooses its profile this way.
+    ///
+    /// ```
+    /// use sdrk_kernels::Rate;
+    /// use sdrk_blocks::{ArenaStorage, Block, DepunctureBlock, PunctureConfig};
+    /// use sdrk_proto::fec::{PatternPuncture, PatternSegment};
+    /// let mut arena = ArenaStorage::new(&mut []);
+    /// let mut d = DepunctureBlock::new(&PunctureConfig::default(), Rate::hz(1000)?, &mut arena)?;
+    /// d.set_profile(&PatternPuncture::new(4, &[PatternSegment::new(0b1010, 4, 1)?], 0)?)?;
+    /// let mut out = [9.0f32; 4];
+    /// d.process(&[0.5, -0.5], &mut out)?;
+    /// assert_eq!(out, [0.5, 0.0, -0.5, 0.0]);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    /// As [`PunctureBlock::set_profile`](crate::PunctureBlock::set_profile).
+    pub fn set_profile(&mut self, p: &PatternPuncture) -> Result<()> {
+        set_profile_runtime(&mut self.config, &mut self.engine, p)
     }
 }
 

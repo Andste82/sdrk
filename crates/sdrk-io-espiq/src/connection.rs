@@ -20,10 +20,10 @@ use std::time::{Duration, Instant};
 
 /// A command is repeated after this long without an answer (4.2).
 pub(crate) const COMMAND_TIMEOUT: Duration = Duration::from_millis(500);
-/// The same while a transmission runs: a lost command must not end in the
+/// The same for a transmission, its `START` included: a lost command must not end in the
 /// dead-man rule (7.4).
 const TX_REPEAT: Duration = Duration::from_millis(150);
-/// The same for `START`.
+/// The same for `START` of a reception.
 pub(crate) const START_TIMEOUT: Duration = Duration::from_secs(3);
 /// Sends of one command before it fails.
 const TRIES: u8 = 4;
@@ -226,7 +226,7 @@ impl State {
     ) -> u16 {
         // The same time in all, in shorter steps.
         let mut timeout = timeout;
-        if limit > 1 && self.tx.as_ref().is_some_and(TxRun::reporting) {
+        if origin == Origin::TxStart || self.tx.as_ref().is_some_and(TxRun::reporting) {
             limit = (timeout * u32::from(limit)).div_duration_f32(TX_REPEAT) as u8;
             timeout = TX_REPEAT;
         }
@@ -392,6 +392,8 @@ fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
     let max = io.transport.properties().max_write.max(1);
     let end = io.out.len().min(io.out_pos + max);
     let out = io.out.get(io.out_pos..end).unwrap_or_default();
+    // Before the exchange: a pause of this thread is not one of the line.
+    let silent = Instant::now().duration_since(io.last_input);
     let progress = match io.transport.exchange(out, &mut io.input, wait) {
         Ok(p) => p,
         Err(e) => {
@@ -410,8 +412,7 @@ fn pump(io: &mut Io, conn: &Connection, wait: Duration) -> Result<()> {
         conn.cond.notify_all();
         return Err(e);
     }
-    let silent = now.duration_since(io.last_input);
-    let idle = progress.read == 0 && silent >= SILENCE;
+    let idle = progress.read == 0 && now.duration_since(io.last_input) >= SILENCE;
     if progress.read > 0 {
         io.last_input = now;
     }
@@ -807,11 +808,11 @@ mod tests {
 
     #[test]
     fn a_command_during_a_transmission_is_repeated_before_the_dead_man_time() {
-        let times = |st: &mut State| {
+        let times = |st: &mut State, opcode, timeout, origin| {
             let t0 = Instant::now();
-            st.submit(op::STOP, &[], COMMAND_TIMEOUT, Origin::Caller);
+            st.submit(opcode, &[], timeout, origin);
             let mut at = Vec::new();
-            for ms in 0..3000 {
+            for ms in 0..13_000 {
                 let mut out = Vec::new();
                 st.outgoing(&mut out, 0, 0, t0 + Duration::from_millis(ms));
                 if !out.is_empty() {
@@ -821,9 +822,17 @@ mod tests {
             at
         };
         let mut st = State::default();
-        assert_eq!(times(&mut st), [0, 500, 1000, 1500]);
-        st.tx = Some(crate::tx::tests::transmitting());
-        let at = times(&mut st);
+        let stop = |st: &mut State| times(st, op::STOP, COMMAND_TIMEOUT, Origin::Caller);
+        assert_eq!(stop(&mut st), [0, 500, 1000, 1500]);
+        // The device counts from the START whose answer may be lost.
+        let at = times(&mut st, op::START, START_TIMEOUT, Origin::TxStart);
+        assert_eq!(at[..4], [0, 150, 300, 450]);
+        assert_eq!(at.len(), 80);
+        let mut st = State {
+            tx: Some(crate::tx::tests::transmitting()),
+            ..State::default()
+        };
+        let at = stop(&mut st);
         assert_eq!(at[..4], [0, 150, 300, 450]);
         assert_eq!(at.len(), 13);
     }

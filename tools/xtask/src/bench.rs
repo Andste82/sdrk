@@ -3011,11 +3011,17 @@ fn encoded_rustflags(flags: &str, root: &Path, cargo_home: Option<&Path>) -> std
     args.join(std::ffi::OsStr::new("\u{1f}"))
 }
 
-/// Builds the measurement binary of `plan` with `workloads` and returns its path:
-/// `bin/<directory>/count` beside the output of cargo, one directory per build
-/// ([`Build::directory`]). Cargo keeps the libraries of the builds apart in one target
-/// directory, but writes every binary to the same `release/count`.
-fn build(root: &Path, plan: &LevelPlan, refs: &Path, workloads: &Build) -> anyhow::Result<PathBuf> {
+/// Builds the measurement binary of `plan` with `workloads`. Returns a copy that only this
+/// process uses and the path it gets once [`session`] has checked it: `bin/<directory>/count`
+/// beside the output of cargo, one directory per build ([`Build::directory`]). Cargo keeps the
+/// libraries of the builds apart in one target directory, but writes every binary to the same
+/// `release/count`.
+fn build(
+    root: &Path,
+    plan: &LevelPlan,
+    refs: &Path,
+    workloads: &Build,
+) -> anyhow::Result<(PathBuf, PathBuf)> {
     let target_dir = root.join("benches").join("target").join(plan.level);
     let mut cmd = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
     cmd.current_dir(root.join("benches"))
@@ -3064,13 +3070,10 @@ fn build(root: &Path, plan: &LevelPlan, refs: &Path, workloads: &Build) -> anyho
     let output = dir.join("release").join(name);
     let own = dir.join("bin").join(workloads.directory());
     std::fs::create_dir_all(&own)?;
-    let path = own.join(name);
-    // Renamed into place: a run that still uses the binary of the build before keeps it.
-    let copy = own.join(format!("{name}.new"));
+    let copy = own.join(format!("{}-{name}", std::process::id()));
     std::fs::copy(&output, &copy)
-        .and_then(|_| std::fs::rename(&copy, &path))
-        .with_context(|| format!("cannot copy {} to {}", output.display(), path.display()))?;
-    Ok(path)
+        .with_context(|| format!("cannot copy {} to {}", output.display(), copy.display()))?;
+    Ok((copy, own.join(name)))
 }
 
 /// Writes `text` to `dir/volk/volk_config` and returns `dir` (the value of `VOLK_CONFIGPATH`).
@@ -3095,7 +3098,7 @@ pub(crate) fn session(
     refs: &Path,
     workloads: &Build,
 ) -> anyhow::Result<Session> {
-    let binary = build(root, plan, refs, workloads)?;
+    let (copy, binary) = build(root, plan, refs, workloads)?;
     let scratch = root.join("benches").join("target").join(plan.level);
     std::fs::create_dir_all(&scratch)?;
     let cpuid = match plan.runner {
@@ -3109,9 +3112,9 @@ pub(crate) fn session(
         Ok(path)
     })
     .transpose()?;
-    let session = Session {
+    let mut session = Session {
         plan: *plan,
-        binary,
+        binary: copy.clone(),
         volk_config: volk_config(scratch.join("volk-pinned"), plan.volk_pin.config())?,
         refs_lib: refs.join("lib"),
         cpuid,
@@ -3125,6 +3128,18 @@ pub(crate) fn session(
             .join("bbcount.c"),
         cwasm: std::sync::OnceLock::new(),
     };
+    // Another run in this checkout can have written `release/count` between the build and the
+    // copy: the binary goes to its path only when it states the families of this build.
+    let checked = session
+        .query(&["families"])
+        .and_then(|f| workloads.require(f.get("families").and_then(Value::as_str)));
+    if checked.is_err() {
+        let _ = std::fs::remove_file(&copy);
+    }
+    checked?;
+    std::fs::rename(&copy, &binary)
+        .with_context(|| format!("cannot rename {} to {}", copy.display(), binary.display()))?;
+    session.binary = binary;
     Ok(session)
 }
 

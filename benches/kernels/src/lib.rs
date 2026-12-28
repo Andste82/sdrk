@@ -776,6 +776,24 @@ pub const KERNELS: [&str; 340] = [
     "viterbi_block",
 ];
 
+/// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
+/// build it asked for.
+pub fn families() -> String {
+    macro_rules! built {
+        ($($feature:literal)*) => {
+            [$(($feature, cfg!(feature = $feature))),*]
+        };
+    }
+    if cfg!(feature = "all") {
+        return "all".to_string();
+    }
+    let families = built!(
+        "agc" "am" "biquad" "bit_scramble" "channelize" "coding" "convert" "costas" "dot" "equalize" "fft" "fir" "fm" "fused" "gauss_noise" "halfband" "ism" "math" "morse" "noise" "onepole" "proto" "psk" "qam" "rds" "rds_tx" "rotate" "scramble" "snr_estimate" "spectrum" "stereo" "stereo_tx" "symbol" "viterbi" "xcorr"
+    );
+    let built: Vec<&str> = families.iter().filter(|f| f.1).map(|f| f.0).collect();
+    built.join("+")
+}
+
 /// Why [`prepare`] has no measurement for a name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unprepared {
@@ -1972,7 +1990,8 @@ fn dot_windows(n: usize) -> impl Iterator<Item = (usize, usize)> {
     (0..DOT_WINDOWS).map(move |w| ((w * n / 32).min(n - len), len))
 }
 
-#[cfg(test)]
+// The entries of several families.
+#[cfg(all(test, feature = "all"))]
 mod tests {
     use super::*;
 

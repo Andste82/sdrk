@@ -63,9 +63,7 @@ fn main() {
         }
         Some("info") => {
             let Some(name) = a(1) else { usage() };
-            let Some(kernel) = prepare(name, Layout::default()) else {
-                usage()
-            };
+            let kernel = prepared(name, Layout::default());
             let impls: serde_json::Map<String, Value> = Impl::ALL
                 .into_iter()
                 .filter(|i| kernel.supports(*i))
@@ -89,9 +87,7 @@ fn main() {
         },
         Some("volk-impls") => {
             let Some(name) = a(1) else { usage() };
-            let Some(kernel) = prepare(name, Layout::default()) else {
-                usage()
-            };
+            let kernel = prepared(name, Layout::default());
             let functions: Vec<Value> = kernel
                 .volk_functions()
                 .iter()
@@ -123,14 +119,23 @@ fn kernel(name: &str, which: Impl, options: &[String]) -> Box<dyn kernels::Kerne
             _ => usage(),
         }
     }
-    let Some(kernel) = prepare(name, layout) else {
-        usage()
-    };
+    let kernel = prepared(name, layout);
     if !kernel.supports(which) {
         eprintln!("{name}: `{}` is not available in this build", which.name());
         std::process::exit(3);
     }
     kernel
+}
+
+/// [`prepare`]; exits with the reason if this build has no entry `name`.
+fn prepared(name: &str, layout: Layout) -> Box<dyn kernels::Kernel> {
+    match prepare(name, layout) {
+        Ok(kernel) => kernel,
+        Err(why) => {
+            eprintln!("{name}: {why}");
+            std::process::exit(2);
+        }
+    }
 }
 
 fn print(value: &Value) {

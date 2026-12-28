@@ -18,6 +18,7 @@ path = "src/bin/count.rs"
 [[bin]]
 name = "psk_ber"
 path = "src/bin/psk_ber.rs"
+required-features = ["psk_ber"]
 
 [dependencies]
 # The kernels as users call them: through `Sdrk` of `sdrk-kernels`. The feature `std` selects the SIMD level
@@ -50,5 +51,83 @@ cref-sys = { path = "../cref-sys" }
 rustfft = { version = "6.4", features = ["wasm_simd"] }
 
 [features]
-default = []
+default = ["all"]
 std = ["sdrk-kernels/std"]
+# One feature per family module of `src` (`<family>_family.rs`): `cargo measure` builds only the
+# families of the entries it measures (`tools/xtask/src/families.rs`). `all` is the binary of
+# the records and of CI.
+all = [
+    "agc",
+    "am",
+    "biquad",
+    "bit_scramble",
+    "channelize",
+    "coding",
+    "convert",
+    "costas",
+    "dot",
+    "equalize",
+    "fft",
+    "fir",
+    "fm",
+    "fused",
+    "gauss_noise",
+    "halfband",
+    "ism",
+    "math",
+    "morse",
+    "noise",
+    "onepole",
+    "proto",
+    "psk",
+    "qam",
+    "rds",
+    "rds_tx",
+    "rotate",
+    "scramble",
+    "snr_estimate",
+    "spectrum",
+    "stereo",
+    "stereo_tx",
+    "symbol",
+    "viterbi",
+    "xcorr",
+    "psk_ber",
+]
+agc = []
+am = []
+biquad = []
+bit_scramble = []
+channelize = []
+coding = []
+convert = []
+costas = []
+dot = []
+equalize = []
+fft = []
+fir = []
+fm = []
+fused = []
+gauss_noise = []
+halfband = []
+ism = []
+math = []
+morse = []
+noise = []
+onepole = []
+proto = []
+psk = []
+qam = []
+rds = []
+rds_tx = []
+rotate = []
+scramble = []
+snr_estimate = []
+spectrum = []
+stereo = []
+stereo_tx = []
+symbol = []
+viterbi = []
+xcorr = []
+# The report of the binary `psk_ber`.
+psk_ber = []

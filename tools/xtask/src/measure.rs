@@ -36,6 +36,10 @@
 //! The result is printed as tables and written to `target/measure/<kernel>.json`
 //! (`target/measure/all.json` with `--all`, which selects every entry and golden kernel).
 //!
+//! **The build**: the measurement binary holds only the families of the selected entries
+//! ([`crate::families`]); with `--all-kernels`, and always where the results are written
+//! (`--merge`, `--all`), it holds every kernel. The table and the JSON (`binary`) name the build.
+//!
 //! **Committed results**: `--merge` writes the records of the measured entries into
 //! `benches/results/cycles/<platform>.json` and keeps every other record of the file; `--all`
 //! without `--level` writes the files of the measured platforms anew. Both measure the branches
@@ -54,8 +58,9 @@ use anyhow::{Context, bail};
 use serde_json::{Value, json};
 
 use crate::bench::{KERNELS, PLANS};
+use crate::families::Build;
 
-const USAGE: &str = "usage: cargo xtask measure <kernel>|--all [--platform P]... [--level L]... [--no-golden] [--no-cycles] [--cycle-mode whole-loop|per-block] [--cycle-counter sde] [--branches] [--merge] [--results DIR] [--shard I/N] [--json]";
+const USAGE: &str = "usage: cargo xtask measure <kernel>|--all [--platform P]... [--level L]... [--no-golden] [--no-cycles] [--cycle-mode whole-loop|per-block] [--cycle-counter sde] [--branches] [--merge] [--all-kernels] [--results DIR] [--shard I/N] [--json]";
 
 /// The command line of `cargo xtask measure`.
 #[allow(
@@ -72,6 +77,9 @@ pub struct Options {
     /// `--merge`: write the records of the measured entries into the results files and keep
     /// every other record (implies `--branches`).
     pub merge: bool,
+    /// `--all-kernels`: measure in the binary with every kernel, as the results are, instead of
+    /// one with the families of the selected entries.
+    pub all_kernels: bool,
     /// `--results DIR`: the directory of the results files that `--merge` and `--all` write
     /// (default `benches/results/cycles`; the nightly measurement writes each partition into a
     /// directory of its own).
@@ -138,6 +146,7 @@ impl Options {
                 "--branches" => o.branches = true,
                 "--all" => o.all = true,
                 "--merge" => o.merge = true,
+                "--all-kernels" => o.all_kernels = true,
                 "--results" => o.results = Some(PathBuf::from(value()?)),
                 "--shard" => {
                     let v = value()?;
@@ -212,6 +221,19 @@ impl Options {
         self.results
             .clone()
             .unwrap_or_else(|| crate::cycle_results::dir(root))
+    }
+
+    /// The build of the measurement binary for `entries`: every kernel with `--all-kernels`
+    /// and for every run that writes the results, otherwise the families of the entries.
+    ///
+    /// # Errors
+    /// An entry without a family.
+    pub fn build(&self, entries: &[String]) -> anyhow::Result<Build> {
+        if self.all_kernels || self.writes() {
+            Ok(Build::All)
+        } else {
+            Build::of(entries)
+        }
     }
 
     /// Whether the run writes the committed results (`--merge`, or `--all`).
@@ -502,7 +524,7 @@ fn simulation_json(s: &crate::mca::Simulation) -> Value {
     clippy::large_stack_frames,
     reason = "the plan tables and std::process::Command are large; xtask is a host tool"
 )]
-fn measure_cycles(root: &Path, o: &Options, entries: &[String]) -> Part {
+fn measure_cycles(root: &Path, o: &Options, entries: &[String], build: &Build) -> Part {
     let mut part = Part {
         table: String::new(),
         doc: Value::Null,
@@ -538,7 +560,7 @@ fn measure_cycles(root: &Path, o: &Options, entries: &[String]) -> Part {
                 );
                 continue;
             };
-            match cycles_of_level(root, plan, models, entries, o.cycle_mode, profiler) {
+            match cycles_of_level(root, plan, models, entries, o.cycle_mode, profiler, build) {
                 Ok((table, value, entries_ok)) => {
                     // An entry that failed fails the run, as in the branches: its note must not
                     // replace a committed record unnoticed.
@@ -609,6 +631,7 @@ fn cycles_of_level(
     entries: &[String],
     mode: crate::mca::CycleMode,
     profiler: crate::bench::Profiler,
+    build: &Build,
 ) -> anyhow::Result<(String, Value, bool)> {
     let mut table = String::new();
     let mut ok = true;
@@ -628,11 +651,14 @@ fn cycles_of_level(
     // named in each.
     let counts = profiler.describe(plan);
     let mut value = serde_json::Map::new();
-    for (kernel, e) in crate::bench::profiles(root, plan.platform, plan.level, entries, profiler)? {
+    for (kernel, e) in
+        crate::bench::profiles(root, plan.platform, plan.level, entries, profiler, build)?
+    {
         match e.and_then(|e| entry_cycles(&e, models, &both, &mut table)) {
             Ok(mut v) => {
                 if let Value::Object(m) = &mut v {
                     m.insert("block_counts".into(), json!(counts));
+                    m.insert("binary".into(), json!(build.name()));
                 }
                 value.insert(kernel, v);
             }
@@ -640,7 +666,10 @@ fn cycles_of_level(
                 ok &= err.to_string().starts_with("not measured at the level");
                 let note = format!("not simulated: {err:#}");
                 let _ = writeln!(table, "{kernel:<26} {note}");
-                value.insert(kernel, json!({ "note": note, "block_counts": counts }));
+                value.insert(
+                    kernel,
+                    json!({ "note": note, "block_counts": counts, "binary": build.name() }),
+                );
             }
         }
     }
@@ -826,7 +855,13 @@ fn round2(x: f64) -> f64 {
     clippy::large_stack_frames,
     reason = "the plan tables and std::process::Command are large; xtask is a host tool"
 )]
-fn measure_branches(root: &Path, o: &Options, entries: &[String], cycles: Option<&Value>) -> Part {
+fn measure_branches(
+    root: &Path,
+    o: &Options,
+    entries: &[String],
+    build: &Build,
+    cycles: Option<&Value>,
+) -> Part {
     let mut part = Part {
         table: String::new(),
         doc: Value::Null,
@@ -865,7 +900,7 @@ fn measure_branches(root: &Path, o: &Options, entries: &[String], cycles: Option
             let level_cycles = cycles
                 .and_then(|c| c.get(platform.as_str()))
                 .and_then(|c| c.get(level));
-            match crate::bench::branch_profiles(root, platform, level, entries) {
+            match crate::bench::branch_profiles(root, platform, level, entries, build) {
                 Ok(list) => {
                     let _ = writeln!(
                         part.table,
@@ -1050,6 +1085,14 @@ fn measure_golden(root: &Path, report: &Path, golden: &[String]) -> anyhow::Resu
     })
 }
 
+/// The line under the tables of a run whose binary holds only some families.
+fn small_binary_note(build: &Build) -> String {
+    format!(
+        "\nbinary: only the families {} (the records come from the binary with every kernel, whose cycles can differ: `--all-kernels`)",
+        build.name()
+    )
+}
+
 /// Runs `cargo xtask measure ...`.
 ///
 /// # Errors
@@ -1090,9 +1133,11 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     if o.writes() && !entries.is_empty() {
         crate::cycle_results::require_corrected_llvm_mca()?;
     }
-    let cycles = (o.cycles && !entries.is_empty()).then(|| measure_cycles(root, &o, &entries));
+    let build = o.build(&entries)?;
+    let cycles =
+        (o.cycles && !entries.is_empty()).then(|| measure_cycles(root, &o, &entries, &build));
     let branches = (o.branches && !entries.is_empty())
-        .then(|| measure_branches(root, &o, &entries, cycles.as_ref().map(|p| &p.doc)));
+        .then(|| measure_branches(root, &o, &entries, &build, cycles.as_ref().map(|p| &p.doc)));
     let golden_part = if o.golden && !golden.is_empty() {
         Some(measure_golden(
             root,
@@ -1144,6 +1189,9 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
         println!("\nmeasure {}", o.kernel);
         for part in cycles.iter().chain(&branches).chain(&golden_part) {
             print!("{}", part.table);
+        }
+        if let (Build::Families(_), true) = (&build, cycles.is_some() || branches.is_some()) {
+            println!("{}", small_binary_note(&build));
         }
         println!("\nwritten to {}", path.display());
         for p in &written {
@@ -1211,6 +1259,24 @@ mod tests {
         assert!(Options::parse(&["fir", "--cycle-counter", "pin"]).is_err());
         assert!(!o.branches);
         assert!(Options::parse(&["fir", "--branches"]).unwrap().branches);
+    }
+
+    #[test]
+    fn only_a_run_that_writes_nothing_measures_in_a_small_binary() {
+        let build = |args: &[&str]| {
+            let o = Options::parse(args).unwrap();
+            o.build(&count_entries("fir")).unwrap()
+        };
+        assert_eq!(build(&["fir"]), Build::Families(vec!["fir"]));
+        assert_eq!(build(&["fir", "--branches"]), Build::Families(vec!["fir"]));
+        for full in ["--all-kernels", "--merge"] {
+            assert_eq!(build(&["fir", full]), Build::All, "{full}");
+        }
+        // A shard of everything is written too.
+        assert_eq!(build(&["--all"]), Build::All);
+        assert_eq!(build(&["--all", "--merge", "--shard", "1/300"]), Build::All);
+        let note = small_binary_note(&Build::Families(vec!["costas", "qam"]));
+        assert!(note.contains("costas+qam") && note.contains("--all-kernels"));
     }
 
     #[test]

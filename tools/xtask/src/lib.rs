@@ -16,6 +16,7 @@ pub mod cycle_gate;
 pub mod cycle_results;
 pub mod docs_check;
 pub mod emu;
+pub mod families;
 pub mod gap_report;
 pub mod issues;
 pub mod layers;

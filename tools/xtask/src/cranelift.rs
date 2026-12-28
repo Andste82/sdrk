@@ -512,7 +512,14 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     );
     for round in 0..rounds {
         let mut lines = Vec::new();
-        for (kernel, e) in crate::bench::profiles(root, &platform, &level, &entries, profiler)? {
+        for (kernel, e) in crate::bench::profiles(
+            root,
+            &platform,
+            &level,
+            &entries,
+            profiler,
+            &crate::families::Build::All,
+        )? {
             let e = e.with_context(|| kernel.clone())?;
             let ours = crate::mca::profile(&e.ours, crate::mca::CycleMode::WholeLoop, e.calls)?;
             let other = crate::mca::profile(&e.other, crate::mca::CycleMode::WholeLoop, e.calls)?;

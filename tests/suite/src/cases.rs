@@ -270,7 +270,7 @@ pub use chain::{
     chain_fm_receiver_digest, digest_q15,
 };
 
-pub(crate) static CASES: [TestCase; 205] = [
+pub(crate) static CASES: [TestCase; 207] = [
     TestCase {
         name: "rng_known_answer",
         tier: Tier::Quick,

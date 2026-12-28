@@ -25,9 +25,34 @@
 //! # Long trains
 //!
 //! A packet holds at most 256 bytes, that is [`MAX_PAIRS`] (30) pairs. A longer train is sent
-//! as several packets with the same index and the same header, in order; every packet but the
-//! last has the flag [`CONTINUED`]. [`packets`] cuts a train this way and [`Assembler`] joins
-//! the packets again into caller storage.
+//! as fragments (the convention of [`crate::packet`]): several packets with the same index and
+//! the same header, in order, every packet but the last with the flag
+//! [`PacketFlags::CONTINUED`]. [`packets`] cuts a train this way; the generic
+//! [`Assembler`](crate::packet::Assembler), built by [`Assembler::with_header`] with
+//! [`HEADER_BYTES`], joins the packets again into caller storage, and [`decode`] reads the joined
+//! payload (the header once and all pairs, the form of [`encode_joined`]).
+//!
+//! ```
+//! use sdrk_proto::packet::Assembler;
+//! use sdrk_proto::pulses::{self, Header, Modulation, Pair, HEADER_BYTES};
+//! use sdrk_proto::PacketFlags;
+//!
+//! let header = Header { modulation: Modulation::Ook, channel: 0, freq_offset_hz: 0,
+//!     level_db10: 0, noise_db10: -300, rate_hz: 250_000 };
+//! let pairs: Vec<Pair> = (0..45).map(|k| Pair { pulse: k, gap: 2 * k }).collect();
+//! let mut asm = Assembler::with_header(vec![0u8; 1024], HEADER_BYTES);
+//! let mut done = None;
+//! for p in pulses::packets(9, PacketFlags::NONE, &header, &pairs) {
+//!     if let Some(j) = asm.push(&p?) {
+//!         let train = pulses::decode(j.data)?;
+//!         done = Some((j.index, train.header(), train.pairs().collect::<Vec<_>>()));
+//!     }
+//! }
+//! assert_eq!(done, Some((9, header, pairs)));
+//! # Ok::<(), sdrk_proto::Error>(())
+//! ```
+//!
+//! [`Assembler::with_header`]: crate::packet::Assembler::with_header
 //!
 //! # JSON
 //!
@@ -78,10 +103,6 @@ pub const PAIR_BYTES: usize = 8;
 
 /// The most pairs one packet holds: `(256 - 16) / 8` = 30.
 pub const MAX_PAIRS: usize = (MAX_PACKET_BYTES - HEADER_BYTES) / PAIR_BYTES;
-
-/// Flag of a packet whose train continues in the next packet (bit 16, a protocol bit of
-/// [`PacketFlags`]).
-pub const CONTINUED: PacketFlags = PacketFlags(1 << 16);
 
 /// The modulation of a pulse train.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -171,8 +192,8 @@ pub fn encode(header: &Header, pairs: &[Pair], out: &mut [u8]) -> Result<usize> 
     encode_joined(header, pairs, out)
 }
 
-/// Writes the payload of a whole train of any number of pairs (an [`Assembled`] train, which
-/// no longer fits one packet) to the front of `out` and returns its length; [`decode`] reads
+/// Writes the payload of a whole train of any number of pairs (a joined train, which no longer
+/// fits one packet) to the front of `out` and returns its length; [`decode`] reads
 /// it, so the slicers and the sensor decoders work on joined trains. The result is not a packet
 /// payload when it has more than [`MAX_PAIRS`] pairs.
 ///
@@ -321,10 +342,10 @@ pub fn decode(data: &[u8]) -> Result<PulseTrain<'_>> {
 
 /// Cuts a train into packets of at most [`MAX_PAIRS`] pairs (see the
 /// [module documentation](self)): every packet has `index`, `header` and `flags`, every packet
-/// but the last also [`CONTINUED`]. A train without pairs is one packet.
+/// but the last also [`PacketFlags::CONTINUED`]. A train without pairs is one packet.
 ///
 /// ```
-/// use sdrk_proto::pulses::{self, Header, Modulation, Pair, CONTINUED, MAX_PAIRS};
+/// use sdrk_proto::pulses::{self, Header, Modulation, Pair, MAX_PAIRS};
 /// use sdrk_proto::PacketFlags;
 ///
 /// let header = Header { modulation: Modulation::Fsk, channel: 1, freq_offset_hz: 250_000,
@@ -332,7 +353,8 @@ pub fn decode(data: &[u8]) -> Result<PulseTrain<'_>> {
 /// let pairs = [Pair { pulse: 10, gap: 20 }; 70];
 /// let parts: Vec<_> = pulses::packets(7, PacketFlags::NONE, &header, &pairs).collect::<Result<_, _>>()?;
 /// assert_eq!(parts.len(), 3);
-/// assert!(parts[0].flags.contains(CONTINUED) && !parts[2].flags.contains(CONTINUED));
+/// assert!(parts[0].flags.contains(PacketFlags::CONTINUED));
+/// assert!(!parts[2].flags.contains(PacketFlags::CONTINUED));
 /// assert_eq!(pulses::decode(parts[2].data())?.len(), 70 - 2 * MAX_PAIRS);
 /// # Ok::<(), sdrk_proto::Error>(())
 /// ```
@@ -373,119 +395,9 @@ impl Iterator for Packets<'_> {
         self.rest = rest;
         let mut flags = self.flags;
         if !rest.is_empty() {
-            flags |= CONTINUED;
+            flags |= PacketFlags::CONTINUED;
         }
         Some(encode_packet(self.index, flags, &self.header, part))
-    }
-}
-
-/// A train joined from its packets by an [`Assembler`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Assembled<'a> {
-    /// The index of the packets.
-    pub index: u64,
-    /// The flags of the last packet without [`CONTINUED`]; [`PacketFlags::TRUNCATED`] is added
-    /// when the storage was too small for every pair.
-    pub flags: PacketFlags,
-    /// The header of the packets.
-    pub header: Header,
-    /// The pairs of all packets in order.
-    pub pairs: &'a [Pair],
-}
-
-/// Joins the packets of [`packets`] into whole trains, in caller storage (no heap).
-///
-/// ```
-/// use sdrk_proto::pulses::{self, Assembler, Header, Modulation, Pair};
-/// use sdrk_proto::PacketFlags;
-///
-/// let header = Header { modulation: Modulation::Ook, channel: 0, freq_offset_hz: 0,
-///     level_db10: 0, noise_db10: -300, rate_hz: 250_000 };
-/// let pairs: Vec<Pair> = (0..45).map(|k| Pair { pulse: k, gap: 2 * k }).collect();
-/// let mut asm = Assembler::new([Pair::default(); 64]);
-/// let mut done = None;
-/// for p in pulses::packets(9, PacketFlags::NONE, &header, &pairs) {
-///     if let Some(t) = asm.push(&p?)? {
-///         done = Some((t.index, t.pairs.to_vec()));
-///     }
-/// }
-/// assert_eq!(done, Some((9, pairs)));
-/// # Ok::<(), sdrk_proto::Error>(())
-/// ```
-#[derive(Debug, Clone)]
-pub struct Assembler<S> {
-    storage: S,
-    len: usize,
-    truncated: bool,
-    open: Option<(u64, Header)>,
-}
-
-impl<S: AsRef<[Pair]> + AsMut<[Pair]>> Assembler<S> {
-    /// An assembler that holds up to `storage.len()` pairs of one train.
-    pub fn new(storage: S) -> Self {
-        Self {
-            storage,
-            len: 0,
-            truncated: false,
-            open: None,
-        }
-    }
-
-    /// Drops a partly received train.
-    pub fn reset(&mut self) {
-        self.len = 0;
-        self.truncated = false;
-        self.open = None;
-    }
-
-    /// Takes the next packet; returns the whole train when `packet` is its last part.
-    ///
-    /// A packet with another index or header than the train in progress starts a new train
-    /// (the old one is dropped: one of its packets was lost). Pairs beyond the storage are
-    /// dropped and the train is marked [`PacketFlags::TRUNCATED`].
-    ///
-    /// # Errors
-    /// The errors of [`decode`]; the train in progress is dropped.
-    pub fn push(&mut self, packet: &Packet) -> Result<Option<Assembled<'_>>> {
-        let train = match decode(packet.data()) {
-            Ok(t) => t,
-            Err(e) => {
-                self.reset();
-                return Err(e);
-            }
-        };
-        let key = (packet.index, train.header());
-        if self.open != Some(key) {
-            self.reset();
-            self.open = Some(key);
-        }
-        let store = self.storage.as_mut();
-        for pair in train.pairs() {
-            match store.get_mut(self.len) {
-                Some(slot) => {
-                    *slot = pair;
-                    self.len += 1;
-                }
-                None => self.truncated = true,
-            }
-        }
-        if packet.flags.contains(CONTINUED) {
-            return Ok(None);
-        }
-        let mut flags = PacketFlags(packet.flags.bits() & !CONTINUED.bits());
-        if self.truncated {
-            flags |= PacketFlags::TRUNCATED;
-        }
-        let len = self.len;
-        self.len = 0;
-        self.truncated = false;
-        self.open = None;
-        Ok(Some(Assembled {
-            index: packet.index,
-            flags,
-            header: train.header(),
-            pairs: self.storage.as_ref().get(..len).unwrap_or(&[]),
-        }))
     }
 }
 

@@ -590,7 +590,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 337] = [
+pub static KERNELS: [KernelSpec; 340] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -968,6 +968,12 @@ pub static KERNELS: [KernelSpec; 337] = [
     viterbi("viterbi_k5n4_scalar", Family::ScalarOwn, 288),
     viterbi("viterbi_k7n2_scalar", Family::ScalarVsVolkGeneric, 512),
     viterbi("viterbi_k7n4_scalar", Family::ScalarOwn, 774),
+    // The channel-coding blocks of DAB (96 kbit/s, EEP-3A), which no library has: the
+    // depuncturer and the time deinterleaver per input soft bit, the decoder block per decoded
+    // bit over one logical frame of 2304 bits (`info`).
+    proto("depuncture_block", Family::Own),
+    proto("bit_deinterleave_block", Family::Own),
+    not_a_kernel(viterbi("viterbi_block", Family::Own, 2304)),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -4093,6 +4099,9 @@ mod tests {
             "qam_frame_decode_block",
             "noise_block",
             "scramble_block",
+            "depuncture_block",
+            "bit_deinterleave_block",
+            "viterbi_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {

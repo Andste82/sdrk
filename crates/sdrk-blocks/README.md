@@ -232,6 +232,13 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `bit_descramble` | Undoes bit_scramble: the self-synchronizing (multiplicative) descrambler of a soft-bit stream. | `in`: f32 | `out`: f32 | - |
 | `snr_estimate` | Estimates Es/N0 of square QAM symbols (4-QAM to 1024-QAM) from the symbols alone; they pass unchanged. | `in`: c32 | `out`: c32 | - |
 | `correlate` | Sliding correlation of a complex stream with a PRBS code by FFT fast convolution; the peak marks the end of the code. | `in`: c32 | `out`: c32 | - |
+| `puncture` | Punctures the bits of a mother code by a pattern profile (DAB, DVB-T) or an index rule (TETRA). | `in`: f32 | `out`: f32 | - |
+| `depuncture` | Puts received soft bits back at their mother-code positions, with 0.0 at every punctured one. | `in`: f32 | `out`: f32 | - |
+| `bit_interleave` | Interleaves a soft-bit stream by blocks or by delay lines (DAB time interleaving, DVB-T Forney). | `in`: f32 | `out`: f32 | - |
+| `bit_deinterleave` | Undoes bit_interleave: block or delay-line deinterleaving of a soft-bit stream (DAB, DVB-T). | `in`: f32 | `out`: f32 | - |
+| `viterbi` | Soft-decision Viterbi decoder: blocks of soft bits of a convolutional code to packets of bytes. | `in`: f32 | `out`: packets | - |
+| `additive_scramble` | Adds the sequence of a shift register to byte packets or soft bits (DAB, DVB-T energy dispersal). | `in`: packets, f32 | `out`: packets, f32 | - |
+| `additive_descramble` | Undoes additive_scramble on byte packets or soft bits (DAB, DVB-T energy dispersal). | `in`: packets, f32 | `out`: packets, f32 | - |
 
 | Block | Parameter | Unit | When | Type, range, default | Typical |
 | --- | --- | --- | --- | --- | --- |
@@ -521,5 +528,82 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `correlate` | `seed` | - | build | integer, 1 to 32767, default 1 | 1; the seed of the transmitter |
 | `correlate` | `samples_per_chip` | - | build | integer, 1 to 16, default 1 | 1 at the chip rate; 2 or 4 with oversampling |
 | `correlate` | `fft_size` | - | build | integer, 0 to 65536, default 0 | 0 (automatic, 4 L); the smallest power of two of at least 2 L to save memory |
+| `puncture` | `outputs` | - | build | integer, 2 to 4, default 4 | 4 for DAB, 2 for DVB-T and IEEE 802.11 |
+| `puncture` | `rule` | - | build | choice index / pattern, default pattern | pattern |
+| `puncture` | `mode` | - | build | choice block / stream, default block | block for DAB, stream for DVB-T |
+| `puncture` | `profile` | - | runtime | choice pattern / dab_fic / dab_eep / dab_uep / dvb_1_2 / dvb_2_3 / dvb_3_4 / dvb_5_6 / dvb_7_8, default pattern | dab_eep with dab_protection and dab_size of the sub-channel |
+| `puncture` | `pattern` | - | runtime | integer, 1 to 4294967295, default 15 | 0b110110 (rate 3/4 of a code of rate 1/2) |
+| `puncture` | `pattern_bits` | - | runtime | integer, 1 to 32, default 4 | a multiple of outputs |
+| `puncture` | `repeat` | - | runtime | integer, 1 to 16777216, default 1 | 1 |
+| `puncture` | `dab_protection` | - | runtime | choice 1a / 2a / 3a / 4a / 1b / 2b / 3b / 4b, default 3a | 3a |
+| `puncture` | `dab_size` | - | runtime | integer, 1 to 864, default 72 | 72 (96 kbit/s at 3a) |
+| `puncture` | `dab_uep_index` | - | runtime | integer, 0 to 63, default 0 | the table index of FIG 0/1 short form |
+| `puncture` | `index_mask` | - | build | integer, 1 to 9223372036854775807, default 19 | 0b10011 (P = 1, 2, 5: TETRA rate 2/3) |
+| `puncture` | `index_group` | - | build | integer, 1 to 63, default 8 | 8 |
+| `puncture` | `index_extra_every` | - | build | integer, 0 to 1073741824, default 0 | 0; 65 for TETRA rate 292/432 |
+| `puncture` | `index_block` | - | build | integer, 0 to 1073741824, default 0 | the mother bits of a block; 0 for one rule over the whole stream |
+| `depuncture` | `outputs` | - | build | integer, 2 to 4, default 4 | 4 for DAB, 2 for DVB-T and IEEE 802.11 |
+| `depuncture` | `rule` | - | build | choice index / pattern, default pattern | pattern |
+| `depuncture` | `mode` | - | build | choice block / stream, default block | block for DAB, stream for DVB-T |
+| `depuncture` | `profile` | - | runtime | choice pattern / dab_fic / dab_eep / dab_uep / dvb_1_2 / dvb_2_3 / dvb_3_4 / dvb_5_6 / dvb_7_8, default pattern | dab_eep with dab_protection and dab_size of the sub-channel |
+| `depuncture` | `pattern` | - | runtime | integer, 1 to 4294967295, default 15 | 0b110110 (rate 3/4 of a code of rate 1/2) |
+| `depuncture` | `pattern_bits` | - | runtime | integer, 1 to 32, default 4 | a multiple of outputs |
+| `depuncture` | `repeat` | - | runtime | integer, 1 to 16777216, default 1 | 1 |
+| `depuncture` | `dab_protection` | - | runtime | choice 1a / 2a / 3a / 4a / 1b / 2b / 3b / 4b, default 3a | 3a |
+| `depuncture` | `dab_size` | - | runtime | integer, 1 to 864, default 72 | 72 (96 kbit/s at 3a) |
+| `depuncture` | `dab_uep_index` | - | runtime | integer, 0 to 63, default 0 | the table index of FIG 0/1 short form |
+| `depuncture` | `index_mask` | - | build | integer, 1 to 9223372036854775807, default 19 | 0b10011 (P = 1, 2, 5: TETRA rate 2/3) |
+| `depuncture` | `index_group` | - | build | integer, 1 to 63, default 8 | 8 |
+| `depuncture` | `index_extra_every` | - | build | integer, 0 to 1073741824, default 0 | 0; 65 for TETRA rate 292/432 |
+| `depuncture` | `index_block` | - | build | integer, 0 to 1073741824, default 0 | the mother bits of a block; 0 for one rule over the whole stream |
+| `bit_interleave` | `rule` | - | build | choice multiplicative / row_column / delay_lines, default delay_lines | delay_lines for DAB and the outer interleaver of DVB-T |
+| `bit_interleave` | `k` | - | build | integer, 1 to 16777216, default 120 | 120, 216 or 432 for TETRA |
+| `bit_interleave` | `a` | - | build | integer, 1 to 16777216, default 11 | 11 for K = 120, 101 for K = 216, 103 for K = 432 |
+| `bit_interleave` | `rows` | - | build | integer, 1 to 16777216, default 8 | 8 |
+| `bit_interleave` | `cols` | - | build | integer, 1 to 16777216, default 8 | 8 |
+| `bit_interleave` | `branches` | - | build | integer, 1 to 64, default 16 | 16 for DAB, 12 for DVB-T |
+| `bit_interleave` | `delays` | - | build | choice linear / bit_reverse, default bit_reverse | bit_reverse for DAB, linear with m 17 for DVB-T |
+| `bit_interleave` | `m` | - | build | integer, 0 to 16777216, default 1 | 17 for DVB-T |
+| `bit_interleave` | `unit` | - | runtime | integer, 1 to 16777216, default 1 | the bits of a DAB logical frame / 16; 1 for DVB-T |
+| `bit_interleave` | `max_unit` | - | build | integer, 0 to 16777216, default 0 | 3456 for every DAB sub-channel; 0 for unit |
+| `bit_interleave` | `group` | - | build | integer, 1 to 1024, default 1 | 1 for soft bits, 8 for bytes as 8 soft bits |
+| `bit_interleave` | `store` | - | build | choice i8 / f32, default i8 | i8 (the quantisation viterbi does anyway) |
+| `bit_interleave` | `scale` | - | runtime | f64, 1 to 2147483647, default 32 | 32 for soft bits of magnitude up to 4; the scale of viterbi |
+| `bit_deinterleave` | `rule` | - | build | choice multiplicative / row_column / delay_lines, default delay_lines | delay_lines for DAB and the outer interleaver of DVB-T |
+| `bit_deinterleave` | `k` | - | build | integer, 1 to 16777216, default 120 | 120, 216 or 432 for TETRA |
+| `bit_deinterleave` | `a` | - | build | integer, 1 to 16777216, default 11 | 11 for K = 120, 101 for K = 216, 103 for K = 432 |
+| `bit_deinterleave` | `rows` | - | build | integer, 1 to 16777216, default 8 | 8 |
+| `bit_deinterleave` | `cols` | - | build | integer, 1 to 16777216, default 8 | 8 |
+| `bit_deinterleave` | `branches` | - | build | integer, 1 to 64, default 16 | 16 for DAB, 12 for DVB-T |
+| `bit_deinterleave` | `delays` | - | build | choice linear / bit_reverse, default bit_reverse | bit_reverse for DAB, linear with m 17 for DVB-T |
+| `bit_deinterleave` | `m` | - | build | integer, 0 to 16777216, default 1 | 17 for DVB-T |
+| `bit_deinterleave` | `unit` | - | runtime | integer, 1 to 16777216, default 1 | the bits of a DAB logical frame / 16; 1 for DVB-T |
+| `bit_deinterleave` | `max_unit` | - | build | integer, 0 to 16777216, default 0 | 3456 for every DAB sub-channel; 0 for unit |
+| `bit_deinterleave` | `group` | - | build | integer, 1 to 1024, default 1 | 1 for soft bits, 8 for bytes as 8 soft bits |
+| `bit_deinterleave` | `store` | - | build | choice i8 / f32, default i8 | i8 (the quantisation viterbi does anyway) |
+| `bit_deinterleave` | `scale` | - | runtime | f64, 1 to 2147483647, default 32 | 32 for soft bits of magnitude up to 4; the scale of viterbi |
+| `viterbi` | `code` | - | build | choice tetra / k7_r2 / dab, default k7_r2 | dab after the DAB depuncture, k7_r2 for DVB-T |
+| `viterbi` | `termination` | - | build | choice zero_tail, default zero_tail | zero_tail |
+| `viterbi` | `block_bits` | - | runtime | integer, 1 to 1048576, default 2060 | 9240 for a DAB sub-channel of 96 kbit/s (4 (2304 + 6)), 3096 for the FIC |
+| `viterbi` | `max_block_bits` | - | build | integer, 0 to 1048576, default 0 | 0 for block_bits; the largest block of a run |
+| `viterbi` | `scale` | - | runtime | f64, 1 to 2147483647, default 32 | 32 for soft bits of magnitude up to 4 |
+| `additive_scramble` | `sequence` | - | build | choice dab / dvb / explicit, default dab | dab for the energy dispersal of DAB, dvb for DVB-T |
+| `additive_scramble` | `degree` | - | build | integer, 1 to 32, default 9 | the degree of the polynomial |
+| `additive_scramble` | `taps` | - | build | integer, 2 to 8589934592, default 544 | bit i for the coefficient of x^i, bit degree set |
+| `additive_scramble` | `seed` | - | build | integer, 0 to 4294967295, default 511 | all ones |
+| `additive_scramble` | `restart` | - | build | choice block / never, default block | block |
+| `additive_scramble` | `block_bytes` | - | build | integer, 0 to 1073741824, default 0 | 0 (every payload) for DAB, 1504 (8 packets of 188 bytes) for DVB-T |
+| `additive_scramble` | `block_bits` | - | build | integer, 0 to 1073741824, default 0 | the bits of a logical frame (DAB) |
+| `additive_scramble` | `skip_bytes` | - | build | integer, 0 to 1073741824, default 0 | 0; 1 for the sync byte of DVB-T |
+| `additive_scramble` | `skip_period` | - | build | integer, 1 to 1073741824, default 188 | 188 for DVB-T |
+| `additive_descramble` | `sequence` | - | build | choice dab / dvb / explicit, default dab | dab for the energy dispersal of DAB, dvb for DVB-T |
+| `additive_descramble` | `degree` | - | build | integer, 1 to 32, default 9 | the degree of the polynomial |
+| `additive_descramble` | `taps` | - | build | integer, 2 to 8589934592, default 544 | bit i for the coefficient of x^i, bit degree set |
+| `additive_descramble` | `seed` | - | build | integer, 0 to 4294967295, default 511 | all ones |
+| `additive_descramble` | `restart` | - | build | choice block / never, default block | block |
+| `additive_descramble` | `block_bytes` | - | build | integer, 0 to 1073741824, default 0 | 0 (every payload) for DAB, 1504 (8 packets of 188 bytes) for DVB-T |
+| `additive_descramble` | `block_bits` | - | build | integer, 0 to 1073741824, default 0 | the bits of a logical frame (DAB) |
+| `additive_descramble` | `skip_bytes` | - | build | integer, 0 to 1073741824, default 0 | 0; 1 for the sync byte of DVB-T |
+| `additive_descramble` | `skip_period` | - | build | integer, 1 to 1073741824, default 188 | 188 for DVB-T |
 
 <!-- blocks-table:end -->

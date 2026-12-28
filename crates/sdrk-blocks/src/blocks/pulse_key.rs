@@ -5,8 +5,8 @@
 //! the soft bits for `fsk_mod` (mode `fsk`, B-pulse_key-5).
 
 use sdrk_kernels::{Progress, Rate};
-use sdrk_proto::Packet;
-use sdrk_proto::pulses::{self, CONTINUED, Modulation, Pair};
+use sdrk_proto::pulses::{self, Modulation, Pair};
+use sdrk_proto::{Packet, PacketFlags};
 
 use super::{head_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -397,7 +397,7 @@ impl<S: Storage> PulseKeyBlock<S> {
                 }
             };
             let header = train.header();
-            let last = !p.flags.contains(CONTINUED);
+            let last = !p.flags.contains(PacketFlags::CONTINUED);
             if self.dropping {
                 self.dropping = !last;
                 continue;

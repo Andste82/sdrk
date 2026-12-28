@@ -7,7 +7,7 @@
 use core::fmt::Write as _;
 
 use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
-use sdrk_proto::pulses::{self, CONTINUED, HEADER_BYTES, PAIR_BYTES};
+use sdrk_proto::pulses::{self, HEADER_BYTES, PAIR_BYTES};
 use sdrk_proto::sensors::{
     DECODERS, JsonBuf, MAX_READINGS, Mic, Reading, ReadingSink, SensorDecoder,
 };
@@ -403,7 +403,7 @@ impl<S: Storage> SensorDecodeBlock<S> {
             dst.copy_from_slice(src);
             self.len += take;
         }
-        !packet.flags.contains(CONTINUED)
+        !packet.flags.contains(PacketFlags::CONTINUED)
     }
 
     /// Decodes the joined train and writes the packets; returns how many.
@@ -644,7 +644,7 @@ impl<S: Storage> Block for SensorDecodeBlock<S> {
         let mut consumed = 0;
         let mut produced = 0;
         for packet in input {
-            let last = !packet.flags.contains(CONTINUED);
+            let last = !packet.flags.contains(PacketFlags::CONTINUED);
             // A finished train gives up to MAX_READINGS packets; the block waits for room.
             if last && output.len().saturating_sub(produced) < MAX_READINGS {
                 break;

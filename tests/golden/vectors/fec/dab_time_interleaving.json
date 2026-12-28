@@ -1,0 +1,57 @@
+{
+  "arrays": {
+    "deinterleaved": {
+      "dtype": "i8",
+      "file": "dab_time_interleaving.deinterleaved.bin",
+      "len": 7680
+    },
+    "input": {
+      "dtype": "i8",
+      "file": "dab_time_interleaving.input.bin",
+      "len": 7680
+    },
+    "interleaved": {
+      "dtype": "i8",
+      "file": "dab_time_interleaving.interleaved.bin",
+      "len": 7680
+    }
+  },
+  "case": "dab_time_interleaving",
+  "format_version": 1,
+  "kernel": "fec",
+  "model": "int",
+  "notes": "DAB time interleaving over 20 logical frames of 384 bits (unit 24 rows of 16): input soft bits -3 ... 3 (no 0), interleaved y_r(i) = x_(r - D(i mod 16))(i) with D the bit-reversed branch (0 before the first frame), deinterleaved the interleaved stream through 15 - D: the input 15 frames later; exact",
+  "params": {
+    "delays": [
+      0,
+      8,
+      4,
+      12,
+      2,
+      10,
+      6,
+      14,
+      1,
+      9,
+      5,
+      13,
+      3,
+      11,
+      7,
+      15
+    ],
+    "frame_bits": 384,
+    "frames": 20,
+    "unit": 24
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 951,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

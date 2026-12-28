@@ -30,7 +30,8 @@ mod common;
 use num_complex::{Complex32, Complex64};
 use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, PipelineSpec, Registry};
-use sdrk_proto::pulses::{self, Assembler, Header, Modulation, Pair};
+use sdrk_proto::packet::Assembler;
+use sdrk_proto::pulses::{self, HEADER_BYTES, Header, Modulation, Pair};
 use sdrk_proto::{Packet, PacketFlags};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::encode::encode;
@@ -89,15 +90,16 @@ fn run(p: &mut Pipeline, bytes: &[u8]) -> Vec<Packet> {
 }
 
 fn assemble(packets: &[Packet]) -> Vec<Train> {
-    let mut asm = Assembler::new(vec![Pair::default(); 4096]);
+    let mut asm = Assembler::with_header(vec![0u8; pulses::payload_len(4096)], HEADER_BYTES);
     let mut trains = Vec::new();
     for p in packets {
-        if let Some(t) = asm.push(p).unwrap() {
-            assert!(!t.flags.contains(PacketFlags::TRUNCATED));
+        if let Some(j) = asm.push(p) {
+            assert!(!j.flags.contains(PacketFlags::TRUNCATED));
+            let t = pulses::decode(j.data).unwrap();
             trains.push(Train {
-                index: t.index,
-                header: t.header,
-                pairs: t.pairs.to_vec(),
+                index: j.index,
+                header: t.header(),
+                pairs: t.pairs().collect(),
             });
         }
     }

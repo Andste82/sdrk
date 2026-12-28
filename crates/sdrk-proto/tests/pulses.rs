@@ -4,9 +4,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
 use sdrk_io::{ErrorKind, SdrkError};
+use sdrk_proto::packet::Assembler;
 use sdrk_proto::pulses::{
-    self, Assembler, CONTINUED, HEADER_BYTES, Header, MAX_PAIRS, Modulation, PAIR_BYTES, Pair,
-    VERSION,
+    self, HEADER_BYTES, Header, MAX_PAIRS, Modulation, PAIR_BYTES, Pair, VERSION,
 };
 use sdrk_proto::{Error, MAX_PACKET_BYTES, Packet, PacketFlags};
 use sdrk_testkit::rng::Pcg32;
@@ -171,7 +171,7 @@ fn version_and_length_errors() {
 #[test]
 fn long_trains_are_split_and_joined_again() {
     let mut rng = Pcg32::new(2, 46);
-    let mut asm = Assembler::new(vec![Pair::default(); 1200]);
+    let mut asm = Assembler::with_header(vec![0u8; pulses::payload_len(1200)], HEADER_BYTES);
     for n in [0, 1, 29, 30, 31, 60, 61, 1200] {
         let h = header(&mut rng);
         let p = pairs(&mut rng, n);
@@ -182,15 +182,19 @@ fn long_trains_are_split_and_joined_again() {
         for (k, part) in parts.iter().enumerate() {
             assert_eq!(part.index, 77);
             assert!(part.flags.contains(PacketFlags::TRUNCATED));
-            assert_eq!(part.flags.contains(CONTINUED), k + 1 < parts.len());
+            assert_eq!(
+                part.flags.contains(PacketFlags::CONTINUED),
+                k + 1 < parts.len()
+            );
             assert_eq!(pulses::decode(part.data()).unwrap().header(), h);
         }
         let mut out = None;
         for (k, part) in parts.iter().enumerate() {
-            let r = asm.push(part).unwrap();
+            let r = asm.push(part);
             assert_eq!(r.is_some(), k + 1 == parts.len());
-            if let Some(t) = r {
-                out = Some((t.index, t.flags, t.header, t.pairs.to_vec()));
+            if let Some(j) = r {
+                let t = pulses::decode(j.data).unwrap();
+                out = Some((j.index, j.flags, t.header(), t.pairs().collect::<Vec<_>>()));
             }
         }
         assert_eq!(out, Some((77, PacketFlags::TRUNCATED, h, p)));
@@ -211,30 +215,40 @@ fn the_assembler_truncates_restarts_and_drops_bad_packets() {
     let parts: Vec<Packet> = pulses::packets(5, PacketFlags::NONE, &h, &p)
         .collect::<Result<_, _>>()
         .unwrap();
-    // Storage for 40 pairs: the train is cut and marked.
-    let mut asm = Assembler::new([Pair::default(); 40]);
-    assert!(asm.push(&parts[0]).unwrap().is_none());
-    let t = asm.push(&parts[1]).unwrap().unwrap();
-    assert_eq!(t.pairs, &p[..40]);
+    let pairs_of = |data: &[u8]| pulses::decode(data).unwrap().pairs().collect::<Vec<_>>();
+    // Storage for 40 pairs: the train is cut at a whole pair and marked.
+    let mut asm = Assembler::with_header([0u8; pulses::payload_len(40)], HEADER_BYTES);
+    assert!(asm.push(&parts[0]).is_none());
+    let t = asm.push(&parts[1]).unwrap();
+    assert_eq!(pairs_of(t.data), &p[..40]);
     assert_eq!(t.flags, PacketFlags::TRUNCATED);
-    // A lost last part: the next train (another index) starts afresh.
-    assert!(asm.push(&parts[0]).unwrap().is_none());
+    // A lost last part: the next train (another index) starts afresh, the lost one is counted.
+    assert!(asm.push(&parts[0]).is_none());
     let single = pulses::encode_packet(6, PacketFlags::CRC_OK, &h, &p[..3]).unwrap();
-    let t = asm.push(&single).unwrap().unwrap();
-    assert_eq!(
-        (t.index, t.flags, t.pairs),
-        (6, PacketFlags::CRC_OK, &p[..3])
-    );
-    // A malformed packet is an error and drops the train in progress.
-    assert!(asm.push(&parts[0]).unwrap().is_none());
-    let bad = Packet::new(5, CONTINUED, &[0u8; 3]).unwrap();
-    assert!(asm.push(&bad).is_err());
-    let t = asm.push(&parts[1]).unwrap().unwrap();
-    assert_eq!(t.pairs, &p[30..]);
-    // `reset` drops a partial train too.
-    assert!(asm.push(&parts[0]).unwrap().is_none());
+    let t = asm.push(&single).unwrap();
+    assert_eq!((t.index, t.flags), (6, PacketFlags::CRC_OK));
+    assert_eq!(pairs_of(t.data), &p[..3]);
+    assert_eq!(asm.dropped(), 1);
+    // A packet shorter than the header drops the train in progress; both are counted.
+    assert!(asm.push(&parts[0]).is_none());
+    let bad = Packet::new(5, PacketFlags::CONTINUED, &[0u8; 3]).unwrap();
+    assert!(asm.push(&bad).is_none());
+    assert_eq!(asm.dropped(), 3);
+    let t = asm.push(&parts[1]).unwrap();
+    assert_eq!(pairs_of(t.data), &p[30..]);
+    // A part with another header belongs to another train.
+    let mut other = h;
+    other.channel = 1;
+    let foreign = pulses::encode_packet(5, PacketFlags::NONE, &other, &p[30..]).unwrap();
+    assert!(asm.push(&parts[0]).is_none());
+    let t = asm.push(&foreign).unwrap();
+    assert_eq!(pulses::decode(t.data).unwrap().header(), other);
+    assert_eq!(asm.dropped(), 4);
+    // `reset` drops a partial train too, without counting it.
+    assert!(asm.push(&parts[0]).is_none());
     asm.reset();
-    assert_eq!(asm.push(&parts[1]).unwrap().unwrap().pairs, &p[30..]);
+    assert_eq!(pairs_of(asm.push(&parts[1]).unwrap().data), &p[30..]);
+    assert_eq!(asm.dropped(), 4);
 }
 
 #[test]
@@ -279,6 +293,4 @@ fn types_are_send_and_sync() {
     assert_send_sync::<pulses::PulseTrain<'static>>();
     assert_send_sync::<pulses::Pairs<'static>>();
     assert_send_sync::<pulses::Packets<'static>>();
-    assert_send_sync::<Assembler<[Pair; 4]>>();
-    assert_send_sync::<pulses::Assembled<'static>>();
 }

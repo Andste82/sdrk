@@ -14,7 +14,8 @@
 )]
 
 use sdrk_proto::PacketFlags;
-use sdrk_proto::pulses::{self, Assembler, Header, Modulation, Pair};
+use sdrk_proto::packet::Assembler;
+use sdrk_proto::pulses::{self, HEADER_BYTES, Header, Modulation, Pair};
 use sdrk_proto::sensors::{
     self, DecodeResult, ENCODERS, EncodeError, JsonBuf, JsonError, MAX_TRAIN_PAIRS, Mic, Reading,
     ReadingSink, TrainSink,
@@ -72,12 +73,16 @@ fn encode(r: &Reading, repeats: u32) -> Result<Vec<Pair>, EncodeError> {
 fn decode(r: &Reading, pairs: &[Pair]) -> (DecodeResult, Vec<Reading>) {
     let enc = sensors::encoder_by_model(r.model).unwrap();
     let dec = sensors::by_name(enc.name()).unwrap();
-    let mut asm = Assembler::new(vec![Pair::default(); MAX_TRAIN_PAIRS]);
+    let mut asm = Assembler::with_header(
+        vec![0u8; pulses::payload_len(MAX_TRAIN_PAIRS)],
+        HEADER_BYTES,
+    );
     let mut joined = None;
     for p in pulses::packets(7, PacketFlags::NONE, &enc.header(), pairs) {
-        if let Some(t) = asm.push(&p.unwrap()).unwrap() {
-            assert_eq!((t.index, t.header), (7, enc.header()));
-            joined = Some(t.pairs.to_vec());
+        if let Some(j) = asm.push(&p.unwrap()) {
+            let t = pulses::decode(j.data).unwrap();
+            assert_eq!((j.index, t.header()), (7, enc.header()));
+            joined = Some(t.pairs().collect::<Vec<_>>());
         }
     }
     let joined = joined.expect("the last packet completes the train");

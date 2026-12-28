@@ -164,7 +164,7 @@ impl SensorEncodeConfig {
 /// let p = enc.process(&[reading], &mut out)?;
 /// assert_eq!((p.consumed, p.produced), (1, 5)); // 4 frames of 37 pairs: 148 pairs, 5 packets
 /// assert_eq!(out[0].index, 7);
-/// assert!(out[0].flags.contains(pulses::CONTINUED) && !out[4].flags.contains(pulses::CONTINUED));
+/// assert!(out[0].flags.contains(PacketFlags::CONTINUED) && !out[4].flags.contains(PacketFlags::CONTINUED));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub struct SensorEncodeBlock<S: Storage> {

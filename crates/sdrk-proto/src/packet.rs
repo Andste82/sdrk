@@ -1,4 +1,34 @@
-//! The packet type and its flags.
+//! The packet type, its flags and long payloads as fragments.
+//!
+//! # Fragments
+//!
+//! A payload longer than [`MAX_PACKET_BYTES`] goes as several packets with the same
+//! [`Packet::index`], in order; every packet but the last has the flag
+//! [`PacketFlags::CONTINUED`]. [`fragments`] cuts a payload this way and [`Assembler`] joins the
+//! packets again into caller storage; a packet with another index than the payload in progress
+//! means that a fragment was lost, and the whole payload is dropped and counted. A protocol whose
+//! fragments repeat a header of their own (the pulse trains of [`crate::pulses`]) joins them with
+//! [`Assembler::with_header`].
+//!
+//! ```
+//! use sdrk_proto::packet::{fragments, Assembler};
+//! use sdrk_proto::PacketFlags;
+//!
+//! let payload: Vec<u8> = (0..600u32).map(|i| i as u8).collect();
+//! let parts: Vec<_> = fragments(42, PacketFlags::CORRECTED, &payload).collect::<Result<_, _>>()?;
+//! assert_eq!(parts.len(), 3);
+//! assert!(parts[0].flags.contains(PacketFlags::CONTINUED));
+//! assert!(!parts[2].flags.contains(PacketFlags::CONTINUED));
+//! let mut asm = Assembler::new(vec![0u8; 1152]);
+//! let mut joined = None;
+//! for p in &parts {
+//!     if let Some(j) = asm.push(p) {
+//!         joined = Some((j.index, j.flags, j.data.to_vec()));
+//!     }
+//! }
+//! assert_eq!(joined, Some((42, PacketFlags::CORRECTED, payload)));
+//! # Ok::<(), sdrk_proto::Error>(())
+//! ```
 
 use core::fmt;
 use core::ops::{BitOr, BitOrAssign};
@@ -10,8 +40,11 @@ pub const MAX_PACKET_BYTES: usize = 256;
 
 /// Flags of a [`Packet`].
 ///
-/// Bits 0 to 15 are defined by SDRk (the constants below; bits 4 to 15 are reserved), bits 16
-/// to 31 are free for a protocol and are documented by the decoder that sets them.
+/// Bits 0 to 3 and bit 16 are defined by SDRk (the constants below; bits 4 to 15 are
+/// reserved). Bit 16 is [`CONTINUED`](Self::CONTINUED) on the streams of the producers that cut
+/// long payloads into fragments (see the [module documentation](self)); bits 16 to 31 of every
+/// other stream, and bits 17 to 31 of a fragmenting one, are free for a protocol and are
+/// documented by the decoder that sets them.
 ///
 /// ```
 /// use sdrk_proto::PacketFlags;
@@ -35,6 +68,10 @@ impl PacketFlags {
     pub const CORRECTED: Self = Self(4);
     /// The packet was cut short.
     pub const TRUNCATED: Self = Self(8);
+    /// The payload continues in the next packet of the same index: a fragment of a payload
+    /// longer than [`MAX_PACKET_BYTES`], every one but the last (bit 16; see the
+    /// [module documentation](self)).
+    pub const CONTINUED: Self = Self(1 << 16);
 
     /// The raw bits.
     pub const fn bits(self) -> u32 {
@@ -54,6 +91,18 @@ impl PacketFlags {
     /// Whether no bit is set.
     pub const fn is_empty(self) -> bool {
         self.0 == 0
+    }
+
+    /// The flags without the bits of `other`.
+    ///
+    /// ```
+    /// use sdrk_proto::PacketFlags;
+    /// let f = PacketFlags::CRC_OK | PacketFlags::CONTINUED;
+    /// assert_eq!(f.without(PacketFlags::CONTINUED), PacketFlags::CRC_OK);
+    /// ```
+    #[must_use]
+    pub const fn without(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
     }
 }
 
@@ -165,5 +214,208 @@ fn too_long(len: usize) -> Error {
     Error::TooLong {
         len,
         max: MAX_PACKET_BYTES,
+    }
+}
+
+/// Cuts `payload` into packets of at most [`MAX_PACKET_BYTES`] bytes (see the
+/// [module documentation](self)): every packet has `index` and `flags`, every one but the last
+/// also [`PacketFlags::CONTINUED`]. An empty payload is one empty packet.
+///
+/// ```
+/// use sdrk_proto::packet::fragments;
+/// use sdrk_proto::{PacketFlags, MAX_PACKET_BYTES};
+/// let parts: Vec<_> = fragments(7, PacketFlags::NONE, &[1u8; 512]).collect::<Result<_, _>>()?;
+/// assert_eq!(parts.len(), 2);
+/// assert_eq!(parts[1].len(), 512 - MAX_PACKET_BYTES);
+/// assert_eq!(fragments(7, PacketFlags::NONE, &[]).count(), 1);
+/// # Ok::<(), sdrk_proto::Error>(())
+/// ```
+pub fn fragments(index: u64, flags: PacketFlags, payload: &[u8]) -> Fragments<'_> {
+    Fragments {
+        index,
+        flags: flags.without(PacketFlags::CONTINUED),
+        rest: payload,
+        first: true,
+    }
+}
+
+/// The packets of a payload, from [`fragments`].
+#[derive(Debug, Clone)]
+pub struct Fragments<'a> {
+    index: u64,
+    flags: PacketFlags,
+    rest: &'a [u8],
+    first: bool,
+}
+
+impl Iterator for Fragments<'_> {
+    type Item = Result<Packet>;
+
+    fn next(&mut self) -> Option<Result<Packet>> {
+        if self.rest.is_empty() && !self.first {
+            return None;
+        }
+        self.first = false;
+        let (part, rest) = self.rest.split_at(self.rest.len().min(MAX_PACKET_BYTES));
+        self.rest = rest;
+        let mut flags = self.flags;
+        if !rest.is_empty() {
+            flags |= PacketFlags::CONTINUED;
+        }
+        Some(Packet::new(self.index, flags, part))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let n = if self.first {
+            self.rest.len().div_ceil(MAX_PACKET_BYTES).max(1)
+        } else {
+            self.rest.len().div_ceil(MAX_PACKET_BYTES)
+        };
+        (n, Some(n))
+    }
+}
+
+impl ExactSizeIterator for Fragments<'_> {}
+
+/// A payload joined from its fragments by an [`Assembler`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Joined<'a> {
+    /// The index of the fragments.
+    pub index: u64,
+    /// The flags of the last fragment without [`PacketFlags::CONTINUED`];
+    /// [`PacketFlags::TRUNCATED`] is added when the storage was too small for the payload.
+    pub flags: PacketFlags,
+    /// The payload: the bytes of all fragments in order (with
+    /// [`Assembler::with_header`]: the header once, then the bytes after the header of every
+    /// fragment).
+    pub data: &'a [u8],
+}
+
+/// Joins the fragments of [`fragments`] into whole payloads, in caller storage (no heap).
+///
+/// A packet with another index than the payload in progress (or, with
+/// [`Assembler::with_header`], another header) means that a fragment was lost: the payload in
+/// progress is dropped and counted in [`Assembler::dropped`], and the packet starts a new one.
+/// Bytes beyond the storage are dropped and the payload is marked [`PacketFlags::TRUNCATED`].
+///
+/// ```
+/// use sdrk_proto::packet::{fragments, Assembler};
+/// use sdrk_proto::PacketFlags;
+/// let mut asm = Assembler::new([0u8; 1024]);
+/// let a: Vec<_> = fragments(1, PacketFlags::NONE, &[5u8; 300]).collect::<Result<_, _>>()?;
+/// let b: Vec<_> = fragments(2, PacketFlags::NONE, &[6u8; 10]).collect::<Result<_, _>>()?;
+/// assert!(asm.push(&a[0]).is_none()); // the last fragment of payload 1 is lost
+/// let j = asm.push(&b[0]).map(|j| (j.index, j.data.len()));
+/// assert_eq!(j, Some((2, 10)));
+/// assert_eq!(asm.dropped(), 1);
+/// # Ok::<(), sdrk_proto::Error>(())
+/// ```
+#[derive(Debug, Clone)]
+pub struct Assembler<S> {
+    storage: S,
+    header: usize,
+    len: usize,
+    truncated: bool,
+    open: Option<u64>,
+    dropped: u64,
+}
+
+impl<S: AsRef<[u8]> + AsMut<[u8]>> Assembler<S> {
+    /// An assembler that holds payloads of up to `storage.len()` bytes.
+    pub fn new(storage: S) -> Self {
+        Self::with_header(storage, 0)
+    }
+
+    /// An assembler for fragments that each start with the same header of `header` bytes: the
+    /// payload keeps the header of the first fragment once and the bytes after the header of
+    /// every fragment; a fragment with another header belongs to another payload.
+    ///
+    /// ```
+    /// use sdrk_proto::packet::Assembler;
+    /// use sdrk_proto::{Packet, PacketFlags};
+    /// let mut asm = Assembler::with_header([0u8; 64], 2);
+    /// assert!(asm.push(&Packet::new(3, PacketFlags::CONTINUED, &[9, 9, 1, 2])?).is_none());
+    /// let j = asm.push(&Packet::new(3, PacketFlags::NONE, &[9, 9, 3])?).map(|j| j.data.to_vec());
+    /// assert_eq!(j, Some(vec![9, 9, 1, 2, 3]));
+    /// # Ok::<(), sdrk_proto::Error>(())
+    /// ```
+    pub fn with_header(storage: S, header: usize) -> Self {
+        Self {
+            storage,
+            header,
+            len: 0,
+            truncated: false,
+            open: None,
+            dropped: 0,
+        }
+    }
+
+    /// Drops a payload in progress (not counted in [`Assembler::dropped`]).
+    pub fn reset(&mut self) {
+        self.len = 0;
+        self.truncated = false;
+        self.open = None;
+    }
+
+    /// The payloads dropped because a fragment was lost, since construction.
+    pub fn dropped(&self) -> u64 {
+        self.dropped
+    }
+
+    /// Whether a payload is in progress.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
+    /// Takes the next packet; returns the whole payload when `packet` is its last fragment.
+    ///
+    /// A packet shorter than the header is dropped with the payload in progress, both counted.
+    pub fn push(&mut self, packet: &Packet) -> Option<Joined<'_>> {
+        let data = packet.data();
+        let Some(head) = data.get(..self.header) else {
+            if self.open.is_some() {
+                self.dropped = self.dropped.saturating_add(1);
+            }
+            self.reset();
+            self.dropped = self.dropped.saturating_add(1);
+            return None;
+        };
+        let same = self.open == Some(packet.index)
+            && self.storage.as_ref().get(..self.header) == Some(head);
+        if self.open.is_some() && !same {
+            self.dropped = self.dropped.saturating_add(1);
+            self.reset();
+        }
+        let body = if self.open.is_none() {
+            self.open = Some(packet.index);
+            data
+        } else {
+            data.get(self.header..).unwrap_or(&[])
+        };
+        let store = self.storage.as_mut();
+        let room = store.len().saturating_sub(self.len);
+        let take = body.len().min(room);
+        if let (Some(dst), Some(src)) = (store.get_mut(self.len..self.len + take), body.get(..take))
+        {
+            dst.copy_from_slice(src);
+        }
+        self.len += take;
+        if take < body.len() {
+            self.truncated = true;
+        }
+        if packet.flags.contains(PacketFlags::CONTINUED) {
+            return None;
+        }
+        let mut flags = packet.flags.without(PacketFlags::CONTINUED);
+        if self.truncated {
+            flags |= PacketFlags::TRUNCATED;
+        }
+        let len = self.len;
+        self.reset();
+        Some(Joined {
+            index: packet.index,
+            flags,
+            data: self.storage.as_ref().get(..len).unwrap_or(&[]),
+        })
     }
 }

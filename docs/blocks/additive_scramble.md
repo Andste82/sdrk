@@ -4,8 +4,9 @@
 
 ## Contract
 
-- No kernel, no storage. The sequence of a Fibonacci register `sdrk_proto::lfsr::Lfsr` (`sequence` `dab`, `dvb` or `explicit` with `degree`, `taps`, `seed`) added modulo 2: on byte packets 8 sequence bits per byte, the first the most significant bit; on `f32` soft bits the sign of every value whose sequence bit is 1 flips (`0 − v`: an erasure stays `0.0`, the magnitude stays). Both kinds do the same operation, which is its own inverse; packets keep their index and flags.
-- `restart` `block`: the register restarts at every block, on packets each payload (its fragments, R128, are one block; a packet with another index than the open payload starts a new one, so a lost last fragment costs only its own payload) for `block_bytes` 0 or every `block_bytes` bytes counted across the packets, on soft bits every `block_bits` values (0: never); `never`: it runs from the start or the last `reset` on.
+- No kernel, no storage. The sequence of a Fibonacci register `sdrk_proto::lfsr::Lfsr` (`degree`, `taps` and `seed`, by default `x^9 + x^5 + 1` with all stages 1) added modulo 2: on byte packets 8 sequence bits per byte, the first the most significant bit; on `f32` soft bits the sign of every value whose sequence bit is 1 flips (`0 − v`: an erasure stays `0.0`, the magnitude stays). Both kinds do the same operation, which is its own inverse; packets keep their index and flags.
+- A protocol chooses its register in its own module and writes it into the parameters with `AdditiveScrambleConfig::set_register` (`sdrk_proto::dab::energy_dispersal`, `sdrk_proto::dvb::energy_dispersal`); the kinds offer no register by protocol name.
+- `restart` `block`: the register restarts at every block, on packets each payload (its fragments, R129, are one block; a packet with another index than the open payload starts a new one, so a lost last fragment costs only its own payload) for `block_bytes` 0 or every `block_bytes` bytes counted across the packets, on soft bits every `block_bits` values (0: never); `never`: it runs from the start or the last `reset` on.
 
 ## Decisions
 

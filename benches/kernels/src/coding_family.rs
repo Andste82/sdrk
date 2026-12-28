@@ -74,9 +74,8 @@ fn noisy(rng: &mut Pcg32, n: usize) -> Vec<f32> {
 
 fn eep_3a() -> PunctureConfig {
     let mut c = PunctureConfig::default();
-    c.set("profile", ParamValue::Choice(2)).expect("profile");
-    c.set("dab_protection", ParamValue::Choice(2)).expect("3a");
-    c.set("dab_size", ParamValue::I64(72)).expect("size");
+    c.set_profile(&sdrk_proto::dab::eep(sdrk_proto::dab::EepProfile::A3, 72).expect("3a"))
+        .expect("profile");
     c
 }
 

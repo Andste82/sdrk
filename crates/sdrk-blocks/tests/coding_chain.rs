@@ -47,9 +47,8 @@ fn rate() -> Rate {
 
 fn puncture_config() -> PunctureConfig {
     let mut c = PunctureConfig::default();
-    c.set("profile", ParamValue::Choice(2)).unwrap(); // dab_eep
-    c.set("dab_protection", ParamValue::Choice(2)).unwrap(); // 3a
-    c.set("dab_size", ParamValue::I64(i64::from(SIZE))).unwrap();
+    c.set_profile(&dab::eep(dab::EepProfile::A3, SIZE).unwrap())
+        .unwrap();
     c.validate().unwrap();
     c
 }
@@ -85,7 +84,8 @@ fn stream<B: Block<In = f32, Out = f32>>(block: &mut B, input: &[f32]) -> Vec<f3
 fn chain(frames: usize, ebn0_db: f64, rng: &mut Pcg32) -> (u64, u64) {
     let code = ConvCode::new(dab::MOTHER_CODE_K, &dab::MOTHER_CODE_GENERATORS, 0).unwrap();
     let rate = rate();
-    let scr_cfg = AdditiveScrambleConfig::default();
+    let mut scr_cfg = AdditiveScrambleConfig::default();
+    scr_cfg.set_register(&dab::energy_dispersal().unwrap());
     let mut scramble = AdditiveScrambleBlock::new(&scr_cfg, rate, &mut VecStorage).unwrap();
     let mut descramble = AdditiveDescrambleBlock::new(&scr_cfg, rate, &mut VecStorage).unwrap();
     let pcfg = puncture_config();

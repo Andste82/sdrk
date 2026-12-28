@@ -19,15 +19,15 @@ use crate::storage::{Plan, Storage};
 /// Description of the `additive_descramble` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "additive_descramble",
-    summary: "Undoes additive_scramble on byte packets or soft bits (DAB, DVB-T energy dispersal).",
+    summary: "Undoes additive_scramble on byte packets or soft bits.",
     details: "The same operation as additive_scramble with the same parameters, which is its own \
         inverse: on byte packets (the decoded bytes of viterbi) every byte XOR 8 sequence bits, \
         the first the most significant; on soft bits the sign of every value whose sequence bit \
         is 1 flips (0 - v; an erasure stays 0.0, the magnitude stays). The register restarts \
         at every block: restart block with block_bytes 0 at every payload (its fragments, \
-        CONTINUED, are one block: a DAB logical frame or FIC block), with block_bytes over that \
-        many bytes counted across the packets (1504 for 8 packets of DVB-T, with skip_bytes 1 \
-        and skip_period 188 for the sync bytes), with block_bits on a stream. Packets keep \
+        CONTINUED, are one block), with block_bytes over that many bytes counted across the \
+        packets (1504 for 8 packets of 188 bytes, with skip_bytes 1 and skip_period 188 for a \
+        sync byte per packet), with block_bits on a stream. Packets keep \
         their index and flags; the rate does not change.",
     inputs: &[PortDesc {
         name: "in",

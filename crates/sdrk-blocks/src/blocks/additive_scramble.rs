@@ -5,7 +5,7 @@ use core::marker::PhantomData;
 
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::lfsr::Lfsr;
-use sdrk_proto::{Packet, PacketFlags, dab, dvb};
+use sdrk_proto::{Packet, PacketFlags};
 
 use super::{unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -15,28 +15,12 @@ use crate::describe::{
 use crate::error::{Error, Result};
 use crate::storage::{Plan, Storage};
 
-/// The options of `sequence`, in index order.
-const SEQUENCE_OPTIONS: &[&str] = &["dab", "dvb", "explicit"];
 /// The options of `restart`, in index order.
 const RESTART_OPTIONS: &[&str] = &["block", "never"];
 
 /// The parameters of `additive_scramble` and `additive_descramble`, in the order of the
 /// description.
 pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
-    ParamDesc {
-        name: "sequence",
-        unit: Unit::None,
-        kind: ParamKind::Choice {
-            options: SEQUENCE_OPTIONS,
-            default: 0,
-        },
-        typical: "dab for the energy dispersal of DAB, dvb for DVB-T",
-        mutability: Mutability::Build,
-        description: "The register: dab (x^9 + x^5 + 1, all ones, EN 300 401 clause 10, \
-            sdrk_proto::dab::energy_dispersal), dvb (1 + x^14 + x^15, 100101010000000, EN 300 \
-            744 clause 4.3.1, sdrk_proto::dvb::energy_dispersal) or explicit (degree, taps, \
-            seed of sdrk_proto::lfsr::Lfsr).",
-    },
     ParamDesc {
         name: "degree",
         unit: Unit::None,
@@ -45,9 +29,9 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
             max: 32,
             default: Some(9),
         },
-        typical: "the degree of the polynomial",
+        typical: "9 (x^9 + x^5 + 1)",
         mutability: Mutability::Build,
-        description: "The degree n of the register of sequence explicit.",
+        description: "The degree n of the connection polynomial of the register.",
     },
     ParamDesc {
         name: "taps",
@@ -59,8 +43,8 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
         },
         typical: "bit i for the coefficient of x^i, bit degree set",
         mutability: Mutability::Build,
-        description: "The connection polynomial of sequence explicit: bit i for c_i of 1 + sum \
-            c_i x^i, i = 1 to degree.",
+        description: "The connection polynomial of the register: bit i for c_i of 1 + sum \
+            c_i x^i, i = 1 to degree (sdrk_proto::lfsr::Lfsr).",
     },
     ParamDesc {
         name: "seed",
@@ -70,9 +54,9 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
             max: u32::MAX as i64,
             default: Some(0x1FF),
         },
-        typical: "all ones",
+        typical: "0x1FF (all ones at degree 9)",
         mutability: Mutability::Build,
-        description: "The history of sequence explicit at a restart: bit i - 1 for p(k - i).",
+        description: "The history of the register at a restart: bit i - 1 for p(k - i).",
     },
     ParamDesc {
         name: "restart",
@@ -94,7 +78,7 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
             max: 1 << 30,
             default: Some(0),
         },
-        typical: "0 (every payload) for DAB, 1504 (8 packets of 188 bytes) for DVB-T",
+        typical: "0 (every payload); 1504 for a restart every 8 packets of 188 bytes",
         mutability: Mutability::Build,
         description: "Byte packets: the bytes of a block, counted across the packets; 0 for one \
             block per payload (the fragments of a payload, CONTINUED, are one block).",
@@ -107,7 +91,7 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
             max: 1 << 30,
             default: Some(0),
         },
-        typical: "the bits of a logical frame (DAB)",
+        typical: "the bits of a frame of the stream",
         mutability: Mutability::Build,
         description: "Soft-bit streams: the bits of a block; 0 for no restart.",
     },
@@ -119,7 +103,7 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
             max: 1 << 30,
             default: Some(0),
         },
-        typical: "0; 1 for the sync byte of DVB-T",
+        typical: "0; 1 for a sync byte per packet",
         mutability: Mutability::Build,
         description: "Byte packets: in every skip_period bytes of a block the first skip_bytes \
             pass unchanged. The register starts with the first byte it scrambles and runs over \
@@ -133,7 +117,7 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
             max: 1 << 30,
             default: Some(188),
         },
-        typical: "188 for DVB-T",
+        typical: "the bytes of a packet, 188",
         mutability: Mutability::Build,
         description: "Byte packets: the period of skip_bytes.",
     },
@@ -142,8 +126,8 @@ pub(crate) const ADDITIVE_PARAMS: &[ParamDesc] = &[
 /// Description of the `additive_scramble` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "additive_scramble",
-    summary: "Adds the sequence of a shift register to byte packets or soft bits (DAB, DVB-T energy dispersal).",
-    details: "Adds the sequence of the register (sequence) modulo 2 to the bits: on byte \
+    summary: "Adds the sequence of a shift register (LFSR) to byte packets or soft bits.",
+    details: "Adds the sequence of the register (degree, taps, seed) modulo 2 to the bits: on byte \
         packets 8 bits per byte, the first sequence bit to the most significant bit; on a \
         soft-bit stream the sign of every value whose sequence bit is 1 flips (0 - v, so an \
         erasure stays 0.0 and a bit given as +1.0 or -1.0 is the hard bit). The register \
@@ -166,35 +150,24 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
     required: &[],
 };
 
-/// The register choice of [`AdditiveScrambleConfig`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum AdditiveSequence {
-    /// `sdrk_proto::dab::energy_dispersal`.
-    Dab,
-    /// `sdrk_proto::dvb::energy_dispersal`.
-    Dvb,
-    /// `degree`, `taps`, `seed`.
-    Explicit,
-}
-
 /// Configuration of the additive scramblers ([`AdditiveScrambleBlock`],
 /// [`AdditiveScrambleRealBlock`] and their descramblers).
 ///
 /// ```
 /// use sdrk_blocks::{AdditiveScrambleConfig, ParamValue};
-/// let mut cfg = AdditiveScrambleConfig::default(); // dab, a restart per payload
+/// // x^9 + x^5 + 1, all ones, a restart per payload
+/// let mut cfg = AdditiveScrambleConfig::default();
 /// let mut l = cfg.register()?;
 /// assert_eq!((0..6).map(|_| l.next_bit()).collect::<Vec<_>>(), [0, 0, 0, 0, 0, 1]);
-/// cfg.set("sequence", ParamValue::Choice(1))?; // dvb
+/// cfg.set("degree", ParamValue::I64(15))?;
+/// cfg.set("taps", ParamValue::I64(1 << 15 | 1 << 14))?; // 1 + x^14 + x^15
+/// cfg.set("seed", ParamValue::I64(0b1010_1001))?;
 /// assert_eq!(cfg.register()?.degree(), 15);
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdditiveScrambleConfig {
-    /// The register.
-    pub sequence: AdditiveSequence,
-    /// The degree of sequence explicit.
+    /// The degree of the register.
     pub degree: u32,
     /// Its taps (bit `i` for `c_i`).
     pub taps: u64,
@@ -215,7 +188,6 @@ pub struct AdditiveScrambleConfig {
 impl Default for AdditiveScrambleConfig {
     fn default() -> Self {
         Self {
-            sequence: AdditiveSequence::Dab,
             degree: 9,
             taps: 0b10_0010_0000,
             seed: 0x1FF,
@@ -240,13 +212,6 @@ impl AdditiveScrambleConfig {
             .ok_or(Error::UnknownParameter)?;
         p.check(&value)?;
         match p.name {
-            "sequence" => {
-                self.sequence = match value.as_choice()? {
-                    0 => AdditiveSequence::Dab,
-                    1 => AdditiveSequence::Dvb,
-                    _ => AdditiveSequence::Explicit,
-                };
-            }
             "degree" => {
                 self.degree = u32::try_from(value.as_i64()?).map_err(|_| Error::WrongParamType)?;
             }
@@ -272,11 +237,6 @@ impl AdditiveScrambleConfig {
     /// `UnknownParameter`.
     pub fn get(&self, name: &str) -> Result<ParamValue> {
         Ok(match name {
-            "sequence" => ParamValue::Choice(match self.sequence {
-                AdditiveSequence::Dab => 0,
-                AdditiveSequence::Dvb => 1,
-                AdditiveSequence::Explicit => 2,
-            }),
             "degree" => ParamValue::I64(i64::from(self.degree)),
             "taps" => ParamValue::I64(i64::try_from(self.taps).unwrap_or(i64::MAX)),
             "seed" => ParamValue::I64(i64::from(self.seed)),
@@ -289,21 +249,33 @@ impl AdditiveScrambleConfig {
         })
     }
 
+    /// Writes the register `lfsr` (its degree, taps and present history as the seed) into
+    /// the parameters. A protocol chooses its register this way, with a register of its
+    /// module in `sdrk_proto`.
+    ///
+    /// ```
+    /// use sdrk_blocks::{AdditiveScrambleConfig, ParamValue};
+    /// use sdrk_proto::lfsr::Lfsr;
+    /// let mut cfg = AdditiveScrambleConfig::default();
+    /// cfg.set_register(&Lfsr::new(15, 1 << 15 | 1 << 14, 0b1010_1001)?); // 1 + x^14 + x^15
+    /// assert_eq!(cfg.get("degree")?, ParamValue::I64(15));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn set_register(&mut self, lfsr: &Lfsr) {
+        self.degree = lfsr.degree();
+        self.taps = lfsr.taps();
+        self.seed = lfsr.history();
+    }
+
     /// The register at a restart.
     ///
     /// # Errors
-    /// `InvalidParameter` when the explicit register is invalid.
+    /// `InvalidParameter` when the register is invalid.
     pub fn register(&self) -> Result<Lfsr> {
-        match self.sequence {
-            AdditiveSequence::Dab => Ok(dab::energy_dispersal()?),
-            AdditiveSequence::Dvb => Ok(dvb::energy_dispersal()?),
-            AdditiveSequence::Explicit => {
-                Lfsr::new(self.degree, self.taps, self.seed).map_err(|_| Error::InvalidParameter {
-                    name: "taps",
-                    reason: "bit degree set, no bit 0 and nothing above degree",
-                })
-            }
-        }
+        Lfsr::new(self.degree, self.taps, self.seed).map_err(|_| Error::InvalidParameter {
+            name: "taps",
+            reason: "bit degree set, no bit 0 and nothing above degree",
+        })
     }
 
     /// Checks the combination.
@@ -336,7 +308,7 @@ pub(crate) struct Additive {
     running: bool,
     /// The index of the payload in progress: the last packet had `CONTINUED`. A packet with
     /// another index starts a new payload, so a lost last fragment drops only its own payload
-    /// (R128), as in `sdrk_proto::packet::Assembler`.
+    /// (R129), as in `sdrk_proto::packet::Assembler`.
     open: Option<u64>,
 }
 
@@ -580,7 +552,7 @@ additive_block!(
      use sdrk_blocks::{AdditiveScrambleBlock, AdditiveScrambleConfig, ArenaStorage, Block, Packet};\n\
      use sdrk_proto::PacketFlags;\n\
      let mut arena = ArenaStorage::new(&mut []);\n\
-     let cfg = AdditiveScrambleConfig::default(); // dab: 0000 0111 1011 1110 ...\n\
+     let cfg = AdditiveScrambleConfig::default(); // x^9 + x^5 + 1: 0000 0111 1011 1110 ...\n\
      let mut s = AdditiveScrambleBlock::new(&cfg, Rate::hz(1)?, &mut arena)?;\n\
      let p = Packet::new(5, PacketFlags::NONE, &[0, 0])?;\n\
      let mut out = [Packet::default(); 1];\n\

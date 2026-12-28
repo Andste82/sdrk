@@ -704,7 +704,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Undoes additive_scramble on byte packets or soft bits (DAB, DVB-T energy dispersal).",
+            "description": "Undoes additive_scramble on byte packets or soft bits.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"
@@ -729,21 +729,21 @@
                 "properties": {
                   "block_bits": {
                     "default": 0,
-                    "description": "Soft-bit streams: the bits of a block; 0 for no restart. Typical: the bits of a logical frame (DAB). Build-time.",
+                    "description": "Soft-bit streams: the bits of a block; 0 for no restart. Typical: the bits of a frame of the stream. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "block_bytes": {
                     "default": 0,
-                    "description": "Byte packets: the bytes of a block, counted across the packets; 0 for one block per payload (the fragments of a payload, CONTINUED, are one block). Typical: 0 (every payload) for DAB, 1504 (8 packets of 188 bytes) for DVB-T. Build-time.",
+                    "description": "Byte packets: the bytes of a block, counted across the packets; 0 for one block per payload (the fragments of a payload, CONTINUED, are one block). Typical: 0 (every payload); 1504 for a restart every 8 packets of 188 bytes. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "degree": {
                     "default": 9,
-                    "description": "The degree n of the register of sequence explicit. Typical: the degree of the polynomial. Build-time.",
+                    "description": "The degree n of the connection polynomial of the register. Typical: 9 (x^9 + x^5 + 1). Build-time.",
                     "maximum": 32,
                     "minimum": 1,
                     "type": "integer"
@@ -759,38 +759,28 @@
                   },
                   "seed": {
                     "default": 511,
-                    "description": "The history of sequence explicit at a restart: bit i - 1 for p(k - i). Typical: all ones. Build-time.",
+                    "description": "The history of the register at a restart: bit i - 1 for p(k - i). Typical: 0x1FF (all ones at degree 9). Build-time.",
                     "maximum": 4294967295,
                     "minimum": 0,
                     "type": "integer"
                   },
-                  "sequence": {
-                    "default": "dab",
-                    "description": "The register: dab (x^9 + x^5 + 1, all ones, EN 300 401 clause 10, sdrk_proto::dab::energy_dispersal), dvb (1 + x^14 + x^15, 100101010000000, EN 300 744 clause 4.3.1, sdrk_proto::dvb::energy_dispersal) or explicit (degree, taps, seed of sdrk_proto::lfsr::Lfsr). Typical: dab for the energy dispersal of DAB, dvb for DVB-T. Build-time.",
-                    "enum": [
-                      "dab",
-                      "dvb",
-                      "explicit"
-                    ],
-                    "type": "string"
-                  },
                   "skip_bytes": {
                     "default": 0,
-                    "description": "Byte packets: in every skip_period bytes of a block the first skip_bytes pass unchanged. The register starts with the first byte it scrambles and runs over every byte after it, passed or not (the sync bytes of EN 300 744 clause 4.3.1). Typical: 0; 1 for the sync byte of DVB-T. Build-time.",
+                    "description": "Byte packets: in every skip_period bytes of a block the first skip_bytes pass unchanged. The register starts with the first byte it scrambles and runs over every byte after it, passed or not (the sync bytes of EN 300 744 clause 4.3.1). Typical: 0; 1 for a sync byte per packet. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "skip_period": {
                     "default": 188,
-                    "description": "Byte packets: the period of skip_bytes. Typical: 188 for DVB-T. Build-time.",
+                    "description": "Byte packets: the period of skip_bytes. Typical: the bytes of a packet, 188. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "taps": {
                     "default": 544,
-                    "description": "The connection polynomial of sequence explicit: bit i for c_i of 1 + sum c_i x^i, i = 1 to degree. Typical: bit i for the coefficient of x^i, bit degree set. Build-time.",
+                    "description": "The connection polynomial of the register: bit i for c_i of 1 + sum c_i x^i, i = 1 to degree (sdrk_proto::lfsr::Lfsr). Typical: bit i for the coefficient of x^i, bit degree set. Build-time.",
                     "maximum": 8589934592,
                     "minimum": 2,
                     "type": "integer"
@@ -806,7 +796,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Adds the sequence of a shift register to byte packets or soft bits (DAB, DVB-T energy dispersal).",
+            "description": "Adds the sequence of a shift register (LFSR) to byte packets or soft bits.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"
@@ -831,21 +821,21 @@
                 "properties": {
                   "block_bits": {
                     "default": 0,
-                    "description": "Soft-bit streams: the bits of a block; 0 for no restart. Typical: the bits of a logical frame (DAB). Build-time.",
+                    "description": "Soft-bit streams: the bits of a block; 0 for no restart. Typical: the bits of a frame of the stream. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "block_bytes": {
                     "default": 0,
-                    "description": "Byte packets: the bytes of a block, counted across the packets; 0 for one block per payload (the fragments of a payload, CONTINUED, are one block). Typical: 0 (every payload) for DAB, 1504 (8 packets of 188 bytes) for DVB-T. Build-time.",
+                    "description": "Byte packets: the bytes of a block, counted across the packets; 0 for one block per payload (the fragments of a payload, CONTINUED, are one block). Typical: 0 (every payload); 1504 for a restart every 8 packets of 188 bytes. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "degree": {
                     "default": 9,
-                    "description": "The degree n of the register of sequence explicit. Typical: the degree of the polynomial. Build-time.",
+                    "description": "The degree n of the connection polynomial of the register. Typical: 9 (x^9 + x^5 + 1). Build-time.",
                     "maximum": 32,
                     "minimum": 1,
                     "type": "integer"
@@ -861,38 +851,28 @@
                   },
                   "seed": {
                     "default": 511,
-                    "description": "The history of sequence explicit at a restart: bit i - 1 for p(k - i). Typical: all ones. Build-time.",
+                    "description": "The history of the register at a restart: bit i - 1 for p(k - i). Typical: 0x1FF (all ones at degree 9). Build-time.",
                     "maximum": 4294967295,
                     "minimum": 0,
                     "type": "integer"
                   },
-                  "sequence": {
-                    "default": "dab",
-                    "description": "The register: dab (x^9 + x^5 + 1, all ones, EN 300 401 clause 10, sdrk_proto::dab::energy_dispersal), dvb (1 + x^14 + x^15, 100101010000000, EN 300 744 clause 4.3.1, sdrk_proto::dvb::energy_dispersal) or explicit (degree, taps, seed of sdrk_proto::lfsr::Lfsr). Typical: dab for the energy dispersal of DAB, dvb for DVB-T. Build-time.",
-                    "enum": [
-                      "dab",
-                      "dvb",
-                      "explicit"
-                    ],
-                    "type": "string"
-                  },
                   "skip_bytes": {
                     "default": 0,
-                    "description": "Byte packets: in every skip_period bytes of a block the first skip_bytes pass unchanged. The register starts with the first byte it scrambles and runs over every byte after it, passed or not (the sync bytes of EN 300 744 clause 4.3.1). Typical: 0; 1 for the sync byte of DVB-T. Build-time.",
+                    "description": "Byte packets: in every skip_period bytes of a block the first skip_bytes pass unchanged. The register starts with the first byte it scrambles and runs over every byte after it, passed or not (the sync bytes of EN 300 744 clause 4.3.1). Typical: 0; 1 for a sync byte per packet. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "skip_period": {
                     "default": 188,
-                    "description": "Byte packets: the period of skip_bytes. Typical: 188 for DVB-T. Build-time.",
+                    "description": "Byte packets: the period of skip_bytes. Typical: the bytes of a packet, 188. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "taps": {
                     "default": 544,
-                    "description": "The connection polynomial of sequence explicit: bit i for c_i of 1 + sum c_i x^i, i = 1 to degree. Typical: bit i for the coefficient of x^i, bit degree set. Build-time.",
+                    "description": "The connection polynomial of the register: bit i for c_i of 1 + sum c_i x^i, i = 1 to degree (sdrk_proto::lfsr::Lfsr). Typical: bit i for the coefficient of x^i, bit degree set. Build-time.",
                     "maximum": 8589934592,
                     "minimum": 2,
                     "type": "integer"
@@ -1456,7 +1436,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Undoes bit_interleave: block or delay-line deinterleaving of a soft-bit stream (DAB, DVB-T).",
+            "description": "Undoes bit_interleave: block or delay-line deinterleaving of a soft-bit stream.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"
@@ -1488,7 +1468,7 @@
                   },
                   "branches": {
                     "default": 16,
-                    "description": "The branches B of rule delay_lines: the stream is cut into rows of B elements, element b of a row goes through branch b. Typical: 16 for DAB, 12 for DVB-T. Build-time.",
+                    "description": "The branches B of rule delay_lines: the stream is cut into rows of B elements, element b of a row goes through branch b. Typical: 16 or 12. Build-time.",
                     "maximum": 64,
                     "minimum": 1,
                     "type": "integer"
@@ -1502,7 +1482,7 @@
                   },
                   "delays": {
                     "default": "bit_reverse",
-                    "description": "The delays D[b] of rule delay_lines in units: linear D[b] = b m, bit_reverse D[b] = b with its log2 B bits reversed (B a power of two). Element b of a row leaves D[b] unit rows later; the deinterleaver uses max D - D[b]. Typical: bit_reverse for DAB, linear with m 17 for DVB-T. Build-time.",
+                    "description": "The delays D[b] of rule delay_lines in units: linear D[b] = b m, bit_reverse D[b] = b with its log2 B bits reversed (B a power of two). Element b of a row leaves D[b] unit rows later; the deinterleaver uses max D - D[b]. Typical: bit_reverse; linear with m 17 for a Forney interleaver of 12 branches. Build-time.",
                     "enum": [
                       "linear",
                       "bit_reverse"
@@ -1518,21 +1498,21 @@
                   },
                   "k": {
                     "default": 120,
-                    "description": "The block length of rule multiplicative. Typical: 120, 216 or 432 for TETRA. Build-time.",
+                    "description": "The block length of rule multiplicative. Typical: the bits of a block. Build-time.",
                     "maximum": 16777216,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "m": {
                     "default": 1,
-                    "description": "The step of the delays linear. Typical: 17 for DVB-T. Build-time.",
+                    "description": "The step of the delays linear. Typical: 17. Build-time.",
                     "maximum": 16777216,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "max_unit": {
                     "default": 0,
-                    "description": "The largest unit of a run (the storage of the lines is sized for it, max_unit times the sum of the delays times group values); 0 for unit. Typical: 3456 for every DAB sub-channel; 0 for unit. Build-time.",
+                    "description": "The largest unit of a run (the storage of the lines is sized for it, max_unit times the sum of the delays times group values); 0 for unit. Typical: the largest unit of the stream; 0 for unit. Build-time.",
                     "maximum": 16777216,
                     "minimum": 0,
                     "type": "integer"
@@ -1546,7 +1526,7 @@
                   },
                   "rule": {
                     "default": "delay_lines",
-                    "description": "multiplicative: the block of k values with the multiplier a, out[(a i) mod k] = in[i - 1] (EN 300 392-2 clause 8.2.4.1); row_column: a block of rows times cols written by rows, read by columns; delay_lines: the convolutional interleaver of branches branches with delays and unit. Typical: delay_lines for DAB and the outer interleaver of DVB-T. Build-time.",
+                    "description": "multiplicative: the block of k values with the multiplier a, out[(a i) mod k] = in[i - 1] (EN 300 392-2 clause 8.2.4.1); row_column: a block of rows times cols written by rows, read by columns; delay_lines: the convolutional interleaver of branches branches with delays and unit. Typical: delay_lines for a convolutional interleaver. Build-time.",
                     "enum": [
                       "multiplicative",
                       "row_column",
@@ -1572,7 +1552,7 @@
                   },
                   "unit": {
                     "default": 1,
-                    "description": "The rows of one step of the delays (rule delay_lines). A change empties the lines and restarts the fill; it may not exceed max_unit. Typical: the bits of a DAB logical frame / 16; 1 for DVB-T. Runtime.",
+                    "description": "The rows of one step of the delays (rule delay_lines). A change empties the lines and restarts the fill; it may not exceed max_unit. Typical: the bits of a frame / branches; 1. Runtime.",
                     "maximum": 16777216,
                     "minimum": 1,
                     "type": "integer"
@@ -1647,7 +1627,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Interleaves a soft-bit stream by blocks or by delay lines (DAB time interleaving, DVB-T Forney).",
+            "description": "Interleaves a soft-bit stream by blocks or by delay lines (convolutional, Forney).",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"
@@ -1679,7 +1659,7 @@
                   },
                   "branches": {
                     "default": 16,
-                    "description": "The branches B of rule delay_lines: the stream is cut into rows of B elements, element b of a row goes through branch b. Typical: 16 for DAB, 12 for DVB-T. Build-time.",
+                    "description": "The branches B of rule delay_lines: the stream is cut into rows of B elements, element b of a row goes through branch b. Typical: 16 or 12. Build-time.",
                     "maximum": 64,
                     "minimum": 1,
                     "type": "integer"
@@ -1693,7 +1673,7 @@
                   },
                   "delays": {
                     "default": "bit_reverse",
-                    "description": "The delays D[b] of rule delay_lines in units: linear D[b] = b m, bit_reverse D[b] = b with its log2 B bits reversed (B a power of two). Element b of a row leaves D[b] unit rows later; the deinterleaver uses max D - D[b]. Typical: bit_reverse for DAB, linear with m 17 for DVB-T. Build-time.",
+                    "description": "The delays D[b] of rule delay_lines in units: linear D[b] = b m, bit_reverse D[b] = b with its log2 B bits reversed (B a power of two). Element b of a row leaves D[b] unit rows later; the deinterleaver uses max D - D[b]. Typical: bit_reverse; linear with m 17 for a Forney interleaver of 12 branches. Build-time.",
                     "enum": [
                       "linear",
                       "bit_reverse"
@@ -1709,21 +1689,21 @@
                   },
                   "k": {
                     "default": 120,
-                    "description": "The block length of rule multiplicative. Typical: 120, 216 or 432 for TETRA. Build-time.",
+                    "description": "The block length of rule multiplicative. Typical: the bits of a block. Build-time.",
                     "maximum": 16777216,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "m": {
                     "default": 1,
-                    "description": "The step of the delays linear. Typical: 17 for DVB-T. Build-time.",
+                    "description": "The step of the delays linear. Typical: 17. Build-time.",
                     "maximum": 16777216,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "max_unit": {
                     "default": 0,
-                    "description": "The largest unit of a run (the storage of the lines is sized for it, max_unit times the sum of the delays times group values); 0 for unit. Typical: 3456 for every DAB sub-channel; 0 for unit. Build-time.",
+                    "description": "The largest unit of a run (the storage of the lines is sized for it, max_unit times the sum of the delays times group values); 0 for unit. Typical: the largest unit of the stream; 0 for unit. Build-time.",
                     "maximum": 16777216,
                     "minimum": 0,
                     "type": "integer"
@@ -1737,7 +1717,7 @@
                   },
                   "rule": {
                     "default": "delay_lines",
-                    "description": "multiplicative: the block of k values with the multiplier a, out[(a i) mod k] = in[i - 1] (EN 300 392-2 clause 8.2.4.1); row_column: a block of rows times cols written by rows, read by columns; delay_lines: the convolutional interleaver of branches branches with delays and unit. Typical: delay_lines for DAB and the outer interleaver of DVB-T. Build-time.",
+                    "description": "multiplicative: the block of k values with the multiplier a, out[(a i) mod k] = in[i - 1] (EN 300 392-2 clause 8.2.4.1); row_column: a block of rows times cols written by rows, read by columns; delay_lines: the convolutional interleaver of branches branches with delays and unit. Typical: delay_lines for a convolutional interleaver. Build-time.",
                     "enum": [
                       "multiplicative",
                       "row_column",
@@ -1763,7 +1743,7 @@
                   },
                   "unit": {
                     "default": 1,
-                    "description": "The rows of one step of the delays (rule delay_lines). A change empties the lines and restarts the fill; it may not exceed max_unit. Typical: the bits of a DAB logical frame / 16; 1 for DVB-T. Runtime.",
+                    "description": "The rows of one step of the delays (rule delay_lines). A change empties the lines and restarts the fill; it may not exceed max_unit. Typical: the bits of a frame / branches; 1. Runtime.",
                     "maximum": 16777216,
                     "minimum": 1,
                     "type": "integer"
@@ -2519,35 +2499,6 @@
               "params": {
                 "additionalProperties": false,
                 "properties": {
-                  "dab_protection": {
-                    "default": "3a",
-                    "description": "The equal error protection of profile dab_eep: 1a to 4a (set A, 8n kbit/s) or 1b to 4b (set B, 32n kbit/s). Typical: 3a. Runtime.",
-                    "enum": [
-                      "1a",
-                      "2a",
-                      "3a",
-                      "4a",
-                      "1b",
-                      "2b",
-                      "3b",
-                      "4b"
-                    ],
-                    "type": "string"
-                  },
-                  "dab_size": {
-                    "default": 72,
-                    "description": "The sub-channel size of profile dab_eep in capacity units of 64 bits, a multiple of the units per n of dab_protection (12, 8, 6, 4 for set A; 27, 21, 18, 15 for set B). Typical: 72 (96 kbit/s at 3a). Runtime.",
-                    "maximum": 864,
-                    "minimum": 1,
-                    "type": "integer"
-                  },
-                  "dab_uep_index": {
-                    "default": 0,
-                    "description": "The entry of table 8 of EN 300 401 of profile dab_uep. Typical: the table index of FIG 0/1 short form. Runtime.",
-                    "maximum": 63,
-                    "minimum": 0,
-                    "type": "integer"
-                  },
                   "index_block": {
                     "default": 0,
                     "description": "The mother bits of a block of rule index (the rule restarts every index_block mother bits); 0 for no block. Typical: the mother bits of a block; 0 for one rule over the whole stream. Build-time.",
@@ -2557,7 +2508,7 @@
                   },
                   "index_extra_every": {
                     "default": 0,
-                    "description": "The extra_every of rule index, i = j + (j - 1) div extra_every; 0 for i = j. Typical: 0; 65 for TETRA rate 292/432. Build-time.",
+                    "description": "The extra_every of rule index, i = j + (j - 1) div extra_every; 0 for i = j. Typical: 0. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
@@ -2571,14 +2522,14 @@
                   },
                   "index_mask": {
                     "default": 19,
-                    "description": "The coefficients P(1) < ... < P(t) of rule index as a mask: bit p - 1 for the coefficient p (1 to 16 coefficients within index_group). Typical: 0b10011 (P = 1, 2, 5: TETRA rate 2/3). Build-time.",
+                    "description": "The coefficients P(1) < ... < P(t) of rule index as a mask: bit p - 1 for the coefficient p (1 to 16 coefficients within index_group). Typical: 0b10011 (P = 1, 2, 5: rate 2/3 of a code of rate 1/4 over groups of 8). Build-time.",
                     "maximum": 9223372036854775807,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "mode": {
                     "default": "block",
-                    "description": "block: the whole profile applies to every block of the stream (a block is the sum of the segments in mother bits, then the padding); stream: one pattern repeats on the stream (a profile of one segment; repeat does not matter). Typical: block for DAB, stream for DVB-T. Build-time.",
+                    "description": "block: the whole profile applies to every block of the stream (a block is the sum of the segments in mother bits, then the padding); stream: pattern repeats on the stream (a profile of one segment without padding; repeat does not matter). Typical: block for a profile per block, stream for one periodic pattern. Build-time.",
                     "enum": [
                       "block",
                       "stream"
@@ -2587,16 +2538,72 @@
                   },
                   "outputs": {
                     "default": 4,
-                    "description": "The outputs of the mother code per input bit (rate 1/outputs); every pattern covers whole steps of the code. Typical: 4 for DAB, 2 for DVB-T and IEEE 802.11. Build-time.",
+                    "description": "The outputs of the mother code per input bit (rate 1/outputs); every pattern covers whole steps of the code. Typical: 2 or 4. Build-time.",
                     "maximum": 4,
                     "minimum": 2,
                     "type": "integer"
                   },
+                  "pad": {
+                    "default": 0,
+                    "description": "The padding bits after the sent bits of a block in mode block (written as 0.0 by puncture, skipped by depuncture). Typical: 0. Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "pattern": {
                     "default": 15,
-                    "description": "The bit pattern of profile pattern over the mother bits, the first bit the most significant of pattern_bits bits; 1 is sent. Typical: 0b110110 (rate 3/4 of a code of rate 1/2). Runtime.",
+                    "description": "The bit pattern of the first segment over the mother bits, the first bit the most significant of pattern_bits bits; 1 is sent. Typical: 0b110110 (rate 3/4 of a code of rate 1/2). Runtime.",
                     "maximum": 4294967295,
-                    "minimum": 1,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_2": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 2 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_3": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 3 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_4": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 4 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_5": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 5 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_6": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 6 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_7": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 7 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_8": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 8 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
                     "type": "integer"
                   },
                   "pattern_bits": {
@@ -2606,21 +2613,54 @@
                     "minimum": 1,
                     "type": "integer"
                   },
-                  "profile": {
-                    "default": "pattern",
-                    "description": "The profile of rule pattern: pattern (the one segment of pattern, pattern_bits and repeat), dab_fic (the FIC of mode I, EN 300 401 clause 11.2), dab_eep (equal error protection dab_protection for dab_size capacity units, clause 11.3.2), dab_uep (unequal error protection, the entry dab_uep_index of table 8, clause 11.3.1), dvb_1_2 to dvb_7_8 (EN 300 744 clause 4.3.3, on outputs 2). A change takes effect at the next block start. Typical: dab_eep with dab_protection and dab_size of the sub-channel. Runtime.",
-                    "enum": [
-                      "pattern",
-                      "dab_fic",
-                      "dab_eep",
-                      "dab_uep",
-                      "dvb_1_2",
-                      "dvb_2_3",
-                      "dvb_3_4",
-                      "dvb_5_6",
-                      "dvb_7_8"
-                    ],
-                    "type": "string"
+                  "pattern_bits_2": {
+                    "default": 4,
+                    "description": "The length of pattern_2 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_3": {
+                    "default": 4,
+                    "description": "The length of pattern_3 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_4": {
+                    "default": 4,
+                    "description": "The length of pattern_4 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_5": {
+                    "default": 4,
+                    "description": "The length of pattern_5 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_6": {
+                    "default": 4,
+                    "description": "The length of pattern_6 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_7": {
+                    "default": 4,
+                    "description": "The length of pattern_7 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_8": {
+                    "default": 4,
+                    "description": "The length of pattern_8 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
                   },
                   "repeat": {
                     "default": 1,
@@ -2629,9 +2669,58 @@
                     "minimum": 1,
                     "type": "integer"
                   },
+                  "repeat_2": {
+                    "default": 0,
+                    "description": "How often pattern_2 is applied per block, after the segments before it; 0 leaves segment 2 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_3": {
+                    "default": 0,
+                    "description": "How often pattern_3 is applied per block, after the segments before it; 0 leaves segment 3 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_4": {
+                    "default": 0,
+                    "description": "How often pattern_4 is applied per block, after the segments before it; 0 leaves segment 4 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_5": {
+                    "default": 0,
+                    "description": "How often pattern_5 is applied per block, after the segments before it; 0 leaves segment 5 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_6": {
+                    "default": 0,
+                    "description": "How often pattern_6 is applied per block, after the segments before it; 0 leaves segment 6 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_7": {
+                    "default": 0,
+                    "description": "How often pattern_7 is applied per block, after the segments before it; 0 leaves segment 7 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_8": {
+                    "default": 0,
+                    "description": "How often pattern_8 is applied per block, after the segments before it; 0 leaves segment 8 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "rule": {
                     "default": "pattern",
-                    "description": "pattern: the profile of bit patterns of profile; index: the index rule of EN 300 392-2 clause 8.2.3.1 (index_mask, index_group, index_extra_every, index_block). Typical: pattern. Build-time.",
+                    "description": "pattern: the profile of bit patterns of the segments; index: the index rule of EN 300 392-2 clause 8.2.3.1 (index_mask, index_group, index_extra_every, index_block). Typical: pattern. Build-time.",
                     "enum": [
                       "index",
                       "pattern"
@@ -4690,7 +4779,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Punctures the bits of a mother code by a pattern profile (DAB, DVB-T) or an index rule (TETRA).",
+            "description": "Punctures the bits of a mother code by a profile of bit patterns or by an index rule.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"
@@ -4713,35 +4802,6 @@
               "params": {
                 "additionalProperties": false,
                 "properties": {
-                  "dab_protection": {
-                    "default": "3a",
-                    "description": "The equal error protection of profile dab_eep: 1a to 4a (set A, 8n kbit/s) or 1b to 4b (set B, 32n kbit/s). Typical: 3a. Runtime.",
-                    "enum": [
-                      "1a",
-                      "2a",
-                      "3a",
-                      "4a",
-                      "1b",
-                      "2b",
-                      "3b",
-                      "4b"
-                    ],
-                    "type": "string"
-                  },
-                  "dab_size": {
-                    "default": 72,
-                    "description": "The sub-channel size of profile dab_eep in capacity units of 64 bits, a multiple of the units per n of dab_protection (12, 8, 6, 4 for set A; 27, 21, 18, 15 for set B). Typical: 72 (96 kbit/s at 3a). Runtime.",
-                    "maximum": 864,
-                    "minimum": 1,
-                    "type": "integer"
-                  },
-                  "dab_uep_index": {
-                    "default": 0,
-                    "description": "The entry of table 8 of EN 300 401 of profile dab_uep. Typical: the table index of FIG 0/1 short form. Runtime.",
-                    "maximum": 63,
-                    "minimum": 0,
-                    "type": "integer"
-                  },
                   "index_block": {
                     "default": 0,
                     "description": "The mother bits of a block of rule index (the rule restarts every index_block mother bits); 0 for no block. Typical: the mother bits of a block; 0 for one rule over the whole stream. Build-time.",
@@ -4751,7 +4811,7 @@
                   },
                   "index_extra_every": {
                     "default": 0,
-                    "description": "The extra_every of rule index, i = j + (j - 1) div extra_every; 0 for i = j. Typical: 0; 65 for TETRA rate 292/432. Build-time.",
+                    "description": "The extra_every of rule index, i = j + (j - 1) div extra_every; 0 for i = j. Typical: 0. Build-time.",
                     "maximum": 1073741824,
                     "minimum": 0,
                     "type": "integer"
@@ -4765,14 +4825,14 @@
                   },
                   "index_mask": {
                     "default": 19,
-                    "description": "The coefficients P(1) < ... < P(t) of rule index as a mask: bit p - 1 for the coefficient p (1 to 16 coefficients within index_group). Typical: 0b10011 (P = 1, 2, 5: TETRA rate 2/3). Build-time.",
+                    "description": "The coefficients P(1) < ... < P(t) of rule index as a mask: bit p - 1 for the coefficient p (1 to 16 coefficients within index_group). Typical: 0b10011 (P = 1, 2, 5: rate 2/3 of a code of rate 1/4 over groups of 8). Build-time.",
                     "maximum": 9223372036854775807,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "mode": {
                     "default": "block",
-                    "description": "block: the whole profile applies to every block of the stream (a block is the sum of the segments in mother bits, then the padding); stream: one pattern repeats on the stream (a profile of one segment; repeat does not matter). Typical: block for DAB, stream for DVB-T. Build-time.",
+                    "description": "block: the whole profile applies to every block of the stream (a block is the sum of the segments in mother bits, then the padding); stream: pattern repeats on the stream (a profile of one segment without padding; repeat does not matter). Typical: block for a profile per block, stream for one periodic pattern. Build-time.",
                     "enum": [
                       "block",
                       "stream"
@@ -4781,16 +4841,72 @@
                   },
                   "outputs": {
                     "default": 4,
-                    "description": "The outputs of the mother code per input bit (rate 1/outputs); every pattern covers whole steps of the code. Typical: 4 for DAB, 2 for DVB-T and IEEE 802.11. Build-time.",
+                    "description": "The outputs of the mother code per input bit (rate 1/outputs); every pattern covers whole steps of the code. Typical: 2 or 4. Build-time.",
                     "maximum": 4,
                     "minimum": 2,
                     "type": "integer"
                   },
+                  "pad": {
+                    "default": 0,
+                    "description": "The padding bits after the sent bits of a block in mode block (written as 0.0 by puncture, skipped by depuncture). Typical: 0. Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "pattern": {
                     "default": 15,
-                    "description": "The bit pattern of profile pattern over the mother bits, the first bit the most significant of pattern_bits bits; 1 is sent. Typical: 0b110110 (rate 3/4 of a code of rate 1/2). Runtime.",
+                    "description": "The bit pattern of the first segment over the mother bits, the first bit the most significant of pattern_bits bits; 1 is sent. Typical: 0b110110 (rate 3/4 of a code of rate 1/2). Runtime.",
                     "maximum": 4294967295,
-                    "minimum": 1,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_2": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 2 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_3": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 3 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_4": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 4 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_5": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 5 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_6": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 6 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_7": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 7 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "pattern_8": {
+                    "default": 15,
+                    "description": "The bit pattern of segment 8 over the mother bits, as pattern. Typical: a pattern of the profile. Runtime.",
+                    "maximum": 4294967295,
+                    "minimum": 0,
                     "type": "integer"
                   },
                   "pattern_bits": {
@@ -4800,21 +4916,54 @@
                     "minimum": 1,
                     "type": "integer"
                   },
-                  "profile": {
-                    "default": "pattern",
-                    "description": "The profile of rule pattern: pattern (the one segment of pattern, pattern_bits and repeat), dab_fic (the FIC of mode I, EN 300 401 clause 11.2), dab_eep (equal error protection dab_protection for dab_size capacity units, clause 11.3.2), dab_uep (unequal error protection, the entry dab_uep_index of table 8, clause 11.3.1), dvb_1_2 to dvb_7_8 (EN 300 744 clause 4.3.3, on outputs 2). A change takes effect at the next block start. Typical: dab_eep with dab_protection and dab_size of the sub-channel. Runtime.",
-                    "enum": [
-                      "pattern",
-                      "dab_fic",
-                      "dab_eep",
-                      "dab_uep",
-                      "dvb_1_2",
-                      "dvb_2_3",
-                      "dvb_3_4",
-                      "dvb_5_6",
-                      "dvb_7_8"
-                    ],
-                    "type": "string"
+                  "pattern_bits_2": {
+                    "default": 4,
+                    "description": "The length of pattern_2 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_3": {
+                    "default": 4,
+                    "description": "The length of pattern_3 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_4": {
+                    "default": 4,
+                    "description": "The length of pattern_4 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_5": {
+                    "default": 4,
+                    "description": "The length of pattern_5 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_6": {
+                    "default": 4,
+                    "description": "The length of pattern_6 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_7": {
+                    "default": 4,
+                    "description": "The length of pattern_7 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pattern_bits_8": {
+                    "default": 4,
+                    "description": "The length of pattern_8 in mother bits, a multiple of outputs. Typical: a multiple of outputs. Runtime.",
+                    "maximum": 32,
+                    "minimum": 1,
+                    "type": "integer"
                   },
                   "repeat": {
                     "default": 1,
@@ -4823,9 +4972,58 @@
                     "minimum": 1,
                     "type": "integer"
                   },
+                  "repeat_2": {
+                    "default": 0,
+                    "description": "How often pattern_2 is applied per block, after the segments before it; 0 leaves segment 2 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_3": {
+                    "default": 0,
+                    "description": "How often pattern_3 is applied per block, after the segments before it; 0 leaves segment 3 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_4": {
+                    "default": 0,
+                    "description": "How often pattern_4 is applied per block, after the segments before it; 0 leaves segment 4 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_5": {
+                    "default": 0,
+                    "description": "How often pattern_5 is applied per block, after the segments before it; 0 leaves segment 5 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_6": {
+                    "default": 0,
+                    "description": "How often pattern_6 is applied per block, after the segments before it; 0 leaves segment 6 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_7": {
+                    "default": 0,
+                    "description": "How often pattern_7 is applied per block, after the segments before it; 0 leaves segment 7 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "repeat_8": {
+                    "default": 0,
+                    "description": "How often pattern_8 is applied per block, after the segments before it; 0 leaves segment 8 out. Typical: 0 (no segment). Runtime.",
+                    "maximum": 16777216,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
                   "rule": {
                     "default": "pattern",
-                    "description": "pattern: the profile of bit patterns of profile; index: the index rule of EN 300 392-2 clause 8.2.3.1 (index_mask, index_group, index_extra_every, index_block). Typical: pattern. Build-time.",
+                    "description": "pattern: the profile of bit patterns of the segments; index: the index rule of EN 300 392-2 clause 8.2.3.1 (index_mask, index_group, index_extra_every, index_block). Typical: pattern. Build-time.",
                     "enum": [
                       "index",
                       "pattern"
@@ -6614,14 +6812,14 @@
                 "properties": {
                   "block_bits": {
                     "default": 2060,
-                    "description": "The soft bits of a block, n times the steps (the decoded bits and the k - 1 tail bits); at most max_block_bits. A change takes the next block. Typical: 9240 for a DAB sub-channel of 96 kbit/s (4 (2304 + 6)), 3096 for the FIC. Runtime.",
+                    "description": "The soft bits of a block, n times the steps (the decoded bits and the k - 1 tail bits); at most max_block_bits. A change takes the next block. Typical: the mother bits of a punctured block with its tail, 4 (2304 + 6) = 9240. Runtime.",
                     "maximum": 1048576,
                     "minimum": 1,
                     "type": "integer"
                   },
                   "code": {
                     "default": "k7_r2",
-                    "description": "The convolutional code: k5_r4 (the mother code of sdrk_proto::tetra), k7_r2 (ConvCode::K7_R2) or k7_r4 (the mother code of sdrk_proto::dab). Typical: k7_r4 after the DAB depuncture, k7_r2 for DVB-T. Build-time.",
+                    "description": "The convolutional code by constraint length and rate: k5_r4, k7_r2 (ConvCode::K7_R2) or k7_r4, the generators as in the details. Typical: k7_r2 or k7_r4. Build-time.",
                     "enum": [
                       "k5_r4",
                       "k7_r2",

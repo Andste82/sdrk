@@ -74,6 +74,11 @@ env:
   # The pinned container of the count jobs (the compilers of the C references, glibc and the
   # counters are the same in every run) and its apt snapshot; measure.yml pins the same.
   COUNT_IMAGE_SNAPSHOT: "20261019T000000Z"
+  # The packages of the x86-64 measurement (X86_PACKAGES of measure.yml, the same text: the key
+  # of their apt cache is its hash), for test_benches.
+  BENCH_X86_PACKAGES: >-
+    git ca-certificates curl xz-utils zstd build-essential cmake ninja-build pkg-config
+    python3 python3-mako valgrind
 
 jobs:
   # ---------------------------------------------------------------------------------------
@@ -164,6 +169,112 @@ jobs:
       # harness in `check`).
       - name: Every family of the measurement binary compiles alone
         run: cargo xtask bench-families
+
+  test_benches:
+    # The tests of the benches workspace (benches/Cargo.toml) with the C references of x86-64
+    # linked: the comparisons and their accuracy checks, which `check` only compiles. In the
+    # pinned container of measure.yml with its apt snapshot, so that the references of the
+    # measurement (the cache `refs-x86_64-...` that the measurement saves on main) are restored
+    # instead of built; benches/refs/build.sh builds them only on a miss. A debug build with
+    # the default stack of a test thread.
+    name: test_benches
+    needs: check
+    if: ${{ inputs.run_bench && !inputs.skip_pr_nodes }}
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317eadc40d347b1115fb944
+    timeout-minutes: 120
+    steps:
+      - name: Packages of the image's mirror (CA certificates, zstd for the caches)
+        id: apt
+        env:
+          PACKAGES: ${{ env.BENCH_X86_PACKAGES }}
+        run: |
+          # As the jobs of measure.yml: apt retries, the downloaded packages are kept for the
+          # cache, CA certificates and zstd come from the image's own mirror first.
+          echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
+          rm -f /etc/apt/apt.conf.d/docker-clean
+          echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/81-keep-packages
+          apt_update() {
+            for i in 1 2 3 4 5; do
+              apt-get update --error-on=any "$@" && return 0
+              sleep $((i * 60))
+            done
+            return 1
+          }
+          apt_update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates zstd
+          echo "key=apt-c098726dd9b9-$COUNT_IMAGE_SNAPSHOT-$(echo "$PACKAGES" | sha256sum | cut -c1-16)" | tee -a "$GITHUB_OUTPUT"
+      - name: Restore the packages of the pinned snapshot
+        # The cache of the x86-64 measurement, saved on main.
+        id: apt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /var/cache/apt/archives/*.deb
+            /var/lib/apt/lists
+          key: ${{ steps.apt.outputs.key }}
+      - name: Packages of the pinned snapshot
+        env:
+          PACKAGES: ${{ env.BENCH_X86_PACKAGES }}
+          CACHED: ${{ steps.apt-cache.outputs.cache-hit }}
+        run: |
+          apt_update() {
+            for i in 1 2 3 4 5; do
+              apt-get update --error-on=any "$@" && return 0
+              sleep $((i * 60))
+            done
+            return 1
+          }
+          if [ "$CACHED" != true ]; then
+            apt_update --snapshot "$COUNT_IMAGE_SNAPSHOT"
+          fi
+          # shellcheck disable=SC2086
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --snapshot "$COUNT_IMAGE_SNAPSHOT" $PACKAGES
+      - uses: actions/checkout@v4
+      - name: Install toolchain from rust-toolchain.toml
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Its own target directory, so that the cache of the build leaves out the references in
+          # benches/target/refs.
+          workspaces: benches -> ../target/benches-test
+          # The dependencies only: the workspace crates are rebuilt.
+          cache-targets: "true"
+          cache-workspace-crates: "false"
+          shared-key: benches-test
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Restore the C references of x86-64
+        # The key of .github/actions/measure-env for the platform x86_64.
+        id: refs-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: benches/target/refs
+          key: refs-x86_64-${{ hashFiles('benches/refs/**') }}-c098726dd9b9-${{ env.COUNT_IMAGE_SNAPSHOT }}
+      - name: The C references of x86-64 (built only on a miss)
+        shell: bash
+        run: bash benches/refs/build.sh x86_64 "$GITHUB_WORKSPACE/benches/target/refs/x86_64"
+      - name: Save the C references of x86-64
+        if: github.ref == 'refs/heads/main' && steps.refs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: benches/target/refs
+          key: refs-x86_64-${{ hashFiles('benches/refs/**') }}-c098726dd9b9-${{ env.COUNT_IMAGE_SNAPSHOT }}
+      - name: Tests of the benches workspace
+        # The environment of the measurement binary (tools/xtask/src/bench.rs): the references
+        # of benches/refs/build.sh only, never a VOLK of the system; VOLK is a shared library.
+        shell: bash
+        run: |
+          refs="$GITHUB_WORKSPACE/benches/target/refs/x86_64"
+          export SDRK_REFS_DIR="$refs" PKG_CONFIG_PATH="$refs/lib/pkgconfig" LD_LIBRARY_PATH="$refs/lib"
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/benches-test"
+          unset PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR RUSTFLAGS
+          cargo test --manifest-path benches/Cargo.toml --workspace
 
   check_msrv:
     name: check_msrv

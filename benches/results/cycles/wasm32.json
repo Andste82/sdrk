@@ -994,6 +994,44 @@
             "ours": 136.06
           }
         },
+        "bit_deinterleave_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9900011032750033,
+              "cycles_per_sample": 28.276021332099727,
+              "efficiency": 0.8938271879866697
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9900011032750033,
+              "cycles_per_sample": 28.276021332099727,
+              "efficiency": 0.8938271879866697
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9900011032750033,
+              "cycles_per_sample": 28.3483624527627,
+              "efficiency": 0.8776054564218722
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9900011032750033,
+              "cycles_per_sample": 28.3483624527627,
+              "efficiency": 0.8776054564218722
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "bit_descramble_block": {
           "compared_with": "GNU Radio descrambler_bb(0x21, 0, 22): gr::digital::lfsr, one __builtin_parityl per unpacked bit (generic compiler flags)",
           "comparison_kind": "library",
@@ -3495,6 +3533,44 @@
               "efficiency": 0.9788851855413597
             },
             "ratio": 0.9147062067502416
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "depuncture_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.998532928836008,
+              "cycles_per_sample": 11.341594752239246,
+              "efficiency": 0.9393016575775252
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.998532928836008,
+              "cycles_per_sample": 11.341594752239246,
+              "efficiency": 0.9393016575775252
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.998532928836008,
+              "cycles_per_sample": 12.257399386365663,
+              "efficiency": 0.9738393086115593
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.998532928836008,
+              "cycles_per_sample": 12.257399386365663,
+              "efficiency": 0.9738393086115593
+            },
+            "ratio": 1.0
           },
           "samples": 65536,
           "snr_db": {
@@ -12242,6 +12318,44 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 61.37,
+            "ours": 999.0
+          }
+        },
+        "viterbi_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9950637694955443,
+              "cycles_per_sample": 88.93114609448111,
+              "efficiency": 0.8571478739534467
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9950637694955443,
+              "cycles_per_sample": 88.93114609448111,
+              "efficiency": 0.8571478739534467
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9950637694955443,
+              "cycles_per_sample": 78.46396552568399,
+              "efficiency": 0.952350510260239
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9950637694955443,
+              "cycles_per_sample": 78.46396552568399,
+              "efficiency": 0.952350510260239
+            },
+            "ratio": 1.0
+          },
+          "samples": 36864,
+          "snr_db": {
+            "comparison": 999.0,
             "ours": 999.0
           }
         },

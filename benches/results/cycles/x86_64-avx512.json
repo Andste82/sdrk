@@ -994,6 +994,44 @@
             "ours": 136.06
           }
         },
+        "bit_deinterleave_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9900005202795978,
+              "cycles_per_sample": 15.427849570471848,
+              "efficiency": 0.9227503964956846
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9900005202795978,
+              "cycles_per_sample": 15.427849570471848,
+              "efficiency": 0.9227503964956846
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9900005202795978,
+              "cycles_per_sample": 15.42807768154199,
+              "efficiency": 0.9392868665803357
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9900005202795978,
+              "cycles_per_sample": 15.42807768154199,
+              "efficiency": 0.9392868665803357
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "bit_descramble_block": {
           "compared_with": "GNU Radio descrambler_bb(0x21, 0, 22): gr::digital::lfsr, one __builtin_parityl per unpacked bit (generic compiler flags)",
           "comparison_kind": "library",
@@ -3495,6 +3533,44 @@
               "efficiency": 0.9867441628180187
             },
             "ratio": 0.6605549005911027
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "depuncture_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9993334500707718,
+              "cycles_per_sample": 13.315570735303103,
+              "efficiency": 0.8885982213877103
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9993334500707718,
+              "cycles_per_sample": 13.315570735303103,
+              "efficiency": 0.8885982213877103
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9993334500707718,
+              "cycles_per_sample": 12.247915607676159,
+              "efficiency": 0.8241546330014716
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9993334500707718,
+              "cycles_per_sample": 12.247915607676159,
+              "efficiency": 0.8241546330014716
+            },
+            "ratio": 1.0
           },
           "samples": 65536,
           "snr_db": {
@@ -12242,6 +12318,44 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 61.37,
+            "ours": 999.0
+          }
+        },
+        "viterbi_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9934758658500108,
+              "cycles_per_sample": 51.69215322617716,
+              "efficiency": 0.6165217108729121
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9934758658500108,
+              "cycles_per_sample": 51.69215322617716,
+              "efficiency": 0.6165217108729121
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9934758658500108,
+              "cycles_per_sample": 40.5563266867686,
+              "efficiency": 0.8231307795844435
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9934758658500108,
+              "cycles_per_sample": 40.5563266867686,
+              "efficiency": 0.8231307795844435
+            },
+            "ratio": 1.0
+          },
+          "samples": 36864,
+          "snr_db": {
+            "comparison": 999.0,
             "ours": 999.0
           }
         },

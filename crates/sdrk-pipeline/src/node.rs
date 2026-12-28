@@ -62,6 +62,8 @@ pub enum NodeInput<'a> {
     Lanes {
         /// The values, `width` per step.
         data: &'a [C32],
+        /// The tags, one per step.
+        tags: &'a [u32],
         /// Number of lanes.
         width: usize,
     },
@@ -88,6 +90,8 @@ pub enum NodeOutput<'a> {
     Lanes {
         /// The room, a multiple of `width` values.
         data: &'a mut [C32],
+        /// The room for the tags, one per step.
+        tags: &'a mut [u32],
         /// Number of lanes.
         width: usize,
     },
@@ -118,13 +122,13 @@ pub trait NodePort: Ports {
 impl NodePort for Lanes<C32> {
     fn input(i: NodeInput<'_>) -> Option<LanesRef<'_, C32>> {
         match i {
-            NodeInput::Lanes { data, width } => LanesRef::new(data, width).ok(),
+            NodeInput::Lanes { data, tags, width } => LanesRef::new(data, tags, width).ok(),
             _ => None,
         }
     }
     fn output(o: NodeOutput<'_>) -> Option<LanesMut<'_, C32>> {
         match o {
-            NodeOutput::Lanes { data, width } => LanesMut::new(data, width).ok(),
+            NodeOutput::Lanes { data, tags, width } => LanesMut::new(data, tags, width).ok(),
             _ => None,
         }
     }
@@ -702,7 +706,8 @@ where
 /// let lanes = [C32::new(1.0, 0.0); 8]; // two steps of four lanes
 /// let mut out = [C32::default(); 2];
 /// let mut meta = None;
-/// let p = node.process(NodeInput::Lanes { data: &lanes, width: 4 }, NodeOutput::C32(&mut out), &mut meta)?;
+/// let input = NodeInput::Lanes { data: &lanes, tags: &[0; 2], width: 4 };
+/// let p = node.process(input, NodeOutput::C32(&mut out), &mut meta)?;
 /// assert_eq!((p.consumed, p.produced), (2, 2));
 /// assert_eq!(out[1], C32::new(4.0, 0.0));
 /// # Ok::<(), Box<dyn std::error::Error>>(())

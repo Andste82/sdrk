@@ -49,10 +49,11 @@ The input and the output of a block are port types (`Ports`), fixed at compile t
 
 ### Lane ports
 
-- **`Lanes<T>`** carries M streams side by side, time step after time step, M values per step (lane 0 first), through one port: the output of a channelizer. The width M is a run-time value carried by the views (`LanesRef::new(data, width)`, `LanesMut::new(data, width)`, step-major), not a type parameter; width 0 is `InvalidParameter` and a length that is not a multiple of the width `LengthMismatch`.
+- **`Lanes<T>`** carries M streams side by side, time step after time step, M values per step (lane 0 first), through one port: the output of a channelizer. The width M is a run-time value carried by the views (`LanesRef::new(data, tags, width)`, `LanesMut::new(data, tags, width)`, step-major), not a type parameter; width 0 is `InvalidParameter`, a length that is not a multiple of the width or a number of tags other than the number of steps `LengthMismatch`.
+- **Tags.** Every step carries a tag, a `u32`: bit 31 (`LANE_TAG_FRAME_START`) marks the first step of a frame, bits 0 to 15 (`LANE_TAG_INDEX_MASK`) hold the index of the step within its frame. A producer that knows no frame (`channelize`) writes 0; a block with a lane input and a lane output passes the tag of its input step unchanged unless its description says otherwise. A tag is neither a parameter nor a packet: it travels with the step through the lane buffers.
 - `Progress` of a lane port counts time steps, and the views count and skip whole steps.
 - The description writes `PortType::Lanes { elem, width_param }` as `lanes<c32>`: an output names the parameter that sets the width (`channels` of `channelize`), a reading port declares `width_param: ""` and takes the width of its input.
-- `Lanes<T>` is neither a stream element nor a `ChainItem`: a Rust user wires a lane producer and a lane reader by hand with a buffer of `steps * width` values; the pipeline connects them as lane edges.
+- `Lanes<T>` is neither a stream element nor a `ChainItem`: a Rust user wires a lane producer and a lane reader by hand with a buffer of `steps * width` values and one of `steps` tags; the pipeline connects them as lane edges.
 
 ## Construction
 

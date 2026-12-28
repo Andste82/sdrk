@@ -152,7 +152,11 @@ impl PlanStream {
 
     /// Bytes of one element (one time step of a lane stream).
     pub(crate) fn elem_bytes(&self) -> usize {
-        elem_size(self.ty).saturating_mul(self.lanes.unwrap_or(1))
+        match self.lanes {
+            // The values of a time step and its tag.
+            Some(width) => elem_size(self.ty).saturating_mul(width).saturating_add(4),
+            None => elem_size(self.ty),
+        }
     }
 
     /// Elements of this stream produced by `samples` samples at the pipeline input

@@ -540,8 +540,9 @@ fn scene_samples() -> Vec<C32> {
 fn trains_of(x: &[C32]) -> Vec<Packet> {
     let mut chan = ChannelizeBlock::new(&ChannelizeConfig::default(), &mut VecStorage).unwrap();
     let mut lanes = vec![C32::default(); x.len() / 8 * 16];
+    let mut tags = vec![0; x.len() / 8];
     let p = chan
-        .process(x, LanesMut::new(&mut lanes, 16).unwrap())
+        .process(x, LanesMut::new(&mut lanes, &mut tags, 16).unwrap())
         .unwrap();
     assert_eq!(p.produced, x.len() / 8);
     let cfg = BandPulseDetectConfig {
@@ -552,7 +553,7 @@ fn trains_of(x: &[C32]) -> Vec<Packet> {
         BandPulseDetectBlock::new(&cfg, Rate::hz(250_000).unwrap(), 16, &mut VecStorage).unwrap();
     let mut out = vec![Packet::default(); 4096];
     let p = det
-        .process(LanesRef::new(&lanes, 16).unwrap(), &mut out)
+        .process(LanesRef::new(&lanes, &tags, 16).unwrap(), &mut out)
         .unwrap();
     assert_eq!(p.consumed, x.len() / 8);
     out.truncate(p.produced);

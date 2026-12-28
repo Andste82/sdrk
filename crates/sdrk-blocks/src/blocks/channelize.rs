@@ -265,7 +265,7 @@ type State<S> = ChannelizeState<
 /// let mut block = ChannelizeBlock::new(&cfg, &mut arena)?;
 /// let input = [C32::new(1.0, 0.0); 64];
 /// let mut room = [C32::default(); 16 * 8];
-/// let p = block.process(&input, LanesMut::new(&mut room, 16)?)?;
+/// let p = block.process(&input, LanesMut::new(&mut room, &mut [0; 8], 16)?)?;
 /// assert_eq!((p.consumed, p.produced), (64, 8)); // 8 steps of 16 channels
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -372,9 +372,14 @@ where
             }));
         }
         let p = Sdrk.channelize(&mut self.state, input, output.data_mut())?;
+        let steps = p.produced / m;
+        // No frame is known here (see `Lanes`).
+        if let Some(tags) = output.tags_mut().get_mut(..steps) {
+            tags.fill(0);
+        }
         Ok(Progress {
             consumed: p.consumed,
-            produced: p.produced / m,
+            produced: steps,
         })
     }
 

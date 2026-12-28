@@ -201,24 +201,12 @@ pub(crate) enum Buffer {
     F32(Vec<f32>),
     Q15(Vec<Q15>),
     Packets(Vec<Packet>),
-    Lanes { data: Vec<C32>, width: usize },
-}
-
-macro_rules! each {
-    ($b:expr, $v:ident => $e:expr, $data:ident, $width:ident => $lanes:expr) => {
-        match $b {
-            Buffer::Raw($v) => $e,
-            Buffer::C32($v) => $e,
-            Buffer::CQ15($v) => $e,
-            Buffer::F32($v) => $e,
-            Buffer::Q15($v) => $e,
-            Buffer::Packets($v) => $e,
-            Buffer::Lanes {
-                data: $data,
-                width: $width,
-            } => $lanes,
-        }
-    };
+    Lanes {
+        data: Vec<C32>,
+        /// One tag per step.
+        tags: Vec<u32>,
+        width: usize,
+    },
 }
 
 /// The values of the steps `r` of a lane buffer of `width` lanes.
@@ -269,13 +257,22 @@ impl Buffer {
             })?;
         Ok(Self::Lanes {
             data: crate::storage::alloc_vec(values)?,
+            tags: crate::storage::alloc_vec(steps)?,
             width,
         })
     }
 
     /// Number of elements (time steps of a lane buffer).
     pub(crate) fn len(&self) -> usize {
-        each!(self, v => v.len(), data, width => data.len() / (*width).max(1))
+        match self {
+            Self::Raw(v) => v.len(),
+            Self::C32(v) => v.len(),
+            Self::CQ15(v) => v.len(),
+            Self::F32(v) => v.len(),
+            Self::Q15(v) => v.len(),
+            Self::Packets(v) => v.len(),
+            Self::Lanes { tags, .. } => tags.len(),
+        }
     }
 
     pub(crate) fn view(&self, r: Range<usize>) -> Option<NodeInput<'_>> {
@@ -286,8 +283,9 @@ impl Buffer {
             Self::F32(v) => NodeInput::F32(v.get(r)?),
             Self::Q15(v) => NodeInput::Q15(v.get(r)?),
             Self::Packets(v) => NodeInput::Packets(v.get(r)?),
-            Self::Lanes { data, width } => NodeInput::Lanes {
-                data: data.get(lane_values(r, *width)?)?,
+            Self::Lanes { data, tags, width } => NodeInput::Lanes {
+                data: data.get(lane_values(r.clone(), *width)?)?,
+                tags: tags.get(r)?,
                 width: *width,
             },
         })
@@ -322,8 +320,9 @@ impl Buffer {
             Self::F32(v) => NodeOutput::F32(v.get_mut(r)?),
             Self::Q15(v) => NodeOutput::Q15(v.get_mut(r)?),
             Self::Packets(v) => NodeOutput::Packets(v.get_mut(r)?),
-            Self::Lanes { data, width } => NodeOutput::Lanes {
-                data: data.get_mut(lane_values(r, *width)?)?,
+            Self::Lanes { data, tags, width } => NodeOutput::Lanes {
+                data: data.get_mut(lane_values(r.clone(), *width)?)?,
+                tags: tags.get_mut(r)?,
                 width: *width,
             },
         })
@@ -337,11 +336,22 @@ impl Buffer {
                 v.copy_within(r, dst);
             }
         }
-        each!(self, v => within(v, r, dst), data, width => {
-            if let (Some(values), Some(at)) = (lane_values(r, *width), dst.checked_mul(*width)) {
-                within(data, values, at);
+        match self {
+            Self::Raw(v) => within(v, r, dst),
+            Self::C32(v) => within(v, r, dst),
+            Self::CQ15(v) => within(v, r, dst),
+            Self::F32(v) => within(v, r, dst),
+            Self::Q15(v) => within(v, r, dst),
+            Self::Packets(v) => within(v, r, dst),
+            Self::Lanes { data, tags, width } => {
+                if let (Some(values), Some(at)) =
+                    (lane_values(r.clone(), *width), dst.checked_mul(*width))
+                {
+                    within(data, values, at);
+                    within(tags, r, dst);
+                }
             }
-        });
+        }
     }
 
     /// Copies `n` elements of `src` starting at `from` to `at` of this buffer.
@@ -353,12 +363,23 @@ impl Buffer {
             (Self::F32(d), Self::F32(s)) => copy_slice(d, at, s, from, n),
             (Self::Q15(d), Self::Q15(s)) => copy_slice(d, at, s, from, n),
             (Self::Packets(d), Self::Packets(s)) => copy_slice(d, at, s, from, n),
-            (Self::Lanes { data: d, width: w }, Self::Lanes { data: s, width: ws }) if w == ws => {
-                match (at.checked_mul(*w), from.checked_mul(*w), n.checked_mul(*w)) {
-                    (Some(at), Some(from), Some(n)) => copy_slice(d, at, s, from, n),
-                    _ => false,
+            (
+                Self::Lanes {
+                    data: d,
+                    tags: dt,
+                    width: w,
+                },
+                Self::Lanes {
+                    data: s,
+                    tags: st,
+                    width: ws,
+                },
+            ) if w == ws => match (at.checked_mul(*w), from.checked_mul(*w), n.checked_mul(*w)) {
+                (Some(at_v), Some(from_v), Some(n_v)) => {
+                    copy_slice(d, at_v, s, from_v, n_v) && copy_slice(dt, at, st, from, n)
                 }
-            }
+                _ => false,
+            },
             _ => false,
         }
     }

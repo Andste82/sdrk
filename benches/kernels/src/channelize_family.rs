@@ -252,6 +252,7 @@ pub(crate) struct ChannelizeBlockK {
     block: ChannelizeBlock<ArenaStorage<'static>>,
     input: Vec<C32>,
     out: Vec<C32>,
+    tags: Vec<u32>,
 }
 
 fn channelize_block() -> ChannelizeBlock<ArenaStorage<'static>> {
@@ -271,6 +272,7 @@ impl ChannelizeBlockK {
             block: channelize_block(),
             input: noise_c32(rng, n, 0.9, 0).to_vec(),
             out: vec![C32::default(); 2 * n],
+            tags: vec![0; 2 * n / CHANNELS],
         }
     }
 }
@@ -280,8 +282,9 @@ fn channelize_block_call(
     block: &mut ChannelizeBlock<ArenaStorage<'static>>,
     input: &[C32],
     out: &mut [C32],
+    tags: &mut [u32],
 ) -> usize {
-    match LanesMut::new(out, CHANNELS) {
+    match LanesMut::new(out, tags, CHANNELS) {
         Ok(view) => block
             .process(black_box(input), view)
             .map_or(0, |p| p.produced),
@@ -294,7 +297,12 @@ impl Kernel for ChannelizeBlockK {
         for _ in 0..k {
             match which {
                 Impl::Ours | Impl::Scalar => {
-                    channelize_block_call(&mut self.block, &self.input, &mut self.out);
+                    channelize_block_call(
+                        &mut self.block,
+                        &self.input,
+                        &mut self.out,
+                        &mut self.tags,
+                    );
                 }
                 other => unreachable!("channelize_block has no {other:?}"),
             }
@@ -310,7 +318,7 @@ impl Kernel for ChannelizeBlockK {
         }
         self.block.reset();
         let mut got = vec![C32::default(); self.out.len()];
-        let steps = channelize_block_call(&mut self.block, &self.input, &mut got);
+        let steps = channelize_block_call(&mut self.block, &self.input, &mut got, &mut self.tags);
         // The block holds the taps time-reversed; the state takes them in time order.
         let mut taps = self.block.taps().to_vec();
         taps.reverse();
@@ -338,6 +346,7 @@ impl Kernel for ChannelizeBlockK {
 pub(crate) struct ChannelSelectBlockK {
     block: ChannelSelectBlock,
     lanes: Vec<C32>,
+    tags: Vec<u32>,
     out: Vec<C32>,
 }
 
@@ -348,14 +357,20 @@ impl ChannelSelectBlockK {
         ChannelSelectBlockK {
             block,
             lanes: noise_c32(rng, layout.n * CHANNELS, 0.9, 0).to_vec(),
+            tags: vec![0; layout.n],
             out: vec![C32::default(); layout.n],
         }
     }
 }
 
 #[inline(never)]
-fn channel_select_call(block: &mut ChannelSelectBlock, lanes: &[C32], out: &mut [C32]) -> usize {
-    match LanesRef::new(black_box(lanes), CHANNELS) {
+fn channel_select_call(
+    block: &mut ChannelSelectBlock,
+    lanes: &[C32],
+    tags: &[u32],
+    out: &mut [C32],
+) -> usize {
+    match LanesRef::new(black_box(lanes), tags, CHANNELS) {
         Ok(view) => block.process(view, out).map_or(0, |p| p.produced),
         Err(_) => 0,
     }
@@ -366,7 +381,7 @@ impl Kernel for ChannelSelectBlockK {
         for _ in 0..k {
             match which {
                 Impl::Ours | Impl::Scalar => {
-                    channel_select_call(&mut self.block, &self.lanes, &mut self.out);
+                    channel_select_call(&mut self.block, &self.lanes, &self.tags, &mut self.out);
                 }
                 other => unreachable!("channel_select_block has no {other:?}"),
             }
@@ -379,7 +394,7 @@ impl Kernel for ChannelSelectBlockK {
         if !self.supports(which) {
             return 0.0;
         }
-        let n = channel_select_call(&mut self.block, &self.lanes, &mut self.out);
+        let n = channel_select_call(&mut self.block, &self.lanes, &self.tags, &mut self.out);
         let lane = CHANNELS - 1;
         let ok = n == self.out.len()
             && self
@@ -438,6 +453,7 @@ pub(crate) struct ChannelBankK {
     selects: Vec<ChannelSelectBlock>,
     input: Vec<C32>,
     lanes: Vec<C32>,
+    tags: Vec<u32>,
     outs: Vec<Vec<C32>>,
 }
 
@@ -460,6 +476,7 @@ impl ChannelBankK {
             selects,
             input: noise_c32(rng, n, 0.9, 0).to_vec(),
             lanes: vec![C32::default(); steps * CHANNELS],
+            tags: vec![0; steps],
             outs: vec![vec![C32::default(); steps]; BANK_LANES.len()],
         }
     }
@@ -467,11 +484,11 @@ impl ChannelBankK {
 
 #[inline(never)]
 fn channel_bank_call(k: &mut ChannelBankK) -> usize {
-    let steps = channelize_block_call(&mut k.chan, black_box(&k.input), &mut k.lanes);
-    let lanes = &k.lanes[..steps * CHANNELS];
+    let steps = channelize_block_call(&mut k.chan, black_box(&k.input), &mut k.lanes, &mut k.tags);
+    let (lanes, tags) = (&k.lanes[..steps * CHANNELS], &k.tags[..steps]);
     let mut produced = 0;
     for (block, out) in k.selects.iter_mut().zip(k.outs.iter_mut()) {
-        produced += channel_select_call(block, lanes, out);
+        produced += channel_select_call(block, lanes, tags, out);
     }
     produced
 }

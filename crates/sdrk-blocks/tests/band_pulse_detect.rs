@@ -89,8 +89,9 @@ fn lanes_of(scene: &Scene<'_>, seconds: f64, channels: usize) -> Vec<C32> {
     };
     let mut chan = ChannelizeBlock::new(&cfg, &mut VecStorage).unwrap();
     let mut lanes = vec![C32::default(); n / (channels / 2) * channels];
+    let mut tags = vec![0; n / (channels / 2)];
     let p = chan
-        .process(&x, LanesMut::new(&mut lanes, channels).unwrap())
+        .process(&x, LanesMut::new(&mut lanes, &mut tags, channels).unwrap())
         .unwrap();
     assert_eq!(p.consumed, n);
     lanes
@@ -112,7 +113,8 @@ fn run(
     while pos < steps {
         let n = chunks.next().unwrap().min(steps - pos);
         let mut buf = vec![Packet::default(); room.next().unwrap().max(1)];
-        let input = LanesRef::new(&lanes[pos * width..(pos + n) * width], width).unwrap();
+        let tags = vec![0; n];
+        let input = LanesRef::new(&lanes[pos * width..(pos + n) * width], &tags, width).unwrap();
         let p = det.process(input, &mut buf).unwrap();
         out.extend_from_slice(&buf[..p.produced]);
         pos += p.consumed;
@@ -127,7 +129,7 @@ fn run(
     loop {
         let mut buf = vec![Packet::default(); 8];
         let p = det
-            .process(LanesRef::new(&[], width).unwrap(), &mut buf)
+            .process(LanesRef::new(&[], &[], width).unwrap(), &mut buf)
             .unwrap();
         out.extend_from_slice(&buf[..p.produced]);
         if p.produced == 0 {
@@ -549,6 +551,7 @@ fn stream_detect(
     let mut det = detector(cfg, rate, channels);
     let mut x = vec![C32::default(); PIECE];
     let mut lanes = vec![C32::default(); PIECE / half * channels];
+    let mut tags = vec![0; PIECE / half];
     let mut packets = Vec::new();
     let mut buf = vec![Packet::default(); 4096];
     let mut done = 0;
@@ -556,13 +559,16 @@ fn stream_detect(
         let n = PIECE.min(total - done);
         renderer.render(&mut x[..n]);
         let p = chan
-            .process(&x[..n], LanesMut::new(&mut lanes, channels).unwrap())
+            .process(
+                &x[..n],
+                LanesMut::new(&mut lanes, &mut tags, channels).unwrap(),
+            )
             .unwrap();
         assert_eq!(p.consumed, n);
         let mut at = 0;
         while at < p.produced {
-            let input =
-                LanesRef::new(&lanes[at * channels..p.produced * channels], channels).unwrap();
+            let values = &lanes[at * channels..p.produced * channels];
+            let input = LanesRef::new(values, &tags[at..p.produced], channels).unwrap();
             let q = det.process(input, &mut buf).unwrap();
             packets.extend_from_slice(&buf[..q.produced]);
             at += q.consumed;
@@ -571,7 +577,7 @@ fn stream_detect(
     }
     loop {
         let q = det
-            .process(LanesRef::new(&[], channels).unwrap(), &mut buf)
+            .process(LanesRef::new(&[], &[], channels).unwrap(), &mut buf)
             .unwrap();
         packets.extend_from_slice(&buf[..q.produced]);
         if q.produced == 0 {
@@ -1188,8 +1194,9 @@ fn sensitivity_level(level: usize) -> (usize, usize) {
             let cfg_c = ChannelizeConfig::default();
             let mut chan = ChannelizeBlock::new(&cfg_c, &mut VecStorage).unwrap();
             let mut lanes = vec![C32::default(); n / 8 * CHANNELS];
+            let mut tags = vec![0; n / 8];
             let p = chan
-                .process(&x, LanesMut::new(&mut lanes, CHANNELS).unwrap())
+                .process(&x, LanesMut::new(&mut lanes, &mut tags, CHANNELS).unwrap())
                 .unwrap();
             assert_eq!(p.consumed, n);
             detect_all(&cfg, &lanes, 250e3, CHANNELS)
@@ -1753,7 +1760,7 @@ fn the_configuration_is_checked() {
     let lanes = vec![C32::default(); 64];
     let mut out = vec![Packet::default(); 4];
     assert!(matches!(
-        det.process(LanesRef::new(&lanes, 8).unwrap(), &mut out)
+        det.process(LanesRef::new(&lanes, &[0; 8], 8).unwrap(), &mut out)
             .unwrap_err(),
         Error::Core(sdrk_core::Error::LengthMismatch { .. })
     ));
@@ -1999,9 +2006,10 @@ fn a_runtime_min_snr_db_applies_to_the_next_burst() {
 fn silence_nan_and_full_scale_do_not_break_the_detector() {
     let mut det = detector(&BandPulseDetectConfig::default(), 250e3, 4);
     let mut x = vec![C32::default(); 4 * 3000];
+    let tags = vec![0; 3000];
     let mut out = vec![Packet::default(); 4];
     let p = det
-        .process(LanesRef::new(&x, 4).unwrap(), &mut out)
+        .process(LanesRef::new(&x, &tags, 4).unwrap(), &mut out)
         .unwrap();
     assert_eq!((p.consumed, p.produced), (3000, 0));
     for (k, v) in x.iter_mut().enumerate() {
@@ -2013,7 +2021,7 @@ fn silence_nan_and_full_scale_do_not_break_the_detector() {
         };
     }
     let p = det
-        .process(LanesRef::new(&x, 4).unwrap(), &mut out)
+        .process(LanesRef::new(&x, &tags, 4).unwrap(), &mut out)
         .unwrap();
     assert_eq!(p.consumed, 3000);
     // Back to silence: the lanes recover and emit nothing more than one burst each.
@@ -2021,7 +2029,7 @@ fn silence_nan_and_full_scale_do_not_break_the_detector() {
     let mut total = p.produced;
     for _ in 0..4 {
         let p = det
-            .process(LanesRef::new(&x, 4).unwrap(), &mut out)
+            .process(LanesRef::new(&x, &tags, 4).unwrap(), &mut out)
             .unwrap();
         total += p.produced;
     }

@@ -186,8 +186,8 @@ pub use lock_watch::{
 };
 pub use param_map::{ParamMap, ParamPaths, ParamPathsMut};
 pub use ports::{
-    ChainEnd, ChainItem, Clocked, Frame, FrameOut, Lanes, LanesMut, LanesRef, Packets, Ports,
-    StreamElem, Two,
+    ChainEnd, ChainItem, Clocked, Frame, FrameOut, LANE_TAG_FRAME_START, LANE_TAG_INDEX_MASK,
+    Lanes, LanesMut, LanesRef, Packets, Ports, StreamElem, Two,
 };
 pub use sample::{BlockReal, BlockSample, TunedElem};
 pub use sdrk_core::kernels::costas::CostasConstellation;

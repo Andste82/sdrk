@@ -1845,7 +1845,7 @@ impl Lane {
 ///     x.push(C32::new(if on { 0.5 } else { 0.0 } + noise, noise));
 /// }
 /// let mut out = vec![Packet::default(); 8];
-/// let p = det.process(LanesRef::new(&x, 1)?, &mut out)?;
+/// let p = det.process(LanesRef::new(&x, &vec![0; x.len()], 1)?, &mut out)?;
 /// assert_eq!(p.produced, 1);
 /// let train = sdrk_proto::pulses::decode(out[0].data())?;
 /// assert_eq!(train.len(), 10);

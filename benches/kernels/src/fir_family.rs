@@ -39,17 +39,19 @@ use cref_sys::cmsis_dsp::{
     CmsisFirInterpolateQ15, CmsisFirQ15,
 };
 use sdrk_core::Reference;
-use sdrk_core::kernels::decim::{Resample, ResampleReal};
-use sdrk_kernels::kernels::decim::{FirDecimState, ResampleRealState, ResampleState};
-use sdrk_kernels::kernels::filter::FirState;
-use sdrk_kernels::kernels::interp::{FirInterpRealState, FirInterpState};
-use sdrk_kernels::{C32, CQ15, Q15, Scalar, Sdrk};
+use sdrk_kernels::kernels::decim::{
+    FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
+};
+use sdrk_kernels::kernels::filter::{Fir, FirState};
+use sdrk_kernels::kernels::interp::{
+    FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
+};
+use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
+use volk_sys::lv_32fc_t;
 
 use super::{
-    Aligned, DECIM, DECIM_TAPS, FIR_TAPS, INTERP, INTERP_SHORT, INTERP_SHORT_TAPS, INTERP_TAPS,
-    Impl, Kernel, Layout, Pcg32, RESAMPLE_DOWN, RESAMPLE_TAPS, RESAMPLE_UP, RealNoise,
-    SquelchSample, describe_cmsis, fir, fir_decimate, fir_interpolate, fir_interpolate_real,
-    resample, resample_real, snr_db, taps,
+    Aligned, Impl, Kernel, LEAD, Layout, Pcg32, RealNoise, SquelchSample, c32s, describe_cmsis,
+    noise_c32, snr_db, taps,
 };
 
 /// The filter of a measurement.
@@ -680,6 +682,799 @@ fn liquid_outputs(mode: Mode, n: usize) -> usize {
 /// Whether CMSIS-DSP runs its Q15 functions for `T`.
 fn is_q15<T: FamSample>() -> bool {
     std::any::TypeId::of::<T::Raw>() == std::any::TypeId::of::<i16>()
+}
+
+const FIR_TAPS: usize = 64;
+
+pub(crate) const DECIM_TAPS: usize = 127;
+
+pub(crate) const DECIM: usize = 10;
+
+/// GNU Radio's `fir_filter_ccf` (`filterN` and `filterNdec`): VOLK's aligned dot product on the
+/// input pointer rounded down to VOLK's alignment, with the tap copy that starts with as many
+/// zeros as the pointer was rounded down by (`ntaps + al` taps), through the function pointer
+/// without an alignment check per call; the single result goes through a separate aligned
+/// variable, as in GNU Radio.
+pub(crate) struct GrFir {
+    /// `taps[al]`: `al` zeros, then the reversed taps.
+    taps: Vec<Aligned<f32>>,
+    ntaps: usize,
+    /// VOLK's alignment in bytes (a power of two, at most [`LEAD`]).
+    align: usize,
+    result: Aligned<C32>,
+}
+
+impl GrFir {
+    pub(crate) fn new(taps: &[f32]) -> Self {
+        let align = volk_sys::alignment().clamp(1, LEAD);
+        let copies = (align / std::mem::size_of::<C32>()).max(1);
+        let reversed: Vec<f32> = taps.iter().rev().copied().collect();
+        let taps = (0..copies)
+            .map(|al| {
+                let mut t = Aligned::<f32>::new(reversed.len() + al);
+                t[al..].copy_from_slice(&reversed);
+                t
+            })
+            .collect();
+        GrFir {
+            taps,
+            ntaps: reversed.len(),
+            align,
+            result: Aligned::new(1),
+        }
+    }
+
+    /// `out[j] = sum_i input[j * step + i] * taps[ntaps - 1 - i]`.
+    ///
+    /// # Panics
+    /// If `input` is too short for `out.len()` outputs, or VOLK is not available.
+    pub(crate) fn filter(&mut self, input: &Aligned<C32>, out: &mut [C32], step: usize) {
+        assert!(
+            out.is_empty() || (out.len() - 1) * step + self.ntaps <= input.len(),
+            "GrFir: input too short"
+        );
+        let dot = volk_sys::dot_prod_a().expect("VOLK is not available");
+        for (j, o) in out.iter_mut().enumerate() {
+            // SAFETY: the window of output `j` lies in `input` (checked above).
+            *o = unsafe { self.dot_at(dot, input.as_ptr().add(j * step)) };
+        }
+    }
+
+    /// `sum_i window[i] * taps[ntaps - 1 - i]` through the dot product `dot`.
+    ///
+    /// # Safety
+    /// `window` points at `ntaps` samples inside an [`Aligned`] buffer.
+    #[inline(always)]
+    unsafe fn dot_at(&mut self, dot: volk_sys::DotProd, window: *const C32) -> C32 {
+        let result = self.result.as_mut_ptr();
+        let p = window as usize;
+        let al = (p & (self.align - 1)) / std::mem::size_of::<C32>();
+        // SAFETY: the rounded-down pointer `p - al` lies at most `align - 8 < LEAD` bytes before
+        // the window, inside the leading padding of the buffer's allocation; the call reads
+        // `ntaps + al` samples from it, which end where the window ends (the caller's contract).
+        // `al < taps.len()` because `al * 8 < align`, and each tap copy holds `ntaps + al`
+        // values. `result` is one aligned sample.
+        unsafe {
+            dot(
+                result.cast::<lv_32fc_t>(),
+                window.sub(al).cast::<lv_32fc_t>(),
+                self.taps.get_unchecked(al).as_ptr(),
+                (self.ntaps + al) as u32,
+            );
+            *result
+        }
+    }
+}
+
+/// GNU Radio's polyphase filters `interp_fir_filter_ccf` and `rational_resampler_ccf`: one
+/// [`GrFir`] per branch (the taps `h[p + L i]`), one aligned dot product per output with the
+/// branch of its phase; the phase advances by `M` per output and the input by one sample per
+/// `L` of it, as in `rational_resampler_ccf::general_work`.
+pub(crate) struct GrPoly {
+    branches: Vec<GrFir>,
+    up: usize,
+    down: usize,
+}
+
+impl GrPoly {
+    /// The copy of [`GrPoly::filter`] that `PolyK` calls.
+    pub(crate) const SITE_POLY: u8 = 0;
+    /// The copy of [`GrPoly::filter`] that the opponent of `duc` calls.
+    pub(crate) const SITE_DUC: u8 = 1;
+
+    pub(crate) fn new(taps: &[f32], up: usize, down: usize) -> Self {
+        assert_eq!(
+            taps.len() % up,
+            0,
+            "GrPoly: the branches must have equal lengths"
+        );
+        let branches = (0..up)
+            .map(|p| {
+                let b: Vec<f32> = taps.iter().skip(p).step_by(up).copied().collect();
+                GrFir::new(&b)
+            })
+            .collect();
+        GrPoly { branches, up, down }
+    }
+
+    /// The `out.len()` outputs from phase 0, the window of the first ending at sample
+    /// `ntaps - 1` of `input`.
+    ///
+    /// # Panics
+    /// If `input` is too short, or VOLK is not available.
+    ///
+    /// `SITE` gives every caller its own copy ([`GrPoly::SITE_POLY`], [`GrPoly::SITE_DUC`]):
+    /// the loop is part of the measured opponent, and its code must not depend on how many
+    /// entries call it. A copy with one caller is inlined into it; a copy shared by `PolyK` and
+    /// the opponent of `duc` was not, which moved the comparison of `fir_interpolate`,
+    /// `fir_interpolate_short` and `resample` by up to 11 %.
+    pub(crate) fn filter<const SITE: u8>(&mut self, input: &Aligned<C32>, out: &mut [C32]) {
+        let ntaps = self.branches[0].ntaps;
+        let last = (out.len().saturating_sub(1) * self.down) / self.up;
+        assert!(
+            out.is_empty() || last + ntaps <= input.len(),
+            "GrPoly: input too short"
+        );
+        let dot = volk_sys::dot_prod_a().expect("VOLK is not available");
+        let (mut ctr, mut i) = (0usize, 0usize);
+        for o in out.iter_mut() {
+            // SAFETY: the window of this output, `ntaps` samples from `i <= last`, lies in
+            // `input` (checked above); every branch has `ntaps` taps.
+            *o = unsafe {
+                self.branches
+                    .get_unchecked_mut(ctr)
+                    .dot_at(dot, input.as_ptr().add(i))
+            };
+            ctr += self.down;
+            while ctr >= self.up {
+                ctr -= self.up;
+                i += 1;
+            }
+        }
+    }
+}
+
+pub(crate) struct FirK {
+    /// 63 history samples, then the input.
+    buf: Aligned<C32>,
+    taps: Vec<f32>,
+    out: Aligned<C32>,
+    state: FirState<C32, Vec<f32>, Vec<C32>>,
+    gr: GrFir,
+    n: usize,
+}
+
+impl FirK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let taps = taps(rng, FIR_TAPS);
+        let buf = noise_c32(
+            rng,
+            layout.n + FIR_TAPS - 1,
+            0.9,
+            layout.skew_before(8, FIR_TAPS - 1),
+        );
+        let state = FirState::new(taps.clone(), vec![C32::default(); FIR_TAPS - 1]).expect("taps");
+        FirK {
+            buf,
+            gr: GrFir::new(&taps),
+            taps,
+            out: Aligned::skewed(layout.n, layout.skew(8)),
+            state,
+            n: layout.n,
+        }
+    }
+}
+
+#[inline(never)]
+fn fir<T: ComplexSample, B: Fir<T>>(
+    backend: &B,
+    state: &mut FirState<T, Vec<T::Real>, Vec<T>>,
+    input: &[T],
+    out: &mut [T],
+) {
+    let _ = black_box(backend.fir(state, black_box(input), out));
+}
+
+impl Kernel for FirK {
+    fn run(&mut self, which: Impl, k: usize) {
+        let input = &self.buf[FIR_TAPS - 1..];
+        for _ in 0..k {
+            match which {
+                Impl::Ours => fir(&Sdrk, &mut self.state, input, &mut self.out),
+                Impl::Scalar => fir(&Scalar, &mut self.state, input, &mut self.out),
+                Impl::Volk => self.gr.filter(&self.buf, &mut self.out, 1),
+                other => unreachable!("fir has no {other:?}"),
+            }
+            black_box(&self.out);
+        }
+    }
+
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.state.reset();
+        self.run(which, 1);
+        let mut s =
+            FirState::<C32, _, _>::new(self.taps.clone(), vec![C32::default(); FIR_TAPS - 1])
+                .expect("taps");
+        let mut want = vec![C32::default(); self.n];
+        let _ = Reference.fir(&mut s, &self.buf[FIR_TAPS - 1..], &mut want);
+        // VOLK sees real history samples instead of zeros: compare only past the filter length.
+        let skip = FIR_TAPS - 1;
+        snr_db(&c32s(&want[skip..]), &c32s(&self.out[skip..]))
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        match which {
+            Impl::Ours | Impl::Scalar => true,
+            Impl::Volk => volk_sys::AVAILABLE,
+            _ => false,
+        }
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Volk => "volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it",
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+
+    fn volk_functions(&self) -> &'static [&'static str] {
+        &["volk_32fc_32f_dot_prod_32fc"]
+    }
+}
+
+pub(crate) struct DecimateK {
+    /// 126 history samples, then the input.
+    buf: Aligned<C32>,
+    taps: Vec<f32>,
+    out: Aligned<C32>,
+    state: FirDecimState<C32, Vec<f32>, Vec<C32>>,
+    gr: GrFir,
+    n: usize,
+}
+
+impl DecimateK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let taps = taps(rng, DECIM_TAPS);
+        let buf = noise_c32(
+            rng,
+            layout.n + DECIM_TAPS - 1,
+            0.9,
+            layout.skew_before(8, DECIM_TAPS - 1),
+        );
+        DecimateK {
+            buf,
+            gr: GrFir::new(&taps),
+            state: Self::state(&taps),
+            taps,
+            out: Aligned::skewed(layout.n.div_ceil(DECIM), layout.skew(8)),
+            n: layout.n,
+        }
+    }
+
+    fn state(taps: &[f32]) -> FirDecimState<C32, Vec<f32>, Vec<C32>> {
+        FirDecimState::new(taps.to_vec(), vec![C32::default(); DECIM_TAPS - 1], DECIM)
+            .expect("taps")
+    }
+}
+
+#[inline(never)]
+fn fir_decimate<T: ComplexSample, B: FirDecimate<T>>(
+    backend: &B,
+    state: &mut FirDecimState<T, Vec<T::Real>, Vec<T>>,
+    input: &[T],
+    out: &mut [T],
+) {
+    let _ = black_box(backend.fir_decimate(state, black_box(input), out));
+}
+
+impl Kernel for DecimateK {
+    fn run(&mut self, which: Impl, k: usize) {
+        let input = &self.buf[DECIM_TAPS - 1..];
+        for _ in 0..k {
+            match which {
+                Impl::Ours => fir_decimate(&Sdrk, &mut self.state, input, &mut self.out),
+                Impl::Scalar => fir_decimate(&Scalar, &mut self.state, input, &mut self.out),
+                Impl::Volk => self.gr.filter(&self.buf, &mut self.out, DECIM),
+                other => unreachable!("fir_decimate has no {other:?}"),
+            }
+            black_box(&self.out);
+        }
+    }
+
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.state = Self::state(&self.taps);
+        self.run(which, 1);
+        let mut s = Self::state(&self.taps);
+        let mut want = vec![C32::default(); self.n.div_ceil(DECIM)];
+        let p = Reference
+            .fir_decimate(&mut s, &self.buf[DECIM_TAPS - 1..], &mut want)
+            .expect("decimate");
+        let skip = DECIM_TAPS.div_ceil(DECIM);
+        let len = p.produced.min(self.n / DECIM);
+        snr_db(&c32s(&want[skip..len]), &c32s(&self.out[skip..len]))
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        match which {
+            Impl::Ours | Impl::Scalar => true,
+            Impl::Volk => volk_sys::AVAILABLE,
+            _ => false,
+        }
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Volk => {
+                "volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it"
+            }
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+
+    fn volk_functions(&self) -> &'static [&'static str] {
+        &["volk_32fc_32f_dot_prod_32fc"]
+    }
+}
+
+/// Taps of the `fir_interpolate` measurement (64 per branch).
+pub(crate) const INTERP_TAPS: usize = 128;
+
+pub(crate) const INTERP: usize = 2;
+
+/// Taps of the `fir_interpolate_short` measurements: a pulse shaper by 8 with 10 taps per
+/// branch, the short-branch form of K-fir_interpolate-1 (`qam_mod` and `psk_mod` at 8 samples
+/// per symbol with span 10 have 81 taps; CMSIS-DSP's interpolator needs a multiple of the
+/// factor).
+pub(crate) const INTERP_SHORT_TAPS: usize = 80;
+
+pub(crate) const INTERP_SHORT: usize = 8;
+
+/// Taps of the `resample` measurement (64 per branch).
+pub(crate) const RESAMPLE_TAPS: usize = 192;
+
+pub(crate) const RESAMPLE_UP: usize = 3;
+
+pub(crate) const RESAMPLE_DOWN: usize = 2;
+
+/// `fir_interpolate` (`down = 1`) or `resample` by `up / down`. `n` is the number of outputs
+/// per call, so the counts are per output sample like those of `fir`.
+pub(crate) struct PolyK {
+    /// `ntaps / up - 1` history samples, then the input.
+    buf: Aligned<C32>,
+    taps: Vec<f32>,
+    out: Aligned<C32>,
+    state: PolyState,
+    gr: GrPoly,
+    up: usize,
+    down: usize,
+}
+
+/// The state of a [`PolyK`]: the interpolator for `down = 1`, else the resampler.
+enum PolyState {
+    Interpolate(FirInterpState<C32, Vec<f32>, Vec<C32>>),
+    Resample(ResampleState<C32, Vec<f32>, Vec<C32>>),
+}
+
+impl PolyK {
+    pub(crate) fn new(
+        rng: &mut Pcg32,
+        layout: Layout,
+        ntaps: usize,
+        up: usize,
+        down: usize,
+    ) -> Self {
+        let taps = taps(rng, ntaps);
+        let branch = ntaps / up;
+        // Enough input for `n` outputs from any phase counter.
+        let input = layout.n * down / up + 2;
+        let buf = noise_c32(
+            rng,
+            input + branch - 1,
+            0.9,
+            layout.skew_before(8, branch - 1),
+        );
+        PolyK {
+            buf,
+            gr: GrPoly::new(&taps, up, down),
+            state: Self::state(&taps, up, down),
+            taps,
+            out: Aligned::skewed(layout.n, layout.skew(8)),
+            up,
+            down,
+        }
+    }
+
+    fn state(taps: &[f32], up: usize, down: usize) -> PolyState {
+        if down == 1 {
+            let state = FirInterpState::new(taps.to_vec(), Self::history(taps, up), up);
+            PolyState::Interpolate(state.expect("taps"))
+        } else {
+            PolyState::Resample(Self::resampler(taps, up, down))
+        }
+    }
+
+    fn resampler(taps: &[f32], up: usize, down: usize) -> ResampleState<C32, Vec<f32>, Vec<C32>> {
+        ResampleState::new(taps.to_vec(), Self::history(taps, up), up, down).expect("taps")
+    }
+
+    /// The empty history of a polyphase filter: one sample per tap of the longest branch.
+    fn history(taps: &[f32], up: usize) -> Vec<C32> {
+        vec![C32::default(); taps.len().div_ceil(up)]
+    }
+
+    fn branch(&self) -> usize {
+        self.taps.len() / self.up
+    }
+}
+
+#[inline(never)]
+fn resample<T: ComplexSample, B: Resample<T>>(
+    backend: &B,
+    state: &mut ResampleState<T, Vec<T::Real>, Vec<T>>,
+    input: &[T],
+    out: &mut [T],
+) {
+    let _ = black_box(backend.resample(state, black_box(input), out));
+}
+
+#[inline(never)]
+fn fir_interpolate<T: ComplexSample, B: FirInterpolate<T>>(
+    backend: &B,
+    state: &mut FirInterpState<T, Vec<T::Real>, Vec<T>>,
+    input: &[T],
+    out: &mut [T],
+) {
+    let _ = black_box(backend.fir_interpolate(state, black_box(input), out));
+}
+
+impl Kernel for PolyK {
+    fn run(&mut self, which: Impl, k: usize) {
+        let input = &self.buf[self.branch() - 1..];
+        for _ in 0..k {
+            let out = &mut self.out;
+            match (which, &mut self.state) {
+                (Impl::Ours, PolyState::Interpolate(s)) => fir_interpolate(&Sdrk, s, input, out),
+                (Impl::Scalar, PolyState::Interpolate(s)) => {
+                    fir_interpolate(&Scalar, s, input, out);
+                }
+                (Impl::Ours, PolyState::Resample(s)) => resample(&Sdrk, s, input, out),
+                (Impl::Scalar, PolyState::Resample(s)) => resample(&Scalar, s, input, out),
+                (Impl::Volk, _) => self.gr.filter::<{ GrPoly::SITE_POLY }>(&self.buf, out),
+                (other, _) => unreachable!("the polyphase filters have no {other:?}"),
+            }
+            black_box(&self.out);
+        }
+    }
+
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.state = Self::state(&self.taps, self.up, self.down);
+        self.run(which, 1);
+        // The interpolator is the resampler with `down = 1`.
+        let mut s = Self::resampler(&self.taps, self.up, self.down);
+        let mut want = vec![C32::default(); self.out.len()];
+        let p = Reference
+            .resample(&mut s, &self.buf[self.branch() - 1..], &mut want)
+            .expect("resample");
+        // VOLK sees real history samples instead of zeros: compare only the outputs whose
+        // windows lie in the input.
+        let skip = self.branch() * self.up / self.down + 1;
+        let len = p.produced;
+        snr_db(&c32s(&want[skip..len]), &c32s(&self.out[skip..len]))
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        match which {
+            Impl::Ours | Impl::Scalar => true,
+            Impl::Volk => volk_sys::AVAILABLE,
+            _ => false,
+        }
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match (which, self.down == 1) {
+            (Impl::Volk, true) => {
+                "volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it"
+            }
+            (Impl::Volk, false) => {
+                "volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it"
+            }
+            (Impl::Scalar, _) => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+
+    fn volk_functions(&self) -> &'static [&'static str] {
+        &["volk_32fc_32f_dot_prod_32fc"]
+    }
+}
+
+/// GNU Radio's `fir_filter_fff` (`filterN`): [`GrFir`] for real samples, with VOLK's aligned
+/// `volk_32f_x2_dot_prod_32f_a` on the input pointer rounded down to VOLK's alignment and the
+/// tap copy that starts with as many zeros as the pointer was rounded down by.
+struct GrFirReal {
+    /// `taps[al]`: `al` zeros, then the reversed taps.
+    taps: Vec<Aligned<f32>>,
+    ntaps: usize,
+    /// VOLK's alignment in bytes (a power of two, at most [`LEAD`]).
+    align: usize,
+    result: Aligned<f32>,
+}
+
+impl GrFirReal {
+    pub(crate) fn new(taps: &[f32]) -> Self {
+        let align = volk_sys::alignment().clamp(1, LEAD);
+        let copies = (align / std::mem::size_of::<f32>()).max(1);
+        let reversed: Vec<f32> = taps.iter().rev().copied().collect();
+        let taps = (0..copies)
+            .map(|al| {
+                let mut t = Aligned::<f32>::new(reversed.len() + al);
+                t[al..].copy_from_slice(&reversed);
+                t
+            })
+            .collect();
+        GrFirReal {
+            taps,
+            ntaps: reversed.len(),
+            align,
+            result: Aligned::new(1),
+        }
+    }
+
+    /// `sum_i window[i] * taps[ntaps - 1 - i]` through the dot product `dot`.
+    ///
+    /// # Safety
+    /// `window` points at `ntaps` samples inside an [`Aligned`] buffer.
+    #[inline(always)]
+    unsafe fn dot_at(&mut self, dot: volk_sys::DotProdReal, window: *const f32) -> f32 {
+        let result = self.result.as_mut_ptr();
+        let p = window as usize;
+        let al = (p & (self.align - 1)) / std::mem::size_of::<f32>();
+        // SAFETY: as in `GrFir::dot_at`: the rounded-down pointer lies inside the leading padding
+        // of the buffer's allocation, the call reads `ntaps + al` samples that end where the
+        // window ends, `al < taps.len()` and each tap copy holds `ntaps + al` values.
+        unsafe {
+            dot(
+                result,
+                window.sub(al),
+                self.taps.get_unchecked(al).as_ptr(),
+                (self.ntaps + al) as u32,
+            );
+            *result
+        }
+    }
+}
+
+/// GNU Radio's polyphase filters `interp_fir_filter_fff` and `rational_resampler_fff`: one
+/// [`GrFirReal`] per branch, one aligned dot product per output, the bookkeeping of [`GrPoly`].
+struct GrPolyReal {
+    branches: Vec<GrFirReal>,
+    up: usize,
+    down: usize,
+}
+
+impl GrPolyReal {
+    pub(crate) fn new(taps: &[f32], up: usize, down: usize) -> Self {
+        assert_eq!(
+            taps.len() % up,
+            0,
+            "GrPolyReal: the branches must have equal lengths"
+        );
+        let branches = (0..up)
+            .map(|p| {
+                let b: Vec<f32> = taps.iter().skip(p).step_by(up).copied().collect();
+                GrFirReal::new(&b)
+            })
+            .collect();
+        GrPolyReal { branches, up, down }
+    }
+
+    /// The `out.len()` outputs from phase 0, the window of the first ending at sample
+    /// `ntaps - 1` of `input`, which is the whole of an [`Aligned`] buffer (VOLK reads into its
+    /// leading padding).
+    ///
+    /// # Panics
+    /// If `input` is too short, or VOLK's real dot product is not available.
+    fn filter(&mut self, input: &[f32], out: &mut [f32]) {
+        let ntaps = self.branches[0].ntaps;
+        let last = (out.len().saturating_sub(1) * self.down) / self.up;
+        assert!(
+            out.is_empty() || last + ntaps <= input.len(),
+            "GrPolyReal: input too short"
+        );
+        let dot = volk_sys::dot_prod_real_a().expect("VOLK is not available");
+        let (mut ctr, mut i) = (0usize, 0usize);
+        for o in out.iter_mut() {
+            // SAFETY: the window of this output, `ntaps` samples from `i <= last`, lies in
+            // `input` (checked above); every branch has `ntaps` taps.
+            *o = unsafe {
+                self.branches
+                    .get_unchecked_mut(ctr)
+                    .dot_at(dot, input.as_ptr().add(i))
+            };
+            ctr += self.down;
+            while ctr >= self.up {
+                ctr -= self.up;
+                i += 1;
+            }
+        }
+    }
+}
+
+/// `fir_interpolate_real` (`down = 1`) or `resample_real` by `up / down` with real samples `T`
+/// (`f32` or `Q15`), with the taps and ratios of [`PolyK`]. `n` is the number of outputs per
+/// call. `f32` is compared with VOLK as GNU Radio's `fff` polyphase filters call it; `Q15` has no
+/// established library (VOLK has no 16-bit real dot product) and is compared with our scalar.
+pub(crate) struct PolyRealK<T: RealNoise> {
+    /// `ntaps / up - 1` history samples, then the input.
+    buf: Aligned<T>,
+    taps: Vec<T>,
+    out: Aligned<T>,
+    state: PolyRealState<T>,
+    /// GNU Radio's filter, for `f32` only.
+    gr: Option<GrPolyReal>,
+    up: usize,
+    down: usize,
+}
+
+/// The state of a [`PolyRealK`]: the interpolator for `down = 1`, else the resampler.
+enum PolyRealState<T: RealNoise> {
+    Interpolate(FirInterpRealState<T, Vec<T>, Vec<T>>),
+    Resample(ResampleRealState<T, Vec<T>, Vec<T>>),
+}
+
+impl<T: RealNoise> PolyRealK<T> {
+    pub(crate) fn new(
+        rng: &mut Pcg32,
+        layout: Layout,
+        ntaps: usize,
+        up: usize,
+        down: usize,
+    ) -> Self {
+        let scale = 1.0 / (ntaps as f32).sqrt();
+        let taps: Vec<T> = (0..ntaps).map(|_| T::noise(rng, scale, 0.0)).collect();
+        let branch = ntaps / up;
+        let size = std::mem::size_of::<T>();
+        // Enough input for `n` outputs from any phase counter.
+        let input = layout.n * down / up + 2;
+        let mut buf =
+            Aligned::<T>::skewed(input + branch - 1, layout.skew_before(size, branch - 1));
+        for s in buf.iter_mut() {
+            *s = T::noise(rng, 0.9, 0.0);
+        }
+        let gr = T::as_f32(&taps).map(|f| GrPolyReal::new(f, up, down));
+        PolyRealK {
+            buf,
+            state: Self::state(&taps, up, down),
+            taps,
+            gr,
+            out: Aligned::skewed(layout.n, layout.skew(size)),
+            up,
+            down,
+        }
+    }
+
+    fn state(taps: &[T], up: usize, down: usize) -> PolyRealState<T> {
+        let hist = vec![T::default(); taps.len().div_ceil(up)];
+        if down == 1 {
+            let state = FirInterpRealState::new(taps.to_vec(), hist, up);
+            PolyRealState::Interpolate(state.expect("taps"))
+        } else {
+            PolyRealState::Resample(Self::resampler(taps, up, down))
+        }
+    }
+
+    fn resampler(taps: &[T], up: usize, down: usize) -> ResampleRealState<T, Vec<T>, Vec<T>> {
+        let hist = vec![T::default(); taps.len().div_ceil(up)];
+        ResampleRealState::new(taps.to_vec(), hist, up, down).expect("taps")
+    }
+
+    fn branch(&self) -> usize {
+        self.taps.len() / self.up
+    }
+}
+
+#[inline(never)]
+fn resample_real<T: sdrk_core::RealSample, B: ResampleReal<T>>(
+    backend: &B,
+    state: &mut ResampleRealState<T, Vec<T>, Vec<T>>,
+    input: &[T],
+    out: &mut [T],
+) {
+    let _ = black_box(backend.resample_real(state, black_box(input), out));
+}
+
+#[inline(never)]
+fn fir_interpolate_real<T: sdrk_core::RealSample, B: FirInterpolateReal<T>>(
+    backend: &B,
+    state: &mut FirInterpRealState<T, Vec<T>, Vec<T>>,
+    input: &[T],
+    out: &mut [T],
+) {
+    let _ = black_box(backend.fir_interpolate_real(state, black_box(input), out));
+}
+
+impl<T: RealNoise> Kernel for PolyRealK<T>
+where
+    Sdrk: ResampleReal<T> + FirInterpolateReal<T>,
+    Scalar: ResampleReal<T> + FirInterpolateReal<T>,
+    Reference: ResampleReal<T>,
+{
+    fn run(&mut self, which: Impl, k: usize) {
+        let input = &self.buf[self.branch() - 1..];
+        for _ in 0..k {
+            let out = &mut self.out;
+            match (which, &mut self.state) {
+                (Impl::Ours, PolyRealState::Interpolate(s)) => {
+                    fir_interpolate_real(&Sdrk, s, input, out);
+                }
+                (Impl::Scalar, PolyRealState::Interpolate(s)) => {
+                    fir_interpolate_real(&Scalar, s, input, out);
+                }
+                (Impl::Ours, PolyRealState::Resample(s)) => resample_real(&Sdrk, s, input, out),
+                (Impl::Scalar, PolyRealState::Resample(s)) => {
+                    resample_real(&Scalar, s, input, out);
+                }
+                (Impl::Volk, _) => {
+                    let (Some(gr), Some(x), Some(y)) =
+                        (self.gr.as_mut(), T::as_f32(&self.buf), T::as_f32_mut(out))
+                    else {
+                        unreachable!("VOLK compares f32 only");
+                    };
+                    gr.filter(x, y);
+                }
+                (other, _) => unreachable!("the real polyphase filters have no {other:?}"),
+            }
+            black_box(&self.out);
+        }
+    }
+
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.state = Self::state(&self.taps, self.up, self.down);
+        self.run(which, 1);
+        // The interpolator is the resampler with `down = 1`.
+        let mut s = Self::resampler(&self.taps, self.up, self.down);
+        let mut want = vec![T::default(); self.out.len()];
+        let p = Reference
+            .resample_real(&mut s, &self.buf[self.branch() - 1..], &mut want)
+            .expect("resample_real");
+        // VOLK sees real history samples instead of zeros: compare only the outputs whose
+        // windows lie in the input.
+        let skip = self.branch() * self.up / self.down + 1;
+        let len = p.produced;
+        let f = |x: &[T]| x.iter().map(|v| v.as_f64()).collect::<Vec<f64>>();
+        snr_db(&f(&want[skip..len]), &f(&self.out[skip..len]))
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        match which {
+            Impl::Ours | Impl::Scalar => true,
+            Impl::Volk => self.gr.is_some() && volk_sys::FULL,
+            _ => false,
+        }
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match (which, self.down == 1) {
+            (Impl::Volk, true) => {
+                "volk_32f_x2_dot_prod_32f_a per output as GNU Radio's interp_fir_filter_fff calls it"
+            }
+            (Impl::Volk, false) => {
+                "volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it"
+            }
+            (Impl::Scalar, _) => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+
+    fn volk_functions(&self) -> &'static [&'static str] {
+        if self.gr.is_some() {
+            &["volk_32f_x2_dot_prod_32f"]
+        } else {
+            &[]
+        }
+    }
 }
 
 #[cfg(test)]

@@ -27,8 +27,9 @@
 //!   also multiplies every sum by the scale (1; for complex samples a complex product), which ours
 //!   does not.
 //!
-//! The accuracy is the SNR of one call behind a full history against the sums or products in `f64`,
-//! for `ofdm_demod_block` that of the soft bits of three symbols against a transform in `f64`;
+//! The accuracy is the SNR of one call behind a full history against the products in `f64`, for
+//! `moving_sum` that of [`ACCURACY_CALLS`] calls of a stream against the sums in `f64`, for
+//! `ofdm_demod_block` that of the soft bits of three symbols against a transform in `f64`;
 //! `to_lanes_block` and `subcarrier_demap_block` copy, so they are exact (999) or wrong (0).
 
 #[path = "../../../crates/sdrk-blocks/tests/common/dab.rs"]
@@ -190,6 +191,11 @@ impl Kernel for DifferentialK {
     }
 }
 
+/// The calls of the accuracy of `moving_sum`. The error of a running sum is a random walk that starts
+/// again with every sum formed anew, which one call has only once (GNU Radio) or a few times (ours):
+/// its power over one call is a matter of the signal, over this many calls that of the algorithm.
+const ACCURACY_CALLS: usize = 64;
+
 /// What the two sample types of `moving_sum` differ in.
 pub(crate) trait Summand: Sample {
     /// GNU Radio's block for the type.
@@ -301,22 +307,37 @@ where
     }
 
     fn accuracy(&mut self, which: Impl) -> f64 {
+        let before = self.length - 1;
+        let n = self.out.len();
+        let mut rng = Pcg32::new(self.length as u64);
+        let signal: Vec<T> = (0..before + ACCURACY_CALLS * n)
+            .map(|_| T::noise(&mut rng))
+            .collect();
         // The samples before the input into the state (GNU Radio's block reads them itself).
         self.state = Self::state(self.length);
-        let before = &self.input[..self.length - 1];
-        sum(
-            &Scalar,
-            &mut self.state,
-            before,
-            &mut vec![T::ZERO; before.len()],
-        );
-        self.run(which, 1);
-        let x = T::components(&self.input);
-        let parts = x.len() / self.input.len();
-        let want: Vec<f64> = (0..parts * self.out.len())
-            .map(|i| (0..self.length).map(|j| x[i + parts * j]).sum())
-            .collect();
-        snr_db(&want, &T::components(&self.out))
+        let mut skipped = vec![T::ZERO; before];
+        sum(&Scalar, &mut self.state, &signal[..before], &mut skipped);
+        let mut got = Vec::with_capacity(ACCURACY_CALLS * n);
+        for call in 0..ACCURACY_CALLS {
+            self.input
+                .copy_from_slice(&signal[call * n..(call + 1) * n + before]);
+            self.run(which, 1);
+            got.extend_from_slice(&self.out);
+        }
+        // The running sums in `f64`, whose own drift is far below that of `f32`.
+        let x = T::components(&signal);
+        let parts = x.len() / signal.len();
+        let mut s = vec![0.0f64; parts];
+        let mut want = Vec::with_capacity(parts * got.len());
+        for i in 0..x.len() {
+            let c = i % parts;
+            s[c] += x[i];
+            if i >= parts * before {
+                want.push(s[c]);
+                s[c] -= x[i - parts * before];
+            }
+        }
+        snr_db(&want, &T::components(&got))
     }
 
     fn supports(&self, which: Impl) -> bool {

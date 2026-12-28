@@ -5,7 +5,7 @@ use sdrk_core::kernels::conv::{ConvCode, ConvolutionalEncode, Viterbi};
 use sdrk_core::kernels::convert::ConvertOutReal;
 use sdrk_io::{FullScale, SampleFormat, formats};
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
-use sdrk_proto::{MAX_PACKET_BYTES, Packet, PacketFlags, dab, tetra};
+use sdrk_proto::{MAX_PACKET_BYTES, Packet, PacketFlags};
 
 use super::{head_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, check_runtime};
@@ -38,10 +38,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         index, every one but the last with CONTINUED. CORRECTED is set when the re-encoded bits \
         differ from the signs of the received soft bits that are not erasures. The reading \
         margin is the margin of the last block (the metric of state 0 minus the best other). \
-        code: k5_r4 (k = 5, rate 1/4, the generators of sdrk_proto::tetra, EN 300 392-2 clause \
-        8.2.3.1.1), k7_r2 (171, 133 octal) or k7_r4 (k = 7, rate 1/4, the generators of \
-        sdrk_proto::dab, EN 300 401 clause 11.1). block_bits is a runtime parameter \
-        (another DAB sub-channel); a change takes the next block. After depuncture, block_bits \
+        code: k5_r4 (k = 5, rate 1/4: 1 + D + D^4, 1 + D^2 + D^3 + D^4, 1 + D + D^2 + D^4, 1 + \
+        D + D^3 + D^4), k7_r2 (171, 133 octal) or k7_r4 (k = 7, rate 1/4: 1 + D^2 + D^3 + D^5 \
+        + D^6, 1 + D + D^2 + D^3 + D^6, 1 + D + D^4 + D^6, 1 + D^2 + D^3 + D^5 + D^6). \
+        block_bits is a runtime parameter; a change takes the next block. After depuncture, block_bits \
         is the mother length of its profile.",
     inputs: &[PortDesc {
         name: "in",
@@ -62,10 +62,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 options: CODE_OPTIONS,
                 default: 1,
             },
-            typical: "k7_r4 after the DAB depuncture, k7_r2 for DVB-T",
+            typical: "k7_r2 or k7_r4",
             mutability: Mutability::Build,
-            description: "The convolutional code: k5_r4 (the mother code of sdrk_proto::tetra), \
-                k7_r2 (ConvCode::K7_R2) or k7_r4 (the mother code of sdrk_proto::dab).",
+            description: "The convolutional code by constraint length and rate: k5_r4, k7_r2 \
+                (ConvCode::K7_R2) or k7_r4, the generators as in the details.",
         },
         ParamDesc {
             name: "termination",
@@ -87,7 +87,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 max: VITERBI_MAX_BLOCK_BITS as i64,
                 default: Some(2060),
             },
-            typical: "9240 for a DAB sub-channel of 96 kbit/s (4 (2304 + 6)), 3096 for the FIC",
+            typical: "the mother bits of a punctured block with its tail, 4 (2304 + 6) = 9240",
             mutability: Mutability::Runtime,
             description: "The soft bits of a block, n times the steps (the decoded bits and the \
                 k - 1 tail bits); at most max_block_bits. A change takes the next block.",
@@ -122,15 +122,22 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
     required: &[],
 };
 
+/// The generators of `k5_r4`, bit `j` the coefficient of `D^j`.
+const K5_R4_GENERATORS: [u16; 4] = [0b10011, 0b11101, 0b10111, 0b11011];
+/// The generators of `k7_r4`, bit `j` the coefficient of `D^j`.
+const K7_R4_GENERATORS: [u16; 4] = [0b110_1101, 0b100_1111, 0b101_0011, 0b110_1101];
+
 /// The code choice of [`ViterbiConfig`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ViterbiCode {
-    /// `k = 5`, rate 1/4: the mother code of `sdrk_proto::tetra`.
+    /// `k = 5`, rate 1/4: `1 + D + D^4`, `1 + D^2 + D^3 + D^4`, `1 + D + D^2 + D^4`,
+    /// `1 + D + D^3 + D^4`.
     K5R4,
     /// `ConvCode::K7_R2`.
     K7R2,
-    /// `k = 7`, rate 1/4: the mother code of `sdrk_proto::dab`.
+    /// `k = 7`, rate 1/4: `1 + D^2 + D^3 + D^5 + D^6`, `1 + D + D^2 + D^3 + D^6`,
+    /// `1 + D + D^4 + D^6`, `1 + D^2 + D^3 + D^5 + D^6`.
     K7R4,
 }
 
@@ -138,12 +145,12 @@ impl ViterbiCode {
     /// The code.
     ///
     /// # Errors
-    /// None in practice (the generators of the protocol modules are valid).
+    /// None in practice (the generators are valid).
     pub fn code(self) -> Result<ConvCode> {
         Ok(match self {
-            Self::K5R4 => ConvCode::new(tetra::MOTHER_CODE_K, &tetra::MOTHER_CODE_GENERATORS, 0)?,
+            Self::K5R4 => ConvCode::new(5, &K5_R4_GENERATORS, 0)?,
             Self::K7R2 => ConvCode::K7_R2,
-            Self::K7R4 => ConvCode::new(dab::MOTHER_CODE_K, &dab::MOTHER_CODE_GENERATORS, 0)?,
+            Self::K7R4 => ConvCode::new(7, &K7_R4_GENERATORS, 0)?,
         })
     }
 

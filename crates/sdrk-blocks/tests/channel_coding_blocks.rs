@@ -35,12 +35,13 @@ use sdrk_blocks::{
     AdditiveDescrambleBlock, AdditiveDescrambleRealBlock, AdditiveScrambleBlock,
     AdditiveScrambleConfig, AdditiveScrambleRealBlock, ArenaStorage, BitDeinterleaveBlock,
     BitInterleaveBlock, BitInterleaveConfig, Block, DepunctureBlock, Packet, ParamValue,
-    PunctureBlock, PunctureConfig, ViterbiBlock, ViterbiConfig, all_descriptions,
+    PunctureBlock, PunctureConfig, ViterbiBlock, ViterbiCode, ViterbiConfig, all_descriptions,
 };
 use sdrk_core::kernels::conv::{ConvCode, ConvolutionalEncode};
 use sdrk_kernels::Sdrk;
 use sdrk_proto::dab::{self, EepProfile};
-use sdrk_proto::{PacketFlags, dvb};
+use sdrk_proto::fec::PatternPuncture;
+use sdrk_proto::{PacketFlags, dvb, tetra};
 use sdrk_testkit::Pcg32;
 
 const SEED_PROFILES: u64 = 953;
@@ -76,23 +77,22 @@ fn stream<B: Block<In = f32, Out = f32>>(block: &mut B, input: &[f32]) -> Vec<f3
     out
 }
 
-/// Every DAB and DVB profile as a configuration: (name, config, mother bits, coded bits, the
-/// table's mother and coded bits per block).
+/// The configuration of the profile `p`, which a protocol chooses in its own module.
+fn with(p: &PatternPuncture) -> PunctureConfig {
+    let mut c = PunctureConfig::default();
+    c.set_profile(p).unwrap();
+    c
+}
+
+/// Every DAB and DVB profile as a configuration: (name, config, the table's mother and coded
+/// bits per block).
 fn profiles() -> Vec<(String, PunctureConfig, usize, usize)> {
     let mut v = Vec::new();
-    let base = PunctureConfig::default();
-    let mut fic = base;
-    fic.set("profile", ParamValue::Choice(1)).unwrap();
-    v.push(("fic".to_string(), fic, 3096, 2304));
-    for (k, profile) in EepProfile::ALL.into_iter().enumerate() {
+    v.push(("fic".to_string(), with(&dab::fic().unwrap()), 3096, 2304));
+    for profile in EepProfile::ALL {
         let per = profile.units_per_n();
         for n in 1..=dab::CAPACITY_UNITS_MAX / per {
-            let mut c = base;
-            c.set("profile", ParamValue::Choice(2)).unwrap();
-            c.set("dab_protection", ParamValue::Choice(k as u16))
-                .unwrap();
-            c.set("dab_size", ParamValue::I64(i64::from(per * n)))
-                .unwrap();
+            let c = with(&dab::eep(profile, per * n).unwrap());
             let kbps = (profile.kbps_per_n() * n) as usize;
             v.push((
                 format!("eep {profile:?} size {}", per * n),
@@ -103,10 +103,7 @@ fn profiles() -> Vec<(String, PunctureConfig, usize, usize)> {
         }
     }
     for (index, e) in dab::UEP.iter().enumerate() {
-        let mut c = base;
-        c.set("profile", ParamValue::Choice(3)).unwrap();
-        c.set("dab_uep_index", ParamValue::I64(index as i64))
-            .unwrap();
+        let c = with(&dab::uep(index).unwrap());
         let kbps = usize::from(e.kbps);
         v.push((
             format!("uep {index}"),
@@ -115,10 +112,8 @@ fn profiles() -> Vec<(String, PunctureConfig, usize, usize)> {
             usize::from(e.size) * 64,
         ));
     }
-    for (k, rate) in dvb::CodeRate::ALL.into_iter().enumerate() {
-        let mut c = base;
-        c.set("outputs", ParamValue::I64(2)).unwrap();
-        c.set("profile", ParamValue::Choice(4 + k as u16)).unwrap();
+    for rate in dvb::CodeRate::ALL {
+        let c = with(&dvb::puncture(rate).unwrap());
         let (bits, sent) = rate.ratio();
         v.push((format!("dvb {rate:?}"), c, 2 * bits as usize, sent as usize));
     }
@@ -137,6 +132,8 @@ fn every_profile_keeps_the_kept_values_and_has_the_table_rate() {
     for (name, cfg, mother, coded) in list {
         cfg.validate().unwrap();
         let p = cfg.profile().unwrap();
+        // The parameters hold the profile of the protocol exactly.
+        assert_eq!(with(&p), cfg, "{name}");
         assert_eq!((p.mother_len(), p.coded_len()), (mother, coded), "{name}");
         // Two blocks, so that the second starts where the first ends.
         let v = soft(&mut rng, 2 * mother);
@@ -263,12 +260,11 @@ fn deinterleave_of_interleave_is_the_input_delayed() {
 fn a_profile_change_takes_the_next_block_and_nothing_old_leaks() {
     let mut rng = Pcg32::new(SEED_RUNTIME, 0);
     let r = rate(48_000);
-    let mut a = PunctureConfig::default();
-    a.set("profile", ParamValue::Choice(2)).unwrap();
-    a.set("dab_protection", ParamValue::Choice(2)).unwrap(); // 3-A
-    a.set("dab_size", ParamValue::I64(72)).unwrap(); // 96 kbit/s
-    let mut b = a;
-    b.set("dab_size", ParamValue::I64(48)).unwrap(); // 64 kbit/s
+    // EEP 3-A at 96 kbit/s to 64 kbit/s: 69 to 45 blocks of 128 mother bits in the first
+    // segment, the repeat of its pattern of 32 bits 276 to 180.
+    let a = with(&dab::eep(EepProfile::A3, 72).unwrap());
+    let b = with(&dab::eep(EepProfile::A3, 48).unwrap());
+    assert_eq!((a.repeat[0], b.repeat[0]), (276, 180));
     let (pa, pb) = (a.profile().unwrap(), b.profile().unwrap());
     let mut pu = PunctureBlock::new(&a, r, &mut VecStorage).unwrap();
     let mut de = DepunctureBlock::new(&a, r, &mut VecStorage).unwrap();
@@ -277,9 +273,11 @@ fn a_profile_change_takes_the_next_block_and_nothing_old_leaks() {
     let v1 = soft(&mut rng, 2 * pa.mother_len());
     let mut sent = stream(&mut pu, &v1[..pa.mother_len() + 100]);
     let mut back = stream(&mut de, &sent);
-    pu.set_param("dab_size", ParamValue::I64(48)).unwrap();
-    de.set_param("dab_size", ParamValue::I64(48)).unwrap();
-    assert_eq!(pu.param("dab_size").unwrap(), ParamValue::I64(48));
+    // The parameter on one side, the whole profile on the other.
+    pu.set_param("repeat", ParamValue::I64(180)).unwrap();
+    de.set_profile(&pb).unwrap();
+    assert_eq!(pu.param("repeat").unwrap(), ParamValue::I64(180));
+    assert_eq!(de.config(), b);
     let s = stream(&mut pu, &v1[pa.mother_len() + 100..]);
     back.extend(stream(&mut de, &s));
     sent.extend(s);
@@ -401,18 +399,10 @@ fn every_kind_in_twenty_chunk_plans_equals_the_whole_run() {
     // puncture and depuncture: EEP-3A at 32 kbit/s, a UEP entry with padding, DVB-T 3/4 in mode
     // stream, the index rule.
     let mut cfgs = Vec::new();
-    let mut c = PunctureConfig::default();
-    c.set("profile", ParamValue::Choice(2)).unwrap();
-    c.set("dab_size", ParamValue::I64(24)).unwrap();
-    cfgs.push(c);
-    let mut c = PunctureConfig::default();
-    c.set("profile", ParamValue::Choice(3)).unwrap();
-    c.set("dab_uep_index", ParamValue::I64(4)).unwrap();
-    cfgs.push(c);
-    let mut c = PunctureConfig::default();
-    c.set("outputs", ParamValue::I64(2)).unwrap();
+    cfgs.push(with(&dab::eep(EepProfile::A3, 24).unwrap()));
+    cfgs.push(with(&dab::uep(4).unwrap()));
+    let mut c = with(&dvb::puncture(dvb::CodeRate::R3_4).unwrap());
     c.set("mode", ParamValue::Choice(1)).unwrap();
-    c.set("profile", ParamValue::Choice(6)).unwrap();
     cfgs.push(c);
     let mut c = PunctureConfig::default();
     c.set("rule", ParamValue::Choice(0)).unwrap();
@@ -527,6 +517,28 @@ fn every_kind_in_twenty_chunk_plans_equals_the_whole_run() {
             }
         }
     }
+}
+
+#[test]
+fn the_viterbi_codes_are_the_mother_codes_the_protocols_choose() {
+    // The kind names its codes by constraint length and rate; TETRA and DAB choose them
+    // by their generators in their own modules.
+    assert_eq!(
+        ViterbiCode::K5R4.code().unwrap(),
+        ConvCode::new(tetra::MOTHER_CODE_K, &tetra::MOTHER_CODE_GENERATORS, 0).unwrap()
+    );
+    assert_eq!(
+        ViterbiCode::K7R4.code().unwrap(),
+        ConvCode::new(dab::MOTHER_CODE_K, &dab::MOTHER_CODE_GENERATORS, 0).unwrap()
+    );
+    assert_eq!(ViterbiCode::K7R2.code().unwrap(), ConvCode::K7_R2);
+    // The register of the default is the energy dispersal of DAB.
+    let mut cfg = AdditiveScrambleConfig::default();
+    let default = cfg;
+    cfg.set_register(&dab::energy_dispersal().unwrap());
+    assert_eq!(cfg, default);
+    cfg.set_register(&dvb::energy_dispersal().unwrap());
+    assert_eq!((cfg.degree, cfg.taps, cfg.seed), (15, 0xC000, 0b1010_1001));
 }
 
 #[test]
@@ -668,7 +680,6 @@ fn the_packet_scramblers_join_fragments_and_restart_per_payload() {
     bad.set("skip_bytes", ParamValue::I64(188)).unwrap();
     assert!(AdditiveScrambleBlock::new(&bad, r, &mut VecStorage).is_err());
     let mut bad = AdditiveScrambleConfig::default();
-    bad.set("sequence", ParamValue::Choice(2)).unwrap();
     bad.set("taps", ParamValue::I64(0b11)).unwrap();
     assert!(AdditiveScrambleBlock::new(&bad, r, &mut VecStorage).is_err());
     assert!(s.set_param("restart", ParamValue::Choice(1)).is_err());
@@ -691,48 +702,55 @@ fn without_max_unit_the_bound_is_the_unit_of_the_build() {
 }
 
 #[test]
-fn a_change_between_protection_sets_works_in_either_order() {
-    // 2-A at 64 CU to 1-B at 27 CU: 2-A at 27 CU and 1-B at 64 CU are both invalid, so the
-    // first of the two parameters leaves an incomplete combination; the old profile runs on
-    // until the second completes it, then the new one takes the next block (B-depuncture-1).
+fn an_invalid_combination_keeps_the_last_valid_profile_running() {
+    // 0b1101 of 4 bits (rate 2/3) to 0b110110 of 6 bits (rate 3/4) over a code of rate 1/2:
+    // pattern first leaves 0b110110 in 4 bits, an invalid combination, so the old profile runs
+    // on until pattern_bits completes it; the parameters read back as set, and the new profile
+    // takes the next block (B-depuncture-1). The profile of the parameters is the same in
+    // either order of pattern_bits and repeat.
     let r = rate(48_000);
     let mut a = PunctureConfig::default();
-    a.set("profile", ParamValue::Choice(2)).unwrap();
-    a.set("dab_protection", ParamValue::Choice(1)).unwrap(); // 2-A
-    a.set("dab_size", ParamValue::I64(64)).unwrap();
+    a.set("outputs", ParamValue::I64(2)).unwrap();
+    a.set("pattern", ParamValue::I64(0b1101)).unwrap();
+    a.set("repeat", ParamValue::I64(50)).unwrap();
     let mut b = a;
-    b.set("dab_protection", ParamValue::Choice(4)).unwrap(); // 1-B
-    b.set("dab_size", ParamValue::I64(27)).unwrap();
+    b.set("pattern", ParamValue::I64(0b11_0110)).unwrap();
+    b.set("pattern_bits", ParamValue::I64(6)).unwrap();
+    b.set("repeat", ParamValue::I64(30)).unwrap();
     let (pa, pb) = (a.profile().unwrap(), b.profile().unwrap());
-    let steps = [
+    let rest = [
         [
-            ("dab_protection", ParamValue::Choice(4)),
-            ("dab_size", ParamValue::I64(27)),
+            ("pattern_bits", ParamValue::I64(6)),
+            ("repeat", ParamValue::I64(30)),
         ],
         [
-            ("dab_size", ParamValue::I64(27)),
-            ("dab_protection", ParamValue::Choice(4)),
+            ("repeat", ParamValue::I64(30)),
+            ("pattern_bits", ParamValue::I64(6)),
         ],
     ];
-    for (order, step) in steps.iter().enumerate() {
+    for (order, step) in rest.iter().enumerate() {
         let mut rng = Pcg32::new(SEED_RUNTIME, 1 + order as u64);
         let mut pu = PunctureBlock::new(&a, r, &mut VecStorage).unwrap();
         let mut de = DepunctureBlock::new(&a, r, &mut VecStorage).unwrap();
         let v1 = soft(&mut rng, 2 * pa.mother_len());
         let mut sent = stream(&mut pu, &v1[..pa.mother_len() + 100]);
         let mut back = stream(&mut de, &sent);
-        let (first, second) = (step[0], step[1]);
+        let first = ("pattern", ParamValue::I64(0b11_0110));
         pu.check_param(first.0, &first.1).unwrap();
         pu.set_param(first.0, first.1).unwrap();
         de.set_param(first.0, first.1).unwrap();
         assert_eq!(pu.param(first.0).unwrap(), first.1);
-        // Still incomplete: the rest of the second block with the old profile.
+        assert!(pu.config().validate().is_err(), "an invalid combination");
+        // Still invalid: the rest of the second block with the old profile.
         let s = stream(&mut pu, &v1[pa.mother_len() + 100..]);
         back.extend(stream(&mut de, &s));
         sent.extend(s);
         assert_eq!(sent.len(), 2 * pa.coded_len(), "order {order}");
-        pu.set_param(second.0, second.1).unwrap();
-        de.set_param(second.0, second.1).unwrap();
+        for (name, value) in step {
+            pu.set_param(name, *value).unwrap();
+            de.set_param(name, *value).unwrap();
+        }
+        assert_eq!(pu.config(), b, "order {order}");
         let v2 = soft(&mut rng, 2 * pb.mother_len());
         let s = stream(&mut pu, &v2);
         assert_eq!(
@@ -761,7 +779,7 @@ fn a_change_between_protection_sets_works_in_either_order() {
 
 #[test]
 fn a_lost_last_fragment_drops_only_its_own_payload_in_the_descrambler() {
-    // R128: payload A loses its last fragment; B, with another index, restarts the register and
+    // R129: payload A loses its last fragment; B, with another index, restarts the register and
     // comes out whole, and the Assembler drops A alone.
     let r = rate(1000);
     let cfg = AdditiveScrambleConfig::default();

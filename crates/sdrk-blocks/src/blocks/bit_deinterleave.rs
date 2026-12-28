@@ -12,17 +12,17 @@ use crate::storage::Storage;
 /// Description of the `bit_deinterleave` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "bit_deinterleave",
-    summary: "Undoes bit_interleave: block or delay-line deinterleaving of a soft-bit stream (DAB, DVB-T).",
+    summary: "Undoes bit_interleave: block or delay-line deinterleaving of a soft-bit stream.",
     details: "The inverse of bit_interleave with the same parameters. Rule delay_lines: element b \
         of a row of branches elements of group values goes through a line of max D - D[b] unit \
         rows, so that after bit_interleave every value is delayed by max D unit rows (counted \
         from the start or the last reset; the input must start at the start of a row). The \
         lines start empty: the first max D unit rows of output are erasures 0.0 and the reading \
-        filled is 0, then 1. A change of unit (another DAB sub-channel) or a reset (a service \
-        change) empties the lines and restarts the fill. Rules multiplicative and row_column: \
+        filled is 0, then 1. A change of unit or a reset (another stream) \
+        empties the lines and restarts the fill. Rules multiplicative and row_column: \
         every block of k or rows times cols values comes out in the original order one block \
-        later. store i8 keeps the lines quantised to 8 bits with the full scale scale: the \
-        largest DAB sub-channel (55 296 bits per logical frame, unit 3456) needs 414 720 bytes. \
+        later. store i8 keeps the lines quantised to 8 bits with the full scale scale: 16 \
+        branches of bit_reverse with unit 3456 (55 296 values per frame) need 414 720 bytes. \
         One value out per value in.",
     inputs: &[PortDesc {
         name: "in",
@@ -53,7 +53,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::{
 ///     ArenaStorage, BitDeinterleaveBlock, BitInterleaveBlock, BitInterleaveConfig, Block,
 /// };
-/// let cfg = BitInterleaveConfig::default(); // DAB: 16 branches, bit_reverse, store i8
+/// let cfg = BitInterleaveConfig::default(); // 16 branches, bit_reverse, store i8
 /// let mut mem = vec![0u8; 1024];
 /// let mut st = ArenaStorage::new(&mut mem);
 /// let mut il = BitInterleaveBlock::new(&cfg, Rate::hz(1000)?, &mut st)?;

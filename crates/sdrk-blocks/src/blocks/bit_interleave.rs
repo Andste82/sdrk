@@ -35,7 +35,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             options: RULE_OPTIONS,
             default: 2,
         },
-        typical: "delay_lines for DAB and the outer interleaver of DVB-T",
+        typical: "delay_lines for a convolutional interleaver",
         mutability: Mutability::Build,
         description: "multiplicative: the block of k values with the multiplier a, out[(a i) mod \
             k] = in[i - 1] (EN 300 392-2 clause 8.2.4.1); row_column: a block of rows times cols \
@@ -50,7 +50,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             max: LIMIT,
             default: Some(120),
         },
-        typical: "120, 216 or 432 for TETRA",
+        typical: "the bits of a block",
         mutability: Mutability::Build,
         description: "The block length of rule multiplicative.",
     },
@@ -98,7 +98,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             max: 64,
             default: Some(16),
         },
-        typical: "16 for DAB, 12 for DVB-T",
+        typical: "16 or 12",
         mutability: Mutability::Build,
         description: "The branches B of rule delay_lines: the stream is cut into rows of B \
             elements, element b of a row goes through branch b.",
@@ -110,7 +110,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             options: DELAYS_OPTIONS,
             default: 1,
         },
-        typical: "bit_reverse for DAB, linear with m 17 for DVB-T",
+        typical: "bit_reverse; linear with m 17 for a Forney interleaver of 12 branches",
         mutability: Mutability::Build,
         description: "The delays D[b] of rule delay_lines in units: linear D[b] = b m, \
             bit_reverse D[b] = b with its log2 B bits reversed (B a power of two). Element b of \
@@ -124,7 +124,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             max: LIMIT,
             default: Some(1),
         },
-        typical: "17 for DVB-T",
+        typical: "17",
         mutability: Mutability::Build,
         description: "The step of the delays linear.",
     },
@@ -136,7 +136,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             max: LIMIT,
             default: Some(1),
         },
-        typical: "the bits of a DAB logical frame / 16; 1 for DVB-T",
+        typical: "the bits of a frame / branches; 1",
         mutability: Mutability::Runtime,
         description: "The rows of one step of the delays (rule delay_lines). A change empties \
             the lines and restarts the fill; it may not exceed max_unit.",
@@ -149,7 +149,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             max: LIMIT,
             default: Some(0),
         },
-        typical: "3456 for every DAB sub-channel; 0 for unit",
+        typical: "the largest unit of the stream; 0 for unit",
         mutability: Mutability::Build,
         description: "The largest unit of a run (the storage of the lines is sized for it, \
             max_unit times the sum of the delays times group values); 0 for unit.",
@@ -198,7 +198,7 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
 /// Description of the `bit_interleave` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "bit_interleave",
-    summary: "Interleaves a soft-bit stream by blocks or by delay lines (DAB time interleaving, DVB-T Forney).",
+    summary: "Interleaves a soft-bit stream by blocks or by delay lines (convolutional, Forney).",
     details: "Rule delay_lines: the stream is cut into rows of branches elements of group values \
         (counted from the start or the last reset); element b of a row leaves D[b] unit rows \
         later at its place in that row. The lines start empty: until every line is full the \
@@ -259,7 +259,7 @@ pub enum InterleaveStore {
 ///
 /// ```
 /// use sdrk_blocks::{BitInterleaveConfig, ParamValue};
-/// let mut cfg = BitInterleaveConfig::default(); // 16 branches, bit_reverse: DAB
+/// let mut cfg = BitInterleaveConfig::default(); // 16 branches, bit_reverse
 /// cfg.set("unit", ParamValue::I64(24))?; // 384 bits per logical frame
 /// assert_eq!(cfg.lines()?.max(), 15);
 /// # Ok::<(), sdrk_blocks::Error>(())

@@ -1,12 +1,12 @@
 //! `puncture`: the puncturing of a mother code by a pattern profile or an index rule, the
-//! transmit side of `depuncture` (B-depuncture-1 to B-depuncture-3).
+//! transmit side of `depuncture` (B-depuncture-1, B-depuncture-2).
 
 use core::marker::PhantomData;
 
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
-use sdrk_proto::dab::{self, EepProfile};
-use sdrk_proto::dvb::{self, CodeRate};
-use sdrk_proto::fec::{IndexPuncture, PatternCursor, PatternPuncture, PatternSegment};
+use sdrk_proto::fec::{
+    IndexPuncture, PATTERN_SEGMENTS_MAX, PatternCursor, PatternPuncture, PatternSegment,
+};
 
 use super::unknown;
 use crate::block::{Block, BlockTiming, ParamValue, check_runtime};
@@ -20,13 +20,104 @@ use crate::storage::{Plan, Storage};
 const RULE_OPTIONS: &[&str] = &["index", "pattern"];
 /// The options of `mode`, in index order.
 const MODE_OPTIONS: &[&str] = &["block", "stream"];
-/// The options of `profile`, in index order.
-const PROFILE_OPTIONS: &[&str] = &[
-    "pattern", "dab_fic", "dab_eep", "dab_uep", "dvb_1_2", "dvb_2_3", "dvb_3_4", "dvb_5_6",
-    "dvb_7_8",
+
+/// The largest `repeat` of a segment and the largest `pad`.
+const REPEAT_MAX: i64 = 1 << 24;
+
+/// The names of the pattern of the segments 1 to 8, in segment order.
+const PATTERN_NAMES: [&str; PATTERN_SEGMENTS_MAX] = [
+    "pattern",
+    "pattern_2",
+    "pattern_3",
+    "pattern_4",
+    "pattern_5",
+    "pattern_6",
+    "pattern_7",
+    "pattern_8",
 ];
-/// The options of `dab_protection`, in index order (the order of [`EepProfile::ALL`]).
-const PROTECTION_OPTIONS: &[&str] = &["1a", "2a", "3a", "4a", "1b", "2b", "3b", "4b"];
+/// The names of the length of the pattern of the segments 1 to 8.
+const PATTERN_BITS_NAMES: [&str; PATTERN_SEGMENTS_MAX] = [
+    "pattern_bits",
+    "pattern_bits_2",
+    "pattern_bits_3",
+    "pattern_bits_4",
+    "pattern_bits_5",
+    "pattern_bits_6",
+    "pattern_bits_7",
+    "pattern_bits_8",
+];
+/// The names of the repeat of the segments 1 to 8.
+const REPEAT_NAMES: [&str; PATTERN_SEGMENTS_MAX] = [
+    "repeat", "repeat_2", "repeat_3", "repeat_4", "repeat_5", "repeat_6", "repeat_7", "repeat_8",
+];
+
+/// The parameter `pattern_k` of segment `k` (2 to 8).
+macro_rules! pattern_param {
+    ($k:literal) => {
+        ParamDesc {
+            name: concat!("pattern_", $k),
+            unit: Unit::None,
+            kind: ParamKind::I64 {
+                min: 0,
+                max: u32::MAX as i64,
+                default: Some(15),
+            },
+            typical: "a pattern of the profile",
+            mutability: Mutability::Runtime,
+            description: concat!(
+                "The bit pattern of segment ",
+                $k,
+                " over the mother bits, as pattern."
+            ),
+        }
+    };
+}
+
+/// The parameter `pattern_bits_k` of segment `k` (2 to 8).
+macro_rules! pattern_bits_param {
+    ($k:literal) => {
+        ParamDesc {
+            name: concat!("pattern_bits_", $k),
+            unit: Unit::None,
+            kind: ParamKind::I64 {
+                min: 1,
+                max: 32,
+                default: Some(4),
+            },
+            typical: "a multiple of outputs",
+            mutability: Mutability::Runtime,
+            description: concat!(
+                "The length of pattern_",
+                $k,
+                " in mother bits, a multiple of outputs."
+            ),
+        }
+    };
+}
+
+/// The parameter `repeat_k` of segment `k` (2 to 8).
+macro_rules! repeat_param {
+    ($k:literal) => {
+        ParamDesc {
+            name: concat!("repeat_", $k),
+            unit: Unit::None,
+            kind: ParamKind::I64 {
+                min: 0,
+                max: REPEAT_MAX,
+                default: Some(0),
+            },
+            typical: "0 (no segment)",
+            mutability: Mutability::Runtime,
+            description: concat!(
+                "How often pattern_",
+                $k,
+                " is applied per block, after the segments before it; 0 leaves segment ",
+                $k,
+                " out."
+            ),
+        }
+    };
+}
 
 /// The parameters of `puncture` and `depuncture`, in the order of the description.
 pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
@@ -38,7 +129,7 @@ pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
             max: 4,
             default: Some(4),
         },
-        typical: "4 for DAB, 2 for DVB-T and IEEE 802.11",
+        typical: "2 or 4",
         mutability: Mutability::Build,
         description: "The outputs of the mother code per input bit (rate 1/outputs); every \
             pattern covers whole steps of the code.",
@@ -52,8 +143,8 @@ pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
         },
         typical: "pattern",
         mutability: Mutability::Build,
-        description: "pattern: the profile of bit patterns of profile; index: the index rule of \
-            EN 300 392-2 clause 8.2.3.1 (index_mask, index_group, index_extra_every, \
+        description: "pattern: the profile of bit patterns of the segments; index: the index \
+            rule of EN 300 392-2 clause 8.2.3.1 (index_mask, index_group, index_extra_every, \
             index_block).",
     },
     ParamDesc {
@@ -63,40 +154,25 @@ pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
             options: MODE_OPTIONS,
             default: 0,
         },
-        typical: "block for DAB, stream for DVB-T",
+        typical: "block for a profile per block, stream for one periodic pattern",
         mutability: Mutability::Build,
         description: "block: the whole profile applies to every block of the stream (a block \
-            is the sum of the segments in mother bits, then the padding); stream: one pattern \
-            repeats on the stream (a profile of one segment; repeat does not matter).",
-    },
-    ParamDesc {
-        name: "profile",
-        unit: Unit::None,
-        kind: ParamKind::Choice {
-            options: PROFILE_OPTIONS,
-            default: 0,
-        },
-        typical: "dab_eep with dab_protection and dab_size of the sub-channel",
-        mutability: Mutability::Runtime,
-        description: "The profile of rule pattern: pattern (the one segment of pattern, \
-            pattern_bits and repeat), dab_fic (the FIC of mode I, EN 300 401 clause 11.2), \
-            dab_eep (equal error protection dab_protection for dab_size capacity units, \
-            clause 11.3.2), dab_uep (unequal error protection, the entry dab_uep_index of table \
-            8, clause 11.3.1), dvb_1_2 to dvb_7_8 (EN 300 744 clause 4.3.3, on outputs 2). A \
-            change takes effect at the next block start.",
+            is the sum of the segments in mother bits, then the padding); stream: pattern \
+            repeats on the stream (a profile of one segment without padding; repeat does not \
+            matter).",
     },
     ParamDesc {
         name: "pattern",
         unit: Unit::None,
         kind: ParamKind::I64 {
-            min: 1,
+            min: 0,
             max: u32::MAX as i64,
             default: Some(15),
         },
         typical: "0b110110 (rate 3/4 of a code of rate 1/2)",
         mutability: Mutability::Runtime,
-        description: "The bit pattern of profile pattern over the mother bits, the first bit the \
-            most significant of pattern_bits bits; 1 is sent.",
+        description: "The bit pattern of the first segment over the mother bits, the first bit \
+            the most significant of pattern_bits bits; 1 is sent.",
     },
     ParamDesc {
         name: "pattern_bits",
@@ -115,50 +191,46 @@ pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
         unit: Unit::None,
         kind: ParamKind::I64 {
             min: 1,
-            max: 1 << 24,
+            max: REPEAT_MAX,
             default: Some(1),
         },
         typical: "1",
         mutability: Mutability::Runtime,
         description: "How often pattern is applied per block in mode block.",
     },
+    pattern_param!(2),
+    pattern_bits_param!(2),
+    repeat_param!(2),
+    pattern_param!(3),
+    pattern_bits_param!(3),
+    repeat_param!(3),
+    pattern_param!(4),
+    pattern_bits_param!(4),
+    repeat_param!(4),
+    pattern_param!(5),
+    pattern_bits_param!(5),
+    repeat_param!(5),
+    pattern_param!(6),
+    pattern_bits_param!(6),
+    repeat_param!(6),
+    pattern_param!(7),
+    pattern_bits_param!(7),
+    repeat_param!(7),
+    pattern_param!(8),
+    pattern_bits_param!(8),
+    repeat_param!(8),
     ParamDesc {
-        name: "dab_protection",
-        unit: Unit::None,
-        kind: ParamKind::Choice {
-            options: PROTECTION_OPTIONS,
-            default: 2,
-        },
-        typical: "3a",
-        mutability: Mutability::Runtime,
-        description: "The equal error protection of profile dab_eep: 1a to 4a (set A, 8n kbit/s) \
-            or 1b to 4b (set B, 32n kbit/s).",
-    },
-    ParamDesc {
-        name: "dab_size",
-        unit: Unit::None,
-        kind: ParamKind::I64 {
-            min: 1,
-            max: 864,
-            default: Some(72),
-        },
-        typical: "72 (96 kbit/s at 3a)",
-        mutability: Mutability::Runtime,
-        description: "The sub-channel size of profile dab_eep in capacity units of 64 bits, a \
-            multiple of the units per n of dab_protection (12, 8, 6, 4 for set A; 27, 21, 18, 15 \
-            for set B).",
-    },
-    ParamDesc {
-        name: "dab_uep_index",
+        name: "pad",
         unit: Unit::None,
         kind: ParamKind::I64 {
             min: 0,
-            max: 63,
+            max: REPEAT_MAX,
             default: Some(0),
         },
-        typical: "the table index of FIG 0/1 short form",
+        typical: "0",
         mutability: Mutability::Runtime,
-        description: "The entry of table 8 of EN 300 401 of profile dab_uep.",
+        description: "The padding bits after the sent bits of a block in mode block (written \
+            as 0.0 by puncture, skipped by depuncture).",
     },
     ParamDesc {
         name: "index_mask",
@@ -168,7 +240,7 @@ pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
             max: i64::MAX,
             default: Some(0b1_0011),
         },
-        typical: "0b10011 (P = 1, 2, 5: TETRA rate 2/3)",
+        typical: "0b10011 (P = 1, 2, 5: rate 2/3 of a code of rate 1/4 over groups of 8)",
         mutability: Mutability::Build,
         description: "The coefficients P(1) < ... < P(t) of rule index as a mask: bit p - 1 for \
             the coefficient p (1 to 16 coefficients within index_group).",
@@ -193,7 +265,7 @@ pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
             max: 1 << 30,
             default: Some(0),
         },
-        typical: "0; 65 for TETRA rate 292/432",
+        typical: "0",
         mutability: Mutability::Build,
         description: "The extra_every of rule index, i = j + (j - 1) div extra_every; 0 for i = \
             j.",
@@ -216,17 +288,20 @@ pub(crate) const PUNCTURE_PARAMS: &[ParamDesc] = &[
 /// Description of the `puncture` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "puncture",
-    summary: "Punctures the bits of a mother code by a pattern profile (DAB, DVB-T) or an index rule (TETRA).",
+    summary: "Punctures the bits of a mother code by a profile of bit patterns or by an index rule.",
     details: "Takes the coded bits of a mother code of rate 1/outputs (the output of \
         convolutional_encode as values, one per mother bit) and sends the bits a 1 of the \
-        pattern selects, in order, with the rule pattern block by block (mode block: the profile \
-        of segments, then the padding bits, written as 0.0) or periodically (mode stream); with \
-        the rule index the bits of the index rule. The inverse of depuncture with the same \
-        parameters. The profile and its arguments are runtime parameters: a change takes \
-        effect at the next block start, and an invalid combination is refused and leaves the \
-        profile unchanged. A call that reaches a block end starts the next block only when \
-        input is at hand. Explicit profiles of several segments are the Rust configuration \
-        (PunctureConfig::explicit). The rate falls to the code rate of the profile.",
+        pattern selects, in order, with the rule pattern block by block (mode block: the \
+        profile of up to 8 segments, pattern, pattern_bits and repeat, then pattern_2 to \
+        pattern_8 with their pattern_bits and repeat where repeat is not 0, then the pad bits, \
+        written as 0.0) or periodically (mode stream: pattern alone); with the rule index the \
+        bits of the index rule. The inverse of depuncture with the same parameters. The \
+        profile parameters are runtime parameters: a change takes effect at the next block \
+        start once the combination is valid; until then the last valid profile keeps running, \
+        and the parameters read back as set. A call that reaches a block end starts the next \
+        block only when input is at hand. A protocol sets its profile in Rust with \
+        PunctureConfig::set_profile (for example the profiles of sdrk_proto). The rate falls \
+        to the code rate of the profile.",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::F32],
@@ -261,64 +336,29 @@ pub enum PunctureMode {
     Stream,
 }
 
-/// The profile choice of [`PunctureConfig`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum PunctureProfile {
-    /// One segment: `pattern`, `pattern_bits`, `repeat`.
-    Pattern,
-    /// `sdrk_proto::dab::fic`.
-    DabFic,
-    /// `sdrk_proto::dab::eep` with `dab_protection` and `dab_size`.
-    DabEep,
-    /// `sdrk_proto::dab::uep` with `dab_uep_index`.
-    DabUep,
-    /// `sdrk_proto::dvb::puncture` at a code rate.
-    Dvb(CodeRate),
-}
-
-impl PunctureProfile {
-    fn index(self) -> u16 {
-        match self {
-            Self::Pattern => 0,
-            Self::DabFic => 1,
-            Self::DabEep => 2,
-            Self::DabUep => 3,
-            Self::Dvb(r) => match r {
-                CodeRate::R2_3 => 5,
-                CodeRate::R3_4 => 6,
-                CodeRate::R5_6 => 7,
-                CodeRate::R7_8 => 8,
-                _ => 4,
-            },
-        }
-    }
-
-    fn from_index(i: u16) -> Self {
-        match i {
-            1 => Self::DabFic,
-            2 => Self::DabEep,
-            3 => Self::DabUep,
-            4 => Self::Dvb(CodeRate::R1_2),
-            5 => Self::Dvb(CodeRate::R2_3),
-            6 => Self::Dvb(CodeRate::R3_4),
-            7 => Self::Dvb(CodeRate::R5_6),
-            8 => Self::Dvb(CodeRate::R7_8),
-            _ => Self::Pattern,
-        }
-    }
-}
-
 /// Configuration of [`PunctureBlock`] and [`DepunctureBlock`](crate::DepunctureBlock).
+///
+/// The profile of rule pattern is up to 8 segments: segment 1 (`pattern`, `pattern_bits`,
+/// `repeat`) and the segments 2 to 8 (`pattern_k`, `pattern_bits_k`, `repeat_k`) whose repeat is
+/// not 0, in order, then `pad` padding bits. [`set_profile`](Self::set_profile) writes a
+/// `PatternPuncture` into these parameters.
 ///
 /// ```
 /// use sdrk_blocks::{ParamValue, PunctureConfig};
+/// use sdrk_proto::fec::{PatternPuncture, PatternSegment};
 /// let mut cfg = PunctureConfig::default();
-/// cfg.set("profile", ParamValue::Choice(2))?; // dab_eep, 3a at 72 capacity units
-/// assert_eq!(cfg.profile()?.coded_len(), 72 * 64);
-/// # Ok::<(), sdrk_blocks::Error>(())
+/// // 2 blocks of rate 8/9 over a code of rate 1/4, then one of rate 1/2, then 4 padding bits.
+/// let p = PatternPuncture::new(
+///     4,
+///     &[PatternSegment::new(0xFF80_0000, 32, 2)?, PatternSegment::new(0xAA, 8, 1)?],
+///     4,
+/// )?;
+/// cfg.set_profile(&p)?;
+/// assert_eq!(cfg.get("repeat_2")?, ParamValue::I64(1));
+/// assert_eq!(cfg.profile()?, p);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PunctureConfig {
     /// The outputs of the mother code per input bit (2 to 4).
     pub outputs: usize,
@@ -326,20 +366,15 @@ pub struct PunctureConfig {
     pub rule: PunctureRule,
     /// The mode of rule pattern.
     pub mode: PunctureMode,
-    /// The profile of rule pattern.
-    pub profile: PunctureProfile,
-    /// The pattern of profile pattern.
-    pub pattern: u32,
-    /// Its length in mother bits.
-    pub pattern_bits: u32,
-    /// Its applications per block.
-    pub repeat: u32,
-    /// The protection of profile `dab_eep`.
-    pub dab_protection: EepProfile,
-    /// The sub-channel size of profile `dab_eep` in capacity units.
-    pub dab_size: u32,
-    /// The table index of profile `dab_uep`.
-    pub dab_uep_index: usize,
+    /// The patterns of the segments 1 to 8.
+    pub pattern: [u32; PATTERN_SEGMENTS_MAX],
+    /// Their lengths in mother bits.
+    pub pattern_bits: [u32; PATTERN_SEGMENTS_MAX],
+    /// Their applications per block; a segment 2 to 8 with 0 is left out (segment 1 needs at
+    /// least 1).
+    pub repeat: [u32; PATTERN_SEGMENTS_MAX],
+    /// The padding bits after the sent bits of a block.
+    pub pad: u32,
     /// The coefficients of rule index as a mask (bit `p − 1` for `P = p`).
     pub index_mask: u64,
     /// The group of rule index.
@@ -348,29 +383,24 @@ pub struct PunctureConfig {
     pub index_extra_every: usize,
     /// The mother bits per block of rule index, 0 for none.
     pub index_block: usize,
-    /// An explicit profile that replaces `profile` (the Rust configuration only; the
-    /// parameter `profile` then reads `pattern`).
-    pub explicit: Option<PatternPuncture>,
 }
 
 impl Default for PunctureConfig {
     fn default() -> Self {
+        let mut repeat = [0; PATTERN_SEGMENTS_MAX];
+        repeat[0] = 1;
         Self {
             outputs: 4,
             rule: PunctureRule::Pattern,
             mode: PunctureMode::Block,
-            profile: PunctureProfile::Pattern,
-            pattern: 15,
-            pattern_bits: 4,
-            repeat: 1,
-            dab_protection: EepProfile::A3,
-            dab_size: 72,
-            dab_uep_index: 0,
+            pattern: [15; PATTERN_SEGMENTS_MAX],
+            pattern_bits: [4; PATTERN_SEGMENTS_MAX],
+            repeat,
+            pad: 0,
             index_mask: 0b1_0011,
             index_group: 8,
             index_extra_every: 0,
             index_block: 0,
-            explicit: None,
         }
     }
 }
@@ -379,11 +409,13 @@ fn invalid(name: &'static str, reason: &'static str) -> Error {
     Error::InvalidParameter { name, reason }
 }
 
-fn protection_index(p: EepProfile) -> u16 {
-    EepProfile::ALL
+/// The segment field of a parameter name: 0 the pattern, 1 its length, 2 its repeat, with the
+/// segment index (0 to 7).
+fn segment_field(name: &str) -> Option<(usize, usize)> {
+    [PATTERN_NAMES, PATTERN_BITS_NAMES, REPEAT_NAMES]
         .iter()
-        .position(|&q| q == p)
-        .map_or(0, |i| i as u16)
+        .enumerate()
+        .find_map(|(f, names)| names.iter().position(|&n| n == name).map(|k| (f, k)))
 }
 
 impl PunctureConfig {
@@ -414,6 +446,18 @@ impl PunctureConfig {
             _ => (0, 0),
         };
         let mut next = *self;
+        if let Some((field, k)) = segment_field(p.name) {
+            let slot = match field {
+                0 => next.pattern.get_mut(k),
+                1 => next.pattern_bits.get_mut(k),
+                _ => next.repeat.get_mut(k),
+            };
+            if let Some(s) = slot {
+                *s = int as u32;
+            }
+            *self = next;
+            return Ok(());
+        }
         match p.name {
             "outputs" => next.outputs = int as usize,
             "rule" => {
@@ -430,21 +474,7 @@ impl PunctureConfig {
                     PunctureMode::Stream
                 };
             }
-            "profile" => {
-                next.profile = PunctureProfile::from_index(choice);
-                next.explicit = None;
-            }
-            "pattern" => next.pattern = int as u32,
-            "pattern_bits" => next.pattern_bits = int as u32,
-            "repeat" => next.repeat = int as u32,
-            "dab_protection" => {
-                next.dab_protection = EepProfile::ALL
-                    .get(usize::from(choice))
-                    .copied()
-                    .unwrap_or(EepProfile::A3);
-            }
-            "dab_size" => next.dab_size = int as u32,
-            "dab_uep_index" => next.dab_uep_index = int as usize,
+            "pad" => next.pad = int as u32,
             "index_mask" => next.index_mask = int as u64,
             "index_group" => next.index_group = int as usize,
             "index_extra_every" => next.index_extra_every = int as usize,
@@ -460,17 +490,19 @@ impl PunctureConfig {
     /// # Errors
     /// `UnknownParameter`.
     pub fn get(&self, name: &str) -> Result<ParamValue> {
+        if let Some((field, k)) = segment_field(name) {
+            let v = match field {
+                0 => self.pattern.get(k),
+                1 => self.pattern_bits.get(k),
+                _ => self.repeat.get(k),
+            };
+            return Ok(ParamValue::I64(i64::from(v.copied().unwrap_or(0))));
+        }
         Ok(match name {
             "outputs" => ParamValue::I64(self.outputs as i64),
             "rule" => ParamValue::Choice(u16::from(self.rule == PunctureRule::Pattern)),
             "mode" => ParamValue::Choice(u16::from(self.mode == PunctureMode::Stream)),
-            "profile" => ParamValue::Choice(self.profile.index()),
-            "pattern" => ParamValue::I64(i64::from(self.pattern)),
-            "pattern_bits" => ParamValue::I64(i64::from(self.pattern_bits)),
-            "repeat" => ParamValue::I64(i64::from(self.repeat)),
-            "dab_protection" => ParamValue::Choice(protection_index(self.dab_protection)),
-            "dab_size" => ParamValue::I64(i64::from(self.dab_size)),
-            "dab_uep_index" => ParamValue::I64(self.dab_uep_index as i64),
+            "pad" => ParamValue::I64(i64::from(self.pad)),
             "index_mask" => ParamValue::I64(i64::try_from(self.index_mask).unwrap_or(i64::MAX)),
             "index_group" => ParamValue::I64(self.index_group as i64),
             "index_extra_every" => ParamValue::I64(self.index_extra_every as i64),
@@ -479,43 +511,89 @@ impl PunctureConfig {
         })
     }
 
-    /// The pattern profile of the configuration (rule pattern): the explicit one or the one
-    /// of `profile`; in mode stream a profile of one segment applied once.
+    /// Writes the profile `p` into the parameters: `outputs`, the segments in order (the
+    /// segments after the last with `repeat` 0) and `pad`. A protocol chooses its profile this
+    /// way, with a profile of its module in `sdrk_proto`.
     ///
     /// # Errors
-    /// `InvalidParameter` when the profile does not fit `outputs`, its arguments are invalid,
+    /// `InvalidParameter` when `p` has an `outputs` outside 2 to 4, or a repeat or a padding
+    /// above 2^24.
+    pub fn set_profile(&mut self, p: &PatternPuncture) -> Result<()> {
+        if !(2..=4).contains(&p.outputs()) {
+            return Err(invalid(
+                "outputs",
+                "a profile of a mother code of 2 to 4 outputs",
+            ));
+        }
+        let mut next = *self;
+        next.outputs = p.outputs();
+        next.pad = u32::try_from(p.pad())
+            .ok()
+            .filter(|&v| i64::from(v) <= REPEAT_MAX)
+            .ok_or_else(|| invalid("pad", "0 to 2^24 padding bits"))?;
+        next.repeat = [0; PATTERN_SEGMENTS_MAX];
+        for (k, s) in p.segments().iter().enumerate() {
+            if i64::from(s.repeat()) > REPEAT_MAX {
+                return Err(invalid("repeat", "1 to 2^24 applications of a pattern"));
+            }
+            if let (Some(a), Some(b), Some(c)) = (
+                next.pattern.get_mut(k),
+                next.pattern_bits.get_mut(k),
+                next.repeat.get_mut(k),
+            ) {
+                (*a, *b, *c) = (s.pattern(), s.bits(), s.repeat());
+            }
+        }
+        *self = next;
+        Ok(())
+    }
+
+    /// The pattern profile of the configuration (rule pattern): the segments whose repeat is
+    /// not 0 and the padding; in mode stream the one segment applied once.
+    ///
+    /// # Errors
+    /// `InvalidParameter` when a pattern does not fit its length or `outputs`, no bit is sent,
     /// or mode stream gets a profile of several segments or with padding.
     pub fn profile(&self) -> Result<PatternPuncture> {
-        let p = match self.explicit {
-            Some(p) => p,
-            None => self.preset()?,
-        };
-        if p.outputs() != self.outputs {
-            return Err(invalid("outputs", "the profile is for another mother code"));
+        let mut segs = [PatternSegment::new(1, 1, 1)?; PATTERN_SEGMENTS_MAX];
+        let mut n = 0usize;
+        for k in 0..PATTERN_SEGMENTS_MAX {
+            let (Some(&pattern), Some(&bits), Some(&repeat), Some(&name)) = (
+                self.pattern.get(k),
+                self.pattern_bits.get(k),
+                self.repeat.get(k),
+                PATTERN_NAMES.get(k),
+            ) else {
+                continue;
+            };
+            if repeat == 0 {
+                if k == 0 {
+                    return Err(invalid("repeat", "segment 1 is applied at least once"));
+                }
+                continue;
+            }
+            let seg = PatternSegment::new(pattern, bits, repeat)
+                .map_err(|_| invalid(name, "a pattern within its length"))?;
+            if let Some(s) = segs.get_mut(n) {
+                *s = seg;
+                n += 1;
+            }
         }
+        let p = PatternPuncture::new(
+            self.outputs,
+            segs.get(..n).unwrap_or(&[]),
+            self.pad as usize,
+        )
+        .map_err(|_| {
+            invalid(
+                "pattern_bits",
+                "patterns of whole steps of the outputs, at least one bit sent",
+            )
+        })?;
         match self.mode {
             PunctureMode::Block => Ok(p),
             PunctureMode::Stream => one_segment(&p),
         }
-    }
-
-    /// The profile of the choice `profile`.
-    fn preset(&self) -> Result<PatternPuncture> {
-        match self.profile {
-            PunctureProfile::Pattern => self.pattern_profile(),
-            PunctureProfile::DabFic => Ok(dab::fic()?),
-            PunctureProfile::DabEep => eep(self.dab_protection, self.dab_size),
-            PunctureProfile::DabUep => Ok(dab::uep(self.dab_uep_index)?),
-            PunctureProfile::Dvb(r) => Ok(dvb::puncture(r)?),
-        }
-    }
-
-    /// The one segment of `pattern`, `pattern_bits` and `repeat`.
-    fn pattern_profile(&self) -> Result<PatternPuncture> {
-        let seg = PatternSegment::new(self.pattern, self.pattern_bits, self.repeat)
-            .map_err(|_| invalid("pattern", "pattern_bits 1 to 32 holding pattern"))?;
-        PatternPuncture::new(self.outputs, &[seg], 0)
-            .map_err(|_| invalid("pattern_bits", "a pattern of whole steps of the outputs"))
     }
 
     /// The index rule of the configuration (rule index).
@@ -549,16 +627,6 @@ impl PunctureConfig {
             PunctureRule::Index => self.index_rule().map(|_| ()),
         }
     }
-}
-
-/// The DAB profile of equal error protection.
-fn eep(protection: EepProfile, size: u32) -> Result<PatternPuncture> {
-    dab::eep(protection, size).map_err(|_| {
-        invalid(
-            "dab_size",
-            "a multiple of the capacity units per n of dab_protection",
-        )
-    })
 }
 
 /// The profile `p` of one segment applied once (mode stream).
@@ -747,16 +815,7 @@ impl Engine {
 
 /// The parameters that change the profile at run time.
 pub(crate) fn is_profile_param(name: &str) -> bool {
-    matches!(
-        name,
-        "profile"
-            | "pattern"
-            | "pattern_bits"
-            | "repeat"
-            | "dab_protection"
-            | "dab_size"
-            | "dab_uep_index"
-    )
+    name == "pad" || segment_field(name).is_some()
 }
 
 /// The configuration after a runtime change of `name`: kind, range and mutability checked, the
@@ -778,7 +837,7 @@ pub(crate) fn runtime_next(
 /// The shared `set_param` of `puncture` and `depuncture`: the parameter is taken; when the
 /// combination of the profile parameters is complete (valid), its profile takes the next block
 /// start, otherwise the profile of the last complete combination stays (B-depuncture-1), so that
-/// a change such as `dab_protection` and `dab_size` can come in either order.
+/// the parameters of a new profile can come in any order.
 pub(crate) fn set_runtime(
     desc: &'static BlockDescription,
     config: &mut PunctureConfig,
@@ -793,6 +852,26 @@ pub(crate) fn set_runtime(
     {
         engine.set_profile(p);
     }
+    *config = next;
+    Ok(())
+}
+
+/// The shared `set_profile` of `puncture` and `depuncture`: the profile `p` as the parameters
+/// (`PunctureConfig::set_profile`), scheduled for the next block start.
+pub(crate) fn set_profile_runtime(
+    config: &mut PunctureConfig,
+    engine: &mut Engine,
+    p: &PatternPuncture,
+) -> Result<()> {
+    if config.rule != PunctureRule::Pattern {
+        return Err(invalid("rule", "a profile needs rule pattern"));
+    }
+    if p.outputs() != config.outputs {
+        return Err(invalid("outputs", "the profile is for another mother code"));
+    }
+    let mut next = *config;
+    next.set_profile(p)?;
+    engine.set_profile(next.profile()?);
     *config = next;
     Ok(())
 }
@@ -858,6 +937,31 @@ impl<S: Storage> PunctureBlock<S> {
     /// The configuration of the block.
     pub fn config(&self) -> PunctureConfig {
         self.config
+    }
+
+    /// Sets the profile `p` at run time, all its parameters at once: it takes the next block
+    /// start (B-depuncture-1). A protocol chooses its profile this way.
+    ///
+    /// ```
+    /// use sdrk_kernels::Rate;
+    /// use sdrk_blocks::{ArenaStorage, Block, ParamValue, PunctureBlock, PunctureConfig};
+    /// use sdrk_proto::fec::{PatternPuncture, PatternSegment};
+    /// let mut arena = ArenaStorage::new(&mut []);
+    /// let mut p = PunctureBlock::new(&PunctureConfig::default(), Rate::hz(1000)?, &mut arena)?;
+    /// // Rate 1/2 of the code of rate 1/4, 2 steps per block.
+    /// p.set_profile(&PatternPuncture::new(4, &[PatternSegment::new(0b1010, 4, 2)?], 0)?)?;
+    /// assert_eq!(p.param("pattern")?, ParamValue::I64(0b1010));
+    /// let mut out = [0.0f32; 4];
+    /// let r = p.process(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], &mut out)?;
+    /// assert_eq!((r.produced, out), (4, [1.0, 3.0, 5.0, 7.0]));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    /// `InvalidParameter` with rule index, for a profile of another `outputs`, or the errors
+    /// of [`PunctureConfig::set_profile`] and [`PunctureConfig::profile`].
+    pub fn set_profile(&mut self, p: &PatternPuncture) -> Result<()> {
+        set_profile_runtime(&mut self.config, &mut self.engine, p)
     }
 }
 

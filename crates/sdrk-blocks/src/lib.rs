@@ -65,6 +65,9 @@ pub use blocks::decimate::{DecimateBlock, DecimateConfig, DecimateRealBlock};
 pub use blocks::deemphasis::{DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock};
 pub use blocks::delay::{DelayBlock, DelayConfig, DelayRealBlock};
 pub use blocks::depuncture::DepunctureBlock;
+pub use blocks::differential_demod::{
+    DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
+};
 pub use blocks::duc::{DucBlock, DucConfig};
 pub use blocks::equalize::{EqualizeBlock, EqualizeConfig};
 pub use blocks::fft::{FftBlock, FftConfig, FftScaling};
@@ -92,10 +95,12 @@ pub use blocks::mag::{MagBlock, MagConfig};
 pub use blocks::make_complex::MakeComplexBlock;
 pub use blocks::morse_decode::{MorseDecodeBlock, MorseDecodeConfig};
 pub use blocks::morse_encode::{MorseEncodeBlock, MorseEncodeConfig};
+pub use blocks::moving_sum::{MovingSumBlock, MovingSumConfig};
 pub use blocks::mul::{MulBlock, MulRealBlock};
 pub use blocks::nco::{NcoBlock, NcoConfig, NcoRealBlock};
 pub use blocks::noise::{NoiseBlock, NoiseConfig, NoiseRealBlock};
 pub use blocks::noise_blank::{NoiseBlankBlock, NoiseBlankConfig};
+pub use blocks::ofdm_demod::{OFDM_DEMOD_PARAMS, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize};
 pub use blocks::ook_demod::{
     OOK_DEMOD_CHUNK, OOK_LOW_RATIO, OOK_MIN_SWING, OOK_THRESHOLD, OokDemodBlock, OokDemodConfig,
     TED_GAIN_OOK,
@@ -199,6 +204,7 @@ pub use ports::{
 pub use sample::{BlockReal, BlockSample, TunedElem};
 pub use sdrk_core::kernels::costas::CostasConstellation;
 pub use sdrk_core::kernels::equalize::{EqBlind, EqConstellation, EqMode};
+pub use sdrk_core::kernels::moving_sum::MovingSumOutput;
 pub use sdrk_core::kernels::symbol_sync::Ted;
 pub use sdrk_proto::frame::Whitening;
 pub use sdrk_proto::{Packet, PacketFlags};

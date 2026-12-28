@@ -23,6 +23,38 @@ const OUTPUT_OPTIONS: &[&str] = &["stream", "lanes"];
 /// The largest width of the input: a lane fits into 16 bits.
 const MAX_WIDTH: usize = 65_536;
 
+/// The `active` parameter.
+pub(crate) const ACTIVE_PARAM: ParamDesc = ParamDesc {
+    name: "active",
+    unit: Unit::None,
+    kind: ParamKind::Structured(ParamShape::CarrierRanges),
+    typical: "empty by default, all carriers; [[-26, 26]]",
+    mutability: Mutability::Build,
+    description: "The active carriers as a list of ranges [first, last] of signed carrier \
+        numbers, both ends included, within -N / 2 to N / 2 - 1 and without overlap.",
+};
+
+/// The `skip_dc` parameter.
+pub(crate) const SKIP_DC_PARAM: ParamDesc = ParamDesc {
+    name: "skip_dc",
+    unit: Unit::None,
+    kind: ParamKind::Bool { default: true },
+    typical: "true",
+    mutability: Mutability::Build,
+    description: "Leaves carrier 0 out of active.",
+};
+
+/// The `permutation` parameter.
+pub(crate) const PERMUTATION_PARAM: ParamDesc = ParamDesc {
+    name: "permutation",
+    unit: Unit::None,
+    kind: ParamKind::Structured(ParamShape::Permutation),
+    typical: "none by default; the frequency interleaver of the transmission",
+    mutability: Mutability::Build,
+    description: "The order of the carriers: none, bit_reverse, a table of K numbers or \
+        the recursion lcg. It names every active carrier once.",
+};
+
 /// Description of the `subcarrier_demap` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "subcarrier_demap",
@@ -97,32 +129,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             description: "stream (one carrier per sample, with the output tags) or lanes (one \
                 step of K lanes per step).",
         },
-        ParamDesc {
-            name: "active",
-            unit: Unit::None,
-            kind: ParamKind::Structured(ParamShape::CarrierRanges),
-            typical: "empty by default, all carriers; [[-26, 26]]",
-            mutability: Mutability::Build,
-            description: "The active carriers as a list of ranges [first, last] of signed carrier \
-                numbers, both ends included, within -N / 2 to N / 2 - 1 and without overlap.",
-        },
-        ParamDesc {
-            name: "skip_dc",
-            unit: Unit::None,
-            kind: ParamKind::Bool { default: true },
-            typical: "true",
-            mutability: Mutability::Build,
-            description: "Leaves carrier 0 out of active.",
-        },
-        ParamDesc {
-            name: "permutation",
-            unit: Unit::None,
-            kind: ParamKind::Structured(ParamShape::Permutation),
-            typical: "none by default; the frequency interleaver of the transmission",
-            mutability: Mutability::Build,
-            description: "The order of the carriers: none, bit_reverse, a table of K numbers or \
-                the recursion lcg. It names every active carrier once.",
-        },
+        ACTIVE_PARAM,
+        SKIP_DC_PARAM,
+        PERMUTATION_PARAM,
     ],
     required: &[],
 };

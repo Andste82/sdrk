@@ -6,6 +6,7 @@
 - `bpsk`, `qpsk` and `8psk` give the sixteen constant `f32` points at multiples of `pi / 8` (B-psk_mod-3), 8PSK with the Gray code `PSK8_GRAY` of `symbol_demap`; `qam16` to `qam1024` the points of `Qam` (`sdrk_core::kernels::constellation`).
 - `differential` keeps the phase as a multiple of `pi / 8` (modulo 16), advanced by the phase of the mapped symbol from the start phase 0; a counter in the struct, which `reset` sets to 0. `variant` `pi4` takes the phase steps of pi/4-DQPSK (B-psk_mod-3).
 - `validate` checks the combination: `differential` needs `bpsk`, `qpsk` or `8psk`, otherwise `InvalidParameter` of `differential`; `pi4` needs `qpsk` with `differential`, otherwise `InvalidParameter` of `variant`.
+- `invert` swaps the bits 0 and 1 before the mapping, the counterpart of `invert` of `symbol_demap` (B-symbol_demap-7).
 - A call takes `min(input / bits, output)` whole symbols.
 
 ## Decisions

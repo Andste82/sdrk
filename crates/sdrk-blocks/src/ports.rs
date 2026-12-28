@@ -754,8 +754,8 @@ impl<T: StreamElem> Ports for Lanes<T> {
     }
 }
 
-/// A clock stream `A` (port a) with packets (port b): the input of an encoder that is driven
-/// by a sample clock. Implemented for `Clocked<A, Packets>`.
+/// A stream `A` (port a) with packets (port b): the input of an encoder that is driven
+/// by a sample clock, or the output of a block that describes its samples by packets. Implemented for `Clocked<A, Packets>`.
 ///
 /// Lockstep applies to port a only: `process` gets `n` clock samples and the queued packets
 /// (any number, also none). `Progress::consumed` counts clock samples;
@@ -763,6 +763,12 @@ impl<T: StreamElem> Ports for Lanes<T> {
 /// (from the front of the queue) the same call consumed. The caller resubmits the
 /// unconsumed clock samples and packets. The values of the clock samples may be ignored.
 /// Port b carries no clock domain and no group delay.
+///
+/// As an output, `Clocked<A, Packets>` is a stream with packets beside it (`subcarrier_demap`
+/// with its tag packets): `Progress::produced` counts samples,
+/// [`Block::produced_packets`](crate::Block::produced_packets) the packets of the same call, each
+/// with an `index` in the samples of `A`. Either side may be full: the block stops where the next
+/// sample or packet has no room.
 ///
 /// [`Ports::ref_len`] and [`Ports::ref_skip`] work on the clock samples; the packets stay
 /// untouched (they advance by `consumed_packets`).

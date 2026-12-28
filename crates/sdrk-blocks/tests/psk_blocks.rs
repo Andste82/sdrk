@@ -1111,6 +1111,7 @@ fn symbol_demap_8psk_gives_max_log_soft_bits() {
     let cfg = SymbolDemapConfig {
         constellation: SymbolDemapConstellation::Psk8,
         scale: 2.0,
+        ..SymbolDemapConfig::default()
     };
     let mut slice = SymbolDemapBlock::<C32, _>::new(&cfg, rate(1200), &mut VecStorage).unwrap();
     // The 8 points, the 8 boundaries k pi / 4, both at 0.5, random symbols, zero and specials.

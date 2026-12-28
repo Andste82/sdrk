@@ -791,6 +791,7 @@ impl<S: Storage> QamDemodBlock<S> {
             &SymbolDemapConfig {
                 constellation: config.constellation.into(),
                 scale: 1.0,
+                ..SymbolDemapConfig::default()
             },
             rate_in,
             storage,

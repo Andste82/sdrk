@@ -66,6 +66,7 @@ fn slicer(
     let cfg = SymbolDemapConfig {
         constellation,
         scale,
+        ..SymbolDemapConfig::default()
     };
     SymbolDemapBlock::<C32, _>::new(&cfg, rate(25_000), &mut VecStorage).unwrap()
 }
@@ -129,6 +130,7 @@ fn the_qam_constellations_take_c32_and_give_their_bits() {
         let cfg = SymbolDemapConfig {
             constellation: c,
             scale: 1.0,
+            ..SymbolDemapConfig::default()
         };
         assert_eq!(
             SymbolDemapBlock::<C32, VecStorage>::rate_out(&cfg, rate(25_000)).unwrap(),

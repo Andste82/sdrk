@@ -235,6 +235,7 @@ fn symbol_map_and_symbol_demap_agree_on_every_point() {
             &SymbolDemapConfig {
                 constellation: d,
                 scale: 1.0,
+                ..SymbolDemapConfig::default()
             },
             rate(9600),
             &mut VecStorage,
@@ -329,6 +330,7 @@ fn frame_decode_four_resolves_every_turn_of_every_square_order() {
                 &SymbolDemapConfig {
                     constellation: d,
                     scale: 1.0,
+                    ..SymbolDemapConfig::default()
                 },
                 rate(9600),
                 &mut VecStorage,

@@ -67,6 +67,7 @@ pub use blocks::delay::{DelayBlock, DelayConfig, DelayRealBlock};
 pub use blocks::depuncture::DepunctureBlock;
 pub use blocks::duc::{DucBlock, DucConfig};
 pub use blocks::equalize::{EqualizeBlock, EqualizeConfig};
+pub use blocks::fft::{FftBlock, FftConfig, FftScaling};
 pub use blocks::fir::{FirBlock, FirConfig};
 pub use blocks::fm_demod::{FM_DEMOD_CHUNK, FmDemodBlock, FmDemodConfig};
 pub use blocks::fm_mod::{FmModBlock, FmModConfig};
@@ -163,19 +164,25 @@ pub use blocks::ssb_demod::{SSB_DEMOD_CHUNK, SsbDemodBlock, SsbDemodConfig, SsbS
 pub use blocks::ssb_mod::{SSB_MOD_CHUNK, SsbModBlock, SsbModConfig};
 pub use blocks::stereo_matrix::StereoMatrixBlock;
 pub use blocks::stereo_pll::{StereoPllBlock, StereoPllConfig};
+pub use blocks::subcarrier_demap::{
+    CarrierRange, DemapOutput, Lcg, Permutation, SubcarrierDemapBlock, SubcarrierDemapConfig,
+    SubcarrierDemapLanesBlock,
+};
 pub use blocks::symbol_demap::{
-    PSK8_GRAY, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation, SymbolDemapElem,
+    BitOrder, PSK8_GRAY, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
+    SymbolDemapElem,
 };
 pub use blocks::symbol_map::{
     SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
 };
 pub use blocks::symbol_sync::{SymbolSyncBlock, SymbolSyncConfig};
 pub use blocks::to_complex::ToComplexBlock;
+pub use blocks::to_lanes::{FrameSegment, Guard, ToLanesBlock, ToLanesConfig};
 pub use blocks::viterbi::{VITERBI_MAX_BLOCK_BITS, ViterbiBlock, ViterbiCode, ViterbiConfig};
 pub use chain::{CHAIN_DESCRIPTION, Chain};
 pub use describe::{
-    BlockDescription, LaneElem, Mutability, ParamDesc, ParamKind, PortDesc, PortType, Unit,
-    all_descriptions,
+    BlockDescription, LaneElem, Mutability, ParamDesc, ParamKind, ParamShape, PortDesc, PortType,
+    Unit, all_descriptions,
 };
 pub use design::{BiquadResponse, DesignSpec, DesignWindow};
 pub use drift::{DriftConfig, DriftController};

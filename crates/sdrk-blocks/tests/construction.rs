@@ -748,6 +748,7 @@ fn no_block_is_larger_than_512_bytes() {
         ChannelizeBlock,
         CorrelateBlock,
         EqualizeBlock,
+        FftBlock,
         FmStereoRdsModBlock,
         FrameDecodeBlock,
         FrameEncodeBlock,
@@ -761,7 +762,10 @@ fn no_block_is_larger_than_512_bytes() {
         RdsDecodeBlock,
         RdsDemodBlock,
         SensorDecodeBlock,
-        SensorEncodeBlock
+        SensorEncodeBlock,
+        SubcarrierDemapBlock,
+        SubcarrierDemapLanesBlock,
+        ToLanesBlock
     );
     check::<sdrk_blocks::ChannelSelectBlock>("ChannelSelectBlock");
     check::<sdrk_blocks::RdsEncodeBlock<f32, A<'static>>>("RdsEncodeBlock<f32>");

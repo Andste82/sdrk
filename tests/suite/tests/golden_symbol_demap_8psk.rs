@@ -32,6 +32,7 @@ fn symbol_demap_8psk_matches_the_float32_model() {
     let cfg = SymbolDemapConfig {
         constellation: SymbolDemapConstellation::Psk8,
         scale: case.param_f64("scale").unwrap(),
+        ..SymbolDemapConfig::default()
     };
     let rate = Rate::hz(1000).unwrap();
     let mut slice = SymbolDemapBlock::<C32, _>::new(&cfg, rate, &mut VecStorage).unwrap();

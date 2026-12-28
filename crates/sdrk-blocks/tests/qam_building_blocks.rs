@@ -56,6 +56,7 @@ fn map_cfg(
         constellation: c,
         differential,
         variant,
+        ..SymbolMapConfig::default()
     }
 }
 

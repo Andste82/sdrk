@@ -52,7 +52,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         8psk only) the phase of a symbol is the phase of the previous symbol plus the phase of \
         the mapped symbol, kept as a multiple of 22.5 degrees, start phase 0. The variant pi4 \
         (qpsk with differential only) is pi/4-DQPSK: the phase steps by +pi/4 (bits 00), +3 \
-        pi/4 (01), -3 pi/4 (11) or -pi/4 (10). Any other combination is invalid. The output \
+        pi/4 (01), -3 pi/4 (11) or -pi/4 (10). Any other combination is invalid. With invert the \
+        bits 0 and 1 change places before the mapping (bpsk: 1 -> (-1, 0)). The output \
         rate is the bit rate divided by the bits per symbol; delay 0. A call takes whole \
         symbols only. Follow it with interpolate (or the pulse shaping of a modulator).",
     inputs: &[PortDesc {
@@ -97,6 +98,15 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             typical: "plain; pi4 for pi/4-DQPSK (TETRA)",
             mutability: Mutability::Build,
             description: "plain or pi4 (pi/4-DQPSK: needs qpsk and differential).",
+        },
+        ParamDesc {
+            name: "invert",
+            unit: Unit::None,
+            kind: ParamKind::Bool { default: false },
+            typical: "false; true for a mapping whose bit 0 is the positive level",
+            mutability: Mutability::Build,
+            description: "Swaps the bits 0 and 1 of the constellation, the counterpart of invert \
+                of symbol_demap.",
         },
     ],
     required: &[],
@@ -228,6 +238,7 @@ impl From<SymbolMapConstellation> for SymbolDemapConstellation {
 ///     constellation: SymbolMapConstellation::Qpsk,
 ///     differential: true,
 ///     variant: SymbolMapVariant::Pi4,
+///     ..SymbolMapConfig::default()
 /// };
 /// assert!(pi4.validate().is_ok());
 /// assert!(SymbolMapConfig { differential: false, ..pi4 }.validate().is_err());
@@ -264,6 +275,8 @@ pub struct SymbolMapConfig {
     pub differential: bool,
     /// The variant (default `plain`).
     pub variant: SymbolMapVariant,
+    /// Swaps the bits 0 and 1 before the mapping.
+    pub invert: bool,
 }
 
 impl SymbolMapConfig {
@@ -309,6 +322,7 @@ impl SymbolMapConfig {
                 self.constellation = SymbolMapConstellation::from_index(value.as_choice()?);
             }
             "differential" => self.differential = value.as_bool()?,
+            "invert" => self.invert = value.as_bool()?,
             "variant" => {
                 self.variant = if value.as_choice()? == 1 {
                     SymbolMapVariant::Pi4
@@ -329,6 +343,7 @@ impl SymbolMapConfig {
         match name {
             "constellation" => Ok(ParamValue::Choice(self.constellation.index())),
             "differential" => Ok(ParamValue::Bool(self.differential)),
+            "invert" => Ok(ParamValue::Bool(self.invert)),
             "variant" => Ok(ParamValue::Choice(match self.variant {
                 SymbolMapVariant::Plain => 0,
                 SymbolMapVariant::Pi4 => 1,
@@ -363,6 +378,9 @@ pub(crate) const fn point16(k: u8) -> C32 {
     };
     C32 { re, im }
 }
+
+/// Soft bits that `invert` swaps at a time: whole symbols of every constellation.
+const FLIPPED: usize = 120;
 
 /// The phase index (in units of `pi / 8`) of the symbol of `bits` (1, 2 or 3 soft bits, above 0 is
 /// a 1). BPSK: 1 -> 0, 0 -> 8. QPSK (Gray, plain): (1, 1) -> 2, (0, 1) -> 6, (0, 0) -> 10, (1, 0)
@@ -544,21 +562,9 @@ impl<S: Storage> SymbolMapBlock<S> {
         Ok(rate_in.scale(Ratio::new(1, config.bits_per_symbol() as u64)?)?)
     }
 
-    /// The configuration.
-    pub fn config(&self) -> &SymbolMapConfig {
-        &self.config
-    }
-}
-
-impl<S: Storage> Block for SymbolMapBlock<S> {
-    type In = f32;
-    type Out = C32;
-
-    fn description(&self) -> &'static BlockDescription {
-        &DESCRIPTION
-    }
-
-    fn process(&mut self, input: &[f32], output: &mut [C32]) -> Result<Progress> {
+    /// Maps the whole symbols of `input` as they are.
+    #[inline]
+    fn map(&mut self, input: &[f32], output: &mut [C32]) -> Result<Progress> {
         let bits = self.bits;
         let syms = (input.len() / bits).min(output.len());
         let (input, output) = (
@@ -595,6 +601,42 @@ impl<S: Storage> Block for SymbolMapBlock<S> {
         }
         Ok(Progress {
             consumed: syms * bits,
+            produced: syms,
+        })
+    }
+
+    /// The configuration.
+    pub fn config(&self) -> &SymbolMapConfig {
+        &self.config
+    }
+}
+
+impl<S: Storage> Block for SymbolMapBlock<S> {
+    type In = f32;
+    type Out = C32;
+
+    fn description(&self) -> &'static BlockDescription {
+        &DESCRIPTION
+    }
+
+    fn process(&mut self, input: &[f32], output: &mut [C32]) -> Result<Progress> {
+        if !self.config.invert {
+            return self.map(input, output);
+        }
+        let syms = (input.len() / self.bits).min(output.len());
+        let input = super::head(input, syms * self.bits)?;
+        let mut flipped = [0.0f32; FLIPPED];
+        for (x, y) in input
+            .chunks(FLIPPED)
+            .zip(output.chunks_mut(FLIPPED / self.bits))
+        {
+            for (o, &b) in flipped.iter_mut().zip(x) {
+                *o = if b > 0.0 { 0.0 } else { 1.0 };
+            }
+            self.map(super::head(&flipped, x.len())?, y)?;
+        }
+        Ok(Progress {
+            consumed: input.len(),
             produced: syms,
         })
     }

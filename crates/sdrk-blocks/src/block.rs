@@ -231,6 +231,13 @@ pub trait Block: Send {
         0
     }
 
+    /// Number of packets that the last `process` call wrote to port b, for a block with a
+    /// [`Clocked`](crate::Clocked) output (`Progress::produced` counts its samples); 0 for every
+    /// other block.
+    fn produced_packets(&self) -> usize {
+        0
+    }
+
     /// The reading `index` of the block, a measured value with its name (for example the
     /// carrier offset `offset_hz` of `afc`), or `None` past the last one. Readings are numbered
     /// from 0 without gaps; their number and names never change. The pipeline copies them

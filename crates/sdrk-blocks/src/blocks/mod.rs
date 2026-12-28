@@ -32,6 +32,7 @@ pub mod delay;
 pub mod depuncture;
 pub mod duc;
 pub mod equalize;
+pub mod fft;
 pub mod fir;
 pub mod fm_demod;
 pub mod fm_mod;
@@ -89,10 +90,12 @@ pub mod ssb_demod;
 pub mod ssb_mod;
 pub mod stereo_matrix;
 pub mod stereo_pll;
+pub mod subcarrier_demap;
 pub mod symbol_demap;
 pub mod symbol_map;
 pub mod symbol_sync;
 pub mod to_complex;
+pub mod to_lanes;
 pub mod viterbi;
 
 use sdrk_kernels::{Delay, Rate, Ratio, RatioKind};
@@ -201,6 +204,13 @@ pub(crate) fn check_count(name: &'static str, value: usize, min: usize, max: usi
 pub(crate) fn unknown<T>() -> Result<T> {
     Err(Error::UnknownParameter)
 }
+
+/// The names of the `preset` choice of `to_lanes`, `subcarrier_demap` and `symbol_demap`, in
+/// index order.
+pub(crate) const PRESET_OPTIONS: &[&str] = &["none", "dab_mode1"];
+
+/// The index of `dab_mode1` in [`PRESET_OPTIONS`].
+pub(crate) const PRESET_DAB_MODE1: u16 = 1;
 
 /// The names of the `whitening` choice of `frame_encode` and `frame_decode`, in index order.
 pub(crate) const WHITENING_OPTIONS: &[&str] = &["none", "pn9"];

@@ -357,6 +357,7 @@ fn symbol_demap_block<T: sdrk_blocks::SymbolDemapElem>(
     let cfg = SymbolDemapConfig {
         constellation: c,
         scale,
+        ..SymbolDemapConfig::default()
     };
     SymbolDemapBlock::new(&cfg, rate(1000), &mut VecStorage).unwrap()
 }
@@ -475,6 +476,7 @@ fn symbol_demap_timing_rate_storage_and_types() {
         let cfg = SymbolDemapConfig {
             constellation: c,
             scale: 1.0,
+            ..SymbolDemapConfig::default()
         };
         let t = if c == SymbolDemapConstellation::Real {
             let b = SymbolDemapBlock::<f32, VecStorage>::new(&cfg, r, &mut VecStorage).unwrap();
@@ -512,7 +514,8 @@ fn symbol_demap_timing_rate_storage_and_types() {
             SymbolDemapBlock::<C32, VecStorage>::storage_bytes(
                 &SymbolDemapConfig {
                     constellation: SymbolDemapConstellation::Qpsk,
-                    scale: 1.0
+                    scale: 1.0,
+                    ..SymbolDemapConfig::default()
                 },
                 r
             ),

@@ -320,6 +320,7 @@ impl Receiver {
         let symbol_demap_cfg = SymbolDemapConfig {
             constellation: SymbolDemapConstellation::Bpsk,
             scale: 1.0,
+            ..SymbolDemapConfig::default()
         };
         let slice = SymbolDemapBlock::new(&symbol_demap_cfg, fs, &mut storage).unwrap();
         Self {

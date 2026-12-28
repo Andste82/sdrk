@@ -83,8 +83,9 @@ pub enum PortType {
     Packets,
     /// A lane stream ([`Lanes`](crate::Lanes)): time steps of M values of `elem` side by side,
     /// written `lanes<c32>` in the documentation. On an output, `width_param` names the
-    /// parameter that sets M (`"channels"` for `channelize`); a reading port declares `""`
-    /// and takes the width of its input.
+    /// parameter that sets M (`"channels"` for `channelize`); `""` stands on a reading port,
+    /// which takes the width of its input, and on an output whose width follows from the input
+    /// or from more than one parameter.
     ///
     /// ```
     /// use sdrk_blocks::{LaneElem, PortType};
@@ -95,8 +96,7 @@ pub enum PortType {
     Lanes {
         /// The element type of every lane.
         elem: LaneElem,
-        /// Name of the parameter that holds the width; `""` on a port that takes the width
-        /// of its input.
+        /// Name of the parameter that holds the width; `""` where no single parameter does.
         width_param: &'static str,
     },
 }
@@ -242,7 +242,7 @@ impl ParamDesc {
             ParamKind::I64 { default, .. } => default.map(ParamValue::I64),
             ParamKind::Bool { default } => Some(ParamValue::Bool(default)),
             ParamKind::Choice { default, .. } => Some(ParamValue::Choice(default)),
-            ParamKind::Format => None,
+            ParamKind::Format | ParamKind::Structured(_) => None,
         }
     }
 }
@@ -340,17 +340,38 @@ pub enum ParamKind {
     },
     /// A [`SampleFormat`](sdrk_io::SampleFormat) given by name (e.g. `"cu8"`); there is no default.
     Format,
+    /// A structured value, a list or an object. It is a field of the block's config in Rust and
+    /// a JSON value in a flow; it has no [`ParamValue`], so `set`, `set_param` and `param` answer
+    /// `WrongParamType` for its name (`set_param` first `ReadOnlyParameter`: it is always a build
+    /// parameter). Its default is the empty list or the simplest form.
+    Structured(ParamShape),
+}
+
+/// The shape of a [`ParamKind::Structured`] parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ParamShape {
+    /// A list of frame segments ([`FrameSegment`](crate::FrameSegment)), in JSON
+    /// `[{"len": 2656, "keep": false}, {"len": 2552, "keep": true}]`; default empty.
+    FrameSegments,
+    /// A list of ranges of carriers ([`CarrierRange`](crate::CarrierRange)), in JSON
+    /// `[[-768, -1], [1, 768]]` (both ends included); default empty.
+    CarrierRanges,
+    /// A permutation ([`Permutation`](crate::Permutation)), in JSON `"none"`, `"bit_reverse"`,
+    /// `{"table": [2, 0, 1]}` or `{"lcg": {"a": 13, "c": 511, "modulus": 2048, "keep_min": 256,
+    /// "keep_max": 1792, "skip": 1024}}`; default `"none"`.
+    Permutation,
 }
 
 /// Every block kind of this crate, in a fixed order.
 ///
 /// ```
 /// let kinds: Vec<_> = sdrk_blocks::all_descriptions().iter().map(|d| d.kind).collect();
-/// assert_eq!(kinds.len(), 92);
+/// assert_eq!(kinds.len(), 95);
 /// assert!(kinds.contains(&"resample"));
 /// ```
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
-    static ALL: [&BlockDescription; 92] = [
+    static ALL: [&BlockDescription; 95] = [
         &crate::blocks::convert::DESCRIPTION,
         &crate::blocks::convert_out::DESCRIPTION,
         &crate::blocks::scale::DESCRIPTION,
@@ -418,6 +439,9 @@ pub fn all_descriptions() -> &'static [&'static BlockDescription] {
         &crate::blocks::morse_decode::DESCRIPTION,
         &crate::blocks::channelize::DESCRIPTION,
         &crate::blocks::channel_select::DESCRIPTION,
+        &crate::blocks::to_lanes::DESCRIPTION,
+        &crate::blocks::fft::DESCRIPTION,
+        &crate::blocks::subcarrier_demap::DESCRIPTION,
         &crate::blocks::band_pulse_detect::DESCRIPTION,
         &crate::blocks::adsb_parse::DESCRIPTION,
         &crate::blocks::sensor_decode::DESCRIPTION,

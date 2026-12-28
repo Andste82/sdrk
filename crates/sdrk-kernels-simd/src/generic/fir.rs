@@ -39,7 +39,9 @@
 //! the levels with FMA). `CQ15` and `Q15` results are exact integer sums and therefore
 //! bit-identical.
 
-use fearless_simd::{Simd as SimdToken, f32x4, f32x8, f32x16, f64x2, prelude::*};
+use fearless_simd::{
+    Simd as SimdToken, f32x4, f32x8, f32x16, f64x2, prelude::*, u64x2, u64x4, u64x8,
+};
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -190,12 +192,24 @@ const IOTA: [f32; 16] = [
 trait Lanes<S: SimdToken>: SimdFloat<S, Element = f32> {
     /// Adds the upper half of the complex lanes to the lower half until two are left.
     fn fold(self) -> f32x4<S>;
+    /// The pair `(re, im)` in every complex lane.
+    fn pair(simd: S, re: f32, im: f32) -> Self;
+}
+
+/// The bits of the pair `(re, im)` as one `u64` (`re` in the low half).
+#[inline(always)]
+fn pair_bits(re: f32, im: f32) -> u64 {
+    u64::from(re.to_bits()) | (u64::from(im.to_bits()) << 32)
 }
 
 impl<S: SimdToken> Lanes<S> for f32x4<S> {
     #[inline(always)]
     fn fold(self) -> f32x4<S> {
         self
+    }
+    #[inline(always)]
+    fn pair(simd: S, re: f32, im: f32) -> Self {
+        u64x2::splat(simd, pair_bits(re, im)).bitcast()
     }
 }
 
@@ -205,6 +219,10 @@ impl<S: SimdToken> Lanes<S> for f32x8<S> {
         let (lo, hi) = self.split();
         lo + hi
     }
+    #[inline(always)]
+    fn pair(simd: S, re: f32, im: f32) -> Self {
+        u64x4::splat(simd, pair_bits(re, im)).bitcast()
+    }
 }
 
 impl<S: SimdToken> Lanes<S> for f32x16<S> {
@@ -212,6 +230,10 @@ impl<S: SimdToken> Lanes<S> for f32x16<S> {
     fn fold(self) -> f32x4<S> {
         let (lo, hi) = self.split();
         (lo + hi).fold()
+    }
+    #[inline(always)]
+    fn pair(simd: S, re: f32, im: f32) -> Self {
+        u64x8::splat(simd, pair_bits(re, im)).bitcast()
     }
 }
 
@@ -1526,13 +1548,8 @@ fn drive_polyphase<S: SimdToken, const C: usize>(
 )]
 #[inline(always)]
 fn with_split<R>(need: usize, f: impl FnOnce(&mut [i16]) -> R) -> R {
-    if need <= 256 {
-        f(&mut [0i16; 512])
-    } else if need <= 448 {
-        f(&mut [0i16; 896])
-    } else {
-        f(&mut [0i16; 4 * CAPACITY])
-    }
+    let _ = need;
+    f(&mut [0i16; 4 * CAPACITY])
 }
 
 /// The level of `simd` for the progressions of the module `prog`: every x86-64 level from SSE2
@@ -2370,7 +2387,7 @@ mod prog {
     /// of each plane stays below the 2 KiB from which glibc's `memset` runs `rep stosb` (see
     /// [`super::with_split`]).
     #[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
-    pub(super) const PLANE: usize = 896;
+    pub(super) const PLANE: usize = 1024;
 
     /// One progression of `CQ15` outputs on full taps (K-fir-7): output `j < n` has the
     /// window that begins at sample `first + j stride` of `hist ++ input` and goes to the output
@@ -3410,9 +3427,130 @@ fn short_whole<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
     out: &mut [f32],
 ) {
     match COLS {
-        1 => short_pass::<S, V, COLS, 4, FMA>(simd, taps, l, src, end, count, out),
-        2 => short_pass::<S, V, COLS, 2, FMA>(simd, taps, l, src, end, count, out),
-        _ => short_pass::<S, V, COLS, 1, FMA>(simd, taps, l, src, end, count, out),
+        1 => short_dup::<S, V, 2, 4, FMA>(simd, taps, l, src, end, count, out),
+        2 => short_dup::<S, V, 4, 2, FMA>(simd, taps, l, src, end, count, out),
+        3 => short_dup::<S, V, 6, 1, FMA>(simd, taps, l, src, end, count, out),
+        _ => short_dup::<S, V, 8, 1, FMA>(simd, taps, l, src, end, count, out),
+    }
+}
+
+/// Floats of the duplicated taps of [`short_dup`]: `2 N` for the longest filter of the
+/// short-branch form.
+const SHORT_DUP: usize = 2 * SHORT_MAX_BRANCH * SHORT_ONE / 2;
+
+/// [`short_pass`] on interleaved outputs: the taps prepared once per call as duplicated pairs
+/// (`[t, t]` per tap) in a zeroed stack buffer, the complex sample broadcast as a pair, so a
+/// vector holds the real and imaginary parts of `V::LEN / 2` outputs and is stored as it is.
+/// `D = 2 COLS` vectors per sample; the same products and sums as [`short_pass`] per lane.
+#[allow(
+    clippy::large_stack_frames,
+    clippy::large_stack_arrays,
+    reason = "the duplicated taps, at most 8 KiB, and the sums in registers"
+)]
+#[inline(always)]
+fn short_dup<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FMA: bool>(
+    simd: S,
+    taps: &[f32],
+    l: usize,
+    src: &[f32],
+    end: usize,
+    count: usize,
+    out: &mut [f32],
+) {
+    if count == 0 || 2 * l != D * V::LEN {
+        return;
+    }
+    let n = taps.len();
+    let k = n.div_ceil(l);
+    let full = n / l;
+    let rem = n - full * l;
+    let mut dup = [0.0f32; SHORT_DUP];
+    let Some(td) = dup.get_mut(..2 * k * l) else {
+        return;
+    };
+    for (d, &t) in td.chunks_exact_mut(2).zip(taps) {
+        d.fill(t);
+    }
+    let td: &[f32] = td;
+    let zero = V::splat(simd, 0.0);
+    let iota = V::from_slice(simd, IOTA.get(..V::LEN).unwrap_or_default());
+    let mut masks = [zero.simd_lt(zero); D];
+    for (c, m) in masks.iter_mut().enumerate() {
+        // Float lane `c LEN + i` belongs to output `(c LEN + i) / 2` of the row.
+        let bound = (2 * rem) as f32 - (c * V::LEN) as f32;
+        *m = iota.simd_lt(V::splat(simd, bound));
+    }
+    let rows = td.chunks_exact(2 * l);
+    let mut outs = out.chunks_exact_mut(2 * l);
+    let mut j = 0;
+    while j < count {
+        let live = P.min(count - j);
+        let mut pairs: [core::slice::RChunksExact<'_, f32>; P] = core::array::from_fn(|p| {
+            let s = j + p.min(live - 1);
+            src.get(2 * (end + s + 1 - k)..2 * (end + s + 1))
+                .unwrap_or_default()
+                .rchunks_exact(2)
+        });
+        let mut s0 = [[zero; D]; P];
+        let mut s1 = [[zero; D]; P];
+        let mut it = rows.clone();
+        for row in it.by_ref().take(full.div_ceil(2)) {
+            short_dup_row::<S, V, D, P, FMA>(simd, row, &mut pairs, &mut s0);
+        }
+        for row in it.by_ref().take(full - full.div_ceil(2)) {
+            short_dup_row::<S, V, D, P, FMA>(simd, row, &mut pairs, &mut s1);
+        }
+        if rem > 0
+            && let Some(row) = it.next()
+        {
+            let mut xs = [zero; P];
+            for (x, w) in xs.iter_mut().zip(pairs.iter_mut()) {
+                if let Some([xr, xi]) = w.next() {
+                    *x = V::pair(simd, *xr, *xi);
+                }
+            }
+            for ((c, t), m) in row.chunks_exact(V::LEN).enumerate().zip(masks) {
+                let t = V::from_slice(simd, t);
+                for (acc, &x) in s1.iter_mut().zip(&xs) {
+                    if let Some(a) = acc.get_mut(c) {
+                        *a = m.select(madd::<S, V, FMA>(x, t, *a), *a);
+                    }
+                }
+            }
+        }
+        for (a, b) in s0.iter().zip(&s1).take(live) {
+            if let Some(o) = outs.next() {
+                for ((o, a), b) in o.chunks_exact_mut(V::LEN).zip(a).zip(b) {
+                    (*a + *b).store_slice(o);
+                }
+            }
+        }
+        j += live;
+    }
+}
+
+/// One full duplicated tap row for `P` samples of [`short_dup`].
+#[inline(always)]
+fn short_dup_row<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FMA: bool>(
+    simd: S,
+    row: &[f32],
+    pairs: &mut [core::slice::RChunksExact<'_, f32>; P],
+    acc: &mut [[V; D]; P],
+) {
+    let zero = V::splat(simd, 0.0);
+    let mut xs = [zero; P];
+    for (x, w) in xs.iter_mut().zip(pairs.iter_mut()) {
+        if let Some([xr, xi]) = w.next() {
+            *x = V::pair(simd, *xr, *xi);
+        }
+    }
+    for (c, t) in row.chunks_exact(V::LEN).enumerate() {
+        let t = V::from_slice(simd, t);
+        for (a, &x) in acc.iter_mut().zip(&xs) {
+            if let Some(a) = a.get_mut(c) {
+                *a = madd::<S, V, FMA>(x, t, *a);
+            }
+        }
     }
 }
 
@@ -3422,6 +3560,7 @@ fn short_whole<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
     reason = "clippy counts the generic vectors of every instance as 64-byte values; the sums \
               of an instance are at most 16 vectors of the level, kept in registers"
 )]
+#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_pass<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const FMA: bool>(
     simd: S,
@@ -3510,6 +3649,7 @@ fn short_pass<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, cons
 
 /// One full tap row for `P` samples: the next sample of each window times the row, added to
 /// the sums `re`, `im` (one vector per column).
+#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_row<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const FMA: bool>(
     simd: S,
@@ -3531,6 +3671,7 @@ fn short_row<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const
 }
 
 /// The parts of the next sample of each of the `P` windows, broadcast (zero past a window).
+#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_parts<S: SimdToken, V: Lanes<S>, const P: usize>(
     simd: S,
@@ -3548,6 +3689,7 @@ fn short_parts<S: SimdToken, V: Lanes<S>, const P: usize>(
 
 /// The taps of the last row `last` in column `c` (zero beyond them) and the lanes of its `rem`
 /// taps.
+#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_tail<S: SimdToken, V: Lanes<S>>(
     simd: S,

@@ -23,9 +23,8 @@
  *    `sdrk_liquid_fftfilt_*_execute` takes any number of samples, calls it for every whole block
  *    in place and keeps a partial block in a staging buffer of n samples until it is complete
  *    (the carry of a streaming caller whose call length is no multiple of n). The outputs of the
- *    completed blocks are written in order. The staging copies element by element (no memcpy,
- *    whose `rep movsb` the counters count once per byte, K-xcorr_fft-7) and touches at most n
- *    samples per call.
+ *    completed blocks are written in order. The staging copies with memcpy and touches at most
+ *    n samples per call.
  *  - The taps are the caller's (SDRk's, so that the accuracy of both sides is comparable).
  *
  * Copyright (c) 2007 - 2026 Joseph Gaeddert
@@ -150,16 +149,6 @@ void SDRK_API(_destroy)(void* p)
     free(s);
 }
 
-/* One element-wise copy (kept out of the memcpy idiom, see the file header). */
-#if defined(__GNUC__) && !defined(__clang__)
-__attribute__((optimize("no-tree-loop-distribute-patterns")))
-#endif
-static void SDRK_V(_copy_samples)(float complex* dst, const float complex* src, unsigned int len)
-{
-    for (unsigned int i = 0; i < len; i++)
-        dst[i] = src[i];
-}
-
 /* `len` samples of `x` in; the n outputs of every block completed by them to `y`, in order (`y`
  * holds at least len + n - 1 samples). Returns the number of outputs. */
 unsigned int SDRK_API(_execute)(void* p, float complex* x, unsigned int len, float complex* y)
@@ -172,7 +161,7 @@ unsigned int SDRK_API(_execute)(void* p, float complex* x, unsigned int len, flo
         unsigned int take = n - s->fill;
         if (take > len)
             take = len;
-        SDRK_V(_copy_samples)(&s->stage[s->fill], x, take);
+        memcpy(&s->stage[s->fill], x, take * sizeof(float complex));
         s->fill += take;
         i = take;
         if (s->fill < n)
@@ -184,7 +173,7 @@ unsigned int SDRK_API(_execute)(void* p, float complex* x, unsigned int len, flo
     for (; i + n <= len; i += n, out += n)
         FFTFILT(_execute)(s->q, &x[i], &y[out]);
     if (i < len) {
-        SDRK_V(_copy_samples)(s->stage, &x[i], len - i);
+        memcpy(s->stage, &x[i], (len - i) * sizeof(float complex));
         s->fill = len - i;
     }
     return out;

@@ -24,7 +24,7 @@ const IDLE_END: Duration = Duration::from_millis(50);
 /// the transmission ends or nothing was sent for [`STALE`].
 const UNIT: usize = 512;
 const STALE: Duration = Duration::from_millis(50);
-/// The output does not begin although everything is sent: the last frame
+/// The output does not begin and nothing more is sent: the last frame
 /// goes again after this long, within the dead-man time (7.1, 7.4).
 const RESEND: Duration = Duration::from_millis(200);
 /// The queue between the writer and the I/O thread holds this much time.
@@ -372,10 +372,7 @@ impl TxRun {
             }
             self.last_frame = now;
         }
-        if t.credit.state == state::PREBUF
-            && t.credit.room() < UNIT as u64 / sb
-            && now.duration_since(self.last_frame) >= RESEND
-        {
+        if t.credit.state == state::PREBUF && now.duration_since(self.last_frame) >= RESEND {
             out.extend_from_slice(&t.last);
             self.last_frame = now;
         }

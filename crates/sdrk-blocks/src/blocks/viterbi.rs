@@ -16,7 +16,7 @@ use crate::error::{Error, Result};
 use crate::storage::{Plan, Storage};
 
 /// The options of `code`, in index order.
-const CODE_OPTIONS: &[&str] = &["tetra", "k7_r2", "dab"];
+const CODE_OPTIONS: &[&str] = &["k5_r4", "k7_r2", "k7_r4"];
 /// The options of `termination`, in index order.
 const TERMINATION_OPTIONS: &[&str] = &["zero_tail"];
 
@@ -38,8 +38,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         index, every one but the last with CONTINUED. CORRECTED is set when the re-encoded bits \
         differ from the signs of the received soft bits that are not erasures. The reading \
         margin is the margin of the last block (the metric of state 0 minus the best other). \
-        code: tetra (k = 5, rate 1/4, EN 300 392-2 clause 8.2.3.1.1), k7_r2 (171, 133 octal) \
-        or dab (k = 7, rate 1/4, EN 300 401 clause 11.1). block_bits is a runtime parameter \
+        code: k5_r4 (k = 5, rate 1/4, the generators of sdrk_proto::tetra, EN 300 392-2 clause \
+        8.2.3.1.1), k7_r2 (171, 133 octal) or k7_r4 (k = 7, rate 1/4, the generators of \
+        sdrk_proto::dab, EN 300 401 clause 11.1). block_bits is a runtime parameter \
         (another DAB sub-channel); a change takes the next block. After depuncture, block_bits \
         is the mother length of its profile.",
     inputs: &[PortDesc {
@@ -61,10 +62,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 options: CODE_OPTIONS,
                 default: 1,
             },
-            typical: "dab after the DAB depuncture, k7_r2 for DVB-T",
+            typical: "k7_r4 after the DAB depuncture, k7_r2 for DVB-T",
             mutability: Mutability::Build,
-            description: "The convolutional code: tetra (the mother code of sdrk_proto::tetra), \
-                k7_r2 (ConvCode::K7_R2) or dab (the mother code of sdrk_proto::dab).",
+            description: "The convolutional code: k5_r4 (the mother code of sdrk_proto::tetra), \
+                k7_r2 (ConvCode::K7_R2) or k7_r4 (the mother code of sdrk_proto::dab).",
         },
         ParamDesc {
             name: "termination",
@@ -115,7 +116,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             typical: "32 for soft bits of magnitude up to 4",
             mutability: Mutability::Runtime,
             description: "The full scale of the quantiser, an integer: q = sat8(round(x \
-                scale)).",
+                scale)). A change takes the next block.",
         },
     ],
     required: &[],
@@ -125,12 +126,12 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ViterbiCode {
-    /// The mother code of `sdrk_proto::tetra`.
-    Tetra,
+    /// `k = 5`, rate 1/4: the mother code of `sdrk_proto::tetra`.
+    K5R4,
     /// `ConvCode::K7_R2`.
     K7R2,
-    /// The mother code of `sdrk_proto::dab`.
-    Dab,
+    /// `k = 7`, rate 1/4: the mother code of `sdrk_proto::dab`.
+    K7R4,
 }
 
 impl ViterbiCode {
@@ -140,17 +141,17 @@ impl ViterbiCode {
     /// None in practice (the generators of the protocol modules are valid).
     pub fn code(self) -> Result<ConvCode> {
         Ok(match self {
-            Self::Tetra => ConvCode::new(tetra::MOTHER_CODE_K, &tetra::MOTHER_CODE_GENERATORS, 0)?,
+            Self::K5R4 => ConvCode::new(tetra::MOTHER_CODE_K, &tetra::MOTHER_CODE_GENERATORS, 0)?,
             Self::K7R2 => ConvCode::K7_R2,
-            Self::Dab => ConvCode::new(dab::MOTHER_CODE_K, &dab::MOTHER_CODE_GENERATORS, 0)?,
+            Self::K7R4 => ConvCode::new(dab::MOTHER_CODE_K, &dab::MOTHER_CODE_GENERATORS, 0)?,
         })
     }
 
     fn index(self) -> u16 {
         match self {
-            Self::Tetra => 0,
+            Self::K5R4 => 0,
             Self::K7R2 => 1,
-            Self::Dab => 2,
+            Self::K7R4 => 2,
         }
     }
 }
@@ -160,7 +161,7 @@ impl ViterbiCode {
 /// ```
 /// use sdrk_blocks::{ParamValue, ViterbiConfig};
 /// let mut cfg = ViterbiConfig::default();
-/// cfg.set("code", ParamValue::Choice(2))?; // dab
+/// cfg.set("code", ParamValue::Choice(2))?; // k7_r4
 /// cfg.set("block_bits", ParamValue::I64(9240))?;
 /// assert_eq!(cfg.decoded_bits()?, 2304);
 /// # Ok::<(), sdrk_blocks::Error>(())
@@ -204,8 +205,8 @@ impl ViterbiConfig {
         match p.name {
             "code" => {
                 self.code = match value.as_choice()? {
-                    0 => ViterbiCode::Tetra,
-                    2 => ViterbiCode::Dab,
+                    0 => ViterbiCode::K5R4,
+                    2 => ViterbiCode::K7R4,
                     _ => ViterbiCode::K7R2,
                 };
             }
@@ -337,7 +338,10 @@ pub struct ViterbiBlock<S: Storage> {
     /// The largest block, fixed at construction.
     capacity: usize,
     code: ConvCode,
+    /// The quantiser of the block in progress.
     format: SampleFormat,
+    /// The quantiser of `scale` now, taken by the next block.
+    next_format: SampleFormat,
     /// The `block_bits` of the block in progress.
     block: usize,
     soft: S::Buf<i8>,
@@ -381,6 +385,7 @@ impl<S: Storage> ViterbiBlock<S> {
             capacity: config.capacity(),
             code,
             format: quantiser(config.scale)?,
+            next_format: quantiser(config.scale)?,
             block: config.block_bits,
             soft: storage.alloc::<i8>(soft)?,
             decisions: storage.alloc::<u32>(words)?,
@@ -447,8 +452,10 @@ impl<S: Storage> ViterbiBlock<S> {
         self.margin
     }
 
-    /// The packets per input soft bit at most: the fragments of the largest payload per block of
-    /// the smallest size, bounded by the current configuration.
+    /// The packets per input soft bit: the fragments of the payload of a block of the current
+    /// `block_bits` per `block_bits`. After a change to a smaller block the rate is higher until
+    /// the queues follow; no packet is lost, as packets wait in the block while there is no
+    /// output room and no input is taken then.
     fn max_per_input(&self) -> Ratio {
         let decoded = self.config.decoded_bits().unwrap_or(1);
         let frags = fragments_of(decoded.div_ceil(8)) as u64;
@@ -544,8 +551,9 @@ impl<S: Storage> Block for ViterbiBlock<S> {
                 break;
             }
             if self.pos == 0 {
-                // A block starts: it takes the block_bits of now.
+                // A block starts: it takes the block_bits and the scale of now.
                 self.block = self.config.block_bits;
+                self.format = self.next_format;
                 self.start = self.count;
             }
             let take = (self.block - self.pos).min(rest.len());
@@ -593,7 +601,7 @@ impl<S: Storage> Block for ViterbiBlock<S> {
         let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
         check_runtime(p, &value)?;
         let next = self.checked(p.name, value)?;
-        self.format = quantiser(next.scale)?;
+        self.next_format = quantiser(next.scale)?;
         self.config = next;
         Ok(())
     }

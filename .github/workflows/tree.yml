@@ -144,6 +144,10 @@ jobs:
       - name: Bench harness compiles (benches workspace, without the C references)
         if: inputs.run_bench
         run: cargo check --manifest-path benches/Cargo.toml --workspace --all-targets
+      # `cargo measure` builds only the families it measures.
+      - name: Every family of the measurement binary compiles alone
+        if: inputs.run_bench
+        run: cargo xtask bench-families
 
   vectorize:
     # The vectorisation report of the scalar kernels: sdrk-kernels-scalar, sdrk-core and the probe

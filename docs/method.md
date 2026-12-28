@@ -36,6 +36,7 @@ Speed and accuracy are judged independently.
 
 `cargo measure <kernel>` (alias of `cargo xtask measure`) builds the measurement binary of `benches/kernels` for every level of the platform and profiles it under the counter of the level.
 
+- **Only the measured families.** The kernels are generic, so their code is generated in the measurement binary, which makes it the longest part of a build. Its workloads stand in one module per family (`<family>_family.rs`), each a cargo feature of the same name; `all`, the default, is every family. `cargo measure <kernel>` builds the families of the entries it selects (`tools/xtask/src/families.rs` holds the family of every entry) and says so in its output and in the JSON (`binary`); `--all-kernels` builds `all`. The compiler decides by the whole binary what it inlines, so the cycles of an entry can differ between the two. The records therefore always come from `all`: `--merge` and `--all` build it, as CI does, and results from a smaller binary are refused. Each build has its binary in a directory of its own, `benches/target/<level>/bin/<build>` (below the target triple, where the level has one). An entry that is not built in is an error that names its feature.
 - **Differential.** `run <kernel> <impl> <k>` does one warm-up call and then `k` calls on the same buffers. It is started with `k = 0` and with `k = K`; the counts per sample are `(count(K) - count(0)) / (K * samples)`, so process start, allocation, set-up (plans, dispatchers) and the warm-up call cancel. `K = 16` calls of 4096 samples; a kernel with fewer samples per call gets proportionally more calls, so every measurement covers 65 536 samples.
 - **Inputs.** PCG32 noise with the seed `1000 + index of the kernel`, 4096 samples, buffers aligned to 64 bytes for both sides. An in-place FFT restores its input before every call; the restore alone is subtracted from both sides.
 - **Accuracy in the same run.** `accuracy <kernel> <impl>` of the measurement binary prints the SNR of one run against its f64 reference (999 for an exact result); `cargo measure` runs it for ours and the opponent of every entry and level, in the environment of the level and on the workload of the cycles, and writes `snr_db` into the record.
@@ -192,9 +193,11 @@ cargo measure fft --no-cycles                       # only the golden cases (--n
 cargo measure fft --no-golden --merge --platform x86_64
                                                     # the records of the entry into benches/results/cycles
 cargo measure --all --no-golden --platform x86_64   # every entry: benches/results/cycles/x86_64.json anew
+cargo measure fir --all-kernels                     # in the binary with every kernel, as the records
 cargo measure fir --branches                        # also the mispredictions and the cost of the branches
 cargo measure fir --platform wasm32 --level simd128 # simd128; needs the pinned wasmtime, Valgrind and clang with the wasi-libc headers
 cargo xtask wasm-cycles --repeat fir                # simd128 entries measured twice, bit-equal required
+cargo xtask bench-families                          # every family of the measurement binary compiles alone
 cargo xtask check cycles                            # the gates and the reports
 cargo xtask count --platform cortex-m4              # the Cortex-M4 report
 python3 -I benches/cycles_page.py OUT.html          # the overview page
@@ -216,7 +219,7 @@ The measurement jobs run in a pinned container image with the packages of a pinn
 
 - **Cycles** (`.github/workflows/measure.yml`, called by `nightly.yml` as `measure_nightly`): every entry and level nightly; a branch measures a selection with `gh workflow run nightly.yml --ref <branch> -f measure_only=true -f kernels="<names>" -f levels="<levels>"` (`-f repeat=true` measures every partition twice and requires identical files; `-f shards=N` splits a full run). `llvm_mca` builds and caches the patched tool, `reproduction` checks its probes first, `measure` runs `cargo measure --merge --results` per partition, `results` requires exactly the partitions of its plan, merges them outside `target`, compares them with the committed records, runs `cargo xtask check cycles --results` and keeps the artifact `cycle-results`.
 - **Instruction counts** (`count_m4_qemu`): paused with the embedded jobs, run only with the input `embedded` of `tree.yml`; they fail only when `cargo xtask count` fails, and the fresh file is kept as an artifact.
-- A pull request that touches kernels, backends, `benches`, `xtask` or the toolchain checks that the measurement harness builds (`cargo check --manifest-path benches/Cargo.toml --workspace --all-targets`, without the C opponents); `cargo xtask check` judges the committed records, and `benches/test_cycles_page.py` checks the page on a fixture and on the committed records.
+- A pull request that touches kernels, backends, `benches`, `xtask` or the toolchain checks that the measurement harness builds (`cargo check --manifest-path benches/Cargo.toml --workspace --all-targets`, without the C opponents) and that each of its families compiles alone (`cargo xtask bench-families`); `cargo xtask check` judges the committed records, and `benches/test_cycles_page.py` checks the page on a fixture and on the committed records.
 
 ## The overview page
 

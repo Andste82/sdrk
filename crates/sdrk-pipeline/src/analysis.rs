@@ -65,7 +65,7 @@ pub(crate) struct PlanNode {
     /// The stream of port `b` of a two-input node.
     pub src_b: Option<usize>,
     pub dst: PlanDst,
-    /// The packet stream of the second output (`Checked::packet_output`), and the name of that
+    /// The packet stream of the second output (`Checked::packet_rate`), and the name of that
     /// port.
     pub packets: Option<usize>,
     pub packets_port: Option<&'static str>,
@@ -1381,19 +1381,18 @@ impl<'a> Stage2<'a> {
         }
     }
 
-    /// The packet stream of the second output of node `idx`, behind its main stream: at most one
-    /// packet per input sample (a time step of a lane stream).
+    /// The packet stream of the second output of node `idx`, behind its main stream.
     fn packet_stream(&mut self, name: &str, idx: usize, factory: &dyn BlockFactory) {
-        let Some(n) = self.nodes.get(idx).filter(|n| n.checked.packet_output) else {
+        let Some(n) = self.nodes.get(idx) else {
             return;
         };
-        let (PlanDst::Stream(main), rate_in) = (n.dst, n.rate_in) else {
+        let (PlanDst::Stream(main), Some(rate)) = (n.dst, n.checked.packet_rate) else {
             return;
         };
         let Some((origin, delay_s)) = self.streams.get(main).map(|s| (s.origin, s.delay_s)) else {
             return;
         };
-        let s = self.new_stream(PortType::Packets, rate_in, origin, (1, 1));
+        let s = self.new_stream(PortType::Packets, rate, origin, (1, 1));
         if let Some(stream) = self.streams.get_mut(s) {
             stream.delay_s = delay_s;
         }

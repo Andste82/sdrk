@@ -444,12 +444,14 @@ impl Pipeline {
         let missing = start - expected;
         let tree_nodes = at(&self.inputs, ii)?.tree_nodes.len();
         let tree_streams = at(&self.inputs, ii)?.tree_streams.len();
-        // Missing samples per stream: the gap at the input, mapped with the nominal ratios.
+        // Missing samples per stream: the gap at the input, mapped by the reset nodes, which
+        // count from the end of the gap on.
         let input_stream = at(&self.inputs, ii)?.stream;
         *at_mut(&mut self.gap_scratch, input_stream)? = missing;
         for k in 0..tree_nodes {
             let ni = *at(&at(&self.inputs, ii)?.tree_nodes, k)?;
-            let n = at(&self.nodes, ni)?;
+            let n = at_mut(&mut self.nodes, ni)?;
+            n.node.reset();
             if let Dst::Stream(d) = n.dst {
                 let miss = *at(&self.gap_scratch, n.src)?;
                 let mapped = map_rel(n, at(&self.streams, n.src)?, at(&self.streams, d)?, miss);
@@ -470,7 +472,6 @@ impl Pipeline {
         for k in 0..tree_nodes {
             let ni = *at(&at(&self.inputs, ii)?.tree_nodes, k)?;
             let n = at_mut(&mut self.nodes, ni)?;
-            n.node.reset();
             n.consumed = 0;
             n.n0_in = at(&self.streams, n.src)?.origin_idx;
             if let Dst::Stream(d) = n.dst {

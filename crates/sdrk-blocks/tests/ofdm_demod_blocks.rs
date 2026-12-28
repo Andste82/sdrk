@@ -13,6 +13,7 @@
     clippy::indexing_slicing,
     clippy::panic,
     clippy::float_cmp,
+    clippy::large_stack_frames,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
@@ -683,7 +684,7 @@ fn ofdm_demod_rejects_parts_that_do_not_fit() {
                 subcarrier_demap: SubcarrierDemapConfig::dab_mode1(),
                 ..good
             },
-            "width",
+            "permutation",
         ),
         (
             OfdmDemodConfig {

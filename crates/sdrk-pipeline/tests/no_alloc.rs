@@ -142,18 +142,29 @@ fn a_node_with_two_outputs_does_not_allocate() {
         "nodes": {
             "cut": { "kind": "to_lanes", "params": { "preset": "dab_mode1" } },
             "fft": { "kind": "fft" },
+            "diff": { "kind": "differential_demod", "params": { "reset_on_frame": true } },
+            "ofdm": { "kind": "ofdm_demod", "params": { "preset": "dab_mode1" } },
+            "sum": { "kind": "moving_sum", "params": { "length": 504, "decimation": 5 } },
             "carriers": { "kind": "subcarrier_demap", "params": { "preset": "dab_mode1" } },
             "bits": { "kind": "symbol_demap", "params": { "preset": "dab_mode1" } }
         },
         "edges": [
             { "from": "iq", "to": "cut" },
             { "from": "cut", "to": "fft" },
-            { "from": "fft", "to": "carriers" },
+            { "from": "fft", "to": "diff" },
+            { "from": "diff", "to": "carriers" },
             { "from": "carriers", "to": "bits" },
             { "from": "carriers", "to": "frames", "from_port": "tags" },
-            { "from": "bits", "to": "soft" }
+            { "from": "bits", "to": "soft" },
+            { "from": "iq", "to": "ofdm" },
+            { "from": "ofdm", "to": "sum" },
+            { "from": "sum", "to": "sums" },
+            { "from": "ofdm", "to": "same_frames", "from_port": "tags" }
         ],
-        "outputs": { "soft": { "type": "stream" }, "frames": { "type": "packets" } }
+        "outputs": {
+            "soft": { "type": "stream" }, "frames": { "type": "packets" },
+            "sums": { "type": "stream" }, "same_frames": { "type": "packets" }
+        }
     });
     let mut pipeline = common::build(&spec.to_string());
     let input = vec![sdrk_kernels::C32::new(0.5, -0.25); 4096];
@@ -167,6 +178,8 @@ fn a_node_with_two_outputs_does_not_allocate() {
             pipeline.push("iq", InputData::C32(&input[..n])).unwrap();
             soft += pipeline.read_stream("soft", &mut bits).unwrap();
             frames += pipeline.read_packets("frames", &mut packets).unwrap();
+            pipeline.read_stream("sums", &mut bits).unwrap();
+            pipeline.read_packets("same_frames", &mut packets).unwrap();
         }
         (soft, frames)
     });

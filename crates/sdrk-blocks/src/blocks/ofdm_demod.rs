@@ -252,9 +252,21 @@ impl OfdmDemodConfig<'_> {
         u64::from(self.equalize == OfdmEqualize::Differential && !self.to_lanes.frame.is_empty())
     }
 
+    /// The active carriers of a symbol.
+    fn active(&self) -> Result<usize> {
+        match self.carriers().carriers(self.to_lanes.fft_size) {
+            // The width is the checked fft size; only the lcg asks for another.
+            Err(Error::InvalidParameter { name: "width", .. }) => Err(Error::InvalidParameter {
+                name: "permutation",
+                reason: "the modulus of the lcg is the fft size",
+            }),
+            other => other,
+        }
+    }
+
     /// Soft bits per symbol.
     fn step_bits(&self) -> Result<usize> {
-        let k = self.carriers().carriers(self.to_lanes.fft_size)?;
+        let k = self.active()?;
         Ok(k.saturating_mul(self.symbol_demap.constellation.bits_per_symbol()))
     }
 
@@ -284,7 +296,7 @@ impl OfdmDemodConfig<'_> {
                 "differential needs a symbol behind the reference symbol of a frame",
             );
         }
-        let k = self.carriers().carriers(self.to_lanes.fft_size)?;
+        let k = self.active()?;
         self.symbol_demap.validate()?;
         if self.symbol_demap.constellation.input_type() != PortType::C32 {
             return invalid("constellation", "the carriers of OFDM are complex");

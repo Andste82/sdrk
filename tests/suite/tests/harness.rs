@@ -831,6 +831,8 @@ fn registered_cases_have_unique_names_without_spaces() {
         "extremes_viterbi",
         "xcorr_fft_c32",
         "extremes_xcorr_fft",
+        "differential_detect_c32",
+        "extremes_differential_detect",
     ] {
         assert!(cases.iter().any(|c| c.name == name), "{name}");
     }

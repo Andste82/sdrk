@@ -105,9 +105,11 @@ impl Mul<C32> for Scalar {
 /// result must be the NaN of `re·im'`, the first term, as the `Reference` fixes it (K-mul-1):
 /// an addition commutes, and LLVM swapped the operands of the plain loop's `re·im' + im·re'` at
 /// AVX-512 (`sapphirerapids`: the NaN of `im·re'`, the specials case under SDE), while the sum
-/// of the two product arrays keeps its written order on every target (the specials case runs on
-/// every target of CI). The last samples are padded to a group, so that
-/// every sample takes the same form. Each group ends with [`block::end_block`], which keeps the
+/// of the two product arrays keeps its written order on every target with the order of the
+/// products of [`mul_group`] (#437). This rests on how LLVM forms and allocates the code, not on
+/// a guarantee of the language; the specials case of the suite checks it optimised in CI. The
+/// last samples are padded to a group, so that every sample takes the same form, the vector code
+/// of a whole group ([`mul_padded`]). Each group ends with [`block::end_block`], which keeps the
 /// loop vectorizer off the loop over the groups: it took that loop at `avx512` with a gather and
 /// a scatter per member of a group (#400, #404), while the runs of lanes that it takes without
 /// gathers deinterleave the samples and about halve the speed at `avx2` (K-mul-2).
@@ -127,7 +129,7 @@ fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
         for (d, s) in y.iter_mut().zip(br) {
             *d = *s;
         }
-        for (o, p) in or.iter_mut().zip(mul_group(&x, &y)) {
+        for (o, p) in or.iter_mut().zip(mul_padded(&x, &y)) {
             *o = p;
         }
     }
@@ -139,19 +141,38 @@ const MUL_GROUP: usize = BLOCK_8;
 
 /// One group of [`mul_c32`]: the products `re·re'`, `re·im'` and `im·im'`, `im·re'` of every
 /// sample, then the sums `re·re' - im·im'` and `re·im' + im·re'`.
+///
+/// The products are written in the order `re·im'`, `im·im'`, `im·re'`, `re·re'` (K-mul-2). The
+/// SLP vectorizer pairs `re·im'` with `re·re'` when `re·im'` comes before `im·re'`, so that the
+/// vector sum keeps `re·im'` first. At `sse2`, which has no `addsubps`, the two-address `addps` of
+/// that sum is commuted when the vector of its second operand (`im·im'`, `im·re'`) is computed
+/// after that of its first (`re·re'`, `re·im'`); with `re·re'` last it is not (#437).
 #[inline]
 fn mul_group(a: &[C32; MUL_GROUP], b: &[C32; MUL_GROUP]) -> [C32; MUL_GROUP] {
     let mut first = [C32::default(); MUL_GROUP];
     let mut second = [C32::default(); MUL_GROUP];
     for (((p, q), x), y) in first.iter_mut().zip(&mut second).zip(a).zip(b) {
-        *p = C32::new(x.re * y.re, x.re * y.im);
-        *q = C32::new(x.im * y.im, x.im * y.re);
+        let ri = x.re * y.im;
+        let ii = x.im * y.im;
+        let ir = x.im * y.re;
+        let rr = x.re * y.re;
+        *p = C32::new(rr, ri);
+        *q = C32::new(ii, ir);
     }
     let mut out = [C32::default(); MUL_GROUP];
     for ((o, p), q) in out.iter_mut().zip(&first).zip(&second) {
         *o = C32::new(p.re - q.re, p.im + q.im);
     }
     out
+}
+
+/// The padded last group of [`mul_c32`], out of line: inlined, the copies of the last samples
+/// into the padded arrays let LLVM compute the group in single lanes, whose two-address `addss`
+/// it commuted at `sse2` and `sse4.2` (the NaN of `im·re'`, #437). Out of line the group loads
+/// its arrays and takes the vector code of a whole group; one call per call of the kernel.
+#[inline(never)]
+fn mul_padded(a: &[C32; MUL_GROUP], b: &[C32; MUL_GROUP]) -> [C32; MUL_GROUP] {
+    mul_group(a, b)
 }
 
 /// The `Q15` product of the numeric conventions in `i32`: `|a·b| <= 2^30`, so the rounding term

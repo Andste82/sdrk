@@ -80,7 +80,7 @@ fn the_kinds_are_registered() {
     let f = registry.factory("symbol_demap").unwrap();
     assert!(f.kernels().is_empty());
     assert_eq!(f.description().kind, "symbol_demap");
-    assert_eq!(registry.descriptions().count(), 92);
+    assert_eq!(registry.descriptions().count(), 95);
 }
 
 #[test]
@@ -253,6 +253,7 @@ fn the_chain_equals_the_blocks_and_scale_changes_at_run_time() {
     let symbol_demap_cfg = SymbolDemapConfig {
         constellation: SymbolDemapConstellation::Qpsk,
         scale: 2.0,
+        ..SymbolDemapConfig::default()
     };
     let mut slice =
         SymbolDemapBlock::<C32, VecStorage>::new(&symbol_demap_cfg, r, &mut VecStorage).unwrap();

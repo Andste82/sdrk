@@ -791,6 +791,8 @@ pub(crate) struct NodeRt {
     /// upstream node, so `n0_in` is not added to it and the index maps to itself.
     pub(crate) packets_in: bool,
     pub(crate) dst: Dst,
+    /// The packet stream of the second output (`tags` of `subcarrier_demap`).
+    pub(crate) packets: Option<usize>,
     /// Output elements per input element (`num`, `den`).
     pub(crate) ratio: (u64, u64),
     /// Bit `i` is set when the run-time parameter `i` of the description was changed.
@@ -987,6 +989,77 @@ fn step_stream(
         *at_mut(&mut ss.readers, n.slot)? += p.consumed;
         p
     };
+    Ok(Some((p, 0)))
+}
+
+/// Runs a node that writes a stream and packets beside it once. `None` if its stream has no room;
+/// a full packet stream shows as a call without progress. The packets carry the index of the
+/// block's output count, which moves to the index domain of the stream.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+)]
+fn step_with_packets(
+    n: &mut NodeRt,
+    streams: &mut [Stream],
+    d: usize,
+    avail: usize,
+    direct: Option<(&InputData<'_>, usize)>,
+) -> Result<Option<(Progress, usize)>> {
+    let k = n
+        .packets
+        .ok_or_else(|| internal("node without a packet stream"))?;
+    let needed = (avail as u128)
+        .saturating_mul(u128::from(n.ratio.0))
+        .div_ceil(u128::from(n.ratio.1.max(1)))
+        .saturating_add(4);
+    let needed = usize::try_from(needed).unwrap_or(usize::MAX);
+    for (stream, room) in [(d, needed), (k, avail)] {
+        let s = at_mut(streams, stream)?;
+        if s.cap().saturating_sub(s.end) < room {
+            s.compact();
+        }
+    }
+    // The source is written before the stream and the stream before its packets, so they lie in
+    // this order.
+    let (head, tail) = streams
+        .split_at_mut_checked(d)
+        .ok_or_else(|| internal("stream split"))?;
+    let (ds, ks) = pair_mut(tail, 0, k.saturating_sub(d))?;
+    if ds.end >= ds.cap() {
+        return Ok(None);
+    }
+    let input = if let Some((data, off)) = direct {
+        data.view(off, avail)
+    } else {
+        let ss = at(head, n.src)?;
+        let pos = *at(&ss.readers, n.slot)?;
+        ss.buf.view(pos..pos + avail)
+    }
+    .ok_or_else(|| internal("input view"))?;
+    let out = ds
+        .buf
+        .view_mut(ds.end..ds.cap())
+        .ok_or_else(|| internal("output view"))?;
+    let Some(NodeOutput::Packets(packets)) = ks.buf.view_mut(ks.end..ks.cap()) else {
+        return Err(internal("packet view"));
+    };
+    let (p, written) = n
+        .node
+        .process_with_packets(input, out, packets)
+        .map_err(|e| block_error(&n.name, e))?;
+    if p.consumed > avail || ds.end + p.produced > ds.cap() || ks.end + written > ks.cap() {
+        return Err(internal("block reported impossible progress"));
+    }
+    ks.buf.shift_packets(ks.end..ks.end + written, n.n0_out);
+    ks.end += written;
+    ks.total_el += written as u64;
+    ds.end += p.produced;
+    ds.total_el += p.produced as u64;
+    n.consumed += p.consumed as u64;
+    if direct.is_none() {
+        *at_mut(&mut at_mut(head, n.src)?.readers, n.slot)? += p.consumed;
+    }
     Ok(Some((p, 0)))
 }
 
@@ -1376,6 +1449,9 @@ impl Pipeline {
         let progress = match n.dst {
             Dst::Stream(d) if n.clocked => step_clocked(n, streams, d, avail)?,
             Dst::Stream(d) if n.src_b.is_some() => step_pair(n, streams, d, avail)?,
+            Dst::Stream(d) if n.packets.is_some() => {
+                step_with_packets(n, streams, d, avail, direct)?
+            }
             Dst::Stream(d) => step_stream(n, streams, d, avail, direct)?,
             Dst::Frames(oi) => step_frames(n, streams, at_mut(outputs, oi)?, avail, direct)?,
         };

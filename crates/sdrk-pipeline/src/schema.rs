@@ -79,6 +79,11 @@ fn param_schema(p: &ParamDesc) -> Value {
                 ]),
             );
         }
+        ParamKind::Structured(shape) => {
+            if let Value::Object(fields) = crate::structured::schema(shape) {
+                m.extend(fields);
+            }
+        }
         _ => {}
     }
     m.insert("description".into(), json!(text));

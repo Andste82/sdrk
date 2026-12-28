@@ -66,6 +66,7 @@ fn two_stations_no_crosstalk() {
                 from,
                 to,
                 port: None,
+                from_port: None,
             });
         }
         spec.outputs

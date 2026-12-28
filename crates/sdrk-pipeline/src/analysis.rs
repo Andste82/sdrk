@@ -65,7 +65,18 @@ pub(crate) struct PlanNode {
     /// The stream of port `b` of a two-input node.
     pub src_b: Option<usize>,
     pub dst: PlanDst,
+    /// The packet stream of the second output (`Checked::packet_output`), and the name of that
+    /// port.
+    pub packets: Option<usize>,
+    pub packets_port: Option<&'static str>,
     pub rate_in: Rate,
+}
+
+impl PlanNode {
+    /// Whether the node writes the stream `sid`.
+    pub(crate) fn writes(&self, sid: usize) -> bool {
+        self.dst == PlanDst::Stream(sid) || self.packets == Some(sid)
+    }
 }
 
 /// A linear buffer shared by the readers of one source.
@@ -662,7 +673,7 @@ pub(crate) struct OutPath {
 
 /// The node that writes the stream `sid`.
 pub(crate) fn producer_of(nodes: &[PlanNode], sid: usize) -> Option<usize> {
-    nodes.iter().position(|n| n.dst == PlanDst::Stream(sid))
+    nodes.iter().position(|n| n.writes(sid))
 }
 
 /// The nodes from the pipeline input to the stream `sid` in processing order, following port
@@ -741,7 +752,7 @@ pub(crate) fn output_paths(
             }
         };
         while let Some(sid) = cur {
-            match nodes.iter().position(|n| n.dst == PlanDst::Stream(sid)) {
+            match producer_of(nodes, sid) {
                 Some(k) => {
                     chain.push(k);
                     cur = nodes.get(k).map(|n| n.src);
@@ -771,7 +782,11 @@ pub(crate) fn output_unit_rate(
     streams: &[PlanStream],
 ) -> Option<Rate> {
     match out.source {
-        OutSource::Stream(sid) => streams.get(sid).map(|s| s.rate),
+        // The packets beside a stream are counted in the samples of that stream.
+        OutSource::Stream(sid) => match nodes.iter().find(|n| n.packets == Some(sid)) {
+            Some(n) => Some(n.checked.rate_out),
+            None => streams.get(sid).map(|s| s.rate),
+        },
         OutSource::Frames { .. } => path
             .nodes
             .last()
@@ -881,6 +896,8 @@ struct Stage2<'a> {
     /// Index of the edge that feeds each input port of each node, and each output (port `a`).
     incoming: BTreeMap<(&'a str, PortName), usize>,
     produced: BTreeMap<String, Produced>,
+    /// The packet stream of the second output of a node that has one.
+    packets: BTreeMap<String, usize>,
 }
 
 impl<'a> Stage2<'a> {
@@ -901,6 +918,7 @@ impl<'a> Stage2<'a> {
             outputs: Vec::new(),
             incoming: BTreeMap::new(),
             produced: BTreeMap::new(),
+            packets: BTreeMap::new(),
         }
     }
 
@@ -965,6 +983,7 @@ impl<'a> Stage2<'a> {
             let to_ok = self.endpoint_ok(k, "to", &edge.to);
             if from_ok {
                 outgoing.insert(edge.from.as_str());
+                self.edge_source_port(k, edge);
             }
             if from_ok && to_ok {
                 let port = self.edge_port(k, edge);
@@ -992,6 +1011,84 @@ impl<'a> Stage2<'a> {
             );
         }
         self.unconnected(&outgoing);
+    }
+
+    /// Reports an edge from an output port that the source does not have.
+    fn edge_source_port(&mut self, k: usize, edge: &crate::model::EdgeSpec) {
+        let Some(port) = edge.from_port.as_deref() else {
+            return;
+        };
+        let message = match self
+            .spec
+            .nodes
+            .get(&edge.from)
+            .map(|n| self.registry.factory(&n.kind))
+        {
+            None => format!(
+                "`{}` is an input and has no output ports; leave `from_port` out",
+                edge.from
+            ),
+            // The unknown kind is reported by the structure check.
+            Some(None) => return,
+            Some(Some(factory)) => {
+                let outputs = factory.description().outputs;
+                if outputs.iter().any(|p| p.name == port) {
+                    return;
+                }
+                let names: Vec<&str> = outputs.iter().map(|p| p.name).collect();
+                format!(
+                    "`{}` has no output port `{port}`; it has: {}",
+                    edge.from,
+                    names.join(", ")
+                )
+            }
+        };
+        self.report.error(
+            format!("edges[{k}].from_port"),
+            DiagCode::UnknownPort,
+            message,
+        );
+    }
+
+    /// What the edge `k` carries: what its source produces at the output port it names.
+    fn produced_at(&mut self, k: usize) -> Produced {
+        let Some(edge) = self.spec.edges.get(k) else {
+            return Produced::Failed;
+        };
+        let main = self
+            .produced
+            .get(&edge.from)
+            .copied()
+            .unwrap_or(Produced::Failed);
+        let second = edge.from_port.as_deref().is_some_and(|port| {
+            self.spec
+                .nodes
+                .get(&edge.from)
+                .and_then(|n| self.registry.factory(&n.kind))
+                .is_some_and(|f| {
+                    f.description()
+                        .outputs
+                        .first()
+                        .is_some_and(|p| p.name != port)
+                })
+        });
+        if !second || matches!(main, Produced::Failed) {
+            return main;
+        }
+        if let Some(&s) = self.packets.get(&edge.from) {
+            return Produced::Stream(s);
+        }
+        let message = format!(
+            "`{}` writes nothing to `{}` with these parameters",
+            edge.from,
+            edge.from_port.as_deref().unwrap_or_default()
+        );
+        self.report.error(
+            format!("edges[{k}].from_port"),
+            DiagCode::UnknownPort,
+            message,
+        );
+        Produced::Failed
     }
 
     /// The port an edge feeds. An edge to a port that the destination does not have is reported
@@ -1211,6 +1308,8 @@ impl<'a> Stage2<'a> {
                     src,
                     src_b: None,
                     dst: PlanDst::Stream(usize::MAX),
+                    packets: None,
+                    packets_port: None,
                     rate_in,
                 });
                 Some(self.nodes.len() - 1)
@@ -1280,6 +1379,29 @@ impl<'a> Stage2<'a> {
                 Some(Produced::Stream(s))
             }
         }
+    }
+
+    /// The packet stream of the second output of node `idx`, behind its main stream: at most one
+    /// packet per input sample (a time step of a lane stream).
+    fn packet_stream(&mut self, name: &str, idx: usize, factory: &dyn BlockFactory) {
+        let Some(n) = self.nodes.get(idx).filter(|n| n.checked.packet_output) else {
+            return;
+        };
+        let (PlanDst::Stream(main), rate_in) = (n.dst, n.rate_in) else {
+            return;
+        };
+        let Some((origin, delay_s)) = self.streams.get(main).map(|s| (s.origin, s.delay_s)) else {
+            return;
+        };
+        let s = self.new_stream(PortType::Packets, rate_in, origin, (1, 1));
+        if let Some(stream) = self.streams.get_mut(s) {
+            stream.delay_s = delay_s;
+        }
+        if let Some(n) = self.nodes.get_mut(idx) {
+            n.packets = Some(s);
+            n.packets_port = factory.description().outputs.get(1).map(|p| p.name);
+        }
+        self.packets.insert(name.to_string(), s);
     }
 
     /// Bytes per sample of the raw output of a `convert_out` node.
@@ -1427,12 +1549,7 @@ impl<'a> Stage2<'a> {
     ) -> Option<usize> {
         let spec = self.spec;
         let edge = spec.edges.get(k)?;
-        match self
-            .produced
-            .get(&edge.from)
-            .copied()
-            .unwrap_or(Produced::Failed)
-        {
+        match self.produced_at(k) {
             Produced::Failed => None,
             Produced::Frames { .. } => {
                 self.report.error(
@@ -1722,6 +1839,9 @@ impl<'a> Stage2<'a> {
             }
         }
         let result = idx.and_then(|i| self.finish_node(i));
+        if let Some(i) = idx {
+            self.packet_stream(name, i, factory);
+        }
         self.produced
             .insert(name.to_string(), result.unwrap_or(Produced::Failed));
     }
@@ -1778,19 +1898,15 @@ impl<'a> Stage2<'a> {
     fn attach_outputs(&mut self) {
         let spec = self.spec;
         for (name, output) in &spec.outputs {
-            let Some(edge) = self
+            let Some((k, edge)) = self
                 .incoming
                 .get(&(name.as_str(), PortName::A))
-                .and_then(|&k| spec.edges.get(k))
+                .and_then(|&k| spec.edges.get(k).map(|e| (k, e)))
             else {
                 continue;
             };
             let path = join("outputs", name);
-            let produced = self
-                .produced
-                .get(&edge.from)
-                .copied()
-                .unwrap_or(Produced::Failed);
+            let produced = self.produced_at(k);
             let packets = match produced {
                 Produced::Stream(s) => self
                     .streams

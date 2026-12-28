@@ -78,6 +78,7 @@ fn burst_timing_loopback() {
         from: "tune".into(),
         to: "iq".into(),
         port: None,
+        from_port: None,
     });
     spec.outputs.insert(
         "iq".into(),

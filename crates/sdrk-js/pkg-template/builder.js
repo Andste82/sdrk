@@ -25,7 +25,7 @@ const OUTPUT_ORDER = [
   "underrun",
   "description",
 ];
-const EDGE_ORDER = ["from", "to", "port"];
+const EDGE_ORDER = ["from", "to", "port", "from_port"];
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -124,10 +124,14 @@ export class FlowBuilder {
 
   /**
    * Connects `from` (an input or a node) to `to` (a node or an output). `port` names the input
-   * port of a node with two inputs ("a", the default, or "b").
+   * port of a node with two inputs ("a", the default, or "b"), `fromPort` the output port of a
+   * node with two outputs ("tags" of `subcarrier_demap`; the first one by default).
    */
-  edge(from, to, port) {
-    this.#edges.push(port === undefined ? { from, to } : { from, to, port });
+  edge(from, to, port, fromPort) {
+    const edge = { from, to };
+    if (port !== undefined) edge.port = port;
+    if (fromPort !== undefined) edge.from_port = fromPort;
+    this.#edges.push(edge);
     return this;
   }
 

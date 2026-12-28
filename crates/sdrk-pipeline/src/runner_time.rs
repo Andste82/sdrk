@@ -455,6 +455,10 @@ impl Pipeline {
                 let mapped = map_rel(n, at(&self.streams, n.src)?, at(&self.streams, d)?, miss);
                 *at_mut(&mut self.gap_scratch, d)? = mapped;
             }
+            // Packets beside a stream are not sent for missing samples.
+            if let Some(k) = n.packets {
+                *at_mut(&mut self.gap_scratch, k)? = 0;
+            }
         }
         for k in 0..tree_streams {
             let si = *at(&at(&self.inputs, ii)?.tree_streams, k)?;

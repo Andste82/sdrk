@@ -43,11 +43,9 @@ pub const MAX_PACKET_BYTES: usize = 256;
 
 /// Flags of a [`Packet`].
 ///
-/// Bits 0 to 3 and bit 16 are defined by SDRk (the constants below; bits 4 to 15 are
-/// reserved). Bit 16 is [`CONTINUED`](Self::CONTINUED) on the streams of the producers that cut
-/// long payloads into fragments (see the [module documentation](self)); bits 16 to 31 of every
-/// other stream, and bits 17 to 31 of a fragmenting one, are free for a protocol and are
-/// documented by the decoder that sets them.
+/// Bits 0 to 15 belong to SDRk: bits 0 to 4 are the constants below, bits 5 to 15 are reserved.
+/// They mean the same on every stream, so every reader can interpret them. Bits 16 to 31 are
+/// free for a protocol and are documented by the decoder that sets them.
 ///
 /// ```
 /// use sdrk_proto::PacketFlags;
@@ -72,9 +70,9 @@ impl PacketFlags {
     /// The packet was cut short.
     pub const TRUNCATED: Self = Self(8);
     /// The payload continues in the next packet of the same index: a fragment of a payload
-    /// longer than [`MAX_PACKET_BYTES`], every one but the last (bit 16; see the
+    /// longer than [`MAX_PACKET_BYTES`], every one but the last (bit 4; see the
     /// [module documentation](self)).
-    pub const CONTINUED: Self = Self(1 << 16);
+    pub const CONTINUED: Self = Self(1 << 4);
 
     /// The raw bits.
     pub const fn bits(self) -> u32 {

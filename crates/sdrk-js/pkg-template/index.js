@@ -30,7 +30,7 @@ export const PacketFlags = Object.freeze({
   CrcFail: 2,
   Corrected: 4,
   Truncated: 8,
-  Continued: 65536,
+  Continued: 16,
 });
 
 /** A module with one function that uses a v128 instruction: valid only with SIMD128. */

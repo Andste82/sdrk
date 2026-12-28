@@ -2,8 +2,7 @@
 //! `MAX_PACKET_BYTES` with the same index, every one but the last flagged `CONTINUED`, and
 //! `packet::Assembler` joins them again; a lost fragment that ends a payload drops it and
 //! counts it, and with an expected length so does a lost first or middle fragment; `CONTINUED`
-//! keeps the bit of the earlier `pulses::CONTINUED` (bit 16), so the packets of `pulses` are
-//! unchanged on the wire.
+//! is bit 4, and the bytes of the packets of `pulses` are unchanged.
 
 #![allow(
     clippy::unwrap_used,
@@ -108,8 +107,8 @@ fn a_lost_fragment_drops_its_payload_and_is_counted() {
 }
 
 #[test]
-fn pulses_packets_are_unchanged_on_the_wire() {
-    assert_eq!(PacketFlags::CONTINUED.bits(), 1 << 16);
+fn pulses_packets_keep_their_bytes_and_flag_continued_on_bit_4() {
+    assert_eq!(PacketFlags::CONTINUED.bits(), 1 << 4);
     let mut rng = Pcg32::new(SEED, 2);
     let header = Header {
         modulation: Modulation::Ook,
@@ -129,14 +128,14 @@ fn pulses_packets_are_unchanged_on_the_wire() {
         .collect::<Result<_, _>>()
         .unwrap();
     assert_eq!(parts.len(), 3);
-    // Each packet is the encoding of its pairs with the header; CONTINUED is bit 16 of the
+    // Each packet is the encoding of its pairs with the header; CONTINUED is bit 4 of the
     // flags of every packet but the last.
     for (i, p) in parts.iter().enumerate() {
         let part = &pairs[i * MAX_PAIRS..((i + 1) * MAX_PAIRS).min(pairs.len())];
         let mut want = vec![0u8; pulses::payload_len(part.len())];
         let n = pulses::encode(&header, part, &mut want).unwrap();
         assert_eq!(p.data(), &want[..n]);
-        assert_eq!(p.flags.bits() >> 16 & 1, u32::from(i + 1 < parts.len()));
+        assert_eq!(p.flags.bits() >> 4 & 1, u32::from(i + 1 < parts.len()));
     }
     let mut asm = Assembler::with_header(vec![0u8; pulses::payload_len(pairs.len())], HEADER_BYTES);
     let mut joined = None;

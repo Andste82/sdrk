@@ -144,10 +144,11 @@ impl ChannelSelectConfig {
 ///     })
 ///     .collect();
 /// let mut lanes = vec![C32::default(); 16 * 128]; // buffer 1: 128 steps of 16 lanes
-/// let p = chan.process(&input, LanesMut::new(&mut lanes, 16)?)?;
+/// let mut tags = [0; 128]; // and the tag of every step
+/// let p = chan.process(&input, LanesMut::new(&mut lanes, &mut tags, 16)?)?;
 /// assert_eq!(p.produced, 128);
 /// let mut out = vec![C32::default(); 128]; // buffer 2: the channel below the centre
-/// below.process(LanesRef::new(&lanes, 16)?, &mut out)?;
+/// below.process(LanesRef::new(&lanes, &tags, 16)?, &mut out)?;
 /// // After the filter has settled the channel carries the tone at full level.
 /// assert!((out[127].norm_sqr() - 1.0).abs() < 1e-3);
 /// # Ok::<(), Box<dyn std::error::Error>>(())

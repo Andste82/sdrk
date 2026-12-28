@@ -495,15 +495,21 @@ impl Ports for Packets {
 /// time steps on that port, and [`Ports::ref_len`], [`Ports::mut_len`], [`Ports::ref_skip`]
 /// and [`Ports::mut_skip`] count and skip whole steps.
 ///
+/// Every step carries a tag, a `u32`: bit 31 ([`LANE_TAG_FRAME_START`]) marks the first step of
+/// a frame, the bits 0 to 15 ([`LANE_TAG_INDEX_MASK`]) are the index of the step within its
+/// frame, the others are 0. A producer that knows no frame writes 0; a block with a lane input
+/// and a lane output passes the tag of its input step unchanged unless its description says
+/// otherwise.
+///
 /// ```
 /// use sdrk_kernels::C32;
 /// use sdrk_blocks::{Lanes, LanesRef, Ports};
 /// assert_eq!(<Lanes<C32> as Ports>::COUNT, 1);
 /// let data = [C32::new(1.0, 0.0); 12];
-/// let view = LanesRef::new(&data, 4)?;
+/// let view = LanesRef::new(&data, &[0, 1, 2], 4)?;
 /// assert_eq!(<Lanes<C32> as Ports>::ref_len(&view), 3);
 /// let rest = <Lanes<C32> as Ports>::ref_skip(view, 2);
-/// assert_eq!((rest.steps(), rest.data().len()), (1, 4));
+/// assert_eq!((rest.steps(), rest.data().len(), rest.tags()), (1, 4, &[2][..]));
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 ///
@@ -524,8 +530,21 @@ impl Ports for Packets {
 /// ```
 pub struct Lanes<T: StreamElem>(core::marker::PhantomData<T>);
 
-/// Checks the shape of a lane view: `width >= 1` and `len` a multiple of `width`.
-fn lane_shape(len: usize, width: usize) -> Result<()> {
+/// The bit of a lane step tag that marks the first step of a frame.
+///
+/// ```
+/// use sdrk_blocks::{LANE_TAG_FRAME_START, LANE_TAG_INDEX_MASK};
+/// let tag = LANE_TAG_FRAME_START | 5;
+/// assert_eq!((tag >> 31, tag & LANE_TAG_INDEX_MASK), (1, 5));
+/// ```
+pub const LANE_TAG_FRAME_START: u32 = 1 << 31;
+
+/// The bits of a lane step tag that hold the index of the step within its frame.
+pub const LANE_TAG_INDEX_MASK: u32 = 0xFFFF;
+
+/// Checks the shape of a lane view: `width >= 1`, `len` a multiple of `width` and one tag per
+/// step.
+fn lane_shape(len: usize, tags: usize, width: usize) -> Result<()> {
     if width == 0 {
         return Err(crate::Error::InvalidParameter {
             name: "width",
@@ -538,6 +557,12 @@ fn lane_shape(len: usize, width: usize) -> Result<()> {
             got: len,
         }));
     }
+    if tags != len / width {
+        return Err(crate::Error::Core(sdrk_core::Error::LengthMismatch {
+            expected: len / width,
+            got: tags,
+        }));
+    }
     Ok(())
 }
 
@@ -547,36 +572,40 @@ fn lane_range(i: usize, width: usize) -> Option<core::ops::Range<usize>> {
     Some(start..start.checked_add(width)?)
 }
 
-/// The read-only view of a [`Lanes`] port: whole time steps of `width` values each, step-major.
+/// The read-only view of a [`Lanes`] port: whole time steps of `width` values each, step-major,
+/// with one tag per step.
 ///
 /// ```
 /// use sdrk_kernels::C32;
 /// use sdrk_blocks::LanesRef;
 /// let data: Vec<C32> = (0..8).map(|i| C32::new(i as f32, 0.0)).collect();
-/// let view = LanesRef::new(&data, 4)?;
+/// let view = LanesRef::new(&data, &[7, 8], 4)?;
 /// assert_eq!((view.width(), view.steps()), (4, 2));
 /// assert_eq!(view.step(1).unwrap()[0], C32::new(4.0, 0.0));
+/// assert_eq!(view.tags(), [7, 8]);
 /// assert!(view.step(2).is_none());
-/// // A length that is not a multiple of the width, or width 0, is rejected.
-/// assert!(LanesRef::new(&data[..7], 4).is_err());
-/// assert!(LanesRef::new(&data, 0).is_err());
+/// // A length that is not a multiple of the width, width 0 or a missing tag is rejected.
+/// assert!(LanesRef::new(&data[..7], &[0, 0], 4).is_err());
+/// assert!(LanesRef::new(&data, &[], 0).is_err());
+/// assert!(LanesRef::new(&data, &[0], 4).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy)]
 pub struct LanesRef<'a, T> {
     data: &'a [T],
+    tags: &'a [u32],
     width: usize,
 }
 
 impl<'a, T> LanesRef<'a, T> {
-    /// A view of `data` as steps of `width` lanes.
+    /// A view of `data` as steps of `width` lanes, step `i` with the tag `tags[i]`.
     ///
     /// # Errors
     /// `InvalidParameter` (`width`) for width 0, `LengthMismatch` if `data.len()` is not a
-    /// multiple of `width`.
-    pub fn new(data: &'a [T], width: usize) -> Result<Self> {
-        lane_shape(data.len(), width)?;
-        Ok(Self { data, width })
+    /// multiple of `width` or `tags.len()` is not the number of steps.
+    pub fn new(data: &'a [T], tags: &'a [u32], width: usize) -> Result<Self> {
+        lane_shape(data.len(), tags.len(), width)?;
+        Ok(Self { data, tags, width })
     }
 
     /// Number of lanes (values per step).
@@ -594,42 +623,52 @@ impl<'a, T> LanesRef<'a, T> {
         self.data
     }
 
+    /// The tags, one per step (see [`Lanes`]).
+    pub fn tags(&self) -> &'a [u32] {
+        self.tags
+    }
+
     /// The `width` values of step `i` (lane 0 first); `None` past the last step.
     pub fn step(&self, i: usize) -> Option<&'a [T]> {
         self.data.get(lane_range(i, self.width)?)
     }
 }
 
-/// The writable view of a [`Lanes`] port: room for whole time steps of `width` values each.
+/// The writable view of a [`Lanes`] port: room for whole time steps of `width` values each and
+/// for one tag per step.
 ///
 /// ```
 /// use sdrk_kernels::C32;
 /// use sdrk_blocks::LanesMut;
 /// let mut data = [C32::default(); 8];
-/// let mut view = LanesMut::new(&mut data, 4)?;
+/// let mut tags = [0; 2];
+/// let mut view = LanesMut::new(&mut data, &mut tags, 4)?;
 /// assert_eq!(view.steps(), 2);
+/// view.tags_mut()[1] = 1;
 /// view.step_mut(1).unwrap()[3] = C32::new(1.0, 0.0);
 /// view.data_mut()[0] = C32::new(2.0, 0.0);
 /// assert_eq!(view.step(1).unwrap()[3], C32::new(1.0, 0.0));
 /// assert_eq!(data[0], C32::new(2.0, 0.0));
 /// assert_eq!(data[7], C32::new(1.0, 0.0));
+/// assert_eq!(tags, [0, 1]);
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug)]
 pub struct LanesMut<'a, T> {
     data: &'a mut [T],
+    tags: &'a mut [u32],
     width: usize,
 }
 
 impl<'a, T> LanesMut<'a, T> {
-    /// A writable view of `data` as steps of `width` lanes.
+    /// A writable view of `data` as steps of `width` lanes, the tag of step `i` in `tags[i]`.
     ///
     /// # Errors
     /// `InvalidParameter` (`width`) for width 0, `LengthMismatch` if `data.len()` is not a
-    /// multiple of `width`.
-    pub fn new(data: &'a mut [T], width: usize) -> Result<Self> {
-        lane_shape(data.len(), width)?;
-        Ok(Self { data, width })
+    /// multiple of `width` or `tags.len()` is not the number of steps.
+    pub fn new(data: &'a mut [T], tags: &'a mut [u32], width: usize) -> Result<Self> {
+        lane_shape(data.len(), tags.len(), width)?;
+        Ok(Self { data, tags, width })
     }
 
     /// Number of lanes (values per step).
@@ -650,6 +689,24 @@ impl<'a, T> LanesMut<'a, T> {
     /// All values, step-major, writable.
     pub fn data_mut(&mut self) -> &mut [T] {
         self.data
+    }
+
+    /// The tags, one per step (see [`Lanes`]).
+    pub fn tags(&self) -> &[u32] {
+        self.tags
+    }
+
+    /// The tags, writable.
+    pub fn tags_mut(&mut self) -> &mut [u32] {
+        self.tags
+    }
+
+    /// Step `i` for writing: its values and its tag; `None` past the last step.
+    pub fn step_and_tag_mut(&mut self, i: usize) -> Option<(&mut [T], &mut u32)> {
+        Some((
+            self.data.get_mut(lane_range(i, self.width)?)?,
+            self.tags.get_mut(i)?,
+        ))
     }
 
     /// The `width` values of step `i`; `None` past the last step.
@@ -677,18 +734,21 @@ impl<T: StreamElem> Ports for Lanes<T> {
     fn ref_skip(view: Self::Ref<'_>, n: usize) -> Self::Ref<'_> {
         LanesRef {
             data: skip_ref(view.data, n.saturating_mul(view.width)),
+            tags: skip_ref(view.tags, n),
             width: view.width,
         }
     }
     fn mut_skip(view: Self::Mut<'_>, n: usize) -> Self::Mut<'_> {
         LanesMut {
             data: skip_mut(view.data, n.saturating_mul(view.width)),
+            tags: skip_mut(view.tags, n),
             width: view.width,
         }
     }
     fn mut_reborrow<'a>(view: &'a mut Self::Mut<'_>) -> Self::Mut<'a> {
         LanesMut {
             data: &mut *view.data,
+            tags: &mut *view.tags,
             width: view.width,
         }
     }

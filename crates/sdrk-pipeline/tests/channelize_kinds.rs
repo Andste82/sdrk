@@ -155,16 +155,18 @@ fn signal(n: usize) -> Vec<C32> {
 fn reference(x: &[C32], channels: &[i64]) -> Vec<Vec<C32>> {
     let mut chan = ChannelizeBlock::new(&ChannelizeConfig::default(), &mut VecStorage).unwrap();
     let mut lanes = vec![C32::default(); x.len() / 8 * 16];
+    let mut tags = vec![0; x.len() / 8];
     let p = chan
-        .process(x, LanesMut::new(&mut lanes, 16).unwrap())
+        .process(x, LanesMut::new(&mut lanes, &mut tags, 16).unwrap())
         .unwrap();
     lanes.truncate(p.produced * 16);
+    tags.truncate(p.produced);
     channels
         .iter()
         .map(|&channel| {
             let mut sel = ChannelSelectBlock::new(&ChannelSelectConfig { channel }, 16).unwrap();
             let mut out = vec![C32::default(); p.produced];
-            sel.process(LanesRef::new(&lanes, 16).unwrap(), &mut out)
+            sel.process(LanesRef::new(&lanes, &tags, 16).unwrap(), &mut out)
                 .unwrap();
             out
         })

@@ -11,8 +11,8 @@
 )]
 
 use sdrk_blocks::{
-    Block, BlockDescription, BlockTiming, Error, LaneElem, Lanes, LanesMut, LanesRef, ParamValue,
-    PortDesc, PortType, Ports,
+    Block, BlockDescription, BlockTiming, Error, LANE_TAG_FRAME_START, LANE_TAG_INDEX_MASK,
+    LaneElem, Lanes, LanesMut, LanesRef, ParamValue, PortDesc, PortType, Ports,
 };
 use sdrk_kernels::{C32, Delay, Progress, Ratio, RatioKind};
 
@@ -102,11 +102,11 @@ fn a_lane_port_is_one_port() {
 fn the_views_reject_a_width_of_zero_and_a_partial_step() {
     let data = values(12);
     assert!(matches!(
-        LanesRef::new(&data, 0),
+        LanesRef::new(&data, &[], 0),
         Err(Error::InvalidParameter { name: "width", .. })
     ));
     assert_eq!(
-        LanesRef::new(&data[..11], 4).unwrap_err(),
+        LanesRef::new(&data[..11], &[0; 3], 4).unwrap_err(),
         Error::Core(sdrk_core::Error::LengthMismatch {
             expected: 12,
             got: 11
@@ -114,22 +114,33 @@ fn the_views_reject_a_width_of_zero_and_a_partial_step() {
     );
     let mut room = values(12);
     assert!(matches!(
-        LanesMut::new(&mut room, 0),
+        LanesMut::new(&mut room, &mut [], 0),
         Err(Error::InvalidParameter { name: "width", .. })
     ));
     assert!(matches!(
-        LanesMut::new(&mut room[..10], 4),
+        LanesMut::new(&mut room[..10], &mut [0; 3], 4),
         Err(Error::Core(sdrk_core::Error::LengthMismatch { .. }))
     ));
+    // One tag per step.
+    let missing = Error::Core(sdrk_core::Error::LengthMismatch {
+        expected: 3,
+        got: 2,
+    });
+    assert_eq!(LanesRef::new(&data, &[0; 2], 4).unwrap_err(), missing);
+    assert_eq!(
+        LanesMut::new(&mut room, &mut [0; 2], 4).unwrap_err(),
+        missing
+    );
     // Empty data is zero steps of any width; width 1 is a plain stream.
-    assert_eq!(LanesRef::new(&data[..0], 16).unwrap().steps(), 0);
-    assert_eq!(LanesRef::new(&data, 1).unwrap().steps(), 12);
+    assert_eq!(LanesRef::new(&data[..0], &[], 16).unwrap().steps(), 0);
+    assert_eq!(LanesRef::new(&data, &[0; 12], 1).unwrap().steps(), 12);
 }
 
 #[test]
 fn steps_and_step_i_are_whole_steps() {
     let data = values(12);
-    let view = LanesRef::new(&data, 3).unwrap();
+    let view = LanesRef::new(&data, &[5, 6, 7, 8], 3).unwrap();
+    assert_eq!(view.tags(), [5, 6, 7, 8]);
     assert_eq!((view.width(), view.steps()), (3, 4));
     assert_eq!(view.data(), &data[..]);
     for i in 0..4 {
@@ -139,7 +150,8 @@ fn steps_and_step_i_are_whole_steps() {
     assert!(view.step(usize::MAX).is_none());
 
     let mut room = vec![C32::default(); 12];
-    let mut out = LanesMut::new(&mut room, 3).unwrap();
+    let mut tags = [0; 4];
+    let mut out = LanesMut::new(&mut room, &mut tags, 3).unwrap();
     assert_eq!((out.width(), out.steps()), (3, 4));
     for i in 0..4 {
         out.step_mut(i)
@@ -150,17 +162,26 @@ fn steps_and_step_i_are_whole_steps() {
     assert_eq!(out.step(2).unwrap(), &data[6..9]);
     assert_eq!(out.data(), &data[..]);
     out.data_mut()[11] = C32::new(7.0, 7.0);
+    let (step, tag) = out.step_and_tag_mut(3).unwrap();
+    step[0] = C32::new(9.0, 9.0);
+    *tag = LANE_TAG_FRAME_START | 3;
+    assert!(out.step_and_tag_mut(4).is_none());
+    out.tags_mut()[0] = 1;
+    assert_eq!(out.tags(), [1, 0, 0, 0x8000_0003]);
+    assert_eq!(tags[3] & LANE_TAG_INDEX_MASK, 3);
+    assert_eq!(room[9], C32::new(9.0, 9.0));
     assert_eq!(room[11], C32::new(7.0, 7.0));
 }
 
 #[test]
 fn skip_and_len_count_whole_steps() {
     let data = values(16);
-    let view = LanesRef::new(&data, 4).unwrap();
+    let view = LanesRef::new(&data, &[0, 1, 2, 3], 4).unwrap();
     assert_eq!(L::ref_len(&view), 4);
     let rest = L::ref_skip(view, 1);
     assert_eq!((rest.width(), rest.steps()), (4, 3));
     assert_eq!(rest.data(), &data[4..]);
+    assert_eq!(rest.tags(), [1, 2, 3]);
     assert_eq!(rest.step(0).unwrap(), &data[4..8]);
     // Beyond the end: an empty view of the same width.
     let none = L::ref_skip(view, 9);
@@ -168,7 +189,8 @@ fn skip_and_len_count_whole_steps() {
     assert_eq!(L::ref_skip(view, usize::MAX).steps(), 0);
 
     let mut room = vec![C32::default(); 16];
-    let mut out = LanesMut::new(&mut room, 4).unwrap();
+    let mut tags = [0; 4];
+    let mut out = LanesMut::new(&mut room, &mut tags, 4).unwrap();
     assert_eq!(L::mut_len(&out), 4);
     {
         let mut short = L::mut_reborrow(&mut out);
@@ -177,6 +199,8 @@ fn skip_and_len_count_whole_steps() {
     let mut tail = L::mut_skip(out, 3);
     assert_eq!((tail.width(), L::mut_len(&tail)), (4, 1));
     tail.step_mut(0).unwrap()[3] = C32::new(2.0, 0.0);
+    tail.tags_mut()[0] = 9;
+    assert_eq!(tags, [0, 0, 0, 9]);
     assert_eq!(room[0], C32::new(1.0, 0.0));
     assert_eq!(room[15], C32::new(2.0, 0.0));
 }
@@ -191,11 +215,12 @@ fn a_block_that_reads_lanes_sums_every_step_in_any_chunking() {
         .map(|step| step.iter().sum())
         .collect();
     assert_eq!(LaneSum.description().kind, "lane_sum");
+    let tags = [0; STEPS];
     // Output room of 1 to 9 samples per call: the block consumes as many steps as it writes,
     // and the caller resubmits the rest with `ref_skip`, which skips whole steps.
     for room in 1..10 {
         let mut block = LaneSum;
-        let mut view = LanesRef::new(&data, WIDTH).unwrap();
+        let mut view = LanesRef::new(&data, &tags, WIDTH).unwrap();
         let mut got = Vec::new();
         while view.steps() > 0 {
             let mut out = vec![C32::default(); room];

@@ -118,6 +118,8 @@ pub(crate) struct BandPulseDetectBlockK {
     block: BandPulseDetectBlock<ArenaStorage<'static>>,
     /// Whole periods of lanes and then `n` more values.
     lanes: Vec<C32>,
+    /// The tags of the steps of one call.
+    tags: Vec<u32>,
     /// Steps per call.
     steps: usize,
     at: usize,
@@ -136,8 +138,12 @@ impl BandPulseDetectBlockK {
         let mut two = x.clone();
         two.extend_from_slice(&x);
         let mut all = vec![C32::default(); 2 * PERIOD * LANES];
-        chan.process(&two, LanesMut::new(&mut all, LANES).expect("lanes"))
-            .expect("channelize");
+        let mut tags = vec![0; 2 * PERIOD];
+        chan.process(
+            &two,
+            LanesMut::new(&mut all, &mut tags, LANES).expect("lanes"),
+        )
+        .expect("channelize");
         let mut lanes = all[PERIOD * LANES..].to_vec();
         let steps = (layout.n / LANES).max(1);
         while lanes.len() < (PERIOD + steps) * LANES {
@@ -156,6 +162,7 @@ impl BandPulseDetectBlockK {
         BandPulseDetectBlockK {
             block,
             lanes,
+            tags: vec![0; steps],
             steps,
             at: 0,
             got: vec![Packet::default(); 256],
@@ -168,9 +175,10 @@ impl BandPulseDetectBlockK {
 fn detect_call(
     block: &mut BandPulseDetectBlock<ArenaStorage<'static>>,
     lanes: &[C32],
+    tags: &[u32],
     got: &mut [Packet],
 ) -> usize {
-    match LanesRef::new(black_box(lanes), LANES) {
+    match LanesRef::new(black_box(lanes), tags, LANES) {
         Ok(view) => block.process(view, got).map_or(0, |p| p.produced),
         Err(_) => 0,
     }
@@ -182,7 +190,7 @@ impl Kernel for BandPulseDetectBlockK {
             match which {
                 Impl::Ours | Impl::Scalar => {
                     let input = &self.lanes[self.at * LANES..(self.at + self.steps) * LANES];
-                    self.produced = detect_call(&mut self.block, input, &mut self.got);
+                    self.produced = detect_call(&mut self.block, input, &self.tags, &mut self.got);
                     self.at = (self.at + self.steps) % PERIOD;
                 }
                 other => unreachable!("band_pulse_detect_block has no {other:?}"),

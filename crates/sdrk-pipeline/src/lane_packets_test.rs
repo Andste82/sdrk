@@ -144,7 +144,8 @@ impl Block for Fan {
         let steps = (input.len() / 2).min(output.steps());
         let width = self.width;
         for (i, pair) in input.chunks_exact(2).take(steps).enumerate() {
-            let step = output.step_mut(i).ok_or(no_param())?;
+            let (step, tag) = output.step_and_tag_mut(i).ok_or(no_param())?;
+            *tag = 0;
             for (k, v) in step.iter_mut().enumerate() {
                 *v = fan_value(pair[0], pair[1], k, width);
             }

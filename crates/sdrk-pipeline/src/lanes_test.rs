@@ -136,7 +136,8 @@ impl Block for Spread {
     ) -> sdrk_blocks::Result<Progress> {
         let steps = (input.len() / 2).min(output.steps());
         for (i, pair) in input.chunks_exact(2).take(steps).enumerate() {
-            let step = output.step_mut(i).ok_or(no_param())?;
+            let (step, tag) = output.step_and_tag_mut(i).ok_or(no_param())?;
+            *tag = 0;
             for (k, v) in step.iter_mut().enumerate() {
                 *v = spread_value(pair[0], pair[1], k);
             }
@@ -428,7 +429,7 @@ fn lane_buffers(p: &Pipeline) -> Vec<(usize, usize, usize, *const C32)> {
     p.streams
         .iter()
         .filter_map(|s| match &s.buf {
-            Buffer::Lanes { data, width } => {
+            Buffer::Lanes { data, width, .. } => {
                 Some((*width, s.buf.len(), s.readers.len(), data.as_ptr()))
             }
             _ => None,

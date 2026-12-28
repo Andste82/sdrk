@@ -69,8 +69,9 @@ fn lanes_of(c: &GoldenCase, x: &[C32]) -> (Vec<C32>, usize) {
     let n = x.len() / hop * hop;
     let mut chan = ChannelizeBlock::new(&cfg, &mut VecStorage).unwrap();
     let mut out = vec![C32::default(); n / hop * lanes];
+    let mut tags = vec![0; n / hop];
     let p = chan
-        .process(&x[..n], LanesMut::new(&mut out, lanes).unwrap())
+        .process(&x[..n], LanesMut::new(&mut out, &mut tags, lanes).unwrap())
         .unwrap();
     assert_eq!(p.consumed, n);
     (out, lanes)
@@ -88,7 +89,8 @@ fn trains(lanes: &[C32], width: usize, rate: f64) -> Vec<(u64, Header, Vec<Pair>
     let steps = lanes.len() / width;
     loop {
         let mut buf = vec![Packet::default(); 16];
-        let input = LanesRef::new(&lanes[at * width..steps * width], width).unwrap();
+        let tags = vec![0; steps - at];
+        let input = LanesRef::new(&lanes[at * width..steps * width], &tags, width).unwrap();
         let p = det.process(input, &mut buf).unwrap();
         for q in &buf[..p.produced] {
             if let Some(j) = asm.push(q) {

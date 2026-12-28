@@ -70,14 +70,19 @@ fn block_output(
     let m = block.channels();
     let mut got = Vec::new();
     let mut buf = vec![C32::default(); m * 64];
+    let mut tags = [0; 64];
     let mut at = 0;
     while at < x.len() {
         let end = (at + chunks.next().unwrap()).min(x.len());
         while at < end {
             let steps = room.next().unwrap().clamp(1, 64);
-            let view = LanesMut::new(&mut buf[..steps * m], m).unwrap();
+            tags.fill(u32::MAX);
+            let view = LanesMut::new(&mut buf[..steps * m], &mut tags[..steps], m).unwrap();
             let p = block.process(&x[at..end], view).unwrap();
             assert!(p.produced <= steps);
+            // The channelizer knows no frame: the tag of every step it wrote is 0.
+            assert!(tags[..p.produced].iter().all(|&t| t == 0));
+            assert!(tags[p.produced..].iter().all(|&t| t == u32::MAX));
             got.extend_from_slice(&buf[..p.produced * m]);
             at += p.consumed;
         }
@@ -168,7 +173,10 @@ fn a_wrong_output_width_is_rejected() {
     let mut block = ChannelizeBlock::new(&ChannelizeConfig::default(), &mut VecStorage).unwrap();
     let mut buf = vec![C32::default(); 64];
     let e = block
-        .process(&[C32::default(); 16], LanesMut::new(&mut buf, 8).unwrap())
+        .process(
+            &[C32::default(); 16],
+            LanesMut::new(&mut buf, &mut [0; 8], 8).unwrap(),
+        )
         .unwrap_err();
     assert!(matches!(
         e,
@@ -290,7 +298,8 @@ fn select_output(
         let end = (at + chunks.next().unwrap()).min(steps);
         while at < end {
             let n = room.next().unwrap().clamp(1, 512);
-            let view = LanesRef::new(&data[at * width..end * width], width).unwrap();
+            let tags = vec![0; end - at];
+            let view = LanesRef::new(&data[at * width..end * width], &tags, width).unwrap();
             let p = block.process(view, &mut buf[..n]).unwrap();
             assert_eq!(p.consumed, p.produced);
             assert_eq!(p.produced, n.min(end - at));
@@ -305,7 +314,8 @@ fn select_output(
 fn every_lane_equals_the_step_values_of_the_input() {
     for width in [4usize, 16, 256] {
         let data = lanes(width, 300, SEED_SELECT);
-        let view = LanesRef::new(&data, width).unwrap();
+        let tags = vec![0; data.len() / width];
+        let view = LanesRef::new(&data, &tags, width).unwrap();
         let half = (width / 2) as i64;
         for channel in -half..half {
             let mut block =
@@ -384,7 +394,7 @@ fn a_channel_outside_the_width_is_out_of_range() {
     let data = lanes(8, 4, 1);
     let mut out = [C32::default(); 4];
     assert!(matches!(
-        block.process(LanesRef::new(&data, 8).unwrap(), &mut out),
+        block.process(LanesRef::new(&data, &[0; 4], 8).unwrap(), &mut out),
         Err(Error::Core(sdrk_core::Error::LengthMismatch { .. }))
     ));
 }

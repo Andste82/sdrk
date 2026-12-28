@@ -37,7 +37,13 @@ The reference signal comes from the independent NumPy modulator `tests/golden/sd
 
 ## Channelizer tests
 
-The kernel `channelize` is tested in `sdrk-kernels-scalar/tests/kernels_channelize.rs`, `sdrk-kernels-simd/tests/channelize.rs` and `tests/suite/tests/golden_channelize.rs`; the lane streams in `sdrk-blocks/tests/lanes.rs` and `sdrk-pipeline/src/lanes_test.rs`; the kinds `channelize` and `channel_select` in `sdrk-blocks/tests/channelize_blocks.rs` and `sdrk-pipeline/tests/channelize_kinds.rs`. The blocks and kinds of OFDM symbols (`to_lanes`, `fft`, `subcarrier_demap`, the planar order of `symbol_demap`) are tested in `sdrk-blocks/tests/ofdm_blocks.rs` and `sdrk-pipeline/tests/ofdm_kinds.rs`; `differential_demod`, `moving_sum` and the composite `ofdm_demod` in `sdrk-blocks/tests/ofdm_demod_blocks.rs` and `sdrk-pipeline/tests/ofdm_demod_kinds.rs`. `tests/suite/tests/golden_ofdm.rs` holds the golden cases of the OFDM receiver, `tests/suite/tests/ofdm_receive.rs` receives model frames of DAB transmission mode I, also in noise against the theory of differentially detected QPSK. The flow `pmr446_monitor` runs on the NFM channel scenes of `sdrk_testkit::nfm::ChannelScene` (`sdrk-pipeline/tests/pmr446.rs`): a scene renders transmitters with tone, noise or silence audio from seeded streams, so it gives the same samples in any chunking.
+The kernel `channelize` is tested in `sdrk-kernels-scalar/tests/kernels_channelize.rs`, `sdrk-kernels-simd/tests/channelize.rs` and `tests/suite/tests/golden_channelize.rs`; the lane streams in `sdrk-blocks/tests/lanes.rs` and `sdrk-pipeline/src/lanes_test.rs`; the kinds `channelize` and `channel_select` in `sdrk-blocks/tests/channelize_blocks.rs` and `sdrk-pipeline/tests/channelize_kinds.rs`. The flow `pmr446_monitor` runs on the NFM channel scenes of `sdrk_testkit::nfm::ChannelScene` (`sdrk-pipeline/tests/pmr446.rs`): a scene renders transmitters with tone, noise or silence audio from seeded streams, so it gives the same samples in any chunking.
+
+## OFDM tests
+
+- The kernels `differential_detect` and `moving_sum`: `sdrk-kernels-scalar/tests/kernels_differential.rs` and `kernels_moving_sum.rs` (state, lengths, formula, `Reference`), `sdrk-kernels-simd/tests/differential.rs` and `moving_sum.rs` (every level against the scalar).
+- The blocks and kinds `to_lanes`, `fft`, `subcarrier_demap` and the planar order of `symbol_demap`: `sdrk-blocks/tests/ofdm_blocks.rs` and `sdrk-pipeline/tests/ofdm_kinds.rs`; `differential_demod`, `moving_sum` and the composite `ofdm_demod`: `sdrk-blocks/tests/ofdm_demod_blocks.rs` and `sdrk-pipeline/tests/ofdm_demod_kinds.rs`.
+- `tests/suite/tests/golden_ofdm.rs` holds the golden cases of the OFDM receiver, `tests/suite/tests/ofdm_receive.rs` receives model frames of DAB transmission mode I, also in noise against the theory of differentially detected QPSK.
 
 ## ISM band transmissions
 

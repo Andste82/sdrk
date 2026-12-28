@@ -1,7 +1,7 @@
 /*
- * VOLK's complex product and complex dot product without fused multiply-add: the protokernels
- * of `volk_32fc_x2_multiply_32fc` and `volk_32fc_x2_dot_prod_32fc` that multiply and add in
- * separate operations, included from the pinned VOLK release unchanged and compiled with
+ * VOLK's complex products and complex dot product without fused multiply-add: the protokernels
+ * of `volk_32fc_x2_multiply_32fc`, `volk_32fc_x2_multiply_conjugate_32fc` and
+ * `volk_32fc_x2_dot_prod_32fc` that multiply and add in separate operations, included from the pinned VOLK release unchanged and compiled with
  * `-ffp-contract=off` and the instruction set of the measured level (benches/refs/build.sh, one
  * library per level).
  *
@@ -28,6 +28,15 @@
  *   accumulating `fadd` per four samples). VOLK's `neonv8` machine takes `neonv8`, which fuses
  *   (`fmla`, `fmls`).
  *
+ * The product with the conjugate (`a[i] conj(b[i])`) is the gate of `differential_detect` at
+ * `avx2` and `neon` and information at `avx512`, whose bit-exact contract forbids fused operations
+ * as well:
+ *
+ * - x86-64: `volk_32fc_x2_multiply_conjugate_32fc_u_avx`. VOLK's dispatcher takes `a_avx`, the
+ *   same code, which the default contraction of GCC fuses in VOLK's own build.
+ * - AArch64: `volk_32fc_x2_multiply_conjugate_32fc_neon`. VOLK's `neonv8` machine takes
+ *   `neonv8`, which fuses (`fmla`, `fmls`).
+ *
  * Copyright 2012, 2014 Free Software Foundation, Inc.
  * SPDX-License-Identifier: LGPL-3.0-or-later
  *
@@ -49,6 +58,7 @@
 #include <volk/volk_complex.h>
 #include <volk/volk_32fc_x2_dot_prod_32fc.h>
 #include <volk/volk_32fc_x2_multiply_32fc.h>
+#include <volk/volk_32fc_x2_multiply_conjugate_32fc.h>
 
 #if !defined(__AVX__) && !defined(__ARM_NEON)
 #error "volk-nofma.c is built for the levels avx2, avx512 and neon only"
@@ -74,6 +84,19 @@ const char* sdrk_volk_nofma_32fc_x2_multiply_32fc_name(void)
     return "u_avx";
 #else
     return "neon";
+#endif
+}
+
+/* `c[i] = a[i] * conj(b[i])` for `n` samples. */
+void sdrk_volk_nofma_32fc_x2_multiply_conjugate_32fc(lv_32fc_t* c,
+                                                     const lv_32fc_t* a,
+                                                     const lv_32fc_t* b,
+                                                     unsigned int n)
+{
+#if defined(__AVX__)
+    volk_32fc_x2_multiply_conjugate_32fc_u_avx(c, a, b, n);
+#else
+    volk_32fc_x2_multiply_conjugate_32fc_neon(c, a, b, n);
 #endif
 }
 

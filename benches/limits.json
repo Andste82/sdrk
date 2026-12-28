@@ -10329,5 +10329,283 @@
       "status": "info",
       "info_reason": "`viterbi_block` is the block `viterbi` around the kernels `convert_out_real`, `viterbi` and `convolutional_encode`, which are judged in their own entries (`viterbi_k7n4` for the decoder of the DAB mother code); the block adds the re-encoding for `CORRECTED`, the packing into bytes and the two packets of a logical frame. No library of the C references has this block, so the comparison is our own code, reported as information (cycles per decoded bit, one logical frame of 2304 bits per call)"
     }
+  },
+  "differential_detect": {
+    "sse2": {
+      "status": "release"
+    },
+    "sse4.2": {
+      "status": "release"
+    },
+    "avx2": {
+      "status": "release"
+    },
+    "avx2-runtime": {
+      "status": "release"
+    },
+    "avx512": {
+      "status": "release"
+    },
+    "neon": {
+      "status": "release"
+    },
+    "simd128": {
+      "status": "release"
+    }
+  },
+  "moving_sum": {
+    "sse2": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_ff` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "sse4.2": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_ff` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "avx2": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_ff` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "avx2-runtime": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_ff` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "avx512": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_ff` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "neon": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_ff` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "simd128": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_ff` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    }
+  },
+  "moving_sum_c32": {
+    "sse2": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_cc` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "sse4.2": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_cc` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "avx2": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_cc` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "avx2-runtime": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_cc` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "avx512": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_cc` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "neon": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_cc` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    },
+    "simd128": {
+      "status": "release",
+      "unequal": "GNU Radio's `moving_average_cc` is a scalar loop, a running sum as ours, formed anew at the start of every call (every 4096 outputs, its default `max_iter`) instead of every `L` outputs, and times a scale; no SIMD library has a running sum of that cost (KFR's `moving_sum` adds up the whole window for every vector), so no SIMD opponent of the level exists: the best available opponent judges our SIMD path of the level (R007)"
+    }
+  },
+  "to_lanes_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "subcarrier_demap_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "ofdm_demod_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "differential_detect_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
+      "accuracy": "judged"
+    }
+  },
+  "moving_sum_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
+      "accuracy": "judged"
+    }
+  },
+  "moving_sum_c32_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
+      "accuracy": "judged"
+    }
   }
 }

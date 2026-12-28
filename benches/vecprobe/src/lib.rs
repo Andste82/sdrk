@@ -74,7 +74,14 @@ probe!(halfband_decimate_real__Q15, halfband_decimate_real, HalfbandRealState<Q1
 probe!(real_to_complex__C32, real_to_complex, RealToComplexState<C32, Vec<f32>, Vec<C32>>, f32, C32, Progress);
 probe!(real_to_complex__CQ15, real_to_complex, RealToComplexState<CQ15, Vec<Q15>, Vec<CQ15>>, Q15, CQ15, Progress);
 probe!(channelize__C32, channelize, ChannelizeState<C32, Vec<f32>, Vec<C32>, Vec<C32>>, C32, C32, Progress);
-probe!(differential_detect__C32, differential_detect, DifferentialState<Vec<C32>>, C32, C32, ());
+probe!(
+    differential_detect__C32,
+    differential_detect,
+    DifferentialState<Vec<C32>>,
+    C32,
+    C32,
+    ()
+);
 probe!(moving_sum__f32, moving_sum, MovingSumState<f32, Vec<f32>>, f32, f32, Progress);
 probe!(moving_sum__C32, moving_sum, MovingSumState<C32, Vec<C32>>, C32, C32, Progress);
 probe!(noise_blank__C32, noise_blank, NoiseBlankState<C32, Vec<C32>>, C32, C32, ());

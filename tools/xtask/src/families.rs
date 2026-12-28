@@ -16,7 +16,7 @@ use anyhow::{Context, anyhow, bail};
 /// The families and their kernels. A name stands for its entry and for every entry that starts
 /// with it and `_` (as on the command line of `cargo measure`); where several names fit an
 /// entry, the longest decides: `costas_qam16_scalar` belongs to `qam`, not to `costas`.
-pub const FAMILIES: [(&str, &[&str]); 35] = [
+pub const FAMILIES: [(&str, &[&str]); 36] = [
     ("agc", &["agc", "squelch"]),
     ("am", &["am_mod"]),
     ("biquad", &["biquad"]),
@@ -49,6 +49,16 @@ pub const FAMILIES: [(&str, &[&str]); 35] = [
     ),
     ("morse", &["morse_encode", "morse_decode"]),
     ("noise", &["noise_blank", "auto_notch"]),
+    (
+        "ofdm",
+        &[
+            "differential_detect",
+            "moving_sum",
+            "ofdm_demod",
+            "subcarrier_demap",
+            "to_lanes",
+        ],
+    ),
     ("onepole", &["dc_block", "deemphasis", "preemph_limit"]),
     (
         "proto",

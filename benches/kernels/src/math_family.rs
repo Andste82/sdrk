@@ -37,14 +37,9 @@ use volk_sys::{lv_16sc_t, lv_32fc_t};
 
 use super::{
     Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32, c32s, cq15s, describe_cmsis,
-    describe_kfr_ops, describe_sleef, describe_volk_generic, dot_scale_supports, noise_c32, snr_db,
+    describe_kfr_ops, describe_sleef, describe_volk_generic, dot_scale_supports, kfr_supports,
+    noise_c32, snr_db,
 };
-
-/// Whether KFR's element-wise expressions run for `entry`: the SIMD entries on wasm32, where
-/// they are the SIMD references of `simd128`.
-pub(crate) fn kfr_supports(entry: BiquadEntry) -> bool {
-    entry == BiquadEntry::Simd && cfg!(target_arch = "wasm32") && cref_sys::kfr_ops::AVAILABLE
-}
 
 /// The operation of an arithmetic entry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

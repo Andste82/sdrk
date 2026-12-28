@@ -342,6 +342,38 @@ fn differential_detect_gives_the_bits_of_the_scalar() -> Result<()> {
 }
 
 #[test]
+fn backend_table_lists_moving_sum() {
+    assert_eq!(backend_for("moving_sum", SampleType::F32), ACCEL);
+    assert_eq!(backend_for("moving_sum", SampleType::C32), ACCEL);
+    assert_eq!(backend_for("moving_sum", SampleType::CQ15), "none");
+}
+
+#[test]
+fn moving_sum_gives_the_bits_of_the_scalar() -> Result<()> {
+    use sdrk_kernels::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
+
+    let mut rng = 934u64;
+    let mut value = || lcg(&mut rng) as f32 / 2_147_483_648.0 - 1.0;
+    let x: Vec<C32> = (0..1001).map(|_| C32::new(value(), value())).collect();
+    let mut a = MovingSumState::new(100, MovingSumOutput::Mean, 3, [C32::default(); 100])?;
+    let mut b = a.clone();
+    let (mut ya, mut yb) = (vec![C32::default(); 333], vec![C32::default(); 333]);
+    let p = Sdrk.moving_sum(&mut a, &x, &mut ya)?;
+    assert_eq!(Scalar.moving_sum(&mut b, &x, &mut yb)?, p);
+    assert_eq!(flat(&ya), flat(&yb));
+    assert_eq!(a.history(), b.history());
+
+    let x = flat(&x);
+    let mut a = MovingSumState::new(100, MovingSumOutput::Sum, 1, [0.0f32; 100])?;
+    let mut b = a.clone();
+    let (mut ya, mut yb) = (vec![0.0f32; 2002], vec![0.0f32; 2002]);
+    Sdrk.moving_sum(&mut a, &x, &mut ya)?;
+    Scalar.moving_sum(&mut b, &x, &mut yb)?;
+    assert_eq!(ya, yb);
+    Ok(())
+}
+
+#[test]
 fn backend_table_lists_gauss_noise() {
     // The inverse-CDF noise has a lane-parallel path on every SIMD level, with the bits of the
     // scalar.

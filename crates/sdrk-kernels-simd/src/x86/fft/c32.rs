@@ -51,7 +51,7 @@ fearless_simd::kernel!(
 fearless_simd::kernel!(
     /// `vunpcklps` and `vunpckhps`.
     #[inline(always)]
-    fn unpack(avx2: Avx2, a: f32x8<Avx2>, b: f32x8<Avx2>) -> (f32x8<Avx2>, f32x8<Avx2>) {
+    pub(crate) fn unpack(avx2: Avx2, a: f32x8<Avx2>, b: f32x8<Avx2>) -> (f32x8<Avx2>, f32x8<Avx2>) {
         let (a, b): (__m256, __m256) = (a.into(), b.into());
         (
             f32x8::simd_from(avx2, _mm256_unpacklo_ps(a, b)),
@@ -63,7 +63,7 @@ fearless_simd::kernel!(
 fearless_simd::kernel!(
     /// The low and the high 64-bit pairs of each 128-bit lane of `a` and `b`.
     #[inline(always)]
-    fn pairs(avx2: Avx2, a: f32x8<Avx2>, b: f32x8<Avx2>) -> (f32x8<Avx2>, f32x8<Avx2>) {
+    pub(crate) fn pairs(avx2: Avx2, a: f32x8<Avx2>, b: f32x8<Avx2>) -> (f32x8<Avx2>, f32x8<Avx2>) {
         let (a, b): (__m256, __m256) = (a.into(), b.into());
         (
             f32x8::simd_from(avx2, _mm256_shuffle_ps::<0x44>(a, b)),

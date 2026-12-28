@@ -32,6 +32,7 @@ use sdrk_core::kernels::interp::{
     FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
 };
 use sdrk_core::kernels::mix::Nco;
+use sdrk_core::kernels::moving_sum::{MovingSum, MovingSumState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::kernels::rds::{RdsShape, RdsShapeState};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
@@ -74,6 +75,8 @@ probe!(real_to_complex__C32, real_to_complex, RealToComplexState<C32, Vec<f32>, 
 probe!(real_to_complex__CQ15, real_to_complex, RealToComplexState<CQ15, Vec<Q15>, Vec<CQ15>>, Q15, CQ15, Progress);
 probe!(channelize__C32, channelize, ChannelizeState<C32, Vec<f32>, Vec<C32>, Vec<C32>>, C32, C32, Progress);
 probe!(differential_detect__C32, differential_detect, DifferentialState<Vec<C32>>, C32, C32, ());
+probe!(moving_sum__f32, moving_sum, MovingSumState<f32, Vec<f32>>, f32, f32, Progress);
+probe!(moving_sum__C32, moving_sum, MovingSumState<C32, Vec<C32>>, C32, C32, Progress);
 probe!(noise_blank__C32, noise_blank, NoiseBlankState<C32, Vec<C32>>, C32, C32, ());
 probe!(noise_blank__CQ15, noise_blank, NoiseBlankState<CQ15, Vec<CQ15>>, CQ15, CQ15, ());
 probe!(xcorr_fft__C32, xcorr_fft, XcorrFftState<C32, Vec<C32>, Vec<C32>, Vec<C32>, Vec<C32>>, C32, C32, Progress);

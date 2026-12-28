@@ -68,6 +68,7 @@ mod interp;
 mod math;
 mod mix;
 mod modulate;
+mod moving_sum;
 mod noise;
 mod noise_blank;
 mod preemph_limit;

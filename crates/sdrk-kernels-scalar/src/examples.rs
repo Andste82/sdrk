@@ -856,6 +856,27 @@
 //! # Ok::<(), sdrk_core::Error>(())
 //! ```
 //!
+//! # `moving_sum`
+//!
+//! `sdrk_core::kernels::moving_sum::MovingSum`:
+//!
+//! ```
+//! use sdrk_core::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
+//! use sdrk_kernels_scalar::Scalar;
+//! // The sum of the last 3 samples; the samples before the first one are 0.
+//! let mut state = MovingSumState::new(3, MovingSumOutput::Sum, 1, [0.0f32; 3])?;
+//! let mut output = [0.0f32; 5];
+//! Scalar.moving_sum(&mut state, &[1.0, 2.0, 3.0, 4.0, 5.0], &mut output)?;
+//! assert_eq!(output, [1.0, 3.0, 6.0, 9.0, 12.0]);
+//! // The mean, one output for every 2 inputs; the input that would give a third one waits.
+//! let mut state = MovingSumState::new(4, MovingSumOutput::Mean, 2, [0.0f32; 4])?;
+//! let mut output = [0.0f32; 2];
+//! let p = Scalar.moving_sum(&mut state, &[4.0; 8], &mut output)?;
+//! assert_eq!((p.consumed, p.produced), (5, 2));
+//! assert_eq!(output, [2.0, 4.0]);
+//! # Ok::<(), sdrk_core::Error>(())
+//! ```
+//!
 //! # `noise`
 //!
 //! `sdrk_core::kernels::noise`:

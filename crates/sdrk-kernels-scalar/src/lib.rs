@@ -74,6 +74,7 @@ mod interp;
 mod math;
 pub(crate) mod mix;
 pub(crate) mod modulate;
+mod moving_sum;
 mod noise;
 mod noise_blank;
 mod preemph_limit;

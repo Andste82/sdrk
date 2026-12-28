@@ -303,6 +303,12 @@
       "simd128": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 3.06 (`avx2` and `neon`, the smaller)"
     }
   },
+  "moving_sum C32": {
+    "expect": "recursion"
+  },
+  "moving_sum f32": {
+    "expect": "recursion"
+  },
   "mul C32": {
     "expect": "vectorise",
     "decided": {

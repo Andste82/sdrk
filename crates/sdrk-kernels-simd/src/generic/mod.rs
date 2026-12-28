@@ -19,6 +19,7 @@ pub(crate) mod halfband;
 pub(crate) mod math;
 pub(crate) mod mix;
 pub(crate) mod modulate;
+pub(crate) mod moving_sum;
 pub(crate) mod noise;
 pub(crate) mod qam;
 pub(crate) mod rds;

@@ -17,6 +17,7 @@ pub(crate) mod math;
 pub(crate) mod mix;
 #[cfg(feature = "nco-tables")]
 pub(crate) mod modulate;
+pub(crate) mod moving_sum;
 #[allow(unsafe_code)]
 pub(crate) mod noise;
 pub(crate) mod qam;

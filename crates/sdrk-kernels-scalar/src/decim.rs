@@ -1012,9 +1012,7 @@ fn progression_at<
     Ok(())
 }
 
-/// Samples of the stack copy of [`head_groups`]: below 2 KiB for `C32` (a zeroed array of
-/// 2 KiB or more is a `memset` that glibc runs as `rep stosb` from AVX2 on, which `llvm-mca`
-/// takes as about 100 cycles per byte on the AMD models, K-fir-6).
+/// Samples of the stack copy of [`head_groups`] (K-fir-8).
 const HEAD_COPY: usize = 256;
 
 /// The first outputs of a progression whose windows reach into the history, in groups of `G`
@@ -1368,10 +1366,7 @@ mod exact {
     use sdrk_core::{Error, Result};
 
     /// Longest filter of the stack buffers (the prepared taps, the copy of the first windows);
-    /// longer filters take the other forms. 240 so that the copy of [`head`] (`2 P` samples,
-    /// `P` at most 255) stays below 2 KiB (K-fir_decimate-8): a zeroed array of 2 KiB or more is a
-    /// `memset` that glibc runs as `rep stosb` from AVX2 on, which `llvm-mca` takes as about 100
-    /// cycles per byte on the AMD models (K-fir-6; with 256 taps the copy would be 2168 bytes).
+    /// longer filters take the other forms (K-fir_decimate-8).
     pub(super) const MAX_TAPS: usize = 256;
 
     /// The padded length is a multiple of this: eight pairs (one vector step of the compiled

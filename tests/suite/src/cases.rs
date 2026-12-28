@@ -185,6 +185,8 @@
 //! | `extremes_viterbi` | full | about 4 KiB |
 //! | `xcorr_fft_c32` | quick | about 58 KiB |
 //! | `extremes_xcorr_fft` | full | about 49 KiB |
+//! | `differential_detect_c32` | quick | 44 KiB |
+//! | `extremes_differential_detect` | full | about 7 KiB |
 //! | `backend_vs_scalar_stereo_matrix` | quick | up to 62 KiB |
 //! | `backend_vs_scalar_convert` | quick | up to 60 KiB |
 //! | `backend_vs_scalar_convert_out` | quick | up to 60 KiB |
@@ -236,6 +238,7 @@ mod chain;
 mod channelize;
 mod convert_rotate_fir;
 mod costas;
+mod differential_detect;
 mod dot_blocks;
 mod dot_complex_equalize;
 mod fft;
@@ -713,6 +716,16 @@ pub(crate) static CASES: [TestCase; 202] = [
         name: "backend_vs_scalar_real_to_complex",
         tier: Tier::Quick,
         run: halfband_backend::backend_vs_scalar_real_to_complex,
+    },
+    TestCase {
+        name: "differential_detect_c32",
+        tier: Tier::Quick,
+        run: differential_detect::differential_detect_c32,
+    },
+    TestCase {
+        name: "extremes_differential_detect",
+        tier: Tier::Full,
+        run: differential_detect::extremes_differential_detect,
     },
     TestCase {
         name: "backend_vs_scalar_stereo_matrix",

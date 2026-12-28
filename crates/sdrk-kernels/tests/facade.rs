@@ -319,6 +319,29 @@ fn backend_table_lists_symbol_sync() {
 }
 
 #[test]
+fn backend_table_lists_differential_detect() {
+    assert_eq!(backend_for("differential_detect", SampleType::C32), ACCEL);
+    assert_eq!(backend_for("differential_detect", SampleType::CQ15), "none");
+}
+
+#[test]
+fn differential_detect_gives_the_bits_of_the_scalar() -> Result<()> {
+    use sdrk_kernels::kernels::differential::{DifferentialDetect, DifferentialState};
+
+    let mut rng = 934u64;
+    let mut value = || lcg(&mut rng) as f32 / 2_147_483_648.0 - 1.0;
+    let x: Vec<C32> = (0..1001).map(|_| C32::new(value(), value())).collect();
+    let mut a = DifferentialState::new(3, 7, [C32::default(); 21])?;
+    let mut b = a.clone();
+    let (mut ya, mut yb) = (vec![C32::default(); 1001], vec![C32::default(); 1001]);
+    Sdrk.differential_detect(&mut a, &x, &mut ya)?;
+    Scalar.differential_detect(&mut b, &x, &mut yb)?;
+    assert_eq!(flat(&ya), flat(&yb));
+    assert_eq!(a.history(), b.history());
+    Ok(())
+}
+
+#[test]
 fn backend_table_lists_gauss_noise() {
     // The inverse-CDF noise has a lane-parallel path on every SIMD level, with the bits of the
     // scalar.

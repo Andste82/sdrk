@@ -1,0 +1,40 @@
+{
+  "arrays": {
+    "deinterleaved": {
+      "dtype": "i8",
+      "file": "dvb_outer_interleaving.deinterleaved.bin",
+      "len": 34272
+    },
+    "input": {
+      "dtype": "i8",
+      "file": "dvb_outer_interleaving.input.bin",
+      "len": 34272
+    },
+    "interleaved": {
+      "dtype": "i8",
+      "file": "dvb_outer_interleaving.interleaved.bin",
+      "len": 34272
+    }
+  },
+  "case": "dvb_outer_interleaving",
+  "format_version": 1,
+  "kernel": "fec",
+  "model": "int",
+  "notes": "DVB-T outer (Forney) interleaver, 12 branches of 17 j bytes, over 21 packets of 204 bytes (the sync byte 0x47 first, the rest random) as soft bits most significant first (+1 a 1, -1 a 0, 0 not yet filled): interleaved byte p is input byte p - 204 (p mod 12); deinterleaved (11 - j) the input 2244 bytes (11 packets) later, so the last 10 packets come back; exact",
+  "params": {
+    "branches": 12,
+    "m": 17,
+    "packet_bytes": 204,
+    "packets": 21
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 951,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

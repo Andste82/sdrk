@@ -55,7 +55,9 @@ use sdrk_blocks::{
     PulseModulation,
 };
 use sdrk_kernels::{C32, Delay, Rate, Ratio, RatioKind};
-use sdrk_proto::pulses::{self, Assembler, CONTINUED, Header, Modulation, Pair};
+use sdrk_proto::PacketFlags;
+use sdrk_proto::packet::Assembler;
+use sdrk_proto::pulses::{self, HEADER_BYTES, Header, Modulation, Pair};
 use sdrk_testkit::ism::{Coding, Interferer, Level, Placed, Scene, Transmission};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
@@ -136,15 +138,16 @@ fn run(
 }
 
 fn assemble(packets: &[Packet]) -> Vec<Train> {
-    let mut asm = Assembler::new(vec![Pair::default(); 4096]);
+    let mut asm = Assembler::with_header(vec![0u8; pulses::payload_len(4096)], HEADER_BYTES);
     let mut trains = Vec::new();
     for p in packets {
-        if let Some(t) = asm.push(p).unwrap() {
+        if let Some(j) = asm.push(p) {
+            let t = pulses::decode(j.data).unwrap();
             trains.push(Train {
-                index: t.index,
-                flags: t.flags.bits(),
-                header: t.header,
-                pairs: t.pairs.to_vec(),
+                index: j.index,
+                flags: j.flags.bits(),
+                header: t.header(),
+                pairs: t.pairs().collect(),
             });
         }
     }
@@ -358,7 +361,7 @@ fn freq_scene(txs: &[FreqTx], seed: u64) -> Vec<FreqResult> {
         }
         assert_eq!(tr.header.modulation, Modulation::Ook, "transmission {i}");
         assert_eq!(tr.header.rate_hz, 250_000);
-        assert_eq!(tr.flags & CONTINUED.bits(), 0);
+        assert_eq!(tr.flags & PacketFlags::CONTINUED.bits(), 0);
         let want = expected_pairs(&placed[i].transmission, &scene);
         r.width_err = width_error(&tr.pairs, &want, us_per_step);
         if tr.pairs.len() == want.len() {
@@ -1824,8 +1827,9 @@ fn a_long_train_is_split_into_continued_packets() {
         &mut std::iter::repeat(1),
     );
     assert_eq!(packets.len(), 3);
-    assert!(packets[0].flags.contains(CONTINUED) && packets[1].flags.contains(CONTINUED));
-    assert!(!packets[2].flags.contains(CONTINUED));
+    assert!(packets[0].flags.contains(PacketFlags::CONTINUED));
+    assert!(packets[1].flags.contains(PacketFlags::CONTINUED));
+    assert!(!packets[2].flags.contains(PacketFlags::CONTINUED));
     let trains = assemble(&packets);
     assert_eq!(trains.len(), 1);
     // The index: the first edge, delayed by the envelope low-pass by about one step.

@@ -23,7 +23,7 @@ use sdrk_blocks::{
     SensorEncodeBlock, SensorEncodeConfig,
 };
 use sdrk_proto::PacketFlags;
-use sdrk_proto::pulses::{self, CONTINUED, MAX_PAIRS, Pair};
+use sdrk_proto::pulses::{self, MAX_PAIRS, Pair};
 use sdrk_proto::sensors::{Reading, TrainSink, encoder_by_model};
 
 /// The seed of the chunk plans (the block and the kind `sensor_encode`).
@@ -140,9 +140,9 @@ fn a_reading_is_written_whole_or_not_at_all() {
     assert!(
         exact[..need - 1]
             .iter()
-            .all(|p| p.flags.contains(CONTINUED))
+            .all(|p| p.flags.contains(PacketFlags::CONTINUED))
     );
-    assert!(!exact[need - 1].flags.contains(CONTINUED));
+    assert!(!exact[need - 1].flags.contains(PacketFlags::CONTINUED));
     // A rejected reading in front of a full output is consumed (it needs no room).
     let mut none: [Packet; 0] = [];
     let p = b.process(&[text_packet(6, "not json")], &mut none).unwrap();

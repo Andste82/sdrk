@@ -174,6 +174,8 @@ export const PacketFlags: {
   readonly CrcFail: 2;
   readonly Corrected: 4;
   readonly Truncated: 8;
+  /** The payload continues in the next packet of the same index (a fragment, bit 16). */
+  readonly Continued: 65536;
 };
 
 /**

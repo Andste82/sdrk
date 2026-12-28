@@ -32,6 +32,7 @@ use sdrk_blocks::{
 use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, Report};
+use sdrk_proto::PacketFlags;
 use sdrk_proto::pulses::{self, Modulation};
 use sdrk_testkit::ism::{Coding, Placed, Scene, Transmission};
 use serde_json::{Value, json};
@@ -216,7 +217,7 @@ fn the_kind_is_registered() {
     let registry = Registry::standard();
     let det = registry.factory("band_pulse_detect").unwrap();
     assert_eq!(det.kernels(), ["mag"]);
-    assert_eq!(registry.descriptions().count(), 85);
+    assert_eq!(registry.descriptions().count(), 92);
 }
 
 #[test]
@@ -292,7 +293,7 @@ fn the_flow_gives_the_packets_of_the_blocks_wired_by_hand() {
     let want = reference(&x);
     let trains: Vec<_> = want
         .iter()
-        .filter(|p| !p.flags.contains(pulses::CONTINUED))
+        .filter(|p| !p.flags.contains(PacketFlags::CONTINUED))
         .map(|p| pulses::decode(p.data()).unwrap().header())
         .collect();
     // The two PWM transmissions (two copies each, one train per copy: the repeat gap is longer

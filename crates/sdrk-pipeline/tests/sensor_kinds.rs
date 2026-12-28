@@ -331,7 +331,7 @@ fn the_kind_is_registered() {
     let registry = Registry::standard();
     let dec = registry.factory("sensor_decode").unwrap();
     assert_eq!(dec.kernels().len(), 0);
-    assert_eq!(registry.descriptions().count(), 85);
+    assert_eq!(registry.descriptions().count(), 92);
 }
 
 #[test]
@@ -454,7 +454,11 @@ fn the_flow_gives_the_packets_of_the_block_on_whole_buffers_and_over_20_plans() 
     let trains = train_packets();
     let want = block_output(&trains);
     assert!(want.len() > 30, "{}", want.len());
-    assert!(trains.iter().any(|p| p.flags.contains(pulses::CONTINUED)));
+    assert!(
+        trains
+            .iter()
+            .any(|p| p.flags.contains(PacketFlags::CONTINUED))
+    );
     for size in [usize::MAX, 1000, 7] {
         let mut p = build(&packet_flow());
         let got = run_packets(&mut p, &trains, &mut std::iter::repeat(size));

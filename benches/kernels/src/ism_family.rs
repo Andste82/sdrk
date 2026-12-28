@@ -27,7 +27,8 @@ use sdrk_blocks::{
     ChannelizeConfig, LanesMut, LanesRef, Packet,
 };
 use sdrk_kernels::{C32, Rate};
-use sdrk_proto::pulses::{self, CONTINUED, Modulation};
+use sdrk_proto::PacketFlags;
+use sdrk_proto::pulses::{self, Modulation};
 
 use super::{Impl, Kernel, Layout, Pcg32};
 
@@ -203,7 +204,7 @@ impl Kernel for BandPulseDetectBlockK {
         for _ in 0..calls {
             self.run(which, 1);
             for p in &self.got[..self.produced] {
-                if p.flags.contains(CONTINUED) {
+                if p.flags.contains(PacketFlags::CONTINUED) {
                     continue;
                 }
                 match pulses::decode(p.data()).map(|t| t.header().modulation) {

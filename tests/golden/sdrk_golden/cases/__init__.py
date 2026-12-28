@@ -19,6 +19,7 @@ from . import (  # noqa: F401
     design,
     dot,
     dot_complex,
+    fec,
     equalize,
     fft,
     fir,

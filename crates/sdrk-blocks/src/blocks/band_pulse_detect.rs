@@ -14,7 +14,7 @@ use sdrk_core::C32;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::num::flush_denormal;
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
-use sdrk_proto::pulses::{CONTINUED, Header, MAX_PAIRS, Modulation, Pair};
+use sdrk_proto::pulses::{Header, MAX_PAIRS, Modulation, Pair};
 use sdrk_proto::{Packet, PacketFlags};
 
 use super::{HZ_LIMIT, check_count, hz, unknown};
@@ -190,7 +190,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         last transition, and its widths rounded as times after its start. Every burst is \
         one train of \
         sdrk_proto::pulses (widths in steps of the input, a train of more than 30 pairs is \
-        split over packets flagged CONTINUED; the last gap is 0); the packet index is the \
+        split over packets flagged PacketFlags::CONTINUED; the last gap is 0); the packet index is the \
         step of the first pulse since construction or reset. A transmission seen in the \
         neighbouring channels c and c + 1 (signed channel numbers; from 4 lanes on the lane \
         -M/2, centred on the edge of the input band, also borders M/2 - 1) is emitted once: \
@@ -2370,7 +2370,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
             let src = pairs.get(2 * from..2 * (from + n)).ok_or_else(internal)?;
             let mut flags = PacketFlags(rec.flags);
             if !last {
-                flags |= CONTINUED;
+                flags |= PacketFlags::CONTINUED;
             }
             *slot = train_packet(rec.index, flags, &header, src)?;
             produced += 1;

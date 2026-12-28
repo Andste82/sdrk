@@ -1,6 +1,8 @@
 //! The blocks.
 
 pub mod add;
+pub mod additive_descramble;
+pub mod additive_scramble;
 pub mod adsb_decode;
 pub mod adsb_parse;
 pub mod afc;
@@ -10,7 +12,9 @@ pub mod am_mod;
 pub mod auto_notch;
 pub mod band_pulse_detect;
 pub mod biquad;
+pub mod bit_deinterleave;
 pub mod bit_descramble;
+pub mod bit_interleave;
 pub mod bit_scramble;
 pub mod channel_select;
 pub mod channelize;
@@ -25,6 +29,7 @@ pub mod ddc;
 pub mod decimate;
 pub mod deemphasis;
 pub mod delay;
+pub mod depuncture;
 pub mod duc;
 pub mod equalize;
 pub mod fir;
@@ -59,6 +64,7 @@ pub mod psk_mod;
 pub mod pulse_key;
 pub mod pulse_match;
 pub mod pulse_shape;
+pub mod puncture;
 pub mod qam_acquire;
 pub mod qam_demod;
 pub mod qam_frame_decode;
@@ -87,6 +93,7 @@ pub mod symbol_demap;
 pub mod symbol_map;
 pub mod symbol_sync;
 pub mod to_complex;
+pub mod viterbi;
 
 use sdrk_kernels::{Delay, Rate, Ratio, RatioKind};
 

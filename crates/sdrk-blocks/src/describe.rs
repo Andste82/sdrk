@@ -346,11 +346,11 @@ pub enum ParamKind {
 ///
 /// ```
 /// let kinds: Vec<_> = sdrk_blocks::all_descriptions().iter().map(|d| d.kind).collect();
-/// assert_eq!(kinds.len(), 85);
+/// assert_eq!(kinds.len(), 92);
 /// assert!(kinds.contains(&"resample"));
 /// ```
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
-    static ALL: [&BlockDescription; 85] = [
+    static ALL: [&BlockDescription; 92] = [
         &crate::blocks::convert::DESCRIPTION,
         &crate::blocks::convert_out::DESCRIPTION,
         &crate::blocks::scale::DESCRIPTION,
@@ -436,6 +436,13 @@ pub fn all_descriptions() -> &'static [&'static BlockDescription] {
         &crate::blocks::bit_descramble::DESCRIPTION,
         &crate::blocks::snr_estimate::DESCRIPTION,
         &crate::blocks::correlate::DESCRIPTION,
+        &crate::blocks::puncture::DESCRIPTION,
+        &crate::blocks::depuncture::DESCRIPTION,
+        &crate::blocks::bit_interleave::DESCRIPTION,
+        &crate::blocks::bit_deinterleave::DESCRIPTION,
+        &crate::blocks::viterbi::DESCRIPTION,
+        &crate::blocks::additive_scramble::DESCRIPTION,
+        &crate::blocks::additive_descramble::DESCRIPTION,
     ];
     &ALL
 }

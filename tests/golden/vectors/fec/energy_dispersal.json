@@ -1,0 +1,33 @@
+{
+  "arrays": {
+    "dab": {
+      "dtype": "u8",
+      "file": "energy_dispersal.dab.bin",
+      "len": 2304
+    },
+    "dvb": {
+      "dtype": "u8",
+      "file": "energy_dispersal.dvb.bin",
+      "len": 12024
+    }
+  },
+  "case": "energy_dispersal",
+  "format_version": 1,
+  "kernel": "fec",
+  "model": "int",
+  "notes": "Energy dispersal: dab the first 2304 bits (a logical frame at 96 kbit/s) of the PRBS x^9 + x^5 + 1 from all ones (EN 300 401 clause 10, it begins 0000 0111 1011 1110), dvb the 1503 8 bits of 1 + x^14 + x^15 from 100101010000000 (EN 300 744 clause 4.3.1) that scramble the bytes after the first sync byte of 8 packets; exact",
+  "params": {
+    "dab_bits": 2304,
+    "dvb_bits": 12024
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 952,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

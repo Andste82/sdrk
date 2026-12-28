@@ -282,7 +282,11 @@ fn busy_stream() -> Vec<Packet> {
 #[test]
 fn the_block_is_chunk_invariant_with_20_plans() {
     let stream = busy_stream();
-    assert!(stream.iter().any(|p| p.flags.contains(pulses::CONTINUED)));
+    assert!(
+        stream
+            .iter()
+            .any(|p| p.flags.contains(PacketFlags::CONTINUED))
+    );
     let cfg = SensorDecodeConfig {
         emit_unknown: true,
         ..SensorDecodeConfig::default()

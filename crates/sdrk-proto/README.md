@@ -34,3 +34,29 @@ let mut bits = [0u8; 8];
 additive_scramble_bits(&mut Lfsr::new(5, 1 << 5 | 1 << 3, 1)?, &mut bits);
 # Ok::<(), sdrk_proto::Error>(())
 ```
+
+`fec` also has the generic forms of channel coding part 2: the pattern puncturing `PatternPuncture` (segments of up to 32 bits applied `repeat` times, then padding; `PatternCursor` walks a stream block after block), the convolutional interleaver `DelayLineInterleaver` over `DelayLines` (`linear`, `bit_reverse` or a list; the deinterleaver takes `inverse`), and the block interleavers `RowColumnInterleaver` and `TableInterleaver`. The protocols choose their presets: `dab` (EN 300 401: the vectors `PI_1` to `PI_24` and `PI_X` of clause 11.1.2, the FIC profile of clause 11.2, the EEP profiles of clause 11.3.2 and the 64 UEP entries of clause 11.3.1, the time interleaving of clause 12, the energy dispersal of clause 10) and `dvb` (EN 300 744: the code rates of clause 4.3.3 on `K7_R2`, the outer interleaver of clause 4.3.2, the energy dispersal of clause 4.3.1).
+
+A payload above `MAX_PACKET_BYTES` travels as fragments (R128): `packet::fragments` cuts it into packets of the same index, every one but the last flagged `PacketFlags::CONTINUED` (bit 16), and `packet::Assembler` joins them in caller storage; a fragment lost at the end of a payload drops the payload and is counted. `pulses` uses them (`Assembler::with_header` keeps its header once).
+
+```rust
+use sdrk_proto::dab::{self, EepProfile};
+use sdrk_proto::fec::DelayLines;
+use sdrk_proto::packet::{fragments, Assembler};
+use sdrk_proto::PacketFlags;
+
+// EEP 3-A at 96 kbit/s: 72 capacity units of 64 bits per logical frame.
+let p = dab::eep(EepProfile::A3, 72)?;
+assert_eq!((p.mother_len(), p.coded_len()), (4 * (2304 + 6), 72 * 64));
+assert_eq!(DelayLines::bit_reverse(16)?.delays()[..4], [0, 8, 4, 12]);
+// A decoded logical frame of 288 bytes as two packets, joined again.
+let mut asm = Assembler::new([0u8; 1152]);
+let mut joined = 0;
+for part in fragments(9, PacketFlags::CRC_OK, &[7u8; 288]) {
+    if let Some(j) = asm.push(&part?) {
+        joined = j.data.len();
+    }
+}
+assert_eq!(joined, 288);
+# Ok::<(), sdrk_proto::Error>(())
+```

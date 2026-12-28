@@ -1,14 +1,21 @@
-//! VOLK 3.3.0's complex product and complex dot product without fused multiply-add
+//! VOLK 3.3.0's complex products and complex dot product without fused multiply-add
 //! (LGPL-3.0-or-later, `benches/refs/volk-nofma.c`, cfg `has_volknofma`): the protokernels of
-//! `volk_32fc_x2_multiply_32fc` and `volk_32fc_x2_dot_prod_32fc` that multiply and add in
-//! separate operations (`u_avx` on x86-64, `neon` on AArch64), compiled with
+//! `volk_32fc_x2_multiply_32fc`, `volk_32fc_x2_multiply_conjugate_32fc` and
+//! `volk_32fc_x2_dot_prod_32fc` that multiply and add in separate operations (`u_avx` on x86-64, `neon` on AArch64), compiled with
 //! `-ffp-contract=off` for the levels `avx2`, `avx512` and `neon` (`libvolknofma-<level>.a`).
-//! Information for `mul` `C32` at these levels and the gate of `dot_complex` there.
+//! Information for `mul` `C32` at these levels, the gate of `dot_complex` and
+//! `differential_detect` there.
 
 #[cfg(has_volknofma)]
 mod ffi {
     unsafe extern "C" {
         pub fn sdrk_volk_nofma_32fc_x2_multiply_32fc(
+            c: *mut [f32; 2],
+            a: *const [f32; 2],
+            b: *const [f32; 2],
+            n: core::ffi::c_uint,
+        );
+        pub fn sdrk_volk_nofma_32fc_x2_multiply_conjugate_32fc(
             c: *mut [f32; 2],
             a: *const [f32; 2],
             b: *const [f32; 2],
@@ -52,6 +59,26 @@ pub fn multiply_32fc(a: &[[f32; 2]], b: &[[f32; 2]], out: &mut [[f32; 2]]) -> bo
     // separate mutable slice, so it aliases no input.
     unsafe {
         ffi::sdrk_volk_nofma_32fc_x2_multiply_32fc(
+            out.as_mut_ptr(),
+            a.as_ptr(),
+            b.as_ptr(),
+            n as core::ffi::c_uint,
+        );
+    }
+    #[cfg(not(has_volknofma))]
+    let _ = n;
+    AVAILABLE
+}
+
+/// `out[i] = a[i] * conj(b[i])` for the common length of the three slices; `false` without the
+/// library.
+pub fn multiply_conjugate_32fc(a: &[[f32; 2]], b: &[[f32; 2]], out: &mut [[f32; 2]]) -> bool {
+    let n = a.len().min(b.len()).min(out.len());
+    #[cfg(has_volknofma)]
+    // SAFETY: the three buffers hold at least `n` complex samples each; the output is a
+    // separate mutable slice, so it aliases no input.
+    unsafe {
+        ffi::sdrk_volk_nofma_32fc_x2_multiply_conjugate_32fc(
             out.as_mut_ptr(),
             a.as_ptr(),
             b.as_ptr(),

@@ -5,8 +5,9 @@
 use cref_sys::cmsis_dsp as cm;
 use cref_sys::{
     GrConstellationReceiverCb, GrCostasLoopCc, GrCrc, GrFmDeemph, GrFrequencyModulatorFc,
-    GrLinearEqualizer, GrLinearEqualizerRect, GrQuadratureDemodCf, GrRect, GrRotator,
-    GrSymbolSyncCc, LiquidAmpmodem, LiquidDcBlocker, LiquidDcBlockerCrcf,
+    GrLinearEqualizer, GrLinearEqualizerRect, GrMovingAverageCc, GrMovingAverageFf,
+    GrQuadratureDemodCf, GrRect, GrRotator, GrSymbolSyncCc, LiquidAmpmodem, LiquidDcBlocker,
+    LiquidDcBlockerCrcf,
 };
 use std::f64::consts::PI;
 
@@ -540,6 +541,33 @@ fn gnuradio_crc() {
     m.extend_from_slice(&parity.to_be_bytes()[5..]);
     assert_eq!(adsb.compute(&m), 0);
     assert!(GrCrc::new(7, 0x09, 0, 0, false, false).is_none());
+}
+
+#[test]
+fn gnuradio_moving_average() {
+    const L: usize = 504;
+    let (Some(mut ff), Some(mut cc)) = (GrMovingAverageFf::new(L), GrMovingAverageCc::new(L))
+    else {
+        eprintln!("skipped: GNU Radio's moving_average is not linked");
+        return;
+    };
+    // More than the default `max_iter` of 4096 outputs, so two calls of `work`.
+    let x = signal(2 * (5000 + L - 1), 7);
+    let sum = |x: &mut dyn Iterator<Item = f32>| x.map(f64::from).sum::<f64>();
+    let real = &x[..5000 + L - 1];
+    let mut out = vec![0.0f32; 5000];
+    ff.work(real, &mut out);
+    for (w, o) in real.windows(L).zip(&out) {
+        assert_close(sum(&mut w.iter().copied()), f64::from(*o), 1e-3);
+    }
+    let complex = pairs(&x);
+    let mut out = vec![[0.0f32; 2]; 5000];
+    cc.work(&complex, &mut out);
+    for (w, o) in complex.windows(L).zip(&out) {
+        for (c, o) in o.iter().enumerate() {
+            assert_close(sum(&mut w.iter().map(|v| v[c])), f64::from(*o), 1e-3);
+        }
+    }
 }
 
 #[test]

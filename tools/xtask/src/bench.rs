@@ -225,7 +225,8 @@ pub enum Family {
     VolkNoFma,
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
     /// dispatcher picks a fused implementation (`volk_32fc_x2_dot_prod_32fc`: `a_avx_fma`,
-    /// `neonv8`) that the bit-exact contract of ours forbids (`dot_complex`): there VOLK's
+    /// `neonv8`) that the bit-exact contract of ours forbids (`dot_complex`; for
+    /// `differential_detect` the compiler fuses VOLK's AVX code): there VOLK's
     /// protokernel without fused operations ([`Reference::VolkNoFma`]) is the gate, and VOLK's
     /// dispatch is information; at the other levels as [`Family::Volk`].
     VolkNoFmaGate,
@@ -562,6 +563,19 @@ const fn viterbi(name: &'static str, family: Family, samples: u64) -> KernelSpec
     }
 }
 
+/// An entry of `differential_detect`: one step of 2048 lanes per call, as `ofdm_demod` calls it for
+/// a symbol of DAB mode I (`ofdm_family::WIDTH` of the measurement binary).
+const fn lane_step(name: &'static str, family: Family) -> KernelSpec {
+    KernelSpec {
+        name,
+        family,
+        samples: 2048,
+        misaligned: true,
+        own: None,
+        kernel: true,
+    }
+}
+
 const fn fft(name: &'static str, family: Family, samples: u64) -> KernelSpec {
     KernelSpec {
         name,
@@ -592,7 +606,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 340] = [
+pub static KERNELS: [KernelSpec; 349] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -976,6 +990,20 @@ pub static KERNELS: [KernelSpec; 340] = [
     proto("depuncture_block", Family::Own),
     proto("bit_deinterleave_block", Family::Own),
     not_a_kernel(viterbi("viterbi_block", Family::Own, 2304)),
+    // The OFDM receiver: `differential_detect` per output value, one step of 2048 lanes per call,
+    // against VOLK's conjugate product of the step and the one before it, without fused
+    // operations as the contract of ours (KFR's where VOLK's code is below the level); `moving_sum` (`f32`, `L` 2656) and `moving_sum_c32` (`L` 504) per
+    // output against GNU Radio's moving average; the blocks with the preset `dab_mode1`
+    // (`info`), per input value.
+    lane_step("differential_detect", Family::VolkNoFmaGate),
+    spec("moving_sum", Family::GnuRadio),
+    spec("moving_sum_c32", Family::GnuRadio),
+    proto("to_lanes_block", Family::Own),
+    proto("subcarrier_demap_block", Family::Own),
+    proto("ofdm_demod_block", Family::Own),
+    lane_step("differential_detect_scalar", Family::ScalarVsVolkGeneric),
+    spec("moving_sum_scalar", Family::ScalarVsGnuRadio),
+    spec("moving_sum_c32_scalar", Family::ScalarVsGnuRadio),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -1596,7 +1624,7 @@ pub fn reference_level(
 /// `generic` build no longer judges them as an unequal comparison (R007). `fm_demod` is in
 /// it: its composed opponent is that of its parts, KFR's `carg` of `quad_demod`, then KFR's
 /// `iir` of `deemphasis` (the opponent of `deemphasis` at every level).
-pub const KFR_AT_SIMD128: [&str; 29] = [
+pub const KFR_AT_SIMD128: [&str; 30] = [
     "convert_cs8",
     "convert_cs16",
     "convert_cu8",
@@ -1626,6 +1654,7 @@ pub const KFR_AT_SIMD128: [&str; 29] = [
     "scramble_c32_b8",
     "quad_demod",
     "fm_demod",
+    "differential_detect",
 ];
 
 /// The judged comparison of a kernel on a level and the informational ones.
@@ -1678,7 +1707,7 @@ pub fn judged_comparison(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Ker
 /// compiled for the level (`benches/refs/kfr-ops.cpp`) are the judged comparison and VOLK is
 /// information (the maintainer's decision; `dot_complex` by the library audit; `scramble_c32_b2`
 /// and `scramble_c32_b8`, the same product after its lookup, by R006).
-pub const KFR_AT_SSE2: [&str; 9] = [
+pub const KFR_AT_SSE2: [&str; 10] = [
     "convert_cs8",
     "convert_cu8",
     "convert_cq15_cs8",
@@ -1688,6 +1717,7 @@ pub const KFR_AT_SSE2: [&str; 9] = [
     "dot_complex",
     "scramble_c32_b2",
     "scramble_c32_b8",
+    "differential_detect",
 ];
 
 /// The entries whose VOLK functions run a protokernel below `avx512` in VOLK's machine of the
@@ -1704,13 +1734,14 @@ pub const KFR_AT_SSE2: [&str; 9] = [
 /// not in it: VOLK's AVX2 protokernel is judged for them ([`VOLK_BELOW_LEVEL_JUDGED`]).
 /// `fm_demod` is in it: the composition of the opponents of its parts, KFR's `carg` of
 /// `quad_demod` (VOLK's conjugate product is AVX at `avx512`), then KFR's `iir` of `deemphasis`.
-pub const KFR_AT_AVX512: [&str; 19] = [
+pub const KFR_AT_AVX512: [&str; 20] = [
     "add",
     "add_cq15",
     "add_real_q15",
     "convert_cq15_cs8",
     "convert_cq15_cu8",
     "deinterleave_cq15",
+    "differential_detect",
     "dot_complex",
     "fm_demod",
     "interleave",
@@ -4378,6 +4409,14 @@ mod tests {
                 comparisons(plan(level), kernel("dot_complex")),
                 (Reference::VolkNoFma, vec![Reference::Volk]),
                 "dot_complex at {level}"
+            );
+        }
+        // `differential_detect` likewise.
+        for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
+            assert_eq!(
+                comparisons(plan(level), kernel("differential_detect")),
+                comparisons(plan(level), kernel("dot_complex")),
+                "differential_detect at {level}"
             );
         }
         // KFR where VOLK's protokernel is `generic` (`sse2`) or AVX (`avx512`).

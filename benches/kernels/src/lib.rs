@@ -60,6 +60,8 @@ mod math_family;
 mod morse_family;
 #[cfg(feature = "noise")]
 mod noise_family;
+#[cfg(feature = "ofdm")]
+mod ofdm_family;
 #[cfg(any(feature = "fused", feature = "onepole"))]
 mod onepole_family;
 #[cfg(feature = "proto")]
@@ -241,7 +243,8 @@ impl Impl {
 /// Buffer layout of a measurement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
-    /// Samples per call (ignored by the FFTs, whose size is part of the name, and by `viterbi`).
+    /// Samples per call (ignored by the FFTs, whose size is part of the name, by `viterbi`
+    /// and by `differential_detect`).
     pub n: usize,
     /// Every buffer starts one complex sample after a 64-byte boundary instead of on it.
     pub misaligned: bool,
@@ -430,7 +433,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 340] = [
+pub const KERNELS: [&str; 349] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -774,6 +777,16 @@ pub const KERNELS: [&str; 340] = [
     "depuncture_block",
     "bit_deinterleave_block",
     "viterbi_block",
+    // The OFDM receiver.
+    "differential_detect",
+    "moving_sum",
+    "moving_sum_c32",
+    "to_lanes_block",
+    "subcarrier_demap_block",
+    "ofdm_demod_block",
+    "differential_detect_scalar",
+    "moving_sum_scalar",
+    "moving_sum_c32_scalar",
 ];
 
 /// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
@@ -788,7 +801,7 @@ pub fn families() -> String {
         return "all".to_string();
     }
     let families = built!(
-        "agc" "am" "biquad" "bit_scramble" "channelize" "coding" "convert" "costas" "dot" "equalize" "fft" "fir" "fm" "fused" "gauss_noise" "halfband" "ism" "math" "morse" "noise" "onepole" "proto" "psk" "qam" "rds" "rds_tx" "rotate" "scramble" "snr_estimate" "spectrum" "stereo" "stereo_tx" "symbol" "viterbi" "xcorr"
+        "agc" "am" "biquad" "bit_scramble" "channelize" "coding" "convert" "costas" "dot" "equalize" "fft" "fir" "fm" "fused" "gauss_noise" "halfband" "ism" "math" "morse" "noise" "ofdm" "onepole" "proto" "psk" "qam" "rds" "rds_tx" "rotate" "scramble" "snr_estimate" "spectrum" "stereo" "stereo_tx" "symbol" "viterbi" "xcorr"
     );
     let built: Vec<&str> = families.iter().filter(|f| f.1).map(|f| f.0).collect();
     built.join("+")
@@ -830,8 +843,8 @@ macro_rules! family {
     }};
 }
 
-/// Prepares the measurement `name` with `layout` (the FFT sizes and the steps of the `viterbi`
-/// entries are fixed by the name).
+/// Prepares the measurement `name` with `layout` (the FFT sizes, the steps of the `viterbi`
+/// entries and the width of `differential_detect` are fixed by the name).
 ///
 /// # Errors
 /// An unknown name, or an entry of a family that is not in this build.
@@ -1376,6 +1389,22 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
             coding_family::BitDeinterleaveBlockK::new(rng, layout)
         ),
         "viterbi_block" => family!("coding", coding_family::ViterbiBlockK::new(rng)),
+        "differential_detect" | "differential_detect_scalar" => {
+            family!("ofdm", ofdm_family::DifferentialK::new(rng, layout, entry))
+        }
+        "moving_sum" | "moving_sum_scalar" => family!(
+            "ofdm",
+            ofdm_family::MovingSumK::<f32>::new(rng, layout, 2656, entry)
+        ),
+        "moving_sum_c32" | "moving_sum_c32_scalar" => family!(
+            "ofdm",
+            ofdm_family::MovingSumK::<C32>::new(rng, layout, 504, entry)
+        ),
+        "to_lanes_block" => family!("ofdm", ofdm_family::ToLanesBlockK::new(rng, layout)),
+        "subcarrier_demap_block" => {
+            family!("ofdm", ofdm_family::SubcarrierDemapBlockK::new(rng, layout))
+        }
+        "ofdm_demod_block" => family!("ofdm", ofdm_family::OfdmDemodBlockK::new(rng, layout)),
         "scramble_c32_b1" | "scramble_c32_b1_scalar" => {
             family!(
                 "scramble",

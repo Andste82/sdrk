@@ -19,6 +19,9 @@
 //! - [`GrMpskSnrEstCc`]: the SNR estimator block `gr::digital::mpsk_snr_est_cc` with its
 //!   estimators M2M4 and SVR (`gr-snr-est.c`, cfg `has_grsnrest`), the reference of the block
 //!   `snr_estimate`;
+//! - [`GrMovingAverageFf`], [`GrMovingAverageCc`]: `blocks.moving_average_ff` and
+//!   `moving_average_cc` (`gr-moving-average.c`, cfg `has_grmovingaverage`), the reference of
+//!   `moving_sum` and of its scalar;
 //! - [`GrCostasLoopCc`]: the loop of `digital.costas_loop_cc` with `gr::blocks::control_loop`
 //!   (`gr-costas.c`, cfg `has_grcostas`), the reference of `costas`;
 //! - [`GrSymbolSyncCc`]: `digital.symbol_sync_cc` with the Gardner detector and the MMSE 8-tap
@@ -692,6 +695,102 @@ impl GrMpskSnrEstCc {
         }
     }
 }
+
+#[cfg(has_grmovingaverage)]
+mod moving_average_ffi {
+    unsafe extern "C" {
+        pub fn sdrk_gr_moving_average_ff_work(
+            object: *mut super::GrMovingAverageFf,
+            noutput_items: core::ffi::c_int,
+            input: *const f32,
+            output: *mut f32,
+        ) -> core::ffi::c_int;
+        pub fn sdrk_gr_moving_average_cc_work(
+            object: *mut super::GrMovingAverageCc,
+            noutput_items: core::ffi::c_int,
+            input: *const [f32; 2],
+            output: *mut [f32; 2],
+        ) -> core::ffi::c_int;
+    }
+}
+
+/// The default of `max_iter` in `moving_average::make`: the most samples of one call of `work`.
+const GR_MOVING_AVERAGE_MAX_ITER: core::ffi::c_int = 4096;
+
+macro_rules! gr_moving_average {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $scale:expr, $work:ident) => {
+        $(#[$doc])*
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug)]
+        pub struct $name {
+            length: core::ffi::c_int,
+            scale: $t,
+            max_iter: core::ffi::c_int,
+        }
+
+        impl $name {
+            /// The block with the window `length`, the scale 1 and the default `max_iter`;
+            /// `None` without the library.
+            ///
+            /// # Panics
+            /// If `length` is 0 or exceeds `i32::MAX`.
+            #[must_use]
+            pub fn new(length: usize) -> Option<Self> {
+                assert!(length > 0, "moving_average: length");
+                let length = core::ffi::c_int::try_from(length).expect("moving_average: length");
+                cfg!(has_grmovingaverage).then_some($name {
+                    length,
+                    scale: $scale,
+                    max_iter: GR_MOVING_AVERAGE_MAX_ITER,
+                })
+            }
+
+            /// The calls of `work` for a whole `output`, each with the history of the block:
+            /// `input` holds the `length - 1` items before the first new one, then the new ones.
+            ///
+            /// # Panics
+            /// If `input` does not hold `length - 1` items more than `output`.
+            pub fn work(&mut self, input: &[$t], output: &mut [$t]) {
+                let history = self.length as usize - 1;
+                assert_eq!(input.len(), history + output.len(), "moving_average: length");
+                #[cfg(has_grmovingaverage)]
+                for (i, out) in output.chunks_mut(self.max_iter as usize).enumerate() {
+                    let at = i * self.max_iter as usize;
+                    let input = &input[at..at + history + out.len()];
+                    // SAFETY: `out` holds at most `max_iter` items and `input` `length - 1` more;
+                    // the object has the members of the C struct.
+                    unsafe {
+                        moving_average_ffi::$work(
+                            self,
+                            out.len() as core::ffi::c_int,
+                            input.as_ptr(),
+                            out.as_mut_ptr(),
+                        );
+                    }
+                }
+                #[cfg(not(has_grmovingaverage))]
+                let _ = self.scale;
+            }
+        }
+    };
+}
+
+gr_moving_average!(
+    /// GNU Radio's `moving_average_ff(length, 1.0)`: the running sum over `length` samples,
+    /// formed anew at the start of every call, times the scale.
+    GrMovingAverageFf,
+    f32,
+    1.0,
+    sdrk_gr_moving_average_ff_work
+);
+gr_moving_average!(
+    /// GNU Radio's `moving_average_cc(length, 1.0)`: as [`GrMovingAverageFf`] for complex samples,
+    /// with a complex product with the scale per output.
+    GrMovingAverageCc,
+    [f32; 2],
+    [1.0, 0.0],
+    sdrk_gr_moving_average_cc_work
+);
 
 #[cfg(has_grcostas)]
 mod costas_ffi {

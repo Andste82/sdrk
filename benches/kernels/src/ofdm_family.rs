@@ -1,0 +1,579 @@
+//! The entries of the OFDM receiver: the kernels `differential_detect` and `moving_sum`, and the
+//! blocks `to_lanes`, `subcarrier_demap` and `ofdm_demod` with the preset `dab_mode1`.
+//!
+//! | entry | measured | gate | unit of a "sample" |
+//! | --- | --- | --- | --- |
+//! | `differential_detect` | facade, lanes of width 2048, lag 1 | VOLK `volk_32fc_x2_multiply_conjugate_32fc` without fused operations, its fused code as information; KFR `a * cconj(b)` where that code is below the level | one output value |
+//! | `moving_sum`, `moving_sum_c32` | facade, `L` 2656 of `f32`, `L` 504 of `C32`, the sum of every sample | GNU Radio `moving_average_ff` and `moving_average_cc` | one output |
+//! | `<entry>_scalar` | `Scalar` | VOLK's `generic` protokernel; the same GNU Radio code | as the entry |
+//! | `to_lanes_block`, `ofdm_demod_block` | the block | none (`info`) | one input sample |
+//! | `subcarrier_demap_block` | the block | none (`info`) | one lane value of the input (2048 per step) |
+//!
+//! The call is the one a user of the blocks makes. `differential_detect` gets one step of 2048
+//! lanes per call: `ofdm_demod` calls it so, once per symbol, and a step of its own is longer than
+//! half of the default `max_chunk` of a flow (4096 samples), which holds one or two symbols. The
+//! block `moving_sum` passes the chunk of the flow on, so the entries take 4096 samples per call,
+//! as do `to_lanes_block` and `ofdm_demod_block`; `subcarrier_demap_block` takes the two steps
+//! which a chunk completes at most. The states are carried across the calls, so the segment starts
+//! of `moving_sum` and the symbols of the frame move through the calls as in a stream.
+//!
+//! The opponents do the same work with a history that the caller holds in front of the input, as
+//! GNU Radio's scheduler does, so they copy nothing into a state:
+//!
+//! - VOLK and KFR multiply the input by the conjugate of the input one step before it.
+//! - GNU Radio's moving average adds the newest sample and subtracts the oldest one from a running
+//!   sum, as ours, but forms the sum anew at the start of every call (4096 outputs, its default
+//!   `max_iter`) from the `L - 1` samples before it, where ours does so every `L` outputs. It
+//!   also multiplies every sum by the scale (1; for complex samples a complex product), which ours
+//!   does not.
+//!
+//! The accuracy is the SNR of one call behind a full history against the sums or products in `f64`,
+//! for `ofdm_demod_block` that of the soft bits of three symbols against a transform in `f64`;
+//! `to_lanes_block` and `subcarrier_demap_block` copy, so they are exact (999) or wrong (0).
+
+use std::f64::consts::PI;
+use std::hint::black_box;
+
+use cref_sys::{GrMovingAverageCc, GrMovingAverageFf, volk_generic};
+use sdrk_blocks::{
+    ArenaStorage, Block, LANE_TAG_FRAME_START, LanesMut, LanesRef, OfdmDemodBlock, OfdmDemodConfig,
+    Packet, SubcarrierDemapBlock, SubcarrierDemapConfig, ToLanesBlock, ToLanesConfig,
+};
+use sdrk_kernels::kernels::differential::{DifferentialDetect, DifferentialState};
+use sdrk_kernels::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
+use sdrk_kernels::{C32, Rate, Sample, Scalar, Sdrk};
+use sdrk_proto::dab::MODE_I;
+
+use super::{
+    Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32, c32_floats, c32_floats_mut, c32_pairs,
+    c32_pairs_ref, c32s, describe_kfr_ops, describe_volk_generic, f32s, noise_c32, snr_db,
+};
+
+/// The lanes of `differential_detect`: the points of a symbol of DAB mode I.
+const WIDTH: usize = 2048;
+/// The null symbol, the guard interval and the carriers of DAB mode I.
+const NULL: usize = MODE_I.null_len;
+const GUARD: usize = MODE_I.guard_len;
+const CARRIERS: usize = MODE_I.carriers;
+
+/// `differential_detect` on lanes of width [`WIDTH`] with lag 1, one step per call.
+pub(crate) struct DifferentialK {
+    entry: BiquadEntry,
+    /// The step before the input, then the input.
+    input: Aligned<C32>,
+    out: Aligned<C32>,
+    state: DifferentialState<Vec<C32>>,
+}
+
+impl DifferentialK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, entry: BiquadEntry) -> Self {
+        let skew = layout.skew(core::mem::size_of::<C32>());
+        DifferentialK {
+            entry,
+            input: noise_c32(rng, 2 * WIDTH, 0.9, skew),
+            out: Aligned::skewed(WIDTH, skew),
+            state: DifferentialState::new(1, WIDTH, vec![C32::default(); WIDTH]).expect("state"),
+        }
+    }
+}
+
+#[inline(never)]
+fn detect<B: DifferentialDetect<C32>>(
+    backend: &B,
+    state: &mut DifferentialState<Vec<C32>>,
+    input: &[C32],
+    out: &mut [C32],
+) {
+    let _ = black_box(backend.differential_detect(state, black_box(input), out));
+}
+
+impl Kernel for DifferentialK {
+    fn run(&mut self, which: Impl, k: usize) {
+        for _ in 0..k {
+            let (before, input) = self.input.split_at(WIDTH);
+            match which {
+                Impl::Ours => detect(&Sdrk, &mut self.state, input, &mut self.out),
+                Impl::Scalar => detect(&Scalar, &mut self.state, input, &mut self.out),
+                // SAFETY: all three buffers hold `WIDTH` samples.
+                Impl::Volk => unsafe {
+                    volk_sys::volk_32fc_x2_multiply_conjugate_32fc(
+                        self.out.as_mut_ptr().cast(),
+                        input.as_ptr().cast(),
+                        before.as_ptr().cast(),
+                        WIDTH as u32,
+                    );
+                },
+                Impl::VolkNoFma => {
+                    cref_sys::volk_nofma::multiply_conjugate_32fc(
+                        c32_pairs_ref(input),
+                        c32_pairs_ref(before),
+                        c32_pairs(&mut self.out),
+                    );
+                }
+                Impl::VolkGeneric => {
+                    volk_generic::multiply_conjugate(
+                        c32_pairs_ref(input),
+                        c32_pairs_ref(before),
+                        c32_pairs(&mut self.out),
+                    );
+                }
+                Impl::Kfr => cref_sys::kfr_ops::multiply_conjugate(
+                    c32_floats(input),
+                    c32_floats(before),
+                    c32_floats_mut(&mut self.out),
+                ),
+                other => unreachable!("differential_detect has no {other:?}"),
+            }
+            black_box(&self.out);
+        }
+    }
+
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.state
+            .load(&self.input[..WIDTH])
+            .expect("the step before");
+        self.run(which, 1);
+        let (before, input) = self.input.split_at(WIDTH);
+        let want: Vec<f64> = input
+            .iter()
+            .zip(before)
+            .flat_map(|(x, p)| {
+                let [xr, xi, pr, pi] = [x.re, x.im, p.re, p.im].map(f64::from);
+                [xr * pr + xi * pi, xi * pr - xr * pi]
+            })
+            .collect();
+        snr_db(&want, &c32s(&self.out))
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        match (self.entry, which) {
+            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Scalar) => true,
+            (BiquadEntry::Simd, Impl::Volk) => volk_sys::AVAILABLE,
+            (BiquadEntry::Simd, Impl::VolkNoFma) => cref_sys::volk_nofma::AVAILABLE,
+            (BiquadEntry::Simd, Impl::Kfr) => cref_sys::kfr_ops::AVAILABLE,
+            (BiquadEntry::Scalar, Impl::VolkGeneric) => volk_generic::AVAILABLE,
+            _ => false,
+        }
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Volk => "volk_32fc_x2_multiply_conjugate_32fc",
+            Impl::VolkGeneric => {
+                describe_volk_generic("volk_32fc_x2_multiply_conjugate_32fc_generic")
+            }
+            Impl::VolkNoFma => match cref_sys::volk_nofma::protokernel() {
+                Some("u_avx") => {
+                    "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_u_avx without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off)"
+                }
+                Some("neon") => {
+                    "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_neon without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off)"
+                }
+                _ => {
+                    "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc without FMA (benches/refs/volk-nofma.c)"
+                }
+            },
+            Impl::Kfr => describe_kfr_ops("a * cconj(b)"),
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+
+    fn volk_functions(&self) -> &'static [&'static str] {
+        match self.entry {
+            BiquadEntry::Simd => &["volk_32fc_x2_multiply_conjugate_32fc"],
+            BiquadEntry::Scalar => &[],
+        }
+    }
+}
+
+/// What the two sample types of `moving_sum` differ in.
+pub(crate) trait Summand: Sample {
+    /// GNU Radio's block for the type.
+    type Gr;
+    /// The entry and GNU Radio's block in its text.
+    const GR: &'static str;
+    fn noise(rng: &mut Pcg32) -> Self;
+    fn components(x: &[Self]) -> Vec<f64>;
+    fn gr(length: usize) -> Option<Self::Gr>;
+    fn gr_work(gr: &mut Self::Gr, input: &[Self], out: &mut [Self]);
+}
+
+impl Summand for f32 {
+    type Gr = GrMovingAverageFf;
+    const GR: &'static str = "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call";
+    fn noise(rng: &mut Pcg32) -> f32 {
+        rng.unit() * 0.9
+    }
+    fn components(x: &[f32]) -> Vec<f64> {
+        f32s(x)
+    }
+    fn gr(length: usize) -> Option<GrMovingAverageFf> {
+        GrMovingAverageFf::new(length)
+    }
+    fn gr_work(gr: &mut GrMovingAverageFf, input: &[f32], out: &mut [f32]) {
+        gr.work(input, out);
+    }
+}
+
+impl Summand for C32 {
+    type Gr = GrMovingAverageCc;
+    const GR: &'static str = "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output";
+    fn noise(rng: &mut Pcg32) -> C32 {
+        C32::new(rng.unit() * 0.9, rng.unit() * 0.9)
+    }
+    fn components(x: &[C32]) -> Vec<f64> {
+        c32s(x)
+    }
+    fn gr(length: usize) -> Option<GrMovingAverageCc> {
+        GrMovingAverageCc::new(length)
+    }
+    fn gr_work(gr: &mut GrMovingAverageCc, input: &[C32], out: &mut [C32]) {
+        gr.work(c32_pairs_ref(input), c32_pairs(out));
+    }
+}
+
+/// `moving_sum` of a window of `length` samples, the sum of every sample.
+pub(crate) struct MovingSumK<T: Summand> {
+    entry: BiquadEntry,
+    length: usize,
+    /// The `length - 1` samples before the input, then the input.
+    input: Aligned<T>,
+    out: Aligned<T>,
+    state: MovingSumState<T, Vec<T>>,
+    gr: Option<T::Gr>,
+}
+
+impl<T: Summand + Default> MovingSumK<T> {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, length: usize, entry: BiquadEntry) -> Self {
+        let bytes = core::mem::size_of::<T>();
+        let before = length - 1;
+        let mut input = Aligned::skewed(before + layout.n, layout.skew_before(bytes, before));
+        input.fill_with(|| T::noise(rng));
+        MovingSumK {
+            entry,
+            length,
+            input,
+            out: Aligned::skewed(layout.n, layout.skew(bytes)),
+            state: Self::state(length),
+            gr: T::gr(length),
+        }
+    }
+
+    fn state(length: usize) -> MovingSumState<T, Vec<T>> {
+        MovingSumState::new(length, MovingSumOutput::Sum, 1, vec![T::ZERO; length]).expect("state")
+    }
+}
+
+#[inline(never)]
+fn sum<T: Sample, B: MovingSum<T>>(
+    backend: &B,
+    state: &mut MovingSumState<T, Vec<T>>,
+    input: &[T],
+    out: &mut [T],
+) {
+    let _ = black_box(backend.moving_sum(state, black_box(input), out));
+}
+
+impl<T: Summand + Default> Kernel for MovingSumK<T>
+where
+    Sdrk: MovingSum<T>,
+    Scalar: MovingSum<T>,
+{
+    fn run(&mut self, which: Impl, k: usize) {
+        for _ in 0..k {
+            let input = &self.input[self.length - 1..];
+            match which {
+                Impl::Ours => sum(&Sdrk, &mut self.state, input, &mut self.out),
+                Impl::Scalar => sum(&Scalar, &mut self.state, input, &mut self.out),
+                Impl::GnuRadio => T::gr_work(
+                    self.gr.as_mut().expect("gnuradio"),
+                    black_box(&self.input),
+                    &mut self.out,
+                ),
+                other => unreachable!("moving_sum has no {other:?}"),
+            }
+            black_box(&self.out);
+        }
+    }
+
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        // The samples before the input into the state (GNU Radio's block reads them itself).
+        self.state = Self::state(self.length);
+        let before = &self.input[..self.length - 1];
+        sum(
+            &Scalar,
+            &mut self.state,
+            before,
+            &mut vec![T::ZERO; before.len()],
+        );
+        self.run(which, 1);
+        let x = T::components(&self.input);
+        let parts = x.len() / self.input.len();
+        let want: Vec<f64> = (0..parts * self.out.len())
+            .map(|i| (0..self.length).map(|j| x[i + parts * j]).sum())
+            .collect();
+        snr_db(&want, &T::components(&self.out))
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        match which {
+            Impl::Ours => self.entry == BiquadEntry::Simd,
+            Impl::Scalar => true,
+            Impl::GnuRadio => self.gr.is_some(),
+            _ => false,
+        }
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::GnuRadio => T::GR,
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+}
+
+/// Storage that lives as long as the measurement (leaked once per entry), with the slack for the
+/// alignment of the arena.
+fn arena(bytes: usize) -> ArenaStorage<'static> {
+    ArenaStorage::new(Box::leak(vec![0u8; bytes + 16].into_boxed_slice()))
+}
+
+/// The table of the blocks: `ours` and `scalar` run the same block.
+macro_rules! block_impls {
+    () => {
+        fn supports(&self, which: Impl) -> bool {
+            matches!(which, Impl::Ours | Impl::Scalar)
+        }
+
+        fn describe(&self, which: Impl) -> &'static str {
+            match which {
+                Impl::Scalar => "sdrk scalar",
+                _ => "sdrk",
+            }
+        }
+    };
+}
+
+/// The block `to_lanes` with the frame of DAB mode I.
+pub(crate) struct ToLanesBlockK {
+    block: ToLanesBlock<ArenaStorage<'static>>,
+    input: Aligned<C32>,
+    out: Aligned<C32>,
+    tags: Vec<u32>,
+}
+
+impl ToLanesBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let cfg = ToLanesConfig::dab_mode1();
+        let bytes = ToLanesBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
+        let steps = layout.n / (GUARD + WIDTH) + 1;
+        ToLanesBlockK {
+            block: ToLanesBlock::new(&cfg, &mut arena(bytes)).expect("block"),
+            input: noise_c32(rng, layout.n, 0.9, 0),
+            out: Aligned::new(steps * WIDTH),
+            tags: vec![0; steps],
+        }
+    }
+}
+
+#[inline(never)]
+fn to_lanes_call(
+    block: &mut ToLanesBlock<ArenaStorage<'static>>,
+    input: &[C32],
+    out: &mut [C32],
+    tags: &mut [u32],
+) {
+    let out = LanesMut::new(out, tags, WIDTH).expect("lanes");
+    let _ = black_box(block.process(black_box(input), out));
+}
+
+impl Kernel for ToLanesBlockK {
+    fn run(&mut self, _: Impl, k: usize) {
+        for _ in 0..k {
+            to_lanes_call(&mut self.block, &self.input, &mut self.out, &mut self.tags);
+            black_box((&self.out, &self.tags));
+        }
+    }
+
+    /// 999 when the second call from the start of the frame gives the symbols of the frame.
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.block.reset();
+        self.run(which, 2);
+        let n = self.input.len();
+        // The symbols that end in the second call.
+        let ends = (0..).map(|i| (i, NULL + (i + 1) * (GUARD + WIDTH)));
+        let want = ends.skip_while(|s| s.1 <= n).take_while(|s| s.1 <= 2 * n);
+        let same = want.enumerate().all(|(step, (i, end))| {
+            let tag = if i == 0 {
+                LANE_TAG_FRAME_START
+            } else {
+                i as u32
+            };
+            self.tags[step] == tag
+                && (0..WIDTH)
+                    .all(|j| self.out[step * WIDTH + j] == self.input[(end - WIDTH + j) % n])
+        });
+        if same { 999.0 } else { 0.0 }
+    }
+
+    block_impls!();
+}
+
+/// The block `subcarrier_demap` with the carriers of DAB mode I, inside a frame.
+pub(crate) struct SubcarrierDemapBlockK {
+    block: SubcarrierDemapBlock<ArenaStorage<'static>>,
+    input: Aligned<C32>,
+    /// The tags of the steps: none starts a frame, so no packet is sent (one per 75 symbols).
+    tags: Vec<u32>,
+    out: Aligned<C32>,
+}
+
+impl SubcarrierDemapBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let cfg = SubcarrierDemapConfig::dab_mode1();
+        let bytes = SubcarrierDemapBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, WIDTH)
+            .expect("bytes");
+        let steps = layout.n / WIDTH;
+        SubcarrierDemapBlockK {
+            block: SubcarrierDemapBlock::new(&cfg, WIDTH, &mut arena(bytes)).expect("block"),
+            input: noise_c32(rng, steps * WIDTH, 0.9, 0),
+            tags: (2..).take(steps).collect(),
+            out: Aligned::new(steps * CARRIERS),
+        }
+    }
+}
+
+#[inline(never)]
+fn subcarrier_demap_call(
+    block: &mut SubcarrierDemapBlock<ArenaStorage<'static>>,
+    input: &[C32],
+    tags: &[u32],
+    out: &mut [C32],
+) {
+    let input = LanesRef::new(black_box(input), tags, WIDTH).expect("lanes");
+    let _ = black_box(block.process(input, (out, &mut [])));
+}
+
+/// The carriers of DAB mode I in the order of the interleaved data (EN 300 401, 14.6.1), as lanes.
+fn dab_lanes() -> Vec<usize> {
+    let mut pi = 0;
+    (0..WIDTH)
+        .filter_map(|i| {
+            if i > 0 {
+                pi = (13 * pi + 511) % WIDTH;
+            }
+            // Carrier `pi - 1024`, which is lane `pi - 1024` modulo 2048.
+            ((256..=1792).contains(&pi) && pi != 1024).then_some((pi + 1024) % WIDTH)
+        })
+        .collect()
+}
+
+impl Kernel for SubcarrierDemapBlockK {
+    fn run(&mut self, _: Impl, k: usize) {
+        for _ in 0..k {
+            subcarrier_demap_call(&mut self.block, &self.input, &self.tags, &mut self.out);
+            black_box(&self.out);
+        }
+    }
+
+    /// 999 when the output holds the carriers in the order of the standard.
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.block.reset();
+        self.run(which, 1);
+        let lanes = dab_lanes();
+        let steps = self.input.chunks_exact(WIDTH);
+        let want = steps.flat_map(|s| lanes.iter().map(|&k| s[k]));
+        if want.eq(self.out.iter().copied()) {
+            999.0
+        } else {
+            0.0
+        }
+    }
+
+    block_impls!();
+}
+
+/// The composite `ofdm_demod` with the preset `dab_mode1`.
+pub(crate) struct OfdmDemodBlockK {
+    block: OfdmDemodBlock<ArenaStorage<'static>>,
+    input: Aligned<C32>,
+    bits: Aligned<f32>,
+    tags: [Packet; 1],
+}
+
+impl OfdmDemodBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let cfg = OfdmDemodConfig::dab_mode1();
+        let bytes = OfdmDemodBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
+        let rate = Rate::hz(2_048_000).expect("rate");
+        OfdmDemodBlockK {
+            block: OfdmDemodBlock::new(&cfg, rate, &mut arena(bytes)).expect("block"),
+            input: noise_c32(rng, layout.n, 0.9, 0),
+            bits: Aligned::new((layout.n / (GUARD + WIDTH) + 1) * 2 * CARRIERS),
+            tags: [Packet::default(); 1],
+        }
+    }
+}
+
+#[inline(never)]
+fn ofdm_demod_call(
+    block: &mut OfdmDemodBlock<ArenaStorage<'static>>,
+    input: &[C32],
+    bits: &mut [f32],
+    tags: &mut [Packet],
+) -> usize {
+    let p = black_box(block.process(black_box(input), (bits, tags)));
+    p.map_or(0, |p| p.produced)
+}
+
+impl Kernel for OfdmDemodBlockK {
+    fn run(&mut self, _: Impl, k: usize) {
+        for _ in 0..k {
+            ofdm_demod_call(&mut self.block, &self.input, &mut self.bits, &mut self.tags);
+            black_box((&self.bits, &self.tags));
+        }
+    }
+
+    /// The first three symbols of a frame, two of them with bits, against transforms in `f64`.
+    fn accuracy(&mut self, _: Impl) -> f64 {
+        self.block.reset();
+        let n = self.input.len();
+        let mut got = Vec::new();
+        while got.len() < 4 * CARRIERS {
+            let len = ofdm_demod_call(&mut self.block, &self.input, &mut self.bits, &mut self.tags);
+            got.extend_from_slice(&self.bits[..len]);
+        }
+        let lanes = dab_lanes();
+        // The carriers of symbol `i`.
+        let symbol = |i: usize| -> Vec<(f64, f64)> {
+            let start = NULL + (i + 1) * (GUARD + WIDTH) - WIDTH;
+            lanes
+                .iter()
+                .map(|k| {
+                    (0..WIDTH).fold((0.0, 0.0), |(re, im), t| {
+                        let x = self.input[(start + t) % n];
+                        let (xr, xi) = (f64::from(x.re), f64::from(x.im));
+                        let (s, c) =
+                            (-2.0 * PI * ((k * t) % WIDTH) as f64 / WIDTH as f64).sin_cos();
+                        (re + xr * c - xi * s, im + xr * s + xi * c)
+                    })
+                })
+                .collect()
+        };
+        let symbols = [symbol(0), symbol(1), symbol(2)];
+        let mut want = Vec::new();
+        for pair in symbols.windows(2) {
+            let products = || pair[1].iter().zip(&pair[0]);
+            // The bits of the real parts, then those of the imaginary parts; bit 0 is +1.
+            want.extend(products().map(|(x, p)| -(x.0 * p.0 + x.1 * p.1)));
+            want.extend(products().map(|(x, p)| -(x.1 * p.0 - x.0 * p.1)));
+        }
+        // `qpsk` has its soft bits in units of a component of a symbol of power 1.
+        want.iter_mut().for_each(|w| *w *= std::f64::consts::SQRT_2);
+        snr_db(&want, &f32s(&got[..want.len()]))
+    }
+
+    block_impls!();
+}

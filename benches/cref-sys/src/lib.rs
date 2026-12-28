@@ -89,8 +89,9 @@ pub use fftfilt::{FftfiltBuild, LiquidFftfilt};
 pub use gnuradio::{
     CostasLoopState, GR_MMSE_STEPS, GrChunksToSymbols, GrConstellationReceiverCb, GrCostasLoopCc,
     GrCrc, GrFirBank, GrFirFilterCcf, GrFmDeemph, GrFrequencyModulatorFc, GrLinearEqualizer,
-    GrLinearEqualizerRect, GrMpskSnrEstCc, GrPfbArb, GrQuadratureDemodCf, GrRect, GrRotator,
-    GrScrambler, GrSoftDecoder, GrSymbolSyncCc, gr_constellation_decoder_qpsk,
+    GrLinearEqualizerRect, GrMovingAverageCc, GrMovingAverageFf, GrMpskSnrEstCc, GrPfbArb,
+    GrQuadratureDemodCf, GrRect, GrRotator, GrScrambler, GrSoftDecoder, GrSymbolSyncCc,
+    gr_constellation_decoder_qpsk,
 };
 pub use gr_fastnoise::{GR_FASTNOISE_POOL, GrFastnoiseSourceC, GrFastnoiseSourceF};
 pub use halfband::{

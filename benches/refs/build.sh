@@ -17,7 +17,7 @@
 # | KissFFT | 131.1.0 | BSD-3-Clause | all (static, `FIXED_POINT=16`) | the CQ15 FFT reference |
 # | Ne10 | 1f059a7 (last commit of the archived repository) | BSD-3-Clause | aarch64 (static, DSP module) | the CQ15 FFT reference on `neon`, KissFFT as information there |
 # | VOLK generic | 3.3.0 (the `generic` protokernels of `volk_32f_x2_interleave_32fc`, `volk_32fc_deinterleave_32f_x2`, `volk_16ic_deinterleave_16i_x2`, `volk_32fc_x2_multiply_32fc`, `volk_32fc_32f_multiply_32fc`, `volk_8u_x4_conv_k7_r2_8u`, and their 16-bit interleave loop), see volk-generic.c | LGPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one library per level) | the scalar references of the `interleave` and `deinterleave` scalars, with a phasor lookup (or a `±1.0` sequence at `bits = 1`) of the `C32` `scramble` scalar, and with the traceback of the measurement binary of `viterbi_k7n2_scalar` |
-# | VOLK without FMA | 3.3.0 (the protokernels of `volk_32fc_x2_multiply_32fc` and `volk_32fc_x2_dot_prod_32fc` without fused operations: `u_avx` on x86_64, `neon` on aarch64), see volk-nofma.c | LGPL-3.0-or-later | x86_64 (`avx2`, `avx512`), aarch64 (`neon`) (static, one library per level) | information for `mul` `C32` and the gate of `dot_complex` at the levels where VOLK's dispatcher picks a fused implementation |
+# | VOLK without FMA | 3.3.0 (the protokernels of `volk_32fc_x2_multiply_32fc`, `volk_32fc_x2_multiply_conjugate_32fc` and `volk_32fc_x2_dot_prod_32fc` without fused operations: `u_avx` on x86_64, `neon` on aarch64), see volk-nofma.c | LGPL-3.0-or-later | x86_64 (`avx2`, `avx512`), aarch64 (`neon`) (static, one library per level) | information for `mul` `C32` and the gate of `dot_complex` at the levels where VOLK's dispatcher picks a fused implementation |
 # | GNU Radio `agc_cc` | main at ec1bf15 (agc.h of gr-analog), see gr-agc.c | GPL-3.0-or-later | all (static, one object file) | the reference of the `C32` `agc` |
 # | GNU Radio `costas_loop_cc` | main at ec1bf15 (costas_loop_cc_impl.cc of gr-digital, control_loop of gr-blocks), see gr-costas.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `costas_scalar` |
 # | GNU Radio `symbol_sync_cc` | main at ec1bf15 (symbol_sync_cc_impl.cc, clock_tracking_loop.cc and .h, the Gardner detector of timing_error_detector.cc and .h, interpolating_resampler.cc with the MMSE 8-tap interpolator and its table of gr-filter, VOLK's generic `volk_32fc_32f_dot_prod_32fc`), see gr-symbol-sync.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `symbol_sync_scalar` (reference does different work: an 8-tap MMSE interpolator against our 4-point Lagrange polynomial); with `fir_filter_ccf` and the QPSK `constellation_decoder_cb` of gr-psk-chain.c the chain `psk_demod_block` is counted against, as information |
@@ -33,6 +33,7 @@
 # | GNU Radio `crc` | main at ec1bf15 (crc.cc and crc.h of gr-digital, the generic table-driven CRC), see gr-crc.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of the CRCs of `sdrk-proto` (`crc16_ccitt_false`, `crc16_x25`, `crc32`, `crc24_adsb`) |
 # | GNU Radio `scrambler_bb` and `descrambler_bb` | main at ec1bf15 (scrambler_bb_impl.cc, descrambler_bb_impl.cc and lfsr.h of gr-digital, the multiplicative scrambler with `__builtin_parityl`), see gr-scrambler.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of `bit_scramble_block` and `bit_descramble_block` |
 # | GNU Radio `mpsk_snr_est_cc` with the estimators M2M4 and SVR | main at ec1bf15 (mpsk_snr_est_cc_impl.cc and mpsk_snr_est.cc of gr-digital, `abs` as `cabsf`), see gr-snr-est.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the references of `snr_estimate_block` (M2M4) and `snr_estimate_block_svr` (SVR) |
+# | GNU Radio `moving_average_ff` and `moving_average_cc` | main at ec1bf15 (moving_average_impl.cc of gr-blocks, vector length 1), see gr-moving-average.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `moving_sum` and `moving_sum_c32` and of their scalars (the same running sum, formed anew at the start of every call instead of every `L` outputs, and a product with the scale per output) |
 # | liquid-dsp `iirfilt` DC blocker | 1.8.3 (iirfilt.proto.c and dotprod.proto.c, portable dot products), see liquid-dcblock.c and liquid-dotprod.c | MIT | x86_64, aarch64, wasm32 (static, two object files) | the scalar reference of `dc_block` and `dc_block_real` |
 # | liquid-dsp `ampmodem` (DSB with carrier) | 1.8.3 (ampmodem.c: `ampmodem_modulate` and `_modulate_block` of `LIQUID_AMPMODEM_DSB`), see liquid-ampmodem.c | MIT | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of the `C32` `am_mod` scalar |
 # | liquid-dsp `randnf` and `crandnf` | 1.8.3 (randn.c: `randnf`, `crandnf`; rand.c: `randf` over libc `rand()`), see liquid-randn.c | MIT | x86_64, aarch64, wasm32 (static, one object file) | the information reference of `gauss_noise` (reference does different work: libc `rand()`, `f32` Box-Muller, no random access) |
@@ -186,7 +187,7 @@ fi
 
 stamp="$prefix/refs.stamp"
 want=$( (cat "${BASH_SOURCE[0]}" "$here/volk-wasm.c" "$here/gr-agc.c" "$here/gr-squelch.c" "$here/kfr-biquad.cpp" "$here/kfr-ops.cpp" "$here/sleef-ops.c" "$here/liquid-rresamp.c" "$here/cmsis-biquad.c" "$here/cmsis-m4-heap.c" \
-    "$here/cmsis-dsp.c" "$here/gr-rotator.c" "$here/gr-fm-mod.c" "$here/gr-quad-demod.c" "$here/gr-fast-atan2f.c" "$here/gr-deemph.c" "$here/gr-crc.c" "$here/gr-scrambler.c" "$here/gr-snr-est.c" \
+    "$here/cmsis-dsp.c" "$here/gr-rotator.c" "$here/gr-fm-mod.c" "$here/gr-quad-demod.c" "$here/gr-fast-atan2f.c" "$here/gr-deemph.c" "$here/gr-crc.c" "$here/gr-scrambler.c" "$here/gr-snr-est.c" "$here/gr-moving-average.c" \
     "$here/liquid-dotprod.c" "$here/liquid-dcblock.c" "$here/liquid-halfband.c" "$here/liquid-fir.c" "$here/liquid-nco.c" "$here/liquid-ampmodem.c" "$here/liquid-randn.c" "$here/gr-fastnoise.c" "$here/gr-dvbs2-plscramble.c" "$here/airspy-iqconv.c" \
     "$here/volk-nofma.c" "$here/volk-generic.c" "$here/gr-costas.c" "$here/gr-equalizer.c" "$here/gr-constellation.c" "$here/liquid-channelizer.c" "$here/liquid-fftfilt.c" "$here/gr-symbol-sync.c" "$here/gr-psk-chain.c" "$here/gr-fir.c" "$here/gr-chunks.c" "$here/gr-softdec.c" "$here/liquid-modem.c" "$here/gr-fir-volk.h"; echo "$platform|$cc_version|$cxx_version|$kfr_cxx_version") | sha256sum | cut -d ' ' -f 1)
 if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$want" ]; then
@@ -440,6 +441,13 @@ build_gr_scrambler() {
 build_gr_snr_est() {
     $cc $GR_AGC_FLAGS -c "$here/gr-snr-est.c" -o "$work/gr-snr-est.o"
     $ar rcs "$prefix/lib/libgrsnrest.a" "$work/gr-snr-est.o"
+}
+
+# GNU Radio's moving_average_ff and moving_average_cc (gr-blocks), compiled with the same generic
+# flags as agc_cc: the reference of moving_sum and its scalar.
+build_gr_moving_average() {
+    $cc $GR_AGC_FLAGS -c "$here/gr-moving-average.c" -o "$work/gr-moving-average.o"
+    $ar rcs "$prefix/lib/libgrmovingaverage.a" "$work/gr-moving-average.o"
 }
 
 # liquid-dsp's DC blocker (iirfilt with its portable dot products, liquid-dcblock.c and
@@ -839,7 +847,7 @@ build_airspy() {
     done
 }
 
-# VOLK's complex product and complex dot product without fused multiply-add (volk-nofma.c), one
+# VOLK's complex products and complex dot product without fused multiply-add (volk-nofma.c), one
 # library per level with FMA: libvolknofma-<level>.a. The protokernels from the unpacked VOLK
 # release (so it runs after build_volk), compiled with the flags of the other per-level
 # references (no contraction, the instruction set of the measured level).
@@ -921,6 +929,7 @@ case $platform in
         build_gr_crc
         build_gr_scrambler
         build_gr_snr_est
+        build_gr_moving_average
         build_gr_costas
         build_gr_symbol_sync
         build_gr_equalizer
@@ -940,7 +949,7 @@ case $platform in
         build_volk_nofma
         build_volk_generic
         build_sleef
-        libraries=(volk fftw kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
+        libraries=(volk fftw kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grmovingaverage grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
         ;;
     aarch64)
         build_volk
@@ -953,6 +962,7 @@ case $platform in
         build_gr_crc
         build_gr_scrambler
         build_gr_snr_est
+        build_gr_moving_average
         build_gr_costas
         build_gr_symbol_sync
         build_gr_equalizer
@@ -972,7 +982,7 @@ case $platform in
         build_volk_nofma
         build_volk_generic
         build_sleef
-        libraries=(volk fftw kissfft ne10 gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
+        libraries=(volk fftw kissfft ne10 gragc grsquelch grscalar grcrc grscrambler grsnrest grmovingaverage grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
         ;;
     wasm32)
         build_volk_wasm
@@ -983,6 +993,7 @@ case $platform in
         build_gr_crc
         build_gr_scrambler
         build_gr_snr_est
+        build_gr_moving_average
         build_gr_costas
         build_gr_symbol_sync
         build_gr_equalizer
@@ -999,7 +1010,7 @@ case $platform in
         build_liquid_halfband
         build_airspy
         build_volk_generic
-        libraries=(volk kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr wasisysroot emscripten cmsisdsp liquidhb airspy volkgeneric)
+        libraries=(volk kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grmovingaverage grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr wasisysroot emscripten cmsisdsp liquidhb airspy volkgeneric)
         ;;
     aarch64-scalar)
         unpack_volk
@@ -1010,6 +1021,7 @@ case $platform in
         build_gr_crc
         build_gr_scrambler
         build_gr_snr_est
+        build_gr_moving_average
         build_gr_costas
         build_gr_symbol_sync
         build_gr_equalizer
@@ -1025,7 +1037,7 @@ case $platform in
         build_liquid_halfband
         build_airspy
         build_volk_generic
-        libraries=(kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 cmsisdsp liquidhb airspy volkgeneric)
+        libraries=(kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grmovingaverage grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 cmsisdsp liquidhb airspy volkgeneric)
         ;;
     cortex-m4)
         build_cmsis_biquad
@@ -1075,6 +1087,7 @@ simd_levels() {
             grconstellation) entry="\"gnuradio_constellation\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-constellation.c" | cut -d ' ' -f 1)\", \"build\": \"gr-constellation.c (constellation_receiver_cb and linear_equalizer with adaptive_algorithm_nlms on a constellation_rect, VOLK $VOLK_VERSION generic dot products): $GR_AGC_FLAGS\" }" ;;
             grscrambler) entry="\"gnuradio_scrambler\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-scrambler.c" | cut -d ' ' -f 1)\", \"build\": \"gr-scrambler.c (gr::digital::scrambler_bb, descrambler_bb): $GR_AGC_FLAGS\" }" ;;
             grsnrest) entry="\"gnuradio_mpsk_snr_est_cc\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-snr-est.c" | cut -d ' ' -f 1)\", \"build\": \"gr-snr-est.c (gr::digital::mpsk_snr_est_cc, SNR_EST_M2M4 and SNR_EST_SVR): $GR_AGC_FLAGS\" }" ;;
+            grmovingaverage) entry="\"gnuradio_moving_average\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-moving-average.c" | cut -d ' ' -f 1)\", \"build\": \"gr-moving-average.c (gr::blocks::moving_average_ff, moving_average_cc): $GR_AGC_FLAGS\" }" ;;
             grcrc) entry="\"gnuradio_crc\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-crc.c" | cut -d ' ' -f 1)\", \"build\": \"gr-crc.c (gr::digital::crc): $GR_AGC_FLAGS\" }" ;;
             liquiddc) entry="\"liquid_dsp_dc_blocker\": { \"version\": \"$LIQUID_VERSION\", \"sha256\": \"$(cat "$here/liquid-dotprod.c" "$here/liquid-dcblock.c" | sha256sum | cut -d ' ' -f 1)\", \"build\": \"liquid-dotprod.c liquid-dcblock.c (portable dot products): $GR_AGC_FLAGS\" }" ;;
             liquidnco) entry="\"liquid_dsp_nco\": { \"version\": \"$LIQUID_VERSION\", \"sha256\": \"$(sha256sum "$here/liquid-nco.c" | cut -d ' ' -f 1)\", \"build\": \"liquid-nco.c (nco_crcf, LIQUID_VCO_INTERP): $GR_AGC_FLAGS\" }" ;;
@@ -1089,7 +1102,7 @@ simd_levels() {
             emscripten) entry="\"emscripten\": { \"version\": \"$EMSCRIPTEN_VERSION\", \"sha256\": \"$EMSCRIPTEN_SHA256\", \"build\": \"SSE headers of system/include/compat for KFR\" }" ;;
             cmsisdsp) entry="\"cmsis_dsp\": { \"version\": \"$CMSISDSP_VERSION\", \"sha256\": \"$CMSISDSP_SHA256\", \"build\": \"$([ "$platform" = cortex-m4 ] && echo "CMSIS-Core, DSP extension and FPU, cmsis-biquad.c and cmsis-m4-heap.c" || echo "generic C with cmsis-biquad.c and cmsis-dsp.c"): $CMSISDSP_DEFINES $BIQUAD_OPT, per level $(biquad_levels | tr , ' ')\" }" ;;
             cmsiscore) entry="\"cmsis_core\": { \"version\": \"$CMSISCORE_VERSION\", \"sha256\": \"$CMSISCORE_SHA256\", \"build\": \"headers of CMSIS/Core/Include\" }" ;;
-            volknofma) entry="\"volk_nofma\": { \"version\": \"$VOLK_VERSION\", \"sha256\": \"$(sha256sum "$here/volk-nofma.c" | cut -d ' ' -f 1)\", \"build\": \"volk-nofma.c over volk_32fc_x2_multiply_32fc.h and volk_32fc_x2_dot_prod_32fc.h ($([ "$platform" = aarch64 ] && echo neon || echo u_avx)): $BIQUAD_OPT, per level $(biquad_levels | tr , ' ' | tr ' ' '\n' | grep -E '^(avx2|avx512|neon):' | tr '\n' ' ' | sed 's/ $//')\" }" ;;
+            volknofma) entry="\"volk_nofma\": { \"version\": \"$VOLK_VERSION\", \"sha256\": \"$(sha256sum "$here/volk-nofma.c" | cut -d ' ' -f 1)\", \"build\": \"volk-nofma.c over volk_32fc_x2_multiply_32fc.h, volk_32fc_x2_multiply_conjugate_32fc.h and volk_32fc_x2_dot_prod_32fc.h ($([ "$platform" = aarch64 ] && echo neon || echo u_avx)): $BIQUAD_OPT, per level $(biquad_levels | tr , ' ' | tr ' ' '\n' | grep -E '^(avx2|avx512|neon):' | tr '\n' ' ' | sed 's/ $//')\" }" ;;
             volkgeneric) entry="\"volk_generic\": { \"version\": \"$VOLK_VERSION\", \"sha256\": \"$(sha256sum "$here/volk-generic.c" | cut -d ' ' -f 1)\", \"build\": \"volk-generic.c over the generic protokernels of volk_32f_x2_interleave_32fc.h, volk_32fc_deinterleave_32f_x2.h, volk_16ic_deinterleave_16i_x2.h, volk_32fc_x2_multiply_32fc.h, volk_32fc_32f_multiply_32fc.h, volk_32f_s32f_convert_16i.h, volk_32f_s32f_convert_8i.h, volk_32f_s32f_x2_convert_8u.h, volk_32fc_x2_multiply_conjugate_32fc.h, volk_32fc_s32f_atan2_32f.h and volk_8u_x4_conv_k7_r2_8u.h: $BIQUAD_OPT, per level $(biquad_levels | tr , ' ')\" }" ;;
             sleef) entry="\"sleef\": { \"version\": \"$SLEEF_VERSION\", \"sha256\": \"$SLEEF_SHA256\", \"build\": \"CMake Release, static, libm only ($SLEEF_CMAKE), CMAKE_C_FLAGS the -march of the level, with sleef-ops.c ($(sha256sum "$here/sleef-ops.c" | cut -d ' ' -f 1)): $BIQUAD_OPT, per level $(biquad_levels | tr , ' '); vector extension per level $([ "$platform" = aarch64 ] && echo "neon=advsimd" || echo "sse2=sse2 sse4.2=sse4 avx2=avx2 avx512=avx512f")\" }" ;;
             ne10) entry="\"ne10\": { \"version\": \"$NE10_COMMIT\", \"sha256\": \"$NE10_SHA256\", \"build\": \"CMake Release, DSP module\" }" ;;

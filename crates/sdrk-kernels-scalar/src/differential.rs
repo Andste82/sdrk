@@ -16,7 +16,10 @@ impl DifferentialDetect<C32> for Scalar {
         input: &[C32],
         output: &mut [C32],
     ) -> Result<()> {
-        state.detect_with(input, output, conj_products)
+        state.detect_with(input, output, conj_products, |x, p, out| {
+            conj_products(x, p, out);
+            p.copy_from_slice(x);
+        })
     }
 }
 

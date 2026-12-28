@@ -21,7 +21,7 @@ impl Split<Avx2> for InLane {
     const IN_LANE: bool = true;
 
     #[inline(always)]
-    fn load(self, simd: Avx2, x: &[f32]) -> (f32x8<Avx2>, f32x8<Avx2>) {
+    fn split(self, simd: Avx2, a: f32x8<Avx2>, b: f32x8<Avx2>) -> (f32x8<Avx2>, f32x8<Avx2>) {
         fearless_simd::kernel!(
             #[inline(always)]
             fn kernel(t: Avx2, a: f32x8<Avx2>, b: f32x8<Avx2>) -> (f32x8<Avx2>, f32x8<Avx2>) {
@@ -32,8 +32,7 @@ impl Split<Avx2> for InLane {
                 )
             }
         );
-        let (a, b) = x.split_at(8);
-        kernel(simd, f32x8::from_slice(simd, a), f32x8::from_slice(simd, b))
+        kernel(simd, a, b)
     }
 
     #[inline(always)]
@@ -59,7 +58,12 @@ impl Split<Avx512> for InLane {
     const IN_LANE: bool = true;
 
     #[inline(always)]
-    fn load(self, simd: Avx512, x: &[f32]) -> (f32x16<Avx512>, f32x16<Avx512>) {
+    fn split(
+        self,
+        simd: Avx512,
+        a: f32x16<Avx512>,
+        b: f32x16<Avx512>,
+    ) -> (f32x16<Avx512>, f32x16<Avx512>) {
         fearless_simd::kernel!(
             #[inline(always)]
             fn kernel(
@@ -74,12 +78,7 @@ impl Split<Avx512> for InLane {
                 )
             }
         );
-        let (a, b) = x.split_at(16);
-        kernel(
-            simd,
-            f32x16::from_slice(simd, a),
-            f32x16::from_slice(simd, b),
-        )
+        kernel(simd, a, b)
     }
 
     #[inline(always)]

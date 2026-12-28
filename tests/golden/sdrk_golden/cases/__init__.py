@@ -35,6 +35,7 @@ from . import (  # noqa: F401
     mag_sq,
     morse,
     noise_blank,
+    ofdm,
     oscillate,
     power_db,
     proto,

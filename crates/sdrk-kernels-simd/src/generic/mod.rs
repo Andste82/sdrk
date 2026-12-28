@@ -9,6 +9,7 @@ pub(crate) mod channelize;
 pub(crate) mod convert;
 pub(crate) mod convert_out;
 pub(crate) mod demod;
+pub(crate) mod differential;
 pub(crate) mod dot;
 pub(crate) mod encode;
 pub(crate) mod equalize;

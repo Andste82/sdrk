@@ -9,6 +9,7 @@ pub(crate) mod convert;
 #[allow(unsafe_code)]
 pub(crate) mod convert_out;
 pub(crate) mod demod;
+pub(crate) mod differential;
 pub(crate) mod dot;
 pub(crate) mod equalize;
 pub(crate) mod fft;

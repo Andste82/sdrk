@@ -121,6 +121,12 @@ pub(crate) fn whole_zip<E: Copy>(
         // and stores (the vectors of the token are 4, 8 or 16 lanes there).
         let wasm = cfg!(target_arch = "wasm32")
             && match step {
+                16 => {
+                    crate::util::groups3::<_, _, _, 16, 16, 16>(ag, bg, og, |a, b, o| {
+                        group(a, b, o);
+                    });
+                    true
+                }
                 32 => {
                     crate::util::groups3::<_, _, _, 32, 32, 32>(ag, bg, og, |a, b, o| {
                         group(a, b, o);

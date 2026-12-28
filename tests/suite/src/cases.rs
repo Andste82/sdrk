@@ -187,6 +187,9 @@
 //! | `extremes_xcorr_fft` | full | about 49 KiB |
 //! | `differential_detect_c32` | quick | 44 KiB |
 //! | `extremes_differential_detect` | full | about 7 KiB |
+//! | `moving_sum_f32` | quick | about 29 KiB |
+//! | `moving_sum_c32` | quick | about 57 KiB |
+//! | `extremes_moving_sum` | full | about 10 KiB |
 //! | `backend_vs_scalar_stereo_matrix` | quick | up to 62 KiB |
 //! | `backend_vs_scalar_convert` | quick | up to 60 KiB |
 //! | `backend_vs_scalar_convert_out` | quick | up to 60 KiB |
@@ -245,6 +248,7 @@ mod fft;
 mod gauss_noise;
 mod halfband;
 mod halfband_backend;
+mod moving_sum;
 mod noise_reduction;
 mod preemph_limit;
 mod rds_tx;
@@ -266,7 +270,7 @@ pub use chain::{
     chain_fm_receiver_digest, digest_q15,
 };
 
-pub(crate) static CASES: [TestCase; 202] = [
+pub(crate) static CASES: [TestCase; 205] = [
     TestCase {
         name: "rng_known_answer",
         tier: Tier::Quick,
@@ -726,6 +730,21 @@ pub(crate) static CASES: [TestCase; 202] = [
         name: "extremes_differential_detect",
         tier: Tier::Full,
         run: differential_detect::extremes_differential_detect,
+    },
+    TestCase {
+        name: "moving_sum_f32",
+        tier: Tier::Quick,
+        run: moving_sum::moving_sum_f32,
+    },
+    TestCase {
+        name: "moving_sum_c32",
+        tier: Tier::Quick,
+        run: moving_sum::moving_sum_c32,
+    },
+    TestCase {
+        name: "extremes_moving_sum",
+        tier: Tier::Full,
+        run: moving_sum::extremes_moving_sum,
     },
     TestCase {
         name: "backend_vs_scalar_stereo_matrix",

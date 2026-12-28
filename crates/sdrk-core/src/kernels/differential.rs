@@ -99,74 +99,75 @@ impl<S: AsRef<[C32]> + AsMut<[C32]>> DifferentialState<S> {
     /// start of a frame. Another length gives `LengthMismatch`, and nothing is written.
     pub fn load(&mut self, step: &[C32]) -> Result<()> {
         check_len(self.width, step.len())?;
-        self.push(step)
+        let hist = self.hist.as_mut();
+        // The ring holds whole steps.
+        let next = self.oldest + step.len();
+        let oldest = hist
+            .get_mut(self.oldest..next)
+            .ok_or(Error::Internal("differential history range"))?;
+        oldest.copy_from_slice(step);
+        self.oldest = if next < hist.len() { next } else { 0 };
+        Ok(())
     }
 
     /// The loop of [`DifferentialDetect::differential_detect`] around its arithmetic, public for
-    /// kernel implementations in backend crates: checks the lengths, calls
-    /// `product(x, p, output)` for runs of inputs `x` and the samples `p` one lag before them (all
-    /// three of equal length, the runs in order, at most three per call), then takes the input
-    /// into the history.
+    /// kernel implementations in backend crates: checks the lengths, forms the products of runs
+    /// of inputs `x` and the samples `p` one lag before them (at most three runs per call, in
+    /// order) and takes the input into the history.
+    ///
+    /// `product(x, p, output)` forms the products, all three slices of equal length.
+    /// `exchange(x, p, output)` does the same and leaves `x` in `p`: a call no longer than the
+    /// history reads the samples that its inputs replace.
     #[inline]
     pub fn detect_with(
         &mut self,
         input: &[C32],
         output: &mut [C32],
         mut product: impl FnMut(&[C32], &[C32], &mut [C32]),
+        mut exchange: impl FnMut(&[C32], &mut [C32], &mut [C32]),
     ) -> Result<()> {
         const RANGE: Error = Error::Internal("differential history range");
         check_len(input.len(), output.len())?;
-        if !input.len().is_multiple_of(self.width) {
+        // One step per call is the usual call on lanes: no division for it.
+        if input.len() != self.width && !input.len().is_multiple_of(self.width) {
             return Err(Error::LengthMismatch {
                 expected: input.len().next_multiple_of(self.width),
                 got: input.len(),
             });
         }
+        let hist = self.hist.as_mut();
+        let len = hist.len();
+        let (newer, older) = hist.split_at_mut_checked(self.oldest).ok_or(RANGE)?;
+        // The inputs whose reference is an input of the call.
+        let own = input.len().saturating_sub(len);
         let (mut x, mut out) = (input, output);
-        let (older, newer) = self.history();
         for p in [older, newer] {
             let n = p.len().min(x.len());
             let (Some((x0, x1)), Some((o0, o1)), Some(p)) = (
                 x.split_at_checked(n),
                 out.split_at_mut_checked(n),
-                p.get(..n),
+                p.get_mut(..n),
             ) else {
                 return Err(RANGE);
             };
             if n > 0 {
-                product(x0, p, o0);
+                if own == 0 {
+                    exchange(x0, p, o0);
+                } else {
+                    product(x0, p, o0);
+                }
             }
             (x, out) = (x1, o1);
         }
-        if !x.is_empty() {
-            product(x, input.get(..x.len()).ok_or(RANGE)?, out);
-        }
-        self.push(input)
-    }
-
-    /// Takes the whole steps of `input` into the ring.
-    #[inline]
-    fn push(&mut self, input: &[C32]) -> Result<()> {
-        const RANGE: Error = Error::Internal("differential history range");
-        let hist = self.hist.as_mut();
-        let len = hist.len();
-        if let Some(from) = input.len().checked_sub(len) {
-            hist.copy_from_slice(input.get(from..).ok_or(RANGE)?);
+        if own > 0 {
+            product(x, input.get(..own).ok_or(RANGE)?, out);
+            hist.copy_from_slice(input.get(own..).ok_or(RANGE)?);
             self.oldest = 0;
-            return Ok(());
-        }
-        // Shorter than the ring: over the oldest samples, at most once around its end.
-        let (newer, older) = hist.split_at_mut_checked(self.oldest).ok_or(RANGE)?;
-        let n = older.len().min(input.len());
-        let (first, second) = input.split_at_checked(n).ok_or(RANGE)?;
-        older.get_mut(..n).ok_or(RANGE)?.copy_from_slice(first);
-        newer
-            .get_mut(..second.len())
-            .ok_or(RANGE)?
-            .copy_from_slice(second);
-        self.oldest += input.len();
-        if self.oldest >= len {
-            self.oldest -= len;
+        } else {
+            self.oldest += input.len();
+            if self.oldest >= len {
+                self.oldest -= len;
+            }
         }
         Ok(())
     }

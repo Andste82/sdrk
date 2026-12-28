@@ -252,7 +252,18 @@ pub(crate) trait Split<S: SimdToken>: Copy {
     #[inline(always)]
     fn load(self, simd: S, x: &[f32]) -> (S::f32s, S::f32s) {
         let (a, b) = x.split_at(S::f32s::LEN);
-        S::f32s::from_slice(simd, a).deinterleave(S::f32s::from_slice(simd, b))
+        self.split(
+            simd,
+            S::f32s::from_slice(simd, a),
+            S::f32s::from_slice(simd, b),
+        )
+    }
+
+    /// [`Split::load`] of the samples in `a`, then `b`.
+    #[inline(always)]
+    fn split(self, simd: S, a: S::f32s, b: S::f32s) -> (S::f32s, S::f32s) {
+        let _ = simd;
+        a.deinterleave(b)
     }
 
     /// Stores the samples `re + j im` to `y` (`2 h` floats), the inverse of [`Split::load`].

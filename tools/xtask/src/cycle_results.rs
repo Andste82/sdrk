@@ -217,9 +217,9 @@ fn level_header(level: &str, block_counts: &Value) -> anyhow::Result<Map<String,
 /// and the record of every entry.
 ///
 /// # Errors
-/// A level without a core model, or an entry that does not state that it was measured in the binary with every
-/// kernel ([`crate::families::Build::All`]): the inliner decides by the whole binary, so the
-/// records come from one build.
+/// A level without a core model, or an entry that does not state that it was measured in the
+/// binary with every kernel ([`crate::families::Build::All`]): the inliner decides by the whole
+/// binary, so the records come from one build.
 pub fn levels_of(cycles: &Value, branches: Option<&Value>) -> anyhow::Result<Map<String, Value>> {
     let mut out = Map::new();
     let Some(levels) = cycles.as_object() else {

@@ -32,6 +32,19 @@ fn check_issues(root: &Path, rest: &[&str]) -> anyhow::Result<bool> {
     ))
 }
 
+/// `cargo xtask check cycles [--results DIR] [--partial]`: the gate of the cycle records.
+///
+/// # Errors
+/// Fails on an unknown option or a record that cannot be read.
+#[inline(never)]
+fn check_cycles(root: &Path, rest: &[&str]) -> anyhow::Result<bool> {
+    let options = crate::cycle_gate::Options::parse(rest)?;
+    Ok(print_findings(
+        "cycles",
+        &crate::cycle_gate::check(root, &options)?,
+    ))
+}
+
 /// Runs a command line. Returns `Ok(true)` on success and `Ok(false)` if a check found violations.
 ///
 /// # Errors
@@ -47,10 +60,7 @@ pub fn run(root: &Path, args: &[String]) -> anyhow::Result<bool> {
             &layers::check_global_state(root)?,
         )),
         ["check", "names"] => Ok(print_findings("names", &crate::names::check_names(root)?)),
-        ["check", "cycles", rest @ ..] => Ok(print_findings(
-            "cycles",
-            &crate::cycle_gate::check(root, &crate::cycle_gate::Options::parse(rest)?)?,
-        )),
+        ["check", "cycles", rest @ ..] => check_cycles(root, rest),
         ["check", "docs"] => check_docs(root),
         ["check", "agents"] => Ok(print_findings("agents", &crate::agents::check(root)?)),
         ["check", "own-code"] => Ok(print_findings("own-code", &crate::own_code::check(root)?)),

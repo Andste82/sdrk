@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! count list
+//! count families
 //! count run <kernel> <impl> <k> [--n N] [--misaligned]
 //! count accuracy <kernel> <impl> [--n N] [--misaligned]
 //! count info <kernel>
@@ -17,10 +18,11 @@
 //! the markers), and the differential method of `xtask` removes everything but the `k` calls
 //! (with the few set-up instructions of the kernel's loop, under 0.001 per sample).
 //! `accuracy` prints the SNR in dB against the f64 reference as a line of JSON. `info` lists
-//! the implementations this build supports for the kernel, `volk-info` the linked VOLK, and
+//! the implementations this build supports for the kernel, `families` the families of
+//! workloads in this build, `volk-info` the linked VOLK, and
 //! `volk-impls` the implementations of the kernel's VOLK functions on the selected machine.
 
-use kernels::{Impl, KERNELS, Layout, prepare, region_start, region_stop};
+use kernels::{Impl, KERNELS, Layout, families, prepare, region_start, region_stop};
 use serde_json::{Value, json};
 
 fn main() {
@@ -32,6 +34,7 @@ fn main() {
                 println!("{k}");
             }
         }
+        Some("families") => print(&json!({ "families": families() })),
         Some("run") => {
             let (Some(name), Some(which), Some(k)) = (
                 a(1),
@@ -144,7 +147,7 @@ fn print(value: &Value) {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: count list | run <kernel> <impl> <k> [--n N] [--misaligned] | accuracy <kernel> <impl> [--n N] [--misaligned] | info <kernel> | volk-info | volk-impls <kernel>"
+        "usage: count list | families | run <kernel> <impl> <k> [--n N] [--misaligned] | accuracy <kernel> <impl> [--n N] [--misaligned] | info <kernel> | volk-info | volk-impls <kernel>"
     );
     std::process::exit(2);
 }

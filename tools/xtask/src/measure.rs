@@ -1150,6 +1150,7 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     let doc = json!({
         "kernel": o.kernel,
         "selection": { "count": entries, "golden": golden },
+        "binary": (cycles.is_some() || branches.is_some()).then(|| build.name()),
         "golden": golden_part.as_ref().map(|p| &p.doc),
         "cycles": cycles.as_ref().map(|p| &p.doc),
         "branches": branches.as_ref().map(|p| &p.doc),

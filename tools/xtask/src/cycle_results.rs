@@ -217,7 +217,7 @@ fn level_header(level: &str, block_counts: &Value) -> anyhow::Result<Map<String,
 /// and the record of every entry.
 ///
 /// # Errors
-/// A level without a core model, or an entry that was not measured in the binary with every
+/// A level without a core model, or an entry that does not state that it was measured in the binary with every
 /// kernel ([`crate::families::Build::All`]): the inliner decides by the whole binary, so the
 /// records come from one build.
 pub fn levels_of(cycles: &Value, branches: Option<&Value>) -> anyhow::Result<Map<String, Value>> {
@@ -233,11 +233,10 @@ pub fn levels_of(cycles: &Value, branches: Option<&Value>) -> anyhow::Result<Map
             continue;
         }
         for (name, e) in entries {
-            if let Some(binary) = e.get("binary").and_then(Value::as_str)
-                && binary != crate::families::Build::All.name()
-            {
+            let binary = e.get("binary").and_then(Value::as_str).unwrap_or("?");
+            if binary != crate::families::Build::All.name() {
                 bail!(
-                    "{level} {name} was measured in a binary with the kernels of {binary} only; the results take the binary with every kernel (`--all-kernels`)"
+                    "{level} {name} was measured in a binary with the families {binary}; the results take the binary with every kernel (`--all-kernels`)"
                 );
             }
         }
@@ -1561,6 +1560,7 @@ mod tests {
             "counter_vs_reference": 1.0,
             "other_cycle_mode": {},
             "block_counts": "Intel SDE -dcfg",
+            "binary": "all",
         })
     }
 
@@ -1585,7 +1585,7 @@ mod tests {
         }
         cycles.insert(
             "not_here".into(),
-            json!({ "note": "not simulated: not measured at the level sse2", "block_counts": "Intel SDE -dcfg" }),
+            json!({ "note": "not simulated: not measured at the level sse2", "block_counts": "Intel SDE -dcfg", "binary": "all" }),
         );
         levels_of(&json!({ "sse2": cycles }), Some(&json!({ "sse2": b }))).unwrap()
     }
@@ -1827,8 +1827,12 @@ mod tests {
             json!({ "avx2": { "fir": e } })
         };
         assert!(levels_of(&doc("all"), None).is_ok());
-        let e = levels_of(&doc("fir"), None).unwrap_err().to_string();
-        assert!(e.contains("avx2 fir") && e.contains("--all-kernels"), "{e}");
+        let mut unstated = doc("all");
+        unstated["avx2"]["fir"]["binary"].take();
+        for refused in [doc("fir"), unstated] {
+            let e = levels_of(&refused, None).unwrap_err().to_string();
+            assert!(e.contains("avx2 fir") && e.contains("--all-kernels"), "{e}");
+        }
     }
 
     #[test]

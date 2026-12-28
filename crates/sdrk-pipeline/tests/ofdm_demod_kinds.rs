@@ -19,6 +19,11 @@
     clippy::manual_assert_eq
 )]
 
+#[path = "../../sdrk-blocks/tests/common/dab.rs"]
+mod dab;
+#[path = "common/dab.rs"]
+mod dab_params;
+
 use sdrk_blocks::{
     Block, DifferentialDemodBlock, DifferentialDemodConfig, MovingSumBlock, MovingSumConfig,
     MovingSumOutput, OfdmDemodBlock, OfdmDemodConfig, Packet, PortType,
@@ -72,11 +77,11 @@ fn chain_flow() -> Value {
         "inputs": { "iq": { "type": "c32", "rate_hz": 2_048_000 } },
         "nodes": {
             "cut": { "kind": "to_lanes",
-                "params": { "preset": "dab_mode1", "frame_start": FIRST } },
+                "params": dab_params::with(dab_params::to_lanes(), json!({ "frame_start": FIRST })) },
             "fft": { "kind": "fft" },
             "diff": { "kind": "differential_demod", "params": { "reset_on_frame": true } },
-            "carriers": { "kind": "subcarrier_demap", "params": { "preset": "dab_mode1" } },
-            "bits": { "kind": "symbol_demap", "params": { "preset": "dab_mode1" } }
+            "carriers": { "kind": "subcarrier_demap", "params": dab_params::subcarrier_demap() },
+            "bits": { "kind": "symbol_demap", "params": dab_params::symbol_demap() }
         },
         "edges": [
             { "from": "iq", "to": "cut" },
@@ -145,7 +150,7 @@ fn run(
 
 #[test]
 fn the_composite_the_flow_and_the_block_agree_in_every_chunk() {
-    let mut cfg = OfdmDemodConfig::dab_mode1();
+    let mut cfg = dab::ofdm_demod();
     cfg.to_lanes.frame_start = FIRST as u64;
     let x = noise(FIRST + 2 * FRAME + 9000, SEED);
     let want = reference(&cfg, &x);
@@ -162,7 +167,10 @@ fn the_composite_the_flow_and_the_block_agree_in_every_chunk() {
         let tags = w.1.iter().map(|(i, d)| (i / 2, d.clone())).collect();
         (w.0.clone(), tags)
     };
-    let one = ofdm_flow(json!({ "preset": "dab_mode1", "frame_start": FIRST }));
+    let one = ofdm_flow(dab_params::with(
+        dab_params::ofdm_demod(),
+        json!({ "frame_start": FIRST }),
+    ));
     let chain = chain_flow();
     for spec in [&one, &chain] {
         let report = validate(spec);
@@ -194,7 +202,7 @@ fn the_composite_the_flow_and_the_block_agree_in_every_chunk() {
 
 #[test]
 fn ofdm_demod_reports_its_rate_and_keeps_its_buffers_small() {
-    let report = validate(&ofdm_flow(json!({ "preset": "dab_mode1" })));
+    let report = validate(&ofdm_flow(dab_params::ofdm_demod()));
     let node = &report.nodes[0];
     // 75 symbols of 3072 soft bits in 96 ms.
     assert_eq!(node.rate_out, Rate::hz(2_400_000).unwrap());
@@ -280,7 +288,7 @@ fn parameters_are_checked_with_their_paths() {
     for (kind, params) in [
         ("moving_sum", json!({ "length": 504 })),
         ("differential_demod", json!({})),
-        ("ofdm_demod", json!({ "preset": "dab_mode1" })),
+        ("ofdm_demod", dab_params::ofdm_demod()),
         (
             "ofdm_demod",
             json!({ "fft_size": 64, "guard_len": 16, "window_offset": -8, "fft_scale": "unitary",
@@ -339,10 +347,13 @@ fn parameters_are_checked_with_their_paths() {
             OutOfRange,
             "active",
         ),
-        // The interleaver of the preset has 2048 carriers.
+        // The interleaving has 2048 carriers.
         (
             "ofdm_demod",
-            json!({ "preset": "dab_mode1", "fft_size": 4096, "frame": [] }),
+            dab_params::with(
+                dab_params::ofdm_demod(),
+                json!({ "fft_size": 4096, "frame": [] }),
+            ),
             InvalidValue,
             "permutation",
         ),
@@ -354,7 +365,7 @@ fn parameters_are_checked_with_their_paths() {
         ),
         (
             "ofdm_demod",
-            json!({ "preset": "dab_mode1", "planar_block": 1000 }),
+            dab_params::with(dab_params::ofdm_demod(), json!({ "planar_block": 1000 })),
             InvalidValue,
             "planar_block",
         ),
@@ -397,7 +408,7 @@ fn parameters_are_checked_with_their_paths() {
 fn other_inputs_are_a_type_mismatch() {
     for (kind, ty, params) in [
         ("differential_demod", "f32", json!({})),
-        ("ofdm_demod", "f32", json!({ "preset": "dab_mode1" })),
+        ("ofdm_demod", "f32", dab_params::ofdm_demod()),
         ("moving_sum", "cq15", json!({ "length": 4 })),
     ] {
         let (code, path) = error_of(&one_node(kind, ty, params));
@@ -445,8 +456,8 @@ fn differential_demod_keeps_the_width_of_its_lanes() {
 
 #[test]
 fn runtime_parameters_reach_the_building_blocks() {
-    let mut p = build(&ofdm_flow(json!({ "preset": "dab_mode1" })));
-    let mut cfg = OfdmDemodConfig::dab_mode1();
+    let mut p = build(&ofdm_flow(dab_params::ofdm_demod()));
+    let mut cfg = dab::ofdm_demod();
     cfg.to_lanes.frame_start = FIRST as u64;
     cfg.to_lanes.window_offset = -252;
     cfg.symbol_demap.scale = 0.5;
@@ -541,7 +552,7 @@ fn the_kinds_name_their_kernels_and_ports() {
         ["differential_detect"]
     );
     assert_eq!(
-        kernels("ofdm_demod", json!({ "preset": "dab_mode1" })),
+        kernels("ofdm_demod", dab_params::ofdm_demod()),
         ["fft", "differential_detect"]
     );
     assert_eq!(

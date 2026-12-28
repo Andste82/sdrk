@@ -370,6 +370,7 @@ pub enum ParamShape {
 /// assert_eq!(kinds.len(), 98);
 /// assert!(kinds.contains(&"resample"));
 /// ```
+#[allow(clippy::too_many_lines, reason = "one line per kind")]
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
     static ALL: [&BlockDescription; 98] = [
         &crate::blocks::convert::DESCRIPTION,

@@ -28,6 +28,8 @@
 )]
 
 mod common;
+#[path = "common/dab.rs"]
+mod dab;
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -140,13 +142,13 @@ fn a_node_with_two_outputs_does_not_allocate() {
         "settings": { "max_chunk": 4096 },
         "inputs": { "iq": { "type": "c32", "rate_hz": 2_048_000 } },
         "nodes": {
-            "cut": { "kind": "to_lanes", "params": { "preset": "dab_mode1" } },
+            "cut": { "kind": "to_lanes", "params": dab::to_lanes() },
             "fft": { "kind": "fft" },
             "diff": { "kind": "differential_demod", "params": { "reset_on_frame": true } },
-            "ofdm": { "kind": "ofdm_demod", "params": { "preset": "dab_mode1" } },
+            "ofdm": { "kind": "ofdm_demod", "params": dab::ofdm_demod() },
             "sum": { "kind": "moving_sum", "params": { "length": 504, "decimation": 5 } },
-            "carriers": { "kind": "subcarrier_demap", "params": { "preset": "dab_mode1" } },
-            "bits": { "kind": "symbol_demap", "params": { "preset": "dab_mode1" } }
+            "carriers": { "kind": "subcarrier_demap", "params": dab::subcarrier_demap() },
+            "bits": { "kind": "symbol_demap", "params": dab::symbol_demap() }
         },
         "edges": [
             { "from": "iq", "to": "cut" },

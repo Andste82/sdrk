@@ -2,7 +2,7 @@
 //! `SubcarrierDemapLanesBlock`, and the planar order and `invert` of `SymbolDemapBlock` and
 //! `SymbolMapBlock`.
 //!
-//! - Construction: every rejected parameter, exact storage, presets.
+//! - Construction: every rejected parameter, exact storage.
 //! - `to_lanes`: windows and tags against a model of the pattern, `window_offset`, `frame_start`
 //!   during a symbol, backwards and repeated, 20 chunk plans with random output room (seed 937).
 //! - `fft` equals the kernel call for call; `subcarrier_demap` against the written permutation,
@@ -23,6 +23,8 @@
 )]
 
 mod common;
+#[path = "common/dab.rs"]
+mod dab;
 
 use common::{VecStorage, check_exact_storage, rate, same_bits, twenty_plans};
 use sdrk_blocks::{
@@ -263,15 +265,8 @@ fn to_lanes_rejects_what_it_cannot_cut() {
 }
 
 #[test]
-fn to_lanes_dab_mode1_is_the_frame_of_the_standard() {
-    let cfg = ToLanesConfig::dab_mode1();
-    let mut set = ToLanesConfig::default();
-    set.set("preset", ParamValue::Choice(1)).unwrap();
-    assert_eq!(set, cfg);
-    assert_eq!(set.get("preset"), Ok(ParamValue::Choice(1)));
-    set.set("guard_len", ParamValue::I64(100)).unwrap();
-    assert_eq!(set.get("preset"), Ok(ParamValue::Choice(0)));
-
+fn to_lanes_cuts_the_frame_of_dab_mode_i() {
+    let cfg = dab::to_lanes();
     assert_eq!(cfg.frame.len(), 77);
     assert_eq!(cfg.frame[0], drop(2656));
     assert!(cfg.frame[1..].iter().all(|s| *s == keep(2552)));
@@ -633,10 +628,7 @@ fn subcarrier_demap_gives_the_carriers_in_the_written_order() {
     assert_eq!(order(&reversed, 16).unwrap(), [-4, 1, -2, 3, -3, 2, -1, 4]);
 
     // The recursion of the clause, written out.
-    let dab = SubcarrierDemapConfig::dab_mode1();
-    let mut set = base;
-    set.set("preset", ParamValue::Choice(1)).unwrap();
-    assert_eq!(set, dab);
+    let dab = dab::subcarrier_demap();
     let mut want = Vec::new();
     let mut p = 0i32;
     for _ in 0..2048 {
@@ -657,9 +649,9 @@ fn subcarrier_demap_gives_the_carriers_in_the_written_order() {
 #[test]
 fn subcarrier_demap_rejects_lists_that_do_not_fit() {
     let base = SubcarrierDemapConfig::default();
-    let dab = SubcarrierDemapConfig::dab_mode1();
+    let dab = dab::subcarrier_demap();
     let Permutation::Lcg(lcg) = dab.permutation else {
-        panic!("dab_mode1 is an lcg");
+        panic!("the interleaving is an lcg");
     };
     let wide: [CarrierRange; 2] = [range(-8, 7), range(-8, 7)];
     let cases: [(SubcarrierDemapConfig<'_>, usize, &str); 14] = [
@@ -910,7 +902,7 @@ fn a_full_packet_port_stops_before_the_step() {
 
 #[test]
 fn subcarrier_demap_lanes_passes_the_tags() {
-    let dab = SubcarrierDemapConfig::dab_mode1();
+    let dab = dab::subcarrier_demap();
     let lanes = SubcarrierDemapConfig {
         output: DemapOutput::Lanes,
         ..dab
@@ -1156,9 +1148,18 @@ fn planar_is_defined_for_qpsk_and_bpsk() {
 
 #[test]
 fn the_dab_mapping_is_planar_and_inverted() {
-    let dab = SymbolDemapConfig::dab_mode1();
+    let dab = dab::symbol_demap();
+    // Set by name as by field.
     let mut set = SymbolDemapConfig::default();
-    set.set("preset", ParamValue::Choice(1)).unwrap();
+    for (name, value) in [
+        ("constellation", ParamValue::Choice(1)),
+        ("bit_order", ParamValue::Choice(1)),
+        ("planar_block", ParamValue::I64(1536)),
+        ("invert", ParamValue::Bool(true)),
+    ] {
+        set.set(name, value).unwrap();
+        assert_eq!(set.get(name), Ok(value));
+    }
     assert_eq!(set, dab);
     assert_eq!(
         (

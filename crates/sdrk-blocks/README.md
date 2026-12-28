@@ -215,11 +215,11 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `morse_decode` | Decodes Morse code (CW) from the envelope of a keyed carrier or tone to text packets. | `in`: f32 | `out`: packets | - |
 | `channelize` | Polyphase channelizer: splits a complex band into channels lanes of a lane stream at twice the channel spacing. | `in`: c32 | `out`: lanes&lt;c32&gt; | - |
 | `channel_select` | Copies one channel of a lane stream into an ordinary complex stream. | `in`: lanes&lt;c32&gt; | `out`: c32 | `channel` |
-| `to_lanes` | Cuts a stream into symbols without their guard interval, one lane step of fft_size samples per symbol. | `in`: c32 | `out`: lanes&lt;c32&gt; | - |
+| `to_lanes` | Cuts a stream into symbols without their guard interval, one lane step of fft_size samples per symbol. | `in`: c32 | `out`: lanes&lt;c32&gt; | `fft_size` |
 | `fft` | Fast Fourier transform (fft) of every step of a lane stream: N samples in, N carriers out. | `in`: lanes&lt;c32&gt; | `out`: lanes&lt;c32&gt; | - |
 | `differential_demod` | Multiplies every sample by the conjugate of the sample lag before it, on a stream or lane by lane. | `in`: c32, lanes&lt;c32&gt; | `out`: c32, lanes&lt;c32&gt; | - |
 | `subcarrier_demap` | Reads the active carriers of every fft step in the order of a frequency interleaver. | `in`: lanes&lt;c32&gt; | `out`: c32, lanes&lt;c32&gt;; `tags`: packets | - |
-| `ofdm_demod` | OFDM demodulator: synchronised samples to the soft bits of the active carriers. | `in`: c32 | `out`: f32; `tags`: packets | - |
+| `ofdm_demod` | OFDM demodulator: synchronised samples to the soft bits of the active carriers. | `in`: c32 | `out`: f32; `tags`: packets | `fft_size` |
 | `moving_sum` | Sum or mean of the last length samples (a sliding window), with an optional decimation. | `in`: c32, f32 | `out`: c32, f32 | `length` |
 | `band_pulse_detect` | Detects short-range transmissions in every lane of a channelizer and emits their pulse trains as packets. | `in`: lanes&lt;c32&gt; | `out`: packets | - |
 | `adsb_parse` | Parses the frames of adsb_decode into aircraft messages as JSON text packets. | `in`: packets | `out`: packets | - |
@@ -380,12 +380,11 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `symbol_sync` | `damping` | - | build | f64, 0.1 to 4, default 0.7071 | 0.7071 |
 | `symbol_sync` | `max_deviation` | - | build | f64, 0 to 0.05, default 0.005 | 0.005 (5000 ppm) |
 | `symbol_sync` | `ted_gain` | - | build | f64, 0.000001 to 1000000, default 1 | 1.0 (the detector slope per symbol: about 1.08 for gardner and 1.78 for mm on a raised-cosine 0.35 input of amplitude 1) |
-| `symbol_demap` | `preset` | - | build | choice none / dab_mode1, default none | dab_mode1 for DAB |
 | `symbol_demap` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024 / real / fsk4, default bpsk | bpsk; real after an FSK discriminator, qpsk for QPSK, fsk4 for 4-FSK, 8psk for 8PSK, qam16 to qam1024 for QAM |
 | `symbol_demap` | `scale` | - | runtime | f64, 0.000000001 to 1000000000, default 1 | 1.0; 2 / sigma^2 for log-likelihood ratios |
 | `symbol_demap` | `bit_order` | - | build | choice interleaved / planar, default interleaved | interleaved; planar for DAB |
 | `symbol_demap` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
-| `symbol_demap` | `invert` | - | build | flag, default false | false; true for DAB |
+| `symbol_demap` | `invert` | - | build | flag, default false | false; true where the bit 0 is the positive level |
 | `fsk_mod` | `levels` | - | build | integer, 2 to 4, default 2 | 2; 4 for M17 and DMR |
 | `fsk_mod` | `samples_per_symbol` | - | build | integer, 2 to 64, no default | 8; 4 before a duc |
 | `fsk_mod` | `deviation_hz` | Hz | runtime | f64, 0 to 1000000000000, no default | symbol rate / 2 for 2-FSK with h = 1, symbol rate / 4 for GMSK |
@@ -471,7 +470,6 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `channelize` | `stopband` | ratio | build | f64, 0.000001 to 1.5, default 1 | 1.0 (search grid), 0.6 (channel plan) |
 | `channelize` | `attenuation_db` | dB | build | f64, 20 to 120, default 60 | 60 |
 | `channel_select` | `channel` | - | build | integer, any value, no default | 0 (the centre channel), -1 the channel below |
-| `to_lanes` | `preset` | - | build | choice none / dab_mode1, default none | dab_mode1 for DAB |
 | `to_lanes` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
 | `to_lanes` | `guard` | - | build | choice cp / zp / none, default cp | cp |
 | `to_lanes` | `guard_len` | samples | build | integer, 0 to 65536, default 0 | fft_size / 4 |
@@ -482,12 +480,10 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `fft` | `scale` | - | build | choice none / unitary / inverse, default none | none |
 | `differential_demod` | `lag` | samples | build | integer, 1 to 65536, default 1 | 1; fft_size to compare a cyclic prefix with the end of its symbol |
 | `differential_demod` | `reset_on_frame` | - | build | flag, default false | false; true when every frame begins with a reference symbol |
-| `subcarrier_demap` | `preset` | - | build | choice none / dab_mode1, default none | dab_mode1 for DAB |
 | `subcarrier_demap` | `output` | - | build | choice stream / lanes, default stream | stream |
 | `subcarrier_demap` | `active` | - | build | list of `[first, last]`, default empty | empty by default, all carriers; [[-26, 26]] |
 | `subcarrier_demap` | `skip_dc` | - | build | flag, default true | true |
 | `subcarrier_demap` | `permutation` | - | build | none / bit_reverse / `{table: [...]}` / `{lcg: {a, c, modulus, keep_min, keep_max, skip}}`, default none | none by default; the frequency interleaver of the transmission |
-| `ofdm_demod` | `preset` | - | build | choice none / dab_mode1, default none | dab_mode1 for DAB |
 | `ofdm_demod` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
 | `ofdm_demod` | `guard` | - | build | choice cp / zp / none, default cp | cp |
 | `ofdm_demod` | `guard_len` | samples | build | integer, 0 to 65536, default 0 | fft_size / 4 |
@@ -503,8 +499,8 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `ofdm_demod` | `soft_scale` | - | runtime | f64, 0.000000001 to 1000000000, default 1 | 1.0; 2 / sigma^2 for log-likelihood ratios |
 | `ofdm_demod` | `bit_order` | - | build | choice interleaved / planar, default interleaved | interleaved; planar for DAB |
 | `ofdm_demod` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
-| `ofdm_demod` | `invert` | - | build | flag, default false | false; true for DAB |
-| `moving_sum` | `length` | samples | build | integer, 1 to 65536, no default | the length of the pattern to integrate, 504 for the guard interval of DAB |
+| `ofdm_demod` | `invert` | - | build | flag, default false | false; true where the bit 0 is the positive level |
+| `moving_sum` | `length` | samples | build | integer, 1 to 65536, no default | the length of the pattern to integrate, for example a guard interval |
 | `moving_sum` | `output` | - | build | choice sum / mean, default sum | sum |
 | `moving_sum` | `decimation` | ratio | build | integer, 1 to 65536, default 1 | 1 |
 | `band_pulse_detect` | `modulation` | - | build | choice ook / fsk / auto, default auto | auto |

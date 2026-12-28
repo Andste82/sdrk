@@ -1,7 +1,7 @@
 //! The blocks `DifferentialDemodBlock`, `DifferentialDemodLanesBlock` and `MovingSumBlock`, and the
 //! composite `OfdmDemodBlock`.
 //!
-//! - Construction: every rejected parameter, exact storage, the preset.
+//! - Construction: every rejected parameter, exact storage.
 //! - `differential_demod` against the formula, on a stream and per lane, with reference steps and
 //!   their tags; `moving_sum` against the kernel; 20 chunk plans each (seed 937).
 //! - `ofdm_demod` equals the chain of its building blocks bit for bit, with its packets, for 20
@@ -24,6 +24,8 @@
 )]
 
 mod common;
+#[path = "common/dab.rs"]
+mod dab;
 
 use common::{VecStorage, check_block, check_exact_storage, rate, same_bits, twenty_plans};
 use sdrk_blocks::{
@@ -631,7 +633,7 @@ fn ofdm_demod_takes_the_runtime_parameters_of_its_building_blocks() {
         .collect();
     assert_eq!(after.1, shifted);
 
-    for name in ["fft_size", "equalize", "preset", "constellation", "invert"] {
+    for name in ["fft_size", "equalize", "constellation", "invert"] {
         let value = block.param(name).unwrap();
         assert_eq!(
             block.set_param(name, value),
@@ -681,7 +683,7 @@ fn ofdm_demod_rejects_parts_that_do_not_fit() {
         // The width of the interleaver is the fft size.
         (
             OfdmDemodConfig {
-                subcarrier_demap: SubcarrierDemapConfig::dab_mode1(),
+                subcarrier_demap: dab::subcarrier_demap(),
                 ..good
             },
             "permutation",
@@ -745,23 +747,13 @@ fn ofdm_demod_rejects_parts_that_do_not_fit() {
 }
 
 #[test]
-fn ofdm_demod_dab_mode1_gives_one_packet_per_frame() {
-    let cfg = OfdmDemodConfig::dab_mode1();
-    let mut set = OfdmDemodConfig {
-        equalize: OfdmEqualize::None,
-        ..OfdmDemodConfig::default()
-    };
-    set.set("preset", ParamValue::Choice(1)).unwrap();
-    assert_eq!(set, cfg);
-    assert_eq!(set.get("preset"), Ok(ParamValue::Choice(1)));
-    set.set("invert", ParamValue::Bool(false)).unwrap();
-    assert_eq!(set.get("preset"), Ok(ParamValue::Choice(0)));
+fn ofdm_demod_of_dab_mode_i_gives_one_packet_per_frame() {
+    let cfg = dab::ofdm_demod();
     let fs = rate(2_048_000);
     // 75 symbols of 3072 bits in 96 ms.
     assert_eq!(cfg.rate_out(fs).unwrap(), rate(2_400_000));
     let x = noise(2 * 196_608, SEED + 9);
     let mut block = OfdmDemodBlock::new(&cfg, fs, &mut VecStorage).unwrap();
-    assert_eq!(block.param("preset"), Ok(ParamValue::Choice(1)));
     let got = at_once(&mut block, &x);
     assert_eq!(got.0.len(), 2 * 75 * 3072);
     let first = vec![1, 0, 0, 0x80];

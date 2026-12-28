@@ -208,13 +208,6 @@ pub(crate) fn unknown<T>() -> Result<T> {
     Err(Error::UnknownParameter)
 }
 
-/// The names of the `preset` choice of `to_lanes`, `subcarrier_demap`, `symbol_demap` and
-/// `ofdm_demod`, in index order.
-pub(crate) const PRESET_OPTIONS: &[&str] = &["none", "dab_mode1"];
-
-/// The index of `dab_mode1` in [`PRESET_OPTIONS`].
-pub(crate) const PRESET_DAB_MODE1: u16 = 1;
-
 /// The names of the `whitening` choice of `frame_encode` and `frame_decode`, in index order.
 pub(crate) const WHITENING_OPTIONS: &[&str] = &["none", "pn9"];
 

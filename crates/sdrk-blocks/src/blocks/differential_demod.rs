@@ -27,12 +27,12 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         input vanishes. The samples before the first one are 0. On a stream n counts the samples; \
         on a lane stream it counts the steps, and every lane has its own past: behind fft that \
         is the differential detection of a carrier from symbol to symbol. With reset_on_frame a \
-        step whose tag has the frame-start bit is only the reference of the next steps (the phase \
-        reference symbol of DAB) and gives no output; the first output after it carries the \
+        step whose tag has the frame-start bit is only the reference of the next steps and gives \
+        no output; the first output after it carries the \
         frame-start bit together with its own symbol index, every other tag passes unchanged. The \
         rate stays the same, except for the reference steps, which are missing in the output; \
         delay 0. symbol_demap reads the result as qpsk when the transmitter adds the four odd \
-        multiples of 45 degrees (DAB).",
+        multiples of 45 degrees.",
     inputs: &[PortDesc {
         name: "in",
         types: &[

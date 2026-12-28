@@ -18,9 +18,12 @@
     clippy::large_stack_frames
 )]
 
+#[path = "../../../crates/sdrk-blocks/tests/common/dab.rs"]
+mod dab;
+
 use sdrk_blocks::{
-    BitOrder, Block, LanesRef, OfdmDemodBlock, OfdmDemodConfig, Packet, SubcarrierDemapBlock,
-    SubcarrierDemapConfig, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
+    BitOrder, Block, LanesRef, OfdmDemodBlock, Packet, SubcarrierDemapBlock, SymbolDemapBlock,
+    SymbolDemapConfig, SymbolDemapConstellation,
 };
 use sdrk_core::kernels::differential::{DifferentialDetect, DifferentialState};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
@@ -186,7 +189,7 @@ fn subcarrier_demap_matches_the_table_of_dab_mode_1() {
     let (x, want) = (cf32(&c, "input"), cf32(&c, "expected"));
     let steps = size(&c, "steps");
     let mut block =
-        SubcarrierDemapBlock::new(&SubcarrierDemapConfig::dab_mode1(), n, &mut VecStorage).unwrap();
+        SubcarrierDemapBlock::new(&dab::subcarrier_demap(), n, &mut VecStorage).unwrap();
     let tags = vec![0; steps];
     let mut out = vec![C32::default(); want.len()];
     let mut packets = vec![Packet::default(); steps];
@@ -367,7 +370,7 @@ fn ofdm_demod_matches_the_model_of_dab_mode_1() {
     let x = dab.samples();
     let n = size(&dab.case, "soft_bits");
     let mut block = OfdmDemodBlock::new(
-        &OfdmDemodConfig::dab_mode1(),
+        &dab::ofdm_demod(),
         Rate::hz(2_048_000).unwrap(),
         &mut VecStorage,
     )

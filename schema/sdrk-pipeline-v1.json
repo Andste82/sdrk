@@ -4165,7 +4165,7 @@
                     "type": "integer"
                   },
                   "length": {
-                    "description": "Samples of the window. Required; there is no default. Unit: samples. Typical: the length of the pattern to integrate, 504 for the guard interval of DAB. Build-time.",
+                    "description": "Samples of the window. Required; there is no default. Unit: samples. Typical: the length of the pattern to integrate, for example a guard interval. Build-time.",
                     "maximum": 65536,
                     "minimum": 1,
                     "type": "integer"
@@ -4483,7 +4483,7 @@
                     "type": "string"
                   },
                   "fft_size": {
-                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Required unless a preset gives it; there is no default. Unit: samples. Typical: 2048. Build-time.",
+                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Unit: samples. Typical: 2048. Build-time.",
                     "maximum": 65536,
                     "minimum": 16,
                     "type": "integer"
@@ -4537,7 +4537,7 @@
                   },
                   "invert": {
                     "default": false,
-                    "description": "Negates every soft bit: swaps the bits 0 and 1 of the constellation. Typical: false; true for DAB. Build-time.",
+                    "description": "Negates every soft bit: swaps the bits 0 and 1 of the constellation. Typical: false; true where the bit 0 is the positive level. Build-time.",
                     "type": "boolean"
                   },
                   "permutation": {
@@ -4630,15 +4630,6 @@
                     "minimum": 0,
                     "type": "integer"
                   },
-                  "preset": {
-                    "default": "none",
-                    "description": "Sets what the presets of to_lanes, subcarrier_demap and symbol_demap set, and equalize: none, or dab_mode1 (DAB transmission mode I at 2.048 MS/s, differential). A parameter given beside it wins. Typical: dab_mode1 for DAB. Build-time.",
-                    "enum": [
-                      "none",
-                      "dab_mode1"
-                    ],
-                    "type": "string"
-                  },
                   "skip_dc": {
                     "default": true,
                     "description": "Leaves carrier 0 out of active. Typical: true. Build-time.",
@@ -4659,11 +4650,15 @@
                     "type": "integer"
                   }
                 },
+                "required": [
+                  "fft_size"
+                ],
                 "type": "object"
               }
             },
             "required": [
-              "kind"
+              "kind",
+              "params"
             ],
             "type": "object"
           },
@@ -7113,15 +7108,6 @@
                     "default": "none",
                     "description": "The order of the carriers: none, bit_reverse, a table of K numbers or the recursion lcg. It names every active carrier once. Typical: none by default; the frequency interleaver of the transmission. Build-time."
                   },
-                  "preset": {
-                    "default": "none",
-                    "description": "Sets active, skip_dc and permutation: none, or dab_mode1 (the carriers -768 to 768 without 0, the interleaver of DAB; the input has 2048 lanes). A parameter given beside it wins. Typical: dab_mode1 for DAB. Build-time.",
-                    "enum": [
-                      "none",
-                      "dab_mode1"
-                    ],
-                    "type": "string"
-                  },
                   "skip_dc": {
                     "default": true,
                     "description": "Leaves carrier 0 out of active. Typical: true. Build-time.",
@@ -7188,7 +7174,7 @@
                   },
                   "invert": {
                     "default": false,
-                    "description": "Negates every soft bit: swaps the bits 0 and 1 of the constellation. Typical: false; true for DAB. Build-time.",
+                    "description": "Negates every soft bit: swaps the bits 0 and 1 of the constellation. Typical: false; true where the bit 0 is the positive level. Build-time.",
                     "type": "boolean"
                   },
                   "planar_block": {
@@ -7197,15 +7183,6 @@
                     "maximum": 65536,
                     "minimum": 0,
                     "type": "integer"
-                  },
-                  "preset": {
-                    "default": "none",
-                    "description": "Sets constellation, bit_order, planar_block and invert: none, or dab_mode1 (qpsk, planar, 1536, true). A parameter given beside it wins. Typical: dab_mode1 for DAB. Build-time.",
-                    "enum": [
-                      "none",
-                      "dab_mode1"
-                    ],
-                    "type": "string"
                   },
                   "scale": {
                     "default": 1.0,
@@ -7430,7 +7407,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "fft_size": {
-                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Required unless a preset gives it; there is no default. Unit: samples. Typical: 2048. Build-time.",
+                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Unit: samples. Typical: 2048. Build-time.",
                     "maximum": 65536,
                     "minimum": 16,
                     "type": "integer"
@@ -7482,15 +7459,6 @@
                     "minimum": 0,
                     "type": "integer"
                   },
-                  "preset": {
-                    "default": "none",
-                    "description": "Sets fft_size, guard, guard_len and frame: none, or dab_mode1 (2048, cp, 504, a dropped null symbol of 2656 samples and 76 kept symbols of 2552). A parameter given beside it wins. Typical: dab_mode1 for DAB. Build-time.",
-                    "enum": [
-                      "none",
-                      "dab_mode1"
-                    ],
-                    "type": "string"
-                  },
                   "window_offset": {
                     "default": 0,
                     "description": "Start of the window relative to the end of the guard interval, -guard_len to 0; applies from the next symbol that starts. Unit: samples. Typical: 0; -guard_len / 2 with a cyclic prefix and echoes. Runtime.",
@@ -7499,11 +7467,15 @@
                     "type": "integer"
                   }
                 },
+                "required": [
+                  "fft_size"
+                ],
                 "type": "object"
               }
             },
             "required": [
-              "kind"
+              "kind",
+              "params"
             ],
             "type": "object"
           },

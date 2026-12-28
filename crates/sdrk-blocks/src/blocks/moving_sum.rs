@@ -51,7 +51,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 max: MAX as i64,
                 default: None,
             },
-            typical: "the length of the pattern to integrate, 504 for the guard interval of DAB",
+            typical: "the length of the pattern to integrate, for example a guard interval",
             mutability: Mutability::Build,
             description: "Samples of the window. Required; there is no default.",
         },

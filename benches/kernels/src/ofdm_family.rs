@@ -1,5 +1,5 @@
 //! The entries of the OFDM receiver: the kernels `differential_detect` and `moving_sum`, and the
-//! blocks `to_lanes`, `subcarrier_demap` and `ofdm_demod` with the preset `dab_mode1`.
+//! blocks `to_lanes`, `subcarrier_demap` and `ofdm_demod` for DAB transmission mode I.
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
@@ -31,13 +31,16 @@
 //! for `ofdm_demod_block` that of the soft bits of three symbols against a transform in `f64`;
 //! `to_lanes_block` and `subcarrier_demap_block` copy, so they are exact (999) or wrong (0).
 
+#[path = "../../../crates/sdrk-blocks/tests/common/dab.rs"]
+mod dab;
+
 use std::f64::consts::PI;
 use std::hint::black_box;
 
 use cref_sys::{GrMovingAverageCc, GrMovingAverageFf, volk_generic};
 use sdrk_blocks::{
-    ArenaStorage, Block, LANE_TAG_FRAME_START, LanesMut, LanesRef, OfdmDemodBlock, OfdmDemodConfig,
-    Packet, SubcarrierDemapBlock, SubcarrierDemapConfig, ToLanesBlock, ToLanesConfig,
+    ArenaStorage, Block, LANE_TAG_FRAME_START, LanesMut, LanesRef, OfdmDemodBlock, Packet,
+    SubcarrierDemapBlock, ToLanesBlock,
 };
 use sdrk_kernels::kernels::differential::{DifferentialDetect, DifferentialState};
 use sdrk_kernels::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
@@ -366,7 +369,7 @@ pub(crate) struct ToLanesBlockK {
 
 impl ToLanesBlockK {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
-        let cfg = ToLanesConfig::dab_mode1();
+        let cfg = dab::to_lanes();
         let bytes = ToLanesBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
         let steps = layout.n / (GUARD + WIDTH) + 1;
         ToLanesBlockK {
@@ -432,7 +435,7 @@ pub(crate) struct SubcarrierDemapBlockK {
 
 impl SubcarrierDemapBlockK {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
-        let cfg = SubcarrierDemapConfig::dab_mode1();
+        let cfg = dab::subcarrier_demap();
         let bytes = SubcarrierDemapBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, WIDTH)
             .expect("bytes");
         let steps = layout.n / WIDTH;
@@ -495,7 +498,7 @@ impl Kernel for SubcarrierDemapBlockK {
     block_impls!();
 }
 
-/// The composite `ofdm_demod` with the preset `dab_mode1`.
+/// The composite `ofdm_demod` for DAB mode I.
 pub(crate) struct OfdmDemodBlockK {
     block: OfdmDemodBlock<ArenaStorage<'static>>,
     input: Aligned<C32>,
@@ -505,7 +508,7 @@ pub(crate) struct OfdmDemodBlockK {
 
 impl OfdmDemodBlockK {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
-        let cfg = OfdmDemodConfig::dab_mode1();
+        let cfg = dab::ofdm_demod();
         let bytes = OfdmDemodBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
         let rate = Rate::hz(2_048_000).expect("rate");
         OfdmDemodBlockK {

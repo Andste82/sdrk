@@ -6,7 +6,10 @@
 //! [`Packet::index`], in order; every packet but the last has the flag
 //! [`PacketFlags::CONTINUED`]. [`fragments`] cuts a payload this way and [`Assembler`] joins the
 //! packets again into caller storage; a packet with another index than the payload in progress
-//! means that a fragment was lost, and the whole payload is dropped and counted. A protocol whose
+//! means that a fragment was lost, and the whole payload is dropped and counted. The packets carry
+//! no sequence number, so a lost first or middle fragment shows only in the length of the joined
+//! payload: an assembler given the expected length ([`Assembler::set_expected_len`], for payloads of
+//! a fixed length) drops and counts a join of another length. A protocol whose
 //! fragments repeat a header of their own (the pulse trains of [`crate::pulses`]) joins them with
 //! [`Assembler::with_header`].
 //!
@@ -298,6 +301,10 @@ pub struct Joined<'a> {
 /// progress is dropped and counted in [`Assembler::dropped`], and the packet starts a new one.
 /// Bytes beyond the storage are dropped and the payload is marked [`PacketFlags::TRUNCATED`].
 ///
+/// The packets carry no sequence number: without more, a lost first or middle fragment gives a
+/// payload that is too short. With an expected length ([`Assembler::set_expected_len`]) a joined
+/// payload of another length is dropped and counted instead of returned.
+///
 /// ```
 /// use sdrk_proto::packet::{fragments, Assembler};
 /// use sdrk_proto::PacketFlags;
@@ -318,6 +325,9 @@ pub struct Assembler<S> {
     truncated: bool,
     open: Option<u64>,
     dropped: u64,
+    /// The bytes of the payload in progress, those beyond the storage included.
+    full: usize,
+    expected: Option<usize>,
 }
 
 impl<S: AsRef<[u8]> + AsMut<[u8]>> Assembler<S> {
@@ -347,17 +357,51 @@ impl<S: AsRef<[u8]> + AsMut<[u8]>> Assembler<S> {
             truncated: false,
             open: None,
             dropped: 0,
+            full: 0,
+            expected: None,
         }
+    }
+
+    /// Sets the length of every payload, or `None` (the default) for payloads of any length.
+    ///
+    /// With a length, a joined payload of another length means a lost first or middle fragment:
+    /// it is dropped and counted in [`Assembler::dropped`], not returned. The length counts the
+    /// bytes as [`Joined::data`] holds them (with [`Assembler::with_header`] the header once) and
+    /// those beyond the storage, so a payload of the expected length that the storage cannot hold
+    /// is still returned, marked [`PacketFlags::TRUNCATED`]. A change takes effect from the next
+    /// payload that ends, the one in progress included; it can follow a change of the frame size
+    /// at run time.
+    ///
+    /// ```
+    /// use sdrk_proto::packet::{fragments, Assembler};
+    /// use sdrk_proto::PacketFlags;
+    /// let mut asm = Assembler::new([0u8; 1024]);
+    /// asm.set_expected_len(Some(600));
+    /// let parts: Vec<_> = fragments(1, PacketFlags::NONE, &[5u8; 600]).collect::<Result<_, _>>()?;
+    /// assert!(asm.push(&parts[1]).is_none()); // the first fragment is lost
+    /// assert!(asm.push(&parts[2]).is_none()); // 344 bytes, not 600: dropped
+    /// assert_eq!(asm.dropped(), 1);
+    /// # Ok::<(), sdrk_proto::Error>(())
+    /// ```
+    pub fn set_expected_len(&mut self, len: Option<usize>) {
+        self.expected = len;
+    }
+
+    /// The length of every payload, if set by [`Assembler::set_expected_len`].
+    pub fn expected_len(&self) -> Option<usize> {
+        self.expected
     }
 
     /// Drops a payload in progress (not counted in [`Assembler::dropped`]).
     pub fn reset(&mut self) {
         self.len = 0;
+        self.full = 0;
         self.truncated = false;
         self.open = None;
     }
 
-    /// The payloads dropped because a fragment was lost, since construction.
+    /// The payloads dropped because a fragment was lost (or, with an expected length, joined
+    /// with another length), since construction.
     pub fn dropped(&self) -> u64 {
         self.dropped
     }
@@ -370,6 +414,8 @@ impl<S: AsRef<[u8]> + AsMut<[u8]>> Assembler<S> {
     /// Takes the next packet; returns the whole payload when `packet` is its last fragment.
     ///
     /// A packet shorter than the header is dropped with the payload in progress, both counted.
+    /// With an expected length, a payload of another length is dropped and counted, and `None`
+    /// returned.
     pub fn push(&mut self, packet: &Packet) -> Option<Joined<'_>> {
         let data = packet.data();
         let Some(head) = data.get(..self.header) else {
@@ -400,6 +446,7 @@ impl<S: AsRef<[u8]> + AsMut<[u8]>> Assembler<S> {
             dst.copy_from_slice(src);
         }
         self.len += take;
+        self.full = self.full.saturating_add(body.len());
         if take < body.len() {
             self.truncated = true;
         }
@@ -411,7 +458,12 @@ impl<S: AsRef<[u8]> + AsMut<[u8]>> Assembler<S> {
             flags |= PacketFlags::TRUNCATED;
         }
         let len = self.len;
+        let full = self.full;
         self.reset();
+        if self.expected.is_some_and(|e| e != full) {
+            self.dropped = self.dropped.saturating_add(1);
+            return None;
+        }
         Some(Joined {
             index: packet.index,
             flags,

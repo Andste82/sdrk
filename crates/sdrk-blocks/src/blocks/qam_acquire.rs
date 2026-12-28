@@ -373,12 +373,18 @@ impl<S: Storage> QamAcquireBlock<S> {
                     flush_denormal(self.power + ACQUISITION_POWER_ALPHA * (p - self.power));
             }
             let n = usize::from(self.seen);
-            if let Some(slot) = n
+            if let Some(i) = n
                 .checked_sub(QAM_ACQUISITION_SKIP)
                 .filter(|&i| i < QAM_ACQUISITION_SYMBOLS)
-                .and_then(|i| buf.get_mut(i))
             {
-                *slot = normalized_fourth_power(v, self.power);
+                // The fourth power, and the zero of the padding that the last FFT overwrote (a
+                // store per symbol instead of clearing the padding at once, B-qam_acquire-5).
+                if let Some(slot) = buf.get_mut(i) {
+                    *slot = normalized_fourth_power(v, self.power);
+                }
+                if let Some(pad) = buf.get_mut(i + QAM_ACQUISITION_SYMBOLS) {
+                    *pad = C32::new(0.0, 0.0);
+                }
             }
             self.seen += 1;
         }
@@ -408,10 +414,7 @@ impl<S: Storage> QamAcquireBlock<S> {
 
     fn estimate_now(&mut self) -> Result<Option<f64>> {
         let buf = self.buf.as_mut();
-        // The padding, which the last FFT overwrote.
-        if let Some(pad) = buf.get_mut(QAM_ACQUISITION_SYMBOLS..) {
-            pad.fill(C32::new(0.0, 0.0));
-        }
+        // The padding `buf[512..]` was zeroed by `collect`, symbol by symbol.
         let energy: f32 = buf
             .get(..QAM_ACQUISITION_SYMBOLS)
             .unwrap_or_default()

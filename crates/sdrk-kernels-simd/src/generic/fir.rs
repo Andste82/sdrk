@@ -1529,13 +1529,11 @@ fn drive_polyphase<S: SimdToken, const C: usize>(
 /// SIMD128 per chunk of `W` lanes of the prepared taps (`W` the `i16` lanes of the level's
 /// vector) the `W` high parts and then the `W` low parts ([`split_in_place`]), on NEON the
 /// prepared taps in the order of the paired samples ([`pair_in_place`]). The upper half holds
-/// the prepared taps before the expansion. The sizes keep the zeroing of the usual filters
-/// below 2 KiB (half sizes of 256 and 448 lanes, 1 KiB and 1792 bytes; the largest, `2 CAPACITY`
-/// lanes, 3 KiB): from 2 KiB the `memset` of glibc runs `rep stosb`, which the core models of
-/// `llvm-mca` take as one microcoded instruction per byte (100 cycles on `znver3` and `znver4`,
-/// 8 on `alderlake`), so a 3 KiB zeroing per call of 4096 samples simulated about 70 cycles
-/// per sample on `znver3` (CI run 46085100312, K-fir-6). Every half size is a multiple of
-/// 32 lanes, the widest chunk.
+/// the prepared taps before the expansion. The sizes (half sizes of 256 and 448 lanes, 1 KiB
+/// and 1792 bytes; the largest, `2 CAPACITY` lanes, 3 KiB) are kept for the code they give, not
+/// for the zeroing: with one size of 3 KiB `fir_interpolate_real_q15` took 2.0 % to 3.0 % more
+/// cycles on one model of `avx2`, `avx512` and `simd128` (CI run 52388395664, K-fir-6). Every
+/// half size is a multiple of 32 lanes, the widest chunk.
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -1548,8 +1546,13 @@ fn drive_polyphase<S: SimdToken, const C: usize>(
 )]
 #[inline(always)]
 fn with_split<R>(need: usize, f: impl FnOnce(&mut [i16]) -> R) -> R {
-    let _ = need;
-    f(&mut [0i16; 4 * CAPACITY])
+    if need <= 256 {
+        f(&mut [0i16; 512])
+    } else if need <= 448 {
+        f(&mut [0i16; 896])
+    } else {
+        f(&mut [0i16; 4 * CAPACITY])
+    }
 }
 
 /// The level of `simd` for the progressions of the module `prog`: every x86-64 level from SSE2
@@ -2383,9 +2386,7 @@ mod prog {
     #[cfg(target_arch = "wasm32")]
     wasm!(wasm_c2, 2);
 
-    /// Samples of each plane of [`planar!`]: a multiple of 32 below 1024, so that the zeroing
-    /// of each plane stays below the 2 KiB from which glibc's `memset` runs `rep stosb` (see
-    /// [`super::with_split`]).
+    /// Samples of each plane of [`planar!`]: a multiple of 32, the widest chunk.
     #[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
     pub(super) const PLANE: usize = 1024;
 
@@ -3344,7 +3345,8 @@ fn short_lanes<S: SimdToken>(_simd: S) -> usize {
 /// in vectors of their own (one lane per output). Tap row `r` (`taps[r L .. r L + L]`, contiguous,
 /// loaded as it is) multiplies the sample `r` back, its real and imaginary part broadcast, for all
 /// `L` outputs; the outputs of two samples run together (independent chains), and the parts are
-/// interleaved when they are stored. Rows ascending, fused on the levels with FMA; the
+/// interleaved when they are stored (a factor of whole vectors at a level with FMA keeps the
+/// parts interleaved throughout, [`short_dup`]). Rows ascending, fused on the levels with FMA; the
 /// last row of `rem < L` taps adds only to the lanes of its taps (a select), so no output takes a
 /// sample that is not in its window. `hist` (`ceil(N / L)` samples) and `xs` are interleaved `C32`.
 /// The plan of the polyphase state with `down = 1`: first the outputs still pending of the newest
@@ -3411,11 +3413,13 @@ fn short_width(native: usize, l: usize) -> usize {
         .unwrap_or(native)
 }
 
-/// [`short_run`] for `L = COLS V::LEN`: the full tap rows load whole vectors in place and the
-/// outputs store whole vectors, without the checks of the general form; `4 / COLS` samples
-/// per pass (independent chains that hide the latency of the multiply-add), each output with
-/// two sums (the first half of the rows and the rest, added at the end: shorter chains of
-/// rounded additions than one sum over all rows).
+/// [`short_run`] for `L = COLS V::LEN`: the full tap rows load whole vectors and the outputs
+/// store whole vectors, without the checks of the general form; `4 / COLS` samples per pass
+/// (independent chains that hide the latency of the multiply-add), each output with two sums
+/// (the first half of the rows and the rest, added at the end: shorter chains of rounded
+/// additions than one sum over all rows). The levels with FMA run [`short_dup`] (interleaved
+/// outputs on duplicated taps), the others [`short_pass`] (the parts apart on the taps in
+/// place): each is the faster one on its levels (K-fir_interpolate-1).
 #[inline(always)]
 fn short_whole<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
     simd: S,
@@ -3426,22 +3430,26 @@ fn short_whole<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
     count: usize,
     out: &mut [f32],
 ) {
-    match COLS {
-        1 => short_dup::<S, V, 2, 4, FMA>(simd, taps, l, src, end, count, out),
-        2 => short_dup::<S, V, 4, 2, FMA>(simd, taps, l, src, end, count, out),
-        3 => short_dup::<S, V, 6, 1, FMA>(simd, taps, l, src, end, count, out),
-        _ => short_dup::<S, V, 8, 1, FMA>(simd, taps, l, src, end, count, out),
+    match (COLS, FMA) {
+        (1, true) => short_dup::<S, V, 2, 4, FMA>(simd, taps, l, src, end, count, out),
+        (2, true) => short_dup::<S, V, 4, 2, FMA>(simd, taps, l, src, end, count, out),
+        (3, true) => short_dup::<S, V, 6, 1, FMA>(simd, taps, l, src, end, count, out),
+        (_, true) => short_dup::<S, V, 8, 1, FMA>(simd, taps, l, src, end, count, out),
+        (1, false) => short_pass::<S, V, COLS, 4, FMA>(simd, taps, l, src, end, count, out),
+        (2, false) => short_pass::<S, V, COLS, 2, FMA>(simd, taps, l, src, end, count, out),
+        (_, false) => short_pass::<S, V, COLS, 1, FMA>(simd, taps, l, src, end, count, out),
     }
 }
 
 /// Floats of the duplicated taps of [`short_dup`]: `2 N` for the longest filter of the
-/// short-branch form.
-const SHORT_DUP: usize = 2 * SHORT_MAX_BRANCH * SHORT_ONE / 2;
+/// short-branch form (`N` at most `SHORT_MAX_BRANCH L`, `2 L` at most [`SHORT_ONE`]), 8 KiB.
+const SHORT_DUP: usize = SHORT_MAX_BRANCH * SHORT_ONE;
 
 /// [`short_pass`] on interleaved outputs: the taps prepared once per call as duplicated pairs
-/// (`[t, t]` per tap) in a zeroed stack buffer, the complex sample broadcast as a pair, so a
-/// vector holds the real and imaginary parts of `V::LEN / 2` outputs and is stored as it is.
-/// `D = 2 COLS` vectors per sample; the same products and sums as [`short_pass`] per lane.
+/// (`[t, t]` per tap) in a zeroed stack buffer, the complex sample broadcast as a pair, so that
+/// a vector holds the real and imaginary parts of `V::LEN / 2` outputs and is stored as it is
+/// (no interleave before the store). `D = 2 COLS` vectors per sample; every lane takes the
+/// products and sums of [`short_pass`] in the same order, so the bits are the same.
 #[allow(
     clippy::large_stack_frames,
     clippy::large_stack_arrays,
@@ -3560,7 +3568,6 @@ fn short_dup_row<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, cons
     reason = "clippy counts the generic vectors of every instance as 64-byte values; the sums \
               of an instance are at most 16 vectors of the level, kept in registers"
 )]
-#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_pass<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const FMA: bool>(
     simd: S,
@@ -3649,7 +3656,6 @@ fn short_pass<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, cons
 
 /// One full tap row for `P` samples: the next sample of each window times the row, added to
 /// the sums `re`, `im` (one vector per column).
-#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_row<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const FMA: bool>(
     simd: S,
@@ -3671,7 +3677,6 @@ fn short_row<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const
 }
 
 /// The parts of the next sample of each of the `P` windows, broadcast (zero past a window).
-#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_parts<S: SimdToken, V: Lanes<S>, const P: usize>(
     simd: S,
@@ -3689,7 +3694,6 @@ fn short_parts<S: SimdToken, V: Lanes<S>, const P: usize>(
 
 /// The taps of the last row `last` in column `c` (zero beyond them) and the lanes of its `rem`
 /// taps.
-#[allow(dead_code, reason = "trial of #424: the duplicated pairs of short_dup")]
 #[inline(always)]
 fn short_tail<S: SimdToken, V: Lanes<S>>(
     simd: S,

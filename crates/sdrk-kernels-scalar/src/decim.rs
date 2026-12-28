@@ -213,7 +213,9 @@ const NARROW_GROUP: usize = 8;
 /// one sample apart; K-fir-9): seven, a constant trip count below 16 that is not a multiple of a
 /// vector width, so that LLVM's loop vectorizer leaves the loop over the steps (it would take
 /// the outputs of a step as interleaved groups, `zip` / `uzp` shuffles at `neon`) and the SLP
-/// vectorizer turns each step into vector products of the taps with consecutive samples.
+/// vectorizer turns each step into vector products of the taps with consecutive samples. At
+/// `avx512` the loop vectorizer still folded the seven steps into one masked step of gathers and
+/// scatters; each step ends with [`block::end_block`], which keeps it off the loop (#404).
 const TAP_STEPS: usize = 7;
 /// Taps per block of [`tap_blocks`] (K-fir-9): the accumulators of a step are loaded and stored
 /// once per eight taps.
@@ -399,6 +401,7 @@ fn tap_blocks<T: FbMac, const G: usize, const R: usize, const P: usize>(
                     T::mac_exact(a, *h, *x);
                 }
             }
+            block::end_block();
         }
     }
     let done = blocks * R;

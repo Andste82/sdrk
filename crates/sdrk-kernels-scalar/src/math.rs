@@ -4,7 +4,7 @@
 //! The loops take the samples in blocks ([`block`]): the form that the compilers vectorize on
 //! every target (R030). The samples per step `K` of each kernel are constants below; the kernels
 //! take them in runs of `L` lanes, which LLVM's loop vectorizer takes, but `mul` `C32`, which
-//! keeps its groups of eight consecutive samples (K-mul-2).
+//! keeps its groups of eight consecutive samples for the SLP vectorizer (K-mul-2).
 
 use super::block::{self, LANES_32};
 use crate::Scalar;
@@ -107,15 +107,17 @@ impl Mul<C32> for Scalar {
 /// AVX-512 (`sapphirerapids`: the NaN of `im·re'`, the specials case under SDE), while the sum
 /// of the two product arrays keeps its written order on every target (the specials case runs on
 /// every target of CI). The last samples are padded to a group, so that
-/// every sample takes the same form. At `avx512` LLVM vectorises the loop over the groups with a
-/// gather and a scatter per member of a group (#400); the runs of lanes that avoid them lose the
-/// order of that NaN there and about halve the speed at `avx2` (K-mul-2).
+/// every sample takes the same form. Each group ends with [`block::end_block`], which keeps the
+/// loop vectorizer off the loop over the groups: it took that loop at `avx512` with a gather and
+/// a scatter per member of a group (#400, #404), while the runs of lanes that it takes without
+/// gathers deinterleave the samples and about halve the speed at `avx2` (K-mul-2).
 fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
     let (ac, ar) = a.as_chunks::<MUL_GROUP>();
     let (bc, br) = b.as_chunks::<MUL_GROUP>();
     let (oc, or) = out.as_chunks_mut::<MUL_GROUP>();
     for ((o, x), y) in oc.iter_mut().zip(ac).zip(bc) {
         *o = mul_group(x, y);
+        block::end_block();
     }
     if !or.is_empty() {
         let (mut x, mut y) = ([C32::default(); MUL_GROUP], [C32::default(); MUL_GROUP]);

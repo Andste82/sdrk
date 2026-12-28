@@ -28,11 +28,17 @@
 //! The operation is the same function of the same operands in the same order for every sample,
 //! so every result keeps its bits (and every NaN its operand). `K` and `L` are chosen per kernel
 //! from the cycles of both measures; they are no switch: the same on every target.
+//!
+//! The kernels whose blocks of consecutive samples the SLP vectorizer turns into better code than
+//! the loop vectorizer forms from runs end each block with [`end_block`] ([`zip_blocks`]), so
+//! that the loop vectorizer leaves the loop over the blocks at every level (#404).
+
+use core::sync::atomic::{Ordering, compiler_fence};
 
 /// `L` of the kernels whose blocks stay `K` consecutive samples (one lane: the block of `K L`
 /// samples is one block of `K`): the 8-bit and 16-bit kernels whose vector code was slower in
 /// runs (`mag_sq` `CQ15`, the `cu8` and `cs8` conversions to `Q15`, `scramble` `CQ15` of more
-/// than two bits), and `window` `C32`, whose runs LLVM deinterleaves at `avx2` (K-window-4). The
+/// than two bits). The
 /// other element-wise `f32` and `C32` kernels take runs of [`LANES_32`] (K-add-6): in blocks of
 /// consecutive `f32` values LLVM vectorised the loop over the blocks at `avx512` with a gather
 /// and a scatter per lane of the block (#400); the proxy loses its paired loads (`ldp`) in runs,
@@ -159,6 +165,53 @@ fn zip_with<A, B, C, const K: usize, const L: usize>(
     for ((o, x), y) in out_rest.iter_mut().zip(a_rest).zip(b_rest) {
         g(o, x, y);
     }
+}
+
+/// `out[i] = f(a[i], b[i])` for every `i` below the shortest length, in blocks of `K`
+/// consecutive samples, each block ended by [`end_block`]: for the kernels whose blocks the SLP
+/// vectorizer turns into vector code and whose runs the loop vectorizer deinterleaves (`window`
+/// `C32`, K-window-4). The samples after the last whole block take one loop of single samples.
+#[inline]
+pub(super) fn zip_blocks<A: Copy, B: Copy, C, const K: usize>(
+    a: &[A],
+    b: &[B],
+    out: &mut [C],
+    f: impl Fn(A, B) -> C,
+) {
+    let n = a.len().min(b.len()).min(out.len());
+    let (Some(a), Some(b), Some(out)) = (a.get(..n), b.get(..n), out.get_mut(..n)) else {
+        return;
+    };
+    let (a_blocks, a_rest) = a.as_chunks::<K>();
+    let (b_blocks, b_rest) = b.as_chunks::<K>();
+    let (out_blocks, out_rest) = out.as_chunks_mut::<K>();
+    for ((o, x), y) in out_blocks.iter_mut().zip(a_blocks).zip(b_blocks) {
+        for ((o, x), y) in o.iter_mut().zip(x).zip(y) {
+            *o = f(*x, *y);
+        }
+        end_block();
+    }
+    for ((o, x), y) in out_rest.iter_mut().zip(a_rest).zip(b_rest) {
+        *o = f(*x, *y);
+        // Fewer than `K` samples: the loop vectorizer folded this loop into one masked step
+        // with gathers and scatters at `avx512`.
+        end_block();
+    }
+}
+
+/// The end of one block in a loop over blocks whose code the SLP vectorizer forms (#404): a
+/// compiler fence, which emits no instruction. LLVM's loop vectorizer does not take a loop with
+/// a fence (a fence may write memory), so the loop stays a loop over whole blocks, while the SLP
+/// vectorizer still turns the operations of a block into vector code (the fence only keeps the
+/// accesses of one block from moving past those of the next). Without it the loop vectorizer took
+/// such loops at `avx512` (`sapphirerapids`), where a gather and a scatter are legal and costed
+/// cheaply, with a gather of every input and a scatter per member of a block: `mul` `C32`
+/// (K-mul-2), `window` `C32` (K-window-4) and the steps of the filter groups (K-fir-9). At the
+/// other levels the loop vectorizer left these loops already (but `mul` `C32` at `sse2`); there
+/// the fence changes the code only where the compiler had merged the loads of two blocks.
+#[inline]
+pub(super) fn end_block() {
+    compiler_fence(Ordering::SeqCst);
 }
 
 /// `(first[i], second[i]) = f(input[i])` for every `i` below the shortest length, in blocks of

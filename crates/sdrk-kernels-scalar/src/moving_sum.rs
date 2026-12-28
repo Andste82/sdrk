@@ -11,9 +11,16 @@ use sdrk_core::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumParts,
 use sdrk_core::{C32, Error, Progress, Result, Sample};
 
 /// The arithmetic of the kernel: per component, one rounding per operation.
-trait Term: Sample + Add<Output = Self> + Sub<Output = Self> + Div<f32, Output = Self> {}
-impl Term for f32 {}
-impl Term for C32 {}
+trait Term: Sample + Add<Output = Self> + Sub<Output = Self> + Div<f32, Output = Self> {
+    /// Whether [`update`] moves the inputs into the ring after the sums (K-moving_sum-8).
+    const RING_AFTER: bool;
+}
+impl Term for f32 {
+    const RING_AFTER: bool = true;
+}
+impl Term for C32 {
+    const RING_AFTER: bool = false;
+}
 
 /// The sum of a window at a segment start: `newest`, then `older` (oldest first) from its end.
 ///
@@ -43,10 +50,27 @@ fn formed_anew<T: Term>(newest: T, older: &[T]) -> T {
 /// the inputs in their place; `write` gets every sum.
 #[inline]
 fn update<T: Term>(sum: T, x: &[T], leaving: &mut [T], out: &mut [T], write: impl Fn(T) -> T) -> T {
+    if T::RING_AFTER {
+        let sum = sums(sum, x, leaving, out, write);
+        leaving.copy_from_slice(x);
+        return sum;
+    }
     let mut sum = sum;
     for ((x, old), o) in x.iter().zip(leaving).zip(out) {
         sum = (sum + *x) - *old;
         *old = *x;
+        *o = write(sum);
+    }
+    sum
+}
+
+/// The sums of [`update`] alone. A function of its own: the copy of the ring is a call on wasm32,
+/// and with the sum alive across it the loop keeps the sum on the stack (K-moving_sum-8).
+#[inline(never)]
+fn sums<T: Term>(sum: T, x: &[T], leaving: &[T], out: &mut [T], write: impl Fn(T) -> T) -> T {
+    let mut sum = sum;
+    for ((x, old), o) in x.iter().zip(leaving).zip(out) {
+        sum = (sum + *x) - *old;
         *o = write(sum);
     }
     sum

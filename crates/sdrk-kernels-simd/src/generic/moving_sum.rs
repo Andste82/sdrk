@@ -4,7 +4,7 @@
 //! A segment inside a call is a *piece*: its first sum is formed from its window (or is the last
 //! sum of the call before), every other one is `(s + x) - x[L before]`. The `W` lanes of
 //! [`bundle`] each run one piece; a lane whose piece ends takes the next one (K-moving_sum-4). One
-//! round moves all lanes forward by the same number of steps, at most [`ROUND`], in [`steps`]: the
+//! round moves all lanes forward by the same number of steps, at most what [`SCRATCH`] holds, in [`steps`]: the
 //! samples of four floats per lane are loaded as rows and turned into one vector per step, and the
 //! sums are turned back. A lane without a piece runs along on the inputs of another one and writes
 //! to the scratch, and so do the lanes of a call with decimation, from whose rows the outputs are
@@ -23,13 +23,14 @@ use sdrk_core::{C32, Error, Progress, Result};
 use crate::Simd;
 use crate::level::dispatch_fn;
 
-/// The most steps of a round.
-const ROUND: usize = 64;
+/// The floats of the scratch of all lanes (R061): its steps are the most of a round, 96 for four
+/// lanes of `f32`, 48 for eight and for `C32`.
+const SCRATCH: usize = 384;
 /// The steps of a round are a multiple of this: whole rows of four floats, two of them.
 const STEP: usize = 8;
 /// The shortest call and the shortest window that take the lanes (K-moving_sum-6).
 const SHORTEST_CALL: usize = 256;
-const SHORTEST_WINDOW: usize = 32;
+const SHORTEST_WINDOW: usize = 24;
 
 /// One sample: one `f32`, or the two parts of a `C32`.
 type Sample<const C: usize> = [f32; C];
@@ -495,6 +496,11 @@ impl<'a, const C: usize, const K: usize> Pieces<'a, C, K> {
                 Some((older.get(at - before..)?, *from.first()?))
             };
             let this = window(K - 1).unwrap_or((&[], [0.0; C]));
+            // The last segment of the call: its window alone.
+            if K.checked_sub(2).is_none_or(|k| window(k).is_none()) {
+                let [sum] = starts(simd, [this.0], [this.1]);
+                return sum;
+            }
             let windows: [_; K] = core::array::from_fn(|k| window(k).unwrap_or(this));
             self.starts = starts(simd, windows.map(|w| w.0), windows.map(|w| w.1));
             self.ready = K;
@@ -536,10 +542,12 @@ fn bundle<
     // The last sum of every lane; `last` is the lane of the last piece.
     let mut sums = [sum; W];
     let mut last = 0;
-    let mut scratch = [[[0.0f32; C]; ROUND]; W];
+    let round = const { SCRATCH / (W * C) };
+    let mut scratch = [0.0f32; SCRATCH];
+    let (scratch, _) = scratch.as_chunks_mut::<C>();
     loop {
         // Every lane to a run of a whole block, or to the end of the pieces.
-        let (mut n, mut active, mut some) = (ROUND, 0, 0);
+        let (mut n, mut active, mut some) = (round, 0, 0);
         for (j, (lane, sum)) in lanes.iter_mut().zip(&mut sums).enumerate() {
             loop {
                 if lane.left == 0 {
@@ -575,7 +583,7 @@ fn bundle<
         let x = from.map(|at| input.get(at..at + n).unwrap_or_default());
         let old = from.map(|at| samples.leaving(at).get(..n).unwrap_or_default());
         let direct = decimation == 1;
-        let mut to = lanes.iter_mut().zip(&mut scratch);
+        let mut to = lanes.iter_mut().zip(scratch.chunks_exact_mut(round));
         let out: [&mut [Sample<C>]; W] = core::array::from_fn(|_| match to.next() {
             Some((lane, _)) if direct && lane.left > 0 => lane.out.take(n).to,
             Some((_, scratch)) => scratch.split_at_mut(n).0,
@@ -583,7 +591,11 @@ fn bundle<
         });
         let before = sums;
         steps(simd, turn, x, old, out, &mut sums);
-        let all = lanes.iter_mut().zip(&scratch).zip(&mut sums).zip(before);
+        let all = lanes
+            .iter_mut()
+            .zip(scratch.chunks_exact(round))
+            .zip(&mut sums)
+            .zip(before);
         for (((lane, scratch), sum), before) in all {
             if lane.left == 0 {
                 // It ran along; its sum may be the last one of the call.
@@ -692,6 +704,15 @@ impl<const C: usize> Call<'_, C> {
     }
 }
 
+/// The segment starts formed in one loop: `most`, on NEON one (K-moving_sum-7).
+const fn starts_at_once(most: usize) -> usize {
+    if cfg!(target_arch = "aarch64") {
+        1
+    } else {
+        most
+    }
+}
+
 /// `f32` at the level of `simd`.
 #[inline(always)]
 fn call_f32<S: SimdToken>(simd: S, call: Call<'_, 1>) {
@@ -699,7 +720,7 @@ fn call_f32<S: SimdToken>(simd: S, call: Call<'_, 1>) {
     if let Some(t) = simd.level().as_avx2() {
         return crate::x86::moving_sum::call_f32(t, call);
     }
-    whole_call::<_, _, 1, 4, 4, 4>(simd, Zips, call);
+    whole_call::<_, _, 1, 4, 4, { starts_at_once(4) }>(simd, Zips, call);
 }
 
 /// `C32` at the level of `simd`.
@@ -709,7 +730,7 @@ fn call_c32<S: SimdToken>(simd: S, call: Call<'_, 2>) {
     if let Some(t) = simd.level().as_avx2() {
         return crate::x86::moving_sum::call_c32(t, call);
     }
-    whole_call::<_, _, 2, 4, 2, 2>(simd, Zips, call);
+    whole_call::<_, _, 2, 4, 2, { starts_at_once(2) }>(simd, Zips, call);
 }
 
 dispatch_fn!(fn run_f32(call: Call<'_, 1>) => call_f32);

@@ -10,41 +10,44 @@ use std::marker::PhantomData;
 
 use sdrk_blocks::design::kaiserord;
 use sdrk_blocks::{
-    AddBlock, AddRealBlock, AdsbDecodeBlock, AdsbDecodeConfig, AdsbParseBlock, AdsbParseConfig,
-    AfcBlock, AfcConfig, AgcBlock, AgcConfig, AmDemodBlock, AmDemodConfig, AmModBlock, AmModConfig,
-    AutoNotchConfig, AutoNotchRealBlock, BandPulseDetectBlock, BandPulseDetectConfig, BiquadBlock,
-    BiquadConfig, BiquadRealBlock, BitDescrambleBlock, BitScrambleBlock, BitScrambleConfig, Block,
-    BlockDescription, BlockSample, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock,
-    ChannelizeConfig, ConvertBlock, ConvertConfig, ConvertOutBlock, ConvertOutConfig,
-    ConvertOutRealBlock, ConvertRealBlock, CorrelateBlock, CorrelateConfig, CostasBlock,
-    CostasConfig, DcBlockBlock, DcBlockConfig, DcBlockRealBlock, DdcBlock, DdcConfig,
-    DecimateBlock, DecimateConfig, DecimateRealBlock, DeemphasisBlock, DeemphasisConfig,
-    DeemphasisRealBlock, DelayBlock, DelayConfig, DelayRealBlock, DesignSpec, DucBlock, DucConfig,
-    EqualizeBlock, EqualizeConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock,
-    FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig,
-    FmStereoRdsModBlock, FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig,
-    FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FskDemodBlock, FskDemodConfig,
-    FskModBlock, FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig,
-    HalfbandDecimateRealBlock, HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock,
-    HdlcEncodeConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig, InterpolateRealBlock,
-    IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock,
-    MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig, MulBlock, MulRealBlock, NcoBlock,
-    NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
-    NoiseRealBlock, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamValue, PortType,
-    PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
-    PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig,
-    PulseShapeBlock, PulseShapeConfig, QamAcquireBlock, QamAcquireConfig, QamDemodBlock,
-    QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock,
-    QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig,
-    RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig,
-    RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
+    AddBlock, AddRealBlock, AdditiveDescrambleBlock, AdditiveDescrambleRealBlock,
+    AdditiveScrambleBlock, AdditiveScrambleConfig, AdditiveScrambleRealBlock, AdsbDecodeBlock,
+    AdsbDecodeConfig, AdsbParseBlock, AdsbParseConfig, AfcBlock, AfcConfig, AgcBlock, AgcConfig,
+    AmDemodBlock, AmDemodConfig, AmModBlock, AmModConfig, AutoNotchConfig, AutoNotchRealBlock,
+    BandPulseDetectBlock, BandPulseDetectConfig, BiquadBlock, BiquadConfig, BiquadRealBlock,
+    BitDeinterleaveBlock, BitDescrambleBlock, BitInterleaveBlock, BitInterleaveConfig,
+    BitScrambleBlock, BitScrambleConfig, Block, BlockDescription, BlockSample, ChannelSelectBlock,
+    ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, ConvertBlock, ConvertConfig,
+    ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock, ConvertRealBlock, CorrelateBlock,
+    CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig, DcBlockRealBlock,
+    DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock, DeemphasisBlock,
+    DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig, DelayRealBlock,
+    DepunctureBlock, DesignSpec, DucBlock, DucConfig, EqualizeBlock, EqualizeConfig, FirBlock,
+    FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock,
+    FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock,
+    FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig,
+    FrameRotations, FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig,
+    HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock, HdlcDecodeBlock,
+    HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, ImagPartBlock, InterpolateBlock,
+    InterpolateConfig, InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig,
+    MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
+    MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig,
+    NoiseBlock, NoiseConfig, NoiseRealBlock, OokDemodBlock, OokDemodConfig, OokModBlock,
+    OokModConfig, ParamValue, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock,
+    PskDemodConfig, PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig,
+    PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock,
+    PunctureConfig, QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig,
+    QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig,
+    QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES,
+    RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock,
+    RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
     ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig, ScrambleBlock,
     ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
     SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock, SpectrumConfig,
     SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig,
     StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SymbolDemapBlock, SymbolDemapConfig,
     SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
-    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock,
+    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ViterbiBlock, ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -5563,5 +5566,382 @@ impl Kind for PulseKeyKind {
         Ok(Box::new(ClockedNode::new(PulseKeyBlock::new(
             cfg, rate, st,
         )?)))
+    }
+}
+
+// --------------------------------------------------------------------- puncture, depuncture
+
+pub(crate) struct PunctureKind;
+
+impl Kind for PunctureKind {
+    type Cfg = PunctureConfig;
+
+    const KIND: &'static str = "puncture";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> PunctureConfig {
+        PunctureConfig::default()
+    }
+    fn set(cfg: &mut PunctureConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &PunctureConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 {
+            return Err(mismatch("puncture needs f32 mother-code bits"));
+        }
+        Ok(Figures {
+            rate_out: PunctureBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: PunctureBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // The pattern bit, the copy and the step of the cursor per mother bit.
+            cost: 3.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::F32),
+        })
+    }
+    fn build(
+        cfg: &PunctureConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(StreamNode::new(PunctureBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+pub(crate) struct DepunctureKind;
+
+impl Kind for DepunctureKind {
+    type Cfg = PunctureConfig;
+
+    const KIND: &'static str = "depuncture";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> PunctureConfig {
+        PunctureConfig::default()
+    }
+    fn set(cfg: &mut PunctureConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &PunctureConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 {
+            return Err(mismatch("depuncture needs f32 soft bits"));
+        }
+        Ok(Figures {
+            rate_out: DepunctureBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: DepunctureBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // The pattern bit, the copy or the erasure and the step of the cursor per mother bit,
+            // up to 4 mother bits per received one.
+            cost: 12.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::F32),
+        })
+    }
+    fn build(
+        cfg: &PunctureConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(StreamNode::new(DepunctureBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ------------------------------------------------------------ bit_interleave, bit_deinterleave
+
+pub(crate) struct BitInterleaveKind;
+
+impl Kind for BitInterleaveKind {
+    type Cfg = BitInterleaveConfig;
+
+    const KIND: &'static str = "bit_interleave";
+    fn kernels() -> &'static [&'static str] {
+        &["convert_out_real"]
+    }
+    fn default_cfg() -> BitInterleaveConfig {
+        BitInterleaveConfig::default()
+    }
+    fn set(cfg: &mut BitInterleaveConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &BitInterleaveConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 {
+            return Err(mismatch("bit_interleave needs f32 soft bits"));
+        }
+        cfg.validate()?;
+        Ok(Figures {
+            rate_out: BitInterleaveBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: BitInterleaveBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // The quantiser, the exchange with the line and the step of the branch per value.
+            cost: 4.0,
+            taps: 0,
+            delay: Delay::new(cfg.delay(false) as u64, 1)?,
+            min_input: 1,
+            output: stream(PortType::F32),
+        })
+    }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
+    fn build(
+        cfg: &BitInterleaveConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(StreamNode::new(BitInterleaveBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+pub(crate) struct BitDeinterleaveKind;
+
+impl Kind for BitDeinterleaveKind {
+    type Cfg = BitInterleaveConfig;
+
+    const KIND: &'static str = "bit_deinterleave";
+    fn kernels() -> &'static [&'static str] {
+        &["convert_out_real"]
+    }
+    fn default_cfg() -> BitInterleaveConfig {
+        BitInterleaveConfig::default()
+    }
+    fn set(cfg: &mut BitInterleaveConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &BitInterleaveConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 {
+            return Err(mismatch("bit_deinterleave needs f32 soft bits"));
+        }
+        cfg.validate()?;
+        Ok(Figures {
+            rate_out: BitDeinterleaveBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: BitDeinterleaveBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // The quantiser, the exchange with the line and the step of the branch per value.
+            cost: 4.0,
+            taps: 0,
+            delay: Delay::new(cfg.delay(true) as u64, 1)?,
+            min_input: 1,
+            output: stream(PortType::F32),
+        })
+    }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
+    fn build(
+        cfg: &BitInterleaveConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(StreamNode::new(BitDeinterleaveBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ------------------------------------------------------------------------------ viterbi
+
+pub(crate) struct ViterbiKind;
+
+impl Kind for ViterbiKind {
+    type Cfg = ViterbiConfig;
+
+    const KIND: &'static str = "viterbi";
+    fn kernels() -> &'static [&'static str] {
+        &["viterbi", "convert_out_real"]
+    }
+    fn default_cfg() -> ViterbiConfig {
+        ViterbiConfig::default()
+    }
+    fn set(cfg: &mut ViterbiConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &ViterbiConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 {
+            return Err(mismatch("viterbi needs f32 soft bits"));
+        }
+        cfg.validate()?;
+        let code = cfg.code.code()?;
+        let block = ViterbiBlock::<VecStorage>::new(cfg, rate, &mut VecStorage)?;
+        Ok(Figures {
+            rate_out: rate.scale(block.timing().ratio)?,
+            memory_bytes: ViterbiBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // The add-compare-select of every state per step, shared by the n soft bits of the
+            // step, and the traceback and the re-encoding.
+            cost: code.states() as f64 / code.outputs() as f64 + 4.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: cfg.block_bits,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &ViterbiConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(ViterbiBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ------------------------------------------------------ additive_scramble, additive_descramble
+
+/// The figures of the additive scramblers: no storage, the rate and the type of the input; 9
+/// register steps and an `xor` per byte, one step and a select per soft bit.
+fn additive_figures(rate: Rate, input: PortType) -> Figures {
+    Figures {
+        rate_out: rate,
+        memory_bytes: 0,
+        cost: if input == PortType::Packets {
+            100.0
+        } else {
+            3.0
+        },
+        taps: 0,
+        delay: Delay::ZERO,
+        min_input: 1,
+        output: stream(input),
+    }
+}
+
+pub(crate) struct AdditiveScrambleKind;
+
+impl Kind for AdditiveScrambleKind {
+    type Cfg = AdditiveScrambleConfig;
+
+    const KIND: &'static str = "additive_scramble";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> AdditiveScrambleConfig {
+        AdditiveScrambleConfig::default()
+    }
+    fn set(cfg: &mut AdditiveScrambleConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &AdditiveScrambleConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 && input != PortType::Packets {
+            return Err(mismatch(
+                "additive_scramble needs byte packets or f32 soft bits",
+            ));
+        }
+        cfg.validate()?;
+        Ok(additive_figures(rate, input))
+    }
+    fn build(
+        cfg: &AdditiveScrambleConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(if input == PortType::Packets {
+            Box::new(PacketOutNode::new(AdditiveScrambleBlock::new(
+                cfg, rate, st,
+            )?))
+        } else {
+            Box::new(StreamNode::new(AdditiveScrambleRealBlock::new(
+                cfg, rate, st,
+            )?))
+        })
+    }
+}
+
+pub(crate) struct AdditiveDescrambleKind;
+
+impl Kind for AdditiveDescrambleKind {
+    type Cfg = AdditiveScrambleConfig;
+
+    const KIND: &'static str = "additive_descramble";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> AdditiveScrambleConfig {
+        AdditiveScrambleConfig::default()
+    }
+    fn set(cfg: &mut AdditiveScrambleConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &AdditiveScrambleConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 && input != PortType::Packets {
+            return Err(mismatch(
+                "additive_descramble needs byte packets or f32 soft bits",
+            ));
+        }
+        cfg.validate()?;
+        Ok(additive_figures(rate, input))
+    }
+    fn build(
+        cfg: &AdditiveScrambleConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(if input == PortType::Packets {
+            Box::new(PacketOutNode::new(AdditiveDescrambleBlock::new(
+                cfg, rate, st,
+            )?))
+        } else {
+            Box::new(StreamNode::new(AdditiveDescrambleRealBlock::new(
+                cfg, rate, st,
+            )?))
+        })
     }
 }

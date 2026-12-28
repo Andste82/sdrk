@@ -29,7 +29,8 @@ use sdrk_blocks::{
     LanesMut, LanesRef, Packet,
 };
 use sdrk_kernels::{C32, Rate};
-use sdrk_proto::pulses::{Assembler, Header, Pair};
+use sdrk_proto::packet::Assembler;
+use sdrk_proto::pulses::{self, HEADER_BYTES, Header, Pair};
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 
 fn f64s(c: &GoldenCase, name: &str) -> Vec<f64> {
@@ -81,7 +82,7 @@ fn trains(lanes: &[C32], width: usize, rate: f64) -> Vec<(u64, Header, Vec<Pair>
     let mut det =
         BandPulseDetectBlock::new(&cfg, Rate::hz(rate as u64).unwrap(), width, &mut VecStorage)
             .unwrap();
-    let mut asm = Assembler::new(vec![Pair::default(); 4096]);
+    let mut asm = Assembler::with_header(vec![0u8; pulses::payload_len(4096)], HEADER_BYTES);
     let mut out = Vec::new();
     let mut at = 0usize;
     let steps = lanes.len() / width;
@@ -90,8 +91,9 @@ fn trains(lanes: &[C32], width: usize, rate: f64) -> Vec<(u64, Header, Vec<Pair>
         let input = LanesRef::new(&lanes[at * width..steps * width], width).unwrap();
         let p = det.process(input, &mut buf).unwrap();
         for q in &buf[..p.produced] {
-            if let Some(t) = asm.push(q).unwrap() {
-                out.push((t.index, t.header, t.pairs.to_vec()));
+            if let Some(j) = asm.push(q) {
+                let t = pulses::decode(j.data).unwrap();
+                out.push((j.index, t.header(), t.pairs().collect()));
             }
         }
         at += p.consumed;

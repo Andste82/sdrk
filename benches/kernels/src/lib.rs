@@ -47,6 +47,7 @@ use volk_sys::{lv_16sc_t, lv_32fc_t};
 mod am_family;
 mod bit_scramble_family;
 mod channelize_family;
+mod coding_family;
 mod costas_family;
 mod equalize_family;
 mod fir_family;
@@ -379,7 +380,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 337] = [
+pub const KERNELS: [&str; 340] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -719,6 +720,10 @@ pub const KERNELS: [&str; 337] = [
     "viterbi_k5n4_scalar",
     "viterbi_k7n2_scalar",
     "viterbi_k7n4_scalar",
+    // The channel-coding blocks of DAB (information).
+    "depuncture_block",
+    "bit_deinterleave_block",
+    "viterbi_block",
 ];
 
 /// The library of a soft-bit entry by its name: `_lut` GNU Radio's look-up table, `_liquid`
@@ -1181,6 +1186,11 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
             viterbi_family::dab_code(),
             entry,
         )),
+        "depuncture_block" => Box::new(coding_family::DepunctureBlockK::new(rng, layout)),
+        "bit_deinterleave_block" => {
+            Box::new(coding_family::BitDeinterleaveBlockK::new(rng, layout))
+        }
+        "viterbi_block" => Box::new(coding_family::ViterbiBlockK::new(rng)),
         "scramble_c32_b1" | "scramble_c32_b1_scalar" => {
             Box::new(scramble_family::ScrambleC32K::new(rng, layout, 1, entry))
         }

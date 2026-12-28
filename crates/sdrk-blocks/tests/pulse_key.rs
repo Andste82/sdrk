@@ -26,7 +26,7 @@ use sdrk_blocks::{
 };
 use sdrk_kernels::Rate;
 use sdrk_proto::PacketFlags;
-use sdrk_proto::pulses::{self, CONTINUED, Header, Modulation, Pair};
+use sdrk_proto::pulses::{self, Header, Modulation, Pair};
 
 const SEED_CHUNKS: u64 = 774;
 const SEED_FSK: u64 = 778;
@@ -294,7 +294,7 @@ fn a_train_of_several_packets_starts_when_it_is_complete() {
         100
     ];
     let packets = train(3, 1_000_000, &pairs);
-    assert!(packets.len() > 3 && packets[0].flags.contains(CONTINUED));
+    assert!(packets.len() > 3 && packets[0].flags.contains(PacketFlags::CONTINUED));
     let mut b = key(0, 48_000);
     let mut buf = vec![0.0f32; 50];
     let clock = [0.0f32; 50];

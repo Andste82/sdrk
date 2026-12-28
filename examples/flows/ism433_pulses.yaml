@@ -47,7 +47,7 @@ edges:
 outputs:
   # One train per transmission (sdrk_proto::pulses: modulation, channel, frequency offset, level,
   # noise, the widths in steps of 250 kHz); a train of more than 30 pulses comes as several
-  # packets with the flag CONTINUED (sdrk_proto::pulses::Assembler joins them). The index is the
+  # packets with the flag CONTINUED (sdrk_proto::packet::Assembler joins them). The index is the
   # start of the burst in steps of 250 kHz.
   pulses:
     type: packets

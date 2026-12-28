@@ -10,21 +10,22 @@ use serde_json::{Map, Value};
 use crate::analysis;
 use crate::error::{Error, Result};
 use crate::kinds::{
-    AddKind, AdsbDecodeKind, AdsbParseKind, AfcKind, AgcKind, AmDemodKind, AmModKind,
-    AutoNotchKind, BandPulseDetectKind, BiquadKind, BitDescrambleKind, BitScrambleKind,
-    ChannelSelectKind, ChannelizeKind, ConvertKind, ConvertOutKind, CorrelateKind, CostasKind,
-    DcBlockKind, DdcKind, DecimateKind, DeemphasisKind, DelayKind, DucKind, EqualizeKind, Factory,
+    AddKind, AdditiveDescrambleKind, AdditiveScrambleKind, AdsbDecodeKind, AdsbParseKind, AfcKind,
+    AgcKind, AmDemodKind, AmModKind, AutoNotchKind, BandPulseDetectKind, BiquadKind,
+    BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, ChannelSelectKind,
+    ChannelizeKind, ConvertKind, ConvertOutKind, CorrelateKind, CostasKind, DcBlockKind, DdcKind,
+    DecimateKind, DeemphasisKind, DelayKind, DepunctureKind, DucKind, EqualizeKind, Factory,
     FirKind, FmDemodKind, FmModKind, FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind,
     FrameDecodeKind, FrameEncodeKind, FskDemodKind, FskModKind, HalfbandDecimateKind,
     HdlcDecodeKind, HdlcEncodeKind, ImagPartKind, InterpolateKind, IqOffsetKind, Kind, MagKind,
     MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MulKind, NcoKind, NoiseBlankKind, NoiseKind,
     OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
-    PulseMatchKind, PulseShapeKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
+    PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
     QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind,
     RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind, ScrambleKind,
     SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumKind, SquelchKind, SsbDemodKind,
     SsbModKind, StereoMatrixKind, StereoPllKind, SymbolDemapKind, SymbolMapKind, SymbolSyncKind,
-    ToComplexKind,
+    ToComplexKind, ViterbiKind,
 };
 use crate::model::{PipelineSpec, PortName, Precision};
 use crate::node::Node;
@@ -257,7 +258,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 85);
+/// assert_eq!(registry.descriptions().count(), 92);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -370,6 +371,13 @@ impl Registry {
         register::<BitScrambleKind>(&mut factories);
         register::<BitDescrambleKind>(&mut factories);
         register::<SnrEstimateKind>(&mut factories);
+        register::<PunctureKind>(&mut factories);
+        register::<DepunctureKind>(&mut factories);
+        register::<BitInterleaveKind>(&mut factories);
+        register::<BitDeinterleaveKind>(&mut factories);
+        register::<ViterbiKind>(&mut factories);
+        register::<AdditiveScrambleKind>(&mut factories);
+        register::<AdditiveDescrambleKind>(&mut factories);
         Self { factories }
     }
 

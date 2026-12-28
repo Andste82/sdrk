@@ -1,0 +1,413 @@
+{
+  "arrays": {
+    "eep_1a_12": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_1a_12.bin",
+      "len": 99
+    },
+    "eep_1a_24": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_1a_24.bin",
+      "len": 195
+    },
+    "eep_1a_864": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_1a_864.bin",
+      "len": 6915
+    },
+    "eep_1b_27": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_1b_27.bin",
+      "len": 387
+    },
+    "eep_1b_54": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_1b_54.bin",
+      "len": 771
+    },
+    "eep_1b_864": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_1b_864.bin",
+      "len": 12291
+    },
+    "eep_2a_16": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_2a_16.bin",
+      "len": 195
+    },
+    "eep_2a_8": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_2a_8.bin",
+      "len": 99
+    },
+    "eep_2a_864": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_2a_864.bin",
+      "len": 10371
+    },
+    "eep_2b_21": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_2b_21.bin",
+      "len": 387
+    },
+    "eep_2b_42": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_2b_42.bin",
+      "len": 771
+    },
+    "eep_2b_756": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_2b_756.bin",
+      "len": 13827
+    },
+    "eep_3a_12": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_3a_12.bin",
+      "len": 195
+    },
+    "eep_3a_6": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_3a_6.bin",
+      "len": 99
+    },
+    "eep_3a_864": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_3a_864.bin",
+      "len": 13827
+    },
+    "eep_3b_18": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_3b_18.bin",
+      "len": 387
+    },
+    "eep_3b_36": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_3b_36.bin",
+      "len": 771
+    },
+    "eep_3b_648": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_3b_648.bin",
+      "len": 13827
+    },
+    "eep_4a_4": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_4a_4.bin",
+      "len": 99
+    },
+    "eep_4a_8": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_4a_8.bin",
+      "len": 195
+    },
+    "eep_4a_864": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_4a_864.bin",
+      "len": 20739
+    },
+    "eep_4b_15": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_4b_15.bin",
+      "len": 387
+    },
+    "eep_4b_30": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_4b_30.bin",
+      "len": 771
+    },
+    "eep_4b_540": {
+      "dtype": "u8",
+      "file": "puncture_profiles.eep_4b_540.bin",
+      "len": 13827
+    },
+    "fic": {
+      "dtype": "u8",
+      "file": "puncture_profiles.fic.bin",
+      "len": 387
+    },
+    "uep_0": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_0.bin",
+      "len": 387
+    },
+    "uep_13": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_13.bin",
+      "len": 675
+    },
+    "uep_15": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_15.bin",
+      "len": 771
+    },
+    "uep_26": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_26.bin",
+      "len": 1155
+    },
+    "uep_34": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_34.bin",
+      "len": 1539
+    },
+    "uep_4": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_4.bin",
+      "len": 387
+    },
+    "uep_47": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_47.bin",
+      "len": 2307
+    },
+    "uep_52": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_52.bin",
+      "len": 2691
+    },
+    "uep_60": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_60.bin",
+      "len": 3843
+    },
+    "uep_63": {
+      "dtype": "u8",
+      "file": "puncture_profiles.uep_63.bin",
+      "len": 4611
+    }
+  },
+  "case": "puncture_profiles",
+  "format_version": 1,
+  "kernel": "fec",
+  "model": "int",
+  "notes": "Puncturing profiles: params pi (PI_1 ... PI_24 of table 29 as 32-bit integers, the first bit the most significant), pi_x (24 bits), dvb_<rate> (the pattern over X1 Y1 X2 Y2 ... and its length, EN 300 744 table 2); the arrays are the kept mother bits (np.packbits, most significant first) of the FIC profile of mode I, of every EEP profile at three sizes (eep_<profile>_<capacity units>) and of ten UEP entries (uep_<table index>), with params [mother bits, coded bits (with the padding), ...]; each checked against the size tables (mother bits 4 (24 R + 6), coded bits 64 times the size); exact",
+  "params": {
+    "dvb_1_2": [
+      3,
+      2
+    ],
+    "dvb_2_3": [
+      13,
+      4
+    ],
+    "dvb_3_4": [
+      54,
+      6
+    ],
+    "dvb_5_6": [
+      870,
+      10
+    ],
+    "dvb_7_8": [
+      13670,
+      14
+    ],
+    "eep_1a_12": [
+      792,
+      768
+    ],
+    "eep_1a_24": [
+      1560,
+      1536
+    ],
+    "eep_1a_864": [
+      55320,
+      55296
+    ],
+    "eep_1b_27": [
+      3096,
+      1728
+    ],
+    "eep_1b_54": [
+      6168,
+      3456
+    ],
+    "eep_1b_864": [
+      98328,
+      55296
+    ],
+    "eep_2a_16": [
+      1560,
+      1024
+    ],
+    "eep_2a_8": [
+      792,
+      512
+    ],
+    "eep_2a_864": [
+      82968,
+      55296
+    ],
+    "eep_2b_21": [
+      3096,
+      1344
+    ],
+    "eep_2b_42": [
+      6168,
+      2688
+    ],
+    "eep_2b_756": [
+      110616,
+      48384
+    ],
+    "eep_3a_12": [
+      1560,
+      768
+    ],
+    "eep_3a_6": [
+      792,
+      384
+    ],
+    "eep_3a_864": [
+      110616,
+      55296
+    ],
+    "eep_3b_18": [
+      3096,
+      1152
+    ],
+    "eep_3b_36": [
+      6168,
+      2304
+    ],
+    "eep_3b_648": [
+      110616,
+      41472
+    ],
+    "eep_4a_4": [
+      792,
+      256
+    ],
+    "eep_4a_8": [
+      1560,
+      512
+    ],
+    "eep_4a_864": [
+      165912,
+      55296
+    ],
+    "eep_4b_15": [
+      3096,
+      960
+    ],
+    "eep_4b_30": [
+      6168,
+      1920
+    ],
+    "eep_4b_540": [
+      110616,
+      34560
+    ],
+    "fic": [
+      3096,
+      2304
+    ],
+    "pi": [
+      3364391048,
+      3364407432,
+      3368601736,
+      3368601800,
+      3435710664,
+      3435711688,
+      3435973832,
+      3435973836,
+      3972844748,
+      3972852940,
+      3974950092,
+      3974950124,
+      4008504556,
+      4008505068,
+      4008636140,
+      4008636142,
+      4277071598,
+      4277075694,
+      4278124270,
+      4278124286,
+      4294901502,
+      4294901758,
+      4294967294,
+      4294967295
+    ],
+    "pi_x": 13421772,
+    "uep_0": [
+      3096,
+      1024,
+      16,
+      5,
+      32
+    ],
+    "uep_13": [
+      5400,
+      3328,
+      52,
+      2,
+      56
+    ],
+    "uep_15": [
+      6168,
+      2688,
+      42,
+      4,
+      64
+    ],
+    "uep_26": [
+      9240,
+      4480,
+      70,
+      3,
+      96
+    ],
+    "uep_34": [
+      12312,
+      5376,
+      84,
+      4,
+      128
+    ],
+    "uep_4": [
+      3096,
+      2240,
+      35,
+      1,
+      32
+    ],
+    "uep_47": [
+      18456,
+      13312,
+      208,
+      1,
+      192
+    ],
+    "uep_52": [
+      21528,
+      14848,
+      232,
+      1,
+      224
+    ],
+    "uep_60": [
+      30744,
+      17920,
+      280,
+      2,
+      320
+    ],
+    "uep_63": [
+      36888,
+      26624,
+      416,
+      1,
+      384
+    ]
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 950,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

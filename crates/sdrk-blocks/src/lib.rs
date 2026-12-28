@@ -26,6 +26,10 @@ mod storage;
 
 pub use block::{Block, BlockTiming, FrameMeta, ParamValue};
 pub use blocks::add::{AddBlock, AddRealBlock};
+pub use blocks::additive_descramble::{AdditiveDescrambleBlock, AdditiveDescrambleRealBlock};
+pub use blocks::additive_scramble::{
+    AdditiveScrambleBlock, AdditiveScrambleConfig, AdditiveScrambleRealBlock, AdditiveSequence,
+};
 pub use blocks::adsb_decode::{
     ADSB_ADDRESS_PARITY, ADSB_CHUNK, ADSB_ICAO_CAPACITY, ADSB_ICAO_SLOTS, ADSB_ICAO_TTL,
     AdsbDecodeBlock, AdsbDecodeConfig,
@@ -41,7 +45,11 @@ pub use blocks::band_pulse_detect::{
     BAND_PULSE_WARMUP, BandPulseDetectBlock, BandPulseDetectConfig, PulseModulation,
 };
 pub use blocks::biquad::{BiquadBlock, BiquadConfig, BiquadElem, BiquadRealBlock};
+pub use blocks::bit_deinterleave::BitDeinterleaveBlock;
 pub use blocks::bit_descramble::BitDescrambleBlock;
+pub use blocks::bit_interleave::{
+    BitInterleaveBlock, BitInterleaveConfig, DelayRule, InterleaveRule, InterleaveStore,
+};
 pub use blocks::bit_scramble::{BitPolynomial, BitScrambleBlock, BitScrambleConfig, Scrambler};
 pub use blocks::channel_select::{ChannelSelectBlock, ChannelSelectConfig};
 pub use blocks::channelize::{ChannelizeBlock, ChannelizeConfig};
@@ -56,6 +64,7 @@ pub use blocks::ddc::{DdcBlock, DdcConfig};
 pub use blocks::decimate::{DecimateBlock, DecimateConfig, DecimateRealBlock};
 pub use blocks::deemphasis::{DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock};
 pub use blocks::delay::{DelayBlock, DelayConfig, DelayRealBlock};
+pub use blocks::depuncture::DepunctureBlock;
 pub use blocks::duc::{DucBlock, DucConfig};
 pub use blocks::equalize::{EqualizeBlock, EqualizeConfig};
 pub use blocks::fir::{FirBlock, FirConfig};
@@ -100,6 +109,9 @@ pub use blocks::pulse_key::{
 };
 pub use blocks::pulse_match::{PulseMatchBlock, PulseMatchConfig};
 pub use blocks::pulse_shape::{PULSE_SHAPE_MAX_SPS, PulseShapeBlock, PulseShapeConfig};
+pub use blocks::puncture::{
+    PunctureBlock, PunctureConfig, PunctureMode, PunctureProfile, PunctureRule,
+};
 pub use blocks::qam_acquire::{
     AcquireWindow, QAM_ACQUISITION_SKIP, QAM_ACQUISITION_SYMBOLS, QamAcquireBlock, QamAcquireConfig,
 };
@@ -161,6 +173,7 @@ pub use blocks::symbol_map::{
 };
 pub use blocks::symbol_sync::{SymbolSyncBlock, SymbolSyncConfig};
 pub use blocks::to_complex::ToComplexBlock;
+pub use blocks::viterbi::{VITERBI_MAX_BLOCK_BITS, ViterbiBlock, ViterbiCode, ViterbiConfig};
 pub use chain::{CHAIN_DESCRIPTION, Chain};
 pub use describe::{
     BlockDescription, LaneElem, Mutability, ParamDesc, ParamKind, PortDesc, PortType, Unit,

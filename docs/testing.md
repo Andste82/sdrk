@@ -93,6 +93,8 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 │                                  xtask check issues --online (every waiver names an open issue) ·
 │                                  schema · golden (pr: when tests/golden/ changed) · the benches workspace
 │                                  builds (pr: when kernels, benches, xtask or the toolchain changed)
+├── test_benches                   cargo test of the benches workspace with the C references of x86-64, in the
+│                                  container of measure.yml (pr: when kernels, benches, xtask or the toolchain changed) [pr]
 ├── check_msrv                     cargo +<rust-version> check --workspace                                    [pr]
 ├── golden_x64_win, golden_arm64_linux   the golden generator runs on the other hosts; the byte comparison
 │                                  is information, the vectors are generated on Linux x86-64          [full]

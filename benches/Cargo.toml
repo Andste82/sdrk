@@ -19,6 +19,15 @@ license = "MIT OR Apache-2.0"
 publish = false
 version = "0.0.0"
 
+# As in the repository workspace: the SIMD backend and the vector library are optimised in the
+# dev and test profiles too. Unoptimised, `sdrk_kernels_simd::generic::fir::short_call` (the
+# short-branch form of `fir_interpolate` C32, every width inlined into one frame) takes a frame of
+# about 2 MiB, the whole stack of a test thread. The measurement builds with `--release`.
+[profile.dev.package.fearless_simd]
+opt-level = 3
+[profile.dev.package.sdrk-kernels-simd]
+opt-level = 3
+
 [profile.release]
 debug = false
 lto = "thin"

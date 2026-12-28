@@ -1,6 +1,8 @@
-//! The choices of DAB (EN 300 401 V2.1.1) among the generic codes: its convolutional mother
-//! code, the puncturing vectors and protection profiles of the FIC and the sub-channels, the
-//! time interleaving and the energy dispersal.
+//! DAB (ETSI EN 300 401 V2.1.1), each number with its clause: the OFDM numbers of transmission
+//! mode I, and the choices of DAB among the generic codes: its convolutional mother code, the
+//! puncturing vectors and protection profiles of the FIC and the sub-channels, the time
+//! interleaving and the energy dispersal. The OFDM lengths are in samples of the elementary
+//! period `T = 1 / 2 048 000 s` (clause 14.2).
 //!
 //! The mother code is given by its constraint length and generators in the convention of
 //! `sdrk_core::kernels::conv::ConvCode` (bit `j` of a generator is the coefficient of `D^j`),
@@ -9,7 +11,12 @@
 //! logical frame of a sub-channel (24 ms) or one FIC block, the tail of 6 bits included.
 //!
 //! ```
-//! use sdrk_proto::dab::{self, EepProfile};
+//! use sdrk_proto::dab::{self, EepProfile, MODE_I, SAMPLE_RATE_HZ};
+//!
+//! assert_eq!(MODE_I.symbol_len(), 2552);
+//! // One transmission frame lasts 96 ms.
+//! assert_eq!(MODE_I.frame_len() * 1000 / SAMPLE_RATE_HZ as usize, 96);
+//!
 //! assert_eq!((dab::MOTHER_CODE_K, dab::MOTHER_CODE_GENERATORS.len()), (7, 4));
 //! // EEP 3-A at 96 kbit/s: 72 capacity units of 64 bits.
 //! let p = dab::eep(EepProfile::A3, 72)?;
@@ -21,6 +28,78 @@
 use crate::error::{Error, Result};
 use crate::fec::{DelayLines, PatternPuncture, PatternSegment};
 use crate::lfsr::Lfsr;
+
+/// The sample rate at which the lengths are whole numbers, `1 / T` (clause 14.2).
+pub const SAMPLE_RATE_HZ: u32 = 2_048_000;
+
+/// The numbers of a transmission mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mode {
+    /// Length `T_U` of the useful part of a symbol, the size of the FFT (clause 14.2, table 22).
+    pub fft_size: usize,
+    /// Length `Delta` of the guard interval in front of the useful part, a cyclic prefix
+    /// (clause 14.2, table 22).
+    pub guard_len: usize,
+    /// Length `T_NULL` of the null symbol that starts a transmission frame (clause 14.2,
+    /// table 22).
+    pub null_len: usize,
+    /// The number `L` of OFDM symbols of a transmission frame after the null symbol; the first of
+    /// them is the phase reference symbol (clause 14.2, table 22).
+    pub symbols_per_frame: usize,
+    /// The number `K` of transmitted carriers, `-K/2` to `K/2` without 0 (clause 14.2, table 22).
+    pub carriers: usize,
+    /// The frequency interleaving (clause 14.6.1).
+    pub interleaving: Interleaving,
+}
+
+impl Mode {
+    /// Length `T_S` of an OFDM symbol, guard interval and useful part.
+    pub const fn symbol_len(&self) -> usize {
+        self.guard_len + self.fft_size
+    }
+
+    /// Length `T_F` of a transmission frame, null symbol and OFDM symbols.
+    pub const fn frame_len(&self) -> usize {
+        self.null_len + self.symbols_per_frame * self.symbol_len()
+    }
+}
+
+/// The recursion of the frequency interleaving (clause 14.6.1): `P(0) = 0`,
+/// `P(i) = (a P(i - 1) + c) mod modulus`. The values from `keep_min` to `keep_max` except `skip`,
+/// in the order of `i`, give the carriers `F(n) = P - modulus / 2` of the QPSK symbols
+/// `n = 0 .. K - 1`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Interleaving {
+    /// The factor.
+    pub a: u32,
+    /// The increment.
+    pub c: u32,
+    /// The modulus, equal to the FFT size.
+    pub modulus: u32,
+    /// The smallest value that is kept.
+    pub keep_min: u32,
+    /// The largest value that is kept.
+    pub keep_max: u32,
+    /// The value in the kept range that is left out, the centre carrier.
+    pub skip: u32,
+}
+
+/// Transmission mode I.
+pub const MODE_I: Mode = Mode {
+    fft_size: 2048,
+    guard_len: 504,
+    null_len: 2656,
+    symbols_per_frame: 76,
+    carriers: 1536,
+    interleaving: Interleaving {
+        a: 13,
+        c: 511,
+        modulus: 2048,
+        keep_min: 256,
+        keep_max: 1792,
+        skip: 1024,
+    },
+};
 
 /// The constraint length of the mother code of rate 1/4 (EN 300 401, clause 11.1).
 pub const MOTHER_CODE_K: u32 = 7;
@@ -438,4 +517,40 @@ pub fn time_interleaving_unit(frame_bits: usize) -> Result<usize> {
 /// ```
 pub fn energy_dispersal() -> Result<Lfsr> {
     Lfsr::new(9, 1 << 9 | 1 << 5, 0x1FF)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MODE_I;
+
+    #[test]
+    fn the_numbers_of_mode_i_agree_with_each_other() {
+        // Clause 14.2, table 22: T_S = 2552 T, T_F = 196 608 T.
+        assert_eq!(MODE_I.symbol_len(), 2552);
+        assert_eq!(MODE_I.frame_len(), 196_608);
+        let i = MODE_I.interleaving;
+        assert_eq!(i.modulus as usize, MODE_I.fft_size);
+        assert_eq!((i.keep_max - i.keep_min) as usize, MODE_I.carriers);
+        // The recursion keeps every carrier once; the first rows of table 25 with a carrier:
+        // F(0) = -513, F(1) = -14, F(2) = 329.
+        let mut p = 0u32;
+        let mut seen = [false; 2048];
+        let mut kept = 0usize;
+        let mut first = [0i32; 3];
+        for _ in 0..i.modulus {
+            if (i.keep_min..=i.keep_max).contains(&p) && p != i.skip {
+                if let Some(f) = first.get_mut(kept) {
+                    *f = p as i32 - 1024;
+                }
+                if let Some(s) = seen.get_mut(p as usize) {
+                    assert!(!*s);
+                    *s = true;
+                }
+                kept += 1;
+            }
+            p = (i.a * p + i.c) % i.modulus;
+        }
+        assert_eq!(kept, MODE_I.carriers);
+        assert_eq!(first, [-513, -14, 329]);
+    }
 }

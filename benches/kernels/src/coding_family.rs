@@ -292,7 +292,7 @@ pub(crate) struct ViterbiBlockK {
 
 fn dab_viterbi() -> ViterbiConfig {
     let mut c = ViterbiConfig::default();
-    c.set("code", ParamValue::Choice(2)).expect("dab");
+    c.set("code", ParamValue::Choice(2)).expect("k7_r4");
     c.set("block_bits", ParamValue::I64(MOTHER_BITS as i64))
         .expect("block_bits");
     c

@@ -166,7 +166,7 @@ fn the_dab_receive_flow_equals_the_blocks() {
             "depuncture": { "kind": "depuncture",
                 "params": { "profile": "dab_eep", "dab_protection": "3a", "dab_size": 72 } },
             "viterbi": { "kind": "viterbi",
-                "params": { "code": "dab", "block_bits": MOTHER_BITS, "max_block_bits": 4 * MOTHER_BITS } },
+                "params": { "code": "k7_r4", "block_bits": MOTHER_BITS, "max_block_bits": 4 * MOTHER_BITS } },
             "descramble": { "kind": "additive_descramble", "params": { "sequence": "dab" } }
         },
         "edges": [

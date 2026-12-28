@@ -568,7 +568,7 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `bit_interleave` | `max_unit` | - | build | integer, 0 to 16777216, default 0 | 3456 for every DAB sub-channel; 0 for unit |
 | `bit_interleave` | `group` | - | build | integer, 1 to 1024, default 1 | 1 for soft bits, 8 for bytes as 8 soft bits |
 | `bit_interleave` | `store` | - | build | choice i8 / f32, default i8 | i8 (the quantisation viterbi does anyway) |
-| `bit_interleave` | `scale` | - | runtime | f64, 1 to 2147483647, default 32 | 32 for soft bits of magnitude up to 4; the scale of viterbi |
+| `bit_interleave` | `scale` | - | build | f64, 1 to 2147483647, default 32 | 32 for soft bits of magnitude up to 4; the scale of viterbi |
 | `bit_deinterleave` | `rule` | - | build | choice multiplicative / row_column / delay_lines, default delay_lines | delay_lines for DAB and the outer interleaver of DVB-T |
 | `bit_deinterleave` | `k` | - | build | integer, 1 to 16777216, default 120 | 120, 216 or 432 for TETRA |
 | `bit_deinterleave` | `a` | - | build | integer, 1 to 16777216, default 11 | 11 for K = 120, 101 for K = 216, 103 for K = 432 |
@@ -581,8 +581,8 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `bit_deinterleave` | `max_unit` | - | build | integer, 0 to 16777216, default 0 | 3456 for every DAB sub-channel; 0 for unit |
 | `bit_deinterleave` | `group` | - | build | integer, 1 to 1024, default 1 | 1 for soft bits, 8 for bytes as 8 soft bits |
 | `bit_deinterleave` | `store` | - | build | choice i8 / f32, default i8 | i8 (the quantisation viterbi does anyway) |
-| `bit_deinterleave` | `scale` | - | runtime | f64, 1 to 2147483647, default 32 | 32 for soft bits of magnitude up to 4; the scale of viterbi |
-| `viterbi` | `code` | - | build | choice tetra / k7_r2 / dab, default k7_r2 | dab after the DAB depuncture, k7_r2 for DVB-T |
+| `bit_deinterleave` | `scale` | - | build | f64, 1 to 2147483647, default 32 | 32 for soft bits of magnitude up to 4; the scale of viterbi |
+| `viterbi` | `code` | - | build | choice k5_r4 / k7_r2 / k7_r4, default k7_r2 | k7_r4 after the DAB depuncture, k7_r2 for DVB-T |
 | `viterbi` | `termination` | - | build | choice zero_tail, default zero_tail | zero_tail |
 | `viterbi` | `block_bits` | - | runtime | integer, 1 to 1048576, default 2060 | 9240 for a DAB sub-channel of 96 kbit/s (4 (2304 + 6)), 3096 for the FIC |
 | `viterbi` | `max_block_bits` | - | build | integer, 0 to 1048576, default 0 | 0 for block_bits; the largest block of a run |

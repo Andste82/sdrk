@@ -1556,7 +1556,7 @@
                   },
                   "scale": {
                     "default": 32.0,
-                    "description": "The full scale of the store i8, an integer: the step of the quantiser is 1 / scale. Typical: 32 for soft bits of magnitude up to 4; the scale of viterbi. Runtime.",
+                    "description": "The full scale of the store i8, an integer: the step of the quantiser is 1 / scale. A build parameter: the stored values hold the scale they were written with. Typical: 32 for soft bits of magnitude up to 4; the scale of viterbi. Build-time.",
                     "maximum": 2147483647.0,
                     "minimum": 1.0,
                     "type": "number"
@@ -1747,7 +1747,7 @@
                   },
                   "scale": {
                     "default": 32.0,
-                    "description": "The full scale of the store i8, an integer: the step of the quantiser is 1 / scale. Typical: 32 for soft bits of magnitude up to 4; the scale of viterbi. Runtime.",
+                    "description": "The full scale of the store i8, an integer: the step of the quantiser is 1 / scale. A build parameter: the stored values hold the scale they were written with. Typical: 32 for soft bits of magnitude up to 4; the scale of viterbi. Build-time.",
                     "maximum": 2147483647.0,
                     "minimum": 1.0,
                     "type": "number"
@@ -6621,11 +6621,11 @@
                   },
                   "code": {
                     "default": "k7_r2",
-                    "description": "The convolutional code: tetra (the mother code of sdrk_proto::tetra), k7_r2 (ConvCode::K7_R2) or dab (the mother code of sdrk_proto::dab). Typical: dab after the DAB depuncture, k7_r2 for DVB-T. Build-time.",
+                    "description": "The convolutional code: k5_r4 (the mother code of sdrk_proto::tetra), k7_r2 (ConvCode::K7_R2) or k7_r4 (the mother code of sdrk_proto::dab). Typical: k7_r4 after the DAB depuncture, k7_r2 for DVB-T. Build-time.",
                     "enum": [
-                      "tetra",
+                      "k5_r4",
                       "k7_r2",
-                      "dab"
+                      "k7_r4"
                     ],
                     "type": "string"
                   },
@@ -6638,7 +6638,7 @@
                   },
                   "scale": {
                     "default": 32.0,
-                    "description": "The full scale of the quantiser, an integer: q = sat8(round(x scale)). Typical: 32 for soft bits of magnitude up to 4. Runtime.",
+                    "description": "The full scale of the quantiser, an integer: q = sat8(round(x scale)). A change takes the next block. Typical: 32 for soft bits of magnitude up to 4. Runtime.",
                     "maximum": 2147483647.0,
                     "minimum": 1.0,
                     "type": "number"

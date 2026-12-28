@@ -1,0 +1,37 @@
+{
+  "arrays": {
+    "expected": {
+      "dtype": "f32",
+      "file": "qpsk_planar.expected.bin",
+      "len": 6144
+    },
+    "input": {
+      "dtype": "cf32",
+      "file": "qpsk_planar.input.bin",
+      "len": 3072
+    }
+  },
+  "case": "qpsk_planar",
+  "format_version": 1,
+  "kernel": "symbol_demap",
+  "model": "float32",
+  "notes": "per block of 1536 symbols first the 1536 soft bits -(scale (re q)), then the 1536 soft bits -(scale (im q)), q = float32(sqrt(2)): the mapping of EN 300 401 clause 14.5 (bit 0 is +1, invert); without invert the signs are swapped",
+  "params": {
+    "bit_order": "planar",
+    "blocks": 2,
+    "constellation": "qpsk",
+    "invert": true,
+    "planar_block": 1536,
+    "scale": 2.5
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 932,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

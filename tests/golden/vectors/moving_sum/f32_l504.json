@@ -1,0 +1,38 @@
+{
+  "arrays": {
+    "expected": {
+      "dtype": "f32",
+      "file": "f32_l504.expected.bin",
+      "len": 20000
+    },
+    "input": {
+      "dtype": "f32",
+      "file": "f32_l504.input.bin",
+      "len": 100000
+    }
+  },
+  "case": "f32_l504",
+  "format_version": 1,
+  "kernel": "moving_sum",
+  "model": "float32",
+  "notes": "the signal is input 1 times in a row; expected[j] = s[5 j + 4], s[n] the sum of the last 504 samples (0 before the first) by the segment schedule: at n = m 504 eight partial sums, term i = x[n - i] to partial sum i mod 8, and the tree of K-dot_complex-2, else (s[n - 1] + x[n]) - x[n - 504]; input normal 0.3 per component; the drift compares every sum with the exact one",
+  "params": {
+    "decimation": 5,
+    "drift_max_abs": 1.917e-05,
+    "drift_snr_db": 124.8,
+    "input_repeat": 1,
+    "length": 504,
+    "partials": 8,
+    "samples": 100000
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 931,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

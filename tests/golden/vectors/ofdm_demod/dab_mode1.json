@@ -1,0 +1,56 @@
+{
+  "arrays": {
+    "bits": {
+      "dtype": "u8",
+      "file": "dab_mode1.bits.bin",
+      "len": 57600
+    },
+    "expected": {
+      "dtype": "f64",
+      "file": "dab_mode1.expected.bin",
+      "len": 12455
+    },
+    "order": {
+      "dtype": "u8",
+      "file": "dab_mode1.order.bin",
+      "len": 152
+    },
+    "symbols": {
+      "dtype": "ci16",
+      "file": "dab_mode1.symbols.bin",
+      "len": 43008
+    }
+  },
+  "case": "dab_mode1",
+  "format_version": 1,
+  "kernel": "ofdm_demod",
+  "notes": "two DAB mode I frames (EN 300 401 clause 14): per frame 2656 zeros, then for each of the 76 entries of order the last 504 and all 2048 samples of that symbol of the pool (raw / 32768); symbol 0 is the phase reference symbol. bits: the transmitted bits, packed MSB first, equal to all hard decisions (soft bit > 0); expected: every 37th of the 460800 soft bits, -sqrt(2) re or im of Y_l conj(Y_(l-1)) in float64 from the quantized samples",
+  "params": {
+    "amplitude": 0.00390625,
+    "carriers": 1536,
+    "fft_size": 2048,
+    "frames": 2,
+    "guard_len": 504,
+    "null_len": 2656,
+    "pool_symbols": 21,
+    "preset": "dab_mode1",
+    "samples": 393216,
+    "scale": 1.0,
+    "soft_bits": 460800,
+    "soft_offset": 0,
+    "soft_stride": 37,
+    "symbols_per_frame": 76
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 933,
+  "tolerance": {
+    "class": "tolerance",
+    "skip": 0,
+    "snr_db_min": 106.0
+  }
+}

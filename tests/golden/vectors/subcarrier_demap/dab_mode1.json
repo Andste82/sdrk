@@ -1,0 +1,50 @@
+{
+  "arrays": {
+    "carrier": {
+      "dtype": "i32",
+      "file": "dab_mode1.carrier.bin",
+      "len": 1536
+    },
+    "expected": {
+      "dtype": "cf32",
+      "file": "dab_mode1.expected.bin",
+      "len": 3072
+    },
+    "input": {
+      "dtype": "cf32",
+      "file": "dab_mode1.input.bin",
+      "len": 4096
+    },
+    "lane": {
+      "dtype": "i32",
+      "file": "dab_mode1.lane.bin",
+      "len": 1536
+    }
+  },
+  "case": "dab_mode1",
+  "format_version": 1,
+  "kernel": "subcarrier_demap",
+  "notes": "the frequency interleaving of EN 300 401 clause 14.6.1: carrier[n] = F(n), lane[n] = F(n) mod 2048 (the bin order of an fft without shift), expected[1536 t + n] = input[2048 t + lane[n]]",
+  "params": {
+    "a": 13,
+    "c": 511,
+    "carriers": 1536,
+    "fft_size": 2048,
+    "keep_max": 1792,
+    "keep_min": 256,
+    "modulus": 2048,
+    "preset": "dab_mode1",
+    "skip": 1024,
+    "steps": 2
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 932,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

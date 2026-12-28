@@ -8,8 +8,9 @@
 //! The kernels take the samples in blocks ([`block`]), the form that is also fast without
 //! vectorisation (the microcontroller proxy `scalar-a72`): `mag_sq` `C32` in four runs of 32
 //! lanes (K-mag_sq-6), `mag` `C32` in two runs of 16 pairs (K-mag-7), `window` `CQ15` in runs of
-//! 32 lanes, which the loop vectorizer takes, `window` `C32` (K-window-4) and the other kernels
-//! in consecutive blocks.
+//! 32 lanes, which the loop vectorizer takes, `window` `C32` in blocks of 16 consecutive samples
+//! for the SLP vectorizer ([`block::zip_blocks`], K-window-4) and the other kernels in
+//! consecutive blocks.
 
 use super::block::{self, CONSECUTIVE, LANES_32};
 use crate::Scalar;
@@ -50,7 +51,7 @@ impl Window<C32> for Scalar {
     fn window(&self, input: &[C32], output: &mut [C32], w: &[f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
         check_len(input.len(), w.len())?;
-        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(input, w, output, |x: C32, w: f32| {
+        block::zip_blocks::<_, _, _, BLOCK_16>(input, w, output, |x: C32, w: f32| {
             C32::new(x.re * w, x.im * w)
         });
         Ok(())

@@ -136,7 +136,7 @@ m = n0_out + ceil((n - n0_in) * L / M)
 
 ### Nodes with two outputs
 
-A node that writes packets beside its samples (`subcarrier_demap` with its port `tags`) has one mapping rule, that of its samples: the packets are counted in the samples of the first output, their `index` lies in its index domain, and an event for an output behind the packet port has the index it has behind the samples. The packets have a buffer of their own that holds one per input sample; a full buffer of either output holds the node back, and an output that nobody reads is discarded.
+A node that writes packets beside its samples (`subcarrier_demap` and `ofdm_demod` with their port `tags`) has one mapping rule, that of its samples: the packets are counted in the samples of the first output, their `index` lies in its index domain, and an event for an output behind the packet port has the index it has behind the samples. The packets have a buffer of their own, sized by the most packets per second that the kind declares (one per time step of `subcarrier_demap`, one per symbol of `ofdm_demod`); a full buffer of either output holds the node back, and an output that nobody reads is discarded.
 
 ### Nodes with two inputs
 
@@ -144,7 +144,7 @@ A node with two inputs (`add`, `mul`, `make_complex`, `stereo_pll`) reads two st
 
 ### Gaps
 
-`push_with_meta` with a start above the expected index inserts a gap of `missing = start - expected` samples. Everything that depends on the input is reset. The origins move: the new input origin of the first node is `start`, and its new output origin is the end of what it had produced plus `ceil(missing * L / M)`; the output gap is the input gap of the next node, and so on. The output indices therefore jump by the mapped gap, and the data that follows equals the output of a pipeline that was reset (`reset()`) at that point. A `Gap { missing }` event, with `missing` counted at the input, is reported at the new output index of every output that depends on the input. The same arithmetic places the first block of an input (joining), without the event.
+`push_with_meta` with a start above the expected index inserts a gap of `missing = start - expected` samples. Everything that depends on the input is reset. The origins move: the new input origin of the first node is `start`, and its new output origin is the end of what it had produced plus the output of `missing` samples, `ceil(missing * L / M)`, or what a mapping of its own (`map_index`) gives for `missing` after the reset; the output gap is the input gap of the next node, and so on. The output indices therefore jump by the mapped gap, and the data that follows equals the output of a pipeline that was reset (`reset()`) at that point. A `Gap { missing }` event, with `missing` counted at the input, is reported at the new output index of every output that depends on the input. The same arithmetic places the first block of an input (joining), without the event.
 
 ### Anchors
 

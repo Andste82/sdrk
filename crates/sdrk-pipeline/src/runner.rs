@@ -1016,7 +1016,8 @@ fn step_with_packets(
     let needed = usize::try_from(needed).unwrap_or(usize::MAX);
     for (stream, room) in [(d, needed), (k, avail)] {
         let s = at_mut(streams, stream)?;
-        if s.cap().saturating_sub(s.end) < room {
+        // The packet stream holds the most packets of a chunk, which may be fewer than `avail`.
+        if s.cap().saturating_sub(s.end) < room.min(s.cap()) {
             s.compact();
         }
     }

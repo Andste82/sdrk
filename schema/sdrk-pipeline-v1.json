@@ -2745,6 +2745,52 @@
           },
           {
             "additionalProperties": false,
+            "description": "Multiplies every sample by the conjugate of the sample lag before it, on a stream or lane by lane.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "differential_demod"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "lag": {
+                    "default": 1,
+                    "description": "Distance to the reference: samples on a stream, steps on a lane stream. Unit: samples. Typical: 1; fft_size to compare a cyclic prefix with the end of its symbol. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "reset_on_frame": {
+                    "default": false,
+                    "description": "Takes a step with the frame-start bit as the reference without an output (lane streams only). Typical: false; true when every frame begins with a reference symbol. Build-time.",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Interpolates a signal, removes the images and shifts it up to a carrier frequency.",
             "properties": {
               "align": {
@@ -4088,6 +4134,66 @@
           },
           {
             "additionalProperties": false,
+            "description": "Sum or mean of the last length samples (a sliding window), with an optional decimation.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "moving_sum"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "decimation": {
+                    "default": 1,
+                    "description": "Input samples per output sample. Unit: ratio. Typical: 1. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "length": {
+                    "description": "Samples of the window. Required; there is no default. Unit: samples. Typical: the length of the pattern to integrate, 504 for the guard interval of DAB. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "output": {
+                    "default": "sum",
+                    "description": "sum, or mean (the sum divided by length). Typical: sum. Build-time.",
+                    "enum": [
+                      "sum",
+                      "mean"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "length"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Multiplies two streams of the same type, sample by sample.",
             "properties": {
               "align": {
@@ -4284,6 +4390,273 @@
                     "maximum": 40.0,
                     "minimum": 6.0,
                     "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "OFDM demodulator: synchronised samples to the soft bits of the active carriers.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "ofdm_demod"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "default": [],
+                    "description": "The active carriers as a list of ranges [first, last] of signed carrier numbers, both ends included, within -N / 2 to N / 2 - 1 and without overlap. Typical: empty by default, all carriers; [[-26, 26]]. Build-time.",
+                    "items": {
+                      "items": {
+                        "maximum": 32767,
+                        "minimum": -32768,
+                        "type": "integer"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "bit_order": {
+                    "default": "interleaved",
+                    "description": "interleaved (the bits of a symbol follow each other) or planar (per block of planar_block symbols first the bits of the real parts, then those of the imaginary parts; qpsk, and bpsk without effect). Typical: interleaved; planar for DAB. Build-time.",
+                    "enum": [
+                      "interleaved",
+                      "planar"
+                    ],
+                    "type": "string"
+                  },
+                  "constellation": {
+                    "default": "bpsk",
+                    "description": "The symbol alphabet of the carriers behind equalize: bpsk (1 bit), qpsk (2 bits), 8psk (3 bits) or the square QAM qam16 to qam1024 (4 to 10 bits), as in symbol_demap. Typical: qpsk with equalize differential. Build-time.",
+                    "enum": [
+                      "bpsk",
+                      "qpsk",
+                      "8psk",
+                      "qam16",
+                      "qam64",
+                      "qam256",
+                      "qam1024"
+                    ],
+                    "type": "string"
+                  },
+                  "equalize": {
+                    "default": "differential",
+                    "description": "How the phase of every carrier becomes known: differential (each symbol against the one before it, the first symbol of a frame is only the reference) or none (the carriers as they are). Typical: differential. Build-time.",
+                    "enum": [
+                      "differential",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "fft_scale": {
+                    "default": "none",
+                    "description": "The factor of the result: none (1), unitary (1 / sqrt(N)) or inverse (1 / N). Typical: none. Build-time.",
+                    "enum": [
+                      "none",
+                      "unitary",
+                      "inverse"
+                    ],
+                    "type": "string"
+                  },
+                  "fft_size": {
+                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Required unless a preset gives it; there is no default. Unit: samples. Typical: 2048. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 16,
+                    "type": "integer"
+                  },
+                  "frame": {
+                    "default": [],
+                    "description": "The frame as a list of segments {len, keep} that repeats: a kept segment is one symbol (len = guard_len + fft_size), a dropped one is skipped. Empty: every symbol is kept and there is no frame. Typical: empty by default; a dropped null symbol, then the kept symbols. Build-time.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "keep": {
+                          "type": "boolean"
+                        },
+                        "len": {
+                          "maximum": 2147483647,
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "len",
+                        "keep"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "frame_start": {
+                    "default": 0,
+                    "description": "Input sample, counted from the start or the last reset, at which the next frame starts. The input up to it is discarded and the pattern starts again; a sample that the block has already read is out of range. Unit: samples. Typical: 0; written by a synchroniser. Runtime.",
+                    "maximum": 9223372036854775807,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "guard": {
+                    "default": "cp",
+                    "description": "The guard interval in front of every symbol: cp (a cyclic prefix), zp (silence) or none (then guard_len is 0). Typical: cp. Build-time.",
+                    "enum": [
+                      "cp",
+                      "zp",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "guard_len": {
+                    "default": 0,
+                    "description": "Length of the guard interval, 0 to fft_size. Unit: samples. Typical: fft_size / 4. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "invert": {
+                    "default": false,
+                    "description": "Negates every soft bit: swaps the bits 0 and 1 of the constellation. Typical: false; true for DAB. Build-time.",
+                    "type": "boolean"
+                  },
+                  "permutation": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "none",
+                          "bit_reverse"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "table": {
+                            "items": {
+                              "maximum": 65535,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "table"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "lcg": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "a": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "c": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "keep_max": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "keep_min": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "modulus": {
+                                "maximum": 65536,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "skip": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "a",
+                              "c",
+                              "modulus",
+                              "keep_min",
+                              "keep_max",
+                              "skip"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "lcg"
+                        ],
+                        "type": "object"
+                      }
+                    ],
+                    "default": "none",
+                    "description": "The order of the carriers: none, bit_reverse, a table of K numbers or the recursion lcg. It names every active carrier once. Typical: none by default; the frequency interleaver of the transmission. Build-time."
+                  },
+                  "planar_block": {
+                    "default": 0,
+                    "description": "Symbols of a planar block; planar with qpsk needs at least 1. Typical: 0; the active carriers of an OFDM symbol with planar. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "preset": {
+                    "default": "none",
+                    "description": "Sets what the presets of to_lanes, subcarrier_demap and symbol_demap set, and equalize: none, or dab_mode1 (DAB transmission mode I at 2.048 MS/s, differential). A parameter given beside it wins. Typical: dab_mode1 for DAB. Build-time.",
+                    "enum": [
+                      "none",
+                      "dab_mode1"
+                    ],
+                    "type": "string"
+                  },
+                  "skip_dc": {
+                    "default": true,
+                    "description": "Leaves carrier 0 out of active. Typical: true. Build-time.",
+                    "type": "boolean"
+                  },
+                  "soft_scale": {
+                    "default": 1.0,
+                    "description": "Factor of every soft bit. Typical: 1.0; 2 / sigma^2 for log-likelihood ratios. Runtime.",
+                    "maximum": 1000000000.0,
+                    "minimum": 1e-9,
+                    "type": "number"
+                  },
+                  "window_offset": {
+                    "default": 0,
+                    "description": "Start of the window relative to the end of the guard interval, -guard_len to 0; applies from the next symbol that starts. Unit: samples. Typical: 0; -guard_len / 2 with a cyclic prefix and echoes. Runtime.",
+                    "maximum": 0,
+                    "minimum": -65536,
+                    "type": "integer"
                   }
                 },
                 "type": "object"

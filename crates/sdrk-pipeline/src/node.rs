@@ -224,7 +224,7 @@ pub trait Node: Send {
     fn consumed_packets(&self) -> usize {
         0
     }
-    /// The call of a node with a stream and packets beside it as its output (`packet_output` of
+    /// The call of a node with a stream and packets beside it as its output (`packet_rate` of
     /// [`Checked`](crate::Checked)): the samples go to `output`, the packets to `packets`; returns
     /// the progress and the number of packets written. The runner calls it instead of
     /// [`Node::process`]. The default is an error.

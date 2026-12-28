@@ -208,7 +208,9 @@ pub(super) fn zip_blocks<A: Copy, B: Copy, C, const K: usize>(
 /// cheaply, with a gather of every input and a scatter per member of a block: `mul` `C32`
 /// (K-mul-2), `window` `C32` (K-window-4) and the steps of the filter groups (K-fir-9). At the
 /// other levels the loop vectorizer left these loops already (but `mul` `C32` at `sse2`); there
-/// the fence changes the code only where the compiler had merged the loads of two blocks.
+/// the fence changes the code only where the compiler had merged the loads of two blocks. This
+/// relies on how LLVM's loop vectorizer treats a fence, not on a guarantee of the language: a new
+/// toolchain can change the code, which the cycle records then show.
 #[inline]
 pub(super) fn end_block() {
     compiler_fence(Ordering::SeqCst);

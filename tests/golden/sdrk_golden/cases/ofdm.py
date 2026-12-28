@@ -288,7 +288,6 @@ def ofdm_demod_dab_mode1(rng):
     assert math.gcd(SOFT_STRIDE, 2 * CARRIERS) == 1
     return dict(
         params={
-            "preset": "dab_mode1",
             "fft_size": FFT_SIZE,
             "guard_len": GUARD_LEN,
             "null_len": NULL_LEN,
@@ -327,7 +326,7 @@ def subcarrier_demap_dab_mode1(rng):
     x = (rng.standard_normal(n) + 1j * rng.standard_normal(n)).astype(np.complex64)
     expected = np.concatenate([x[t * FFT_SIZE + lanes] for t in range(steps)])
     return dict(
-        params={"preset": "dab_mode1", "fft_size": FFT_SIZE, "carriers": CARRIERS, "steps": steps, **LCG},
+        params={"fft_size": FFT_SIZE, "carriers": CARRIERS, "steps": steps, **LCG},
         arrays={
             "carrier": Array("i32", carriers),
             "lane": Array("i32", lanes),

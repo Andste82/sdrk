@@ -1,5 +1,5 @@
 //! The kinds `to_lanes`, `fft` and `subcarrier_demap`, the output port `tags` with
-//! `from_port`, the structured parameters and presets, and `bit_order`, `planar_block` and
+//! `from_port`, the structured parameters, and `bit_order`, `planar_block` and
 //! `invert` of `symbol_demap` and `invert` of `symbol_map`.
 //!
 //! A flow equals the blocks run outside the pipeline, whole and with 20 chunk plans (seed 938),
@@ -22,9 +22,14 @@
     clippy::assert_is_empty
 )]
 
+#[path = "../../sdrk-blocks/tests/common/dab.rs"]
+mod dab;
+#[path = "common/dab.rs"]
+mod dab_params;
+
 use sdrk_blocks::{
     Block, FftBlock, FftConfig, LanesMut, LanesRef, Packet, PortType, SubcarrierDemapBlock,
-    SubcarrierDemapConfig, SymbolDemapBlock, SymbolDemapConfig, ToLanesBlock, ToLanesConfig,
+    SymbolDemapBlock, ToLanesBlock, ToLanesConfig,
 };
 use sdrk_io::{BlockMeta, SampleIndex};
 use sdrk_kernels::{C32, Rate};
@@ -67,10 +72,10 @@ fn dab_flow() -> Value {
         "inputs": { "iq": { "type": "c32", "rate_hz": 2_048_000 } },
         "nodes": {
             "cut": { "kind": "to_lanes",
-                "params": { "preset": "dab_mode1", "frame_start": FIRST } },
+                "params": dab_params::with(dab_params::to_lanes(), json!({ "frame_start": FIRST })) },
             "fft": { "kind": "fft" },
-            "carriers": { "kind": "subcarrier_demap", "params": { "preset": "dab_mode1" } },
-            "bits": { "kind": "symbol_demap", "params": { "preset": "dab_mode1" } }
+            "carriers": { "kind": "subcarrier_demap", "params": dab_params::subcarrier_demap() },
+            "bits": { "kind": "symbol_demap", "params": dab_params::symbol_demap() }
         },
         "edges": [
             { "from": "iq", "to": "cut" },
@@ -94,7 +99,7 @@ fn reference(x: &[C32]) -> (Vec<f32>, Vec<Tag>) {
     let st = &mut VecStorage;
     let cut = ToLanesConfig {
         frame_start: FIRST as u64,
-        ..ToLanesConfig::dab_mode1()
+        ..dab::to_lanes()
     };
     let mut cut = ToLanesBlock::new(&cut, st).unwrap();
     let steps = x.len() / 2048;
@@ -113,8 +118,7 @@ fn reference(x: &[C32]) -> (Vec<f32>, Vec<Tag>) {
             LanesMut::new(&mut b, &mut b_tags, 2048).unwrap(),
         )
         .unwrap();
-    let mut gather =
-        SubcarrierDemapBlock::new(&SubcarrierDemapConfig::dab_mode1(), 2048, st).unwrap();
+    let mut gather = SubcarrierDemapBlock::new(&dab::subcarrier_demap(), 2048, st).unwrap();
     let mut c = vec![C32::default(); n * 1536];
     let mut packets = vec![Packet::default(); n];
     gather
@@ -125,7 +129,7 @@ fn reference(x: &[C32]) -> (Vec<f32>, Vec<Tag>) {
         .unwrap();
     packets.truncate(gather.produced_packets());
     let mut bits = vec![0.0; 2 * c.len()];
-    SymbolDemapBlock::<C32, _>::new(&SymbolDemapConfig::dab_mode1(), Rate::hz(1).unwrap(), st)
+    SymbolDemapBlock::<C32, _>::new(&dab::symbol_demap(), Rate::hz(1).unwrap(), st)
         .unwrap()
         .process(&c, &mut bits)
         .unwrap();
@@ -475,11 +479,11 @@ fn parameters_are_checked_with_their_paths() {
 
 #[test]
 fn a_width_that_does_not_fit_is_a_type_mismatch() {
-    // The preset has 2048 lanes.
+    // The interleaving has 2048 lanes.
     let spec = chain(
         json!({ "fft_size": 1024 }),
         json!({}),
-        json!({ "preset": "dab_mode1" }),
+        dab_params::subcarrier_demap(),
     );
     assert_eq!(
         error_of(&spec),
@@ -561,11 +565,14 @@ fn an_output_port_that_does_not_exist_is_unknown() {
 }
 
 #[test]
-fn a_preset_gives_way_to_the_parameters_beside_it() {
+fn without_a_frame_every_symbol_is_kept() {
     let spec = chain(
-        json!({ "guard_len": 504, "preset": "dab_mode1", "frame": [] }),
+        dab_params::with(dab_params::to_lanes(), json!({ "frame": [] })),
         json!({}),
-        json!({ "preset": "dab_mode1", "permutation": "none" }),
+        dab_params::with(
+            dab_params::subcarrier_demap(),
+            json!({ "permutation": "none" }),
+        ),
     );
     let report = validate(&spec);
     assert!(report.is_ok(), "{}", report.to_json());
@@ -599,7 +606,7 @@ fn the_defaults_of_symbol_demap_change_nothing() {
     for (name, bits) in [("bpsk", 1), ("qpsk", 2), ("8psk", 3), ("qam64", 6)] {
         let old = run(json!({ "constellation": name }));
         assert_eq!(old.len(), 500 * bits);
-        let new = run(json!({ "constellation": name, "preset": "none",
+        let new = run(json!({ "constellation": name,
             "bit_order": "interleaved", "planar_block": 0, "invert": false }));
         assert!(old == new, "{name}");
         let inverted = run(json!({ "constellation": name, "invert": true }));
@@ -682,5 +689,5 @@ fn the_kinds_are_registered() {
     let demap = registry.factory("symbol_demap").unwrap();
     let names = |v: Value| demap.kernels_for(v.as_object().unwrap());
     assert_eq!(names(json!({ "constellation": "qpsk" })), ["qam_soft_bits"]);
-    assert!(names(json!({ "preset": "dab_mode1" })).is_empty());
+    assert!(names(dab_params::symbol_demap()).is_empty());
 }

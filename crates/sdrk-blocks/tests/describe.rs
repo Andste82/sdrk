@@ -23,6 +23,8 @@
 )]
 
 mod common;
+#[path = "common/dab.rs"]
+mod dab;
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -1022,7 +1024,7 @@ fn blocks_accept_and_report_every_described_parameter() {
     );
     check_block_params(
         "to_lanes",
-        &mut ToLanesBlock::new(&ToLanesConfig::dab_mode1(), &mut s).unwrap(),
+        &mut ToLanesBlock::new(&dab::to_lanes(), &mut s).unwrap(),
     );
     check_block_params(
         "fft",
@@ -1047,7 +1049,7 @@ fn blocks_accept_and_report_every_described_parameter() {
     );
     check_block_params(
         "ofdm_demod",
-        &mut OfdmDemodBlock::new(&OfdmDemodConfig::dab_mode1(), rate(2_048_000), &mut s).unwrap(),
+        &mut OfdmDemodBlock::new(&dab::ofdm_demod(), rate(2_048_000), &mut s).unwrap(),
     );
     let sum = MovingSumConfig {
         length: 504,
@@ -1061,7 +1063,7 @@ fn blocks_accept_and_report_every_described_parameter() {
         "moving_sum",
         &mut MovingSumBlock::<f32, _>::new(&sum, &mut s).unwrap(),
     );
-    let demap = SubcarrierDemapConfig::dab_mode1();
+    let demap = dab::subcarrier_demap();
     check_block_params(
         "subcarrier_demap",
         &mut SubcarrierDemapBlock::new(&demap, 2048, &mut s).unwrap(),
@@ -1328,7 +1330,6 @@ fn the_symbol_kinds_describe_their_ports_and_parameters() {
     assert_eq!(
         names,
         [
-            ("preset", Mutability::Build),
             ("constellation", Mutability::Build),
             ("scale", Mutability::Runtime),
             ("bit_order", Mutability::Build),

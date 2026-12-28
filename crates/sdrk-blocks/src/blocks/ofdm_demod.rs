@@ -20,7 +20,7 @@ use super::to_lanes::{
     FFT_SIZE_PARAM, FRAME_PARAM, FRAME_START_PARAM, GUARD_LEN_PARAM, GUARD_PARAM, ToLanesBlock,
     ToLanesConfig, WINDOW_OFFSET_PARAM,
 };
-use super::{PRESET_DAB_MODE1, PRESET_OPTIONS, head, head_mut, tail, tail_mut, unknown};
+use super::{head, head_mut, tail, tail_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, check_runtime};
 use crate::describe::{
     BlockDescription, Mutability, ParamDesc, ParamKind, PortDesc, PortType, Unit,
@@ -39,21 +39,6 @@ const DIFFERENTIAL: DifferentialDemodConfig = DifferentialDemodConfig {
 };
 
 const EQUALIZE_OPTIONS: &[&str] = &["differential", "none"];
-
-/// The `preset` parameter.
-pub(crate) const PRESET_PARAM: ParamDesc = ParamDesc {
-    name: "preset",
-    unit: Unit::None,
-    kind: ParamKind::Choice {
-        options: PRESET_OPTIONS,
-        default: 0,
-    },
-    typical: "dab_mode1 for DAB",
-    mutability: Mutability::Build,
-    description: "Sets what the presets of to_lanes, subcarrier_demap and symbol_demap set, and \
-        equalize: none, or dab_mode1 (DAB transmission mode I at 2.048 MS/s, differential). A \
-        parameter given beside it wins.",
-};
 
 /// The `equalize` parameter.
 pub(crate) const EQUALIZE_PARAM: ParamDesc = ParamDesc {
@@ -75,7 +60,6 @@ pub(crate) const EQUALIZE_PARAM: ParamDesc = ParamDesc {
 /// of the composite, `3` `subcarrier_demap` (its `output` is `stream`) and `4` `symbol_demap`.
 /// `differential_demod` has `lag` 1 and `reset_on_frame`, both fixed.
 pub const OFDM_DEMOD_PARAMS: ParamMap = ParamMap::new(&[
-    ("preset", "2.preset"),
     ("fft_size", "0.fft_size"),
     ("guard", "0.guard"),
     ("guard_len", "0.guard_len"),
@@ -109,8 +93,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         sends a packet per frame (without a frame, one per symbol): its index is the first soft \
         bit of the first symbol with bits, its data the tag of that symbol as four bytes, the \
         least significant first (bit 31 frame start, bits 0 to 15 the index of the symbol in the \
-        frame). Delay 0. The preset dab_mode1 demodulates DAB transmission mode I: 75 symbols of \
-        3072 soft bits per frame of 96 ms.",
+        frame). Delay 0.",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32],
@@ -131,7 +114,6 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         },
     ],
     params: &[
-        PRESET_PARAM,
         FFT_SIZE_PARAM,
         GUARD_PARAM,
         GUARD_LEN_PARAM,
@@ -167,7 +149,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         PLANAR_BLOCK_PARAM,
         INVERT_PARAM,
     ],
-    required: &[],
+    required: &["fft_size"],
 };
 
 /// The equalisation of [`OfdmDemodBlock`].
@@ -194,15 +176,25 @@ impl OfdmEqualize {
 /// `subcarrier_demap.output` are replaced by `false` and `stream`.
 ///
 /// ```
-/// use sdrk_blocks::{OfdmDemodConfig, OfdmEqualize, ParamValue};
+/// use sdrk_blocks::{
+///     CarrierRange, FrameSegment, OfdmDemodConfig, OfdmEqualize, ParamValue, SymbolDemapConstellation,
+/// };
 /// use sdrk_kernels::Rate;
-/// let mut cfg = OfdmDemodConfig::dab_mode1();
-/// assert_eq!((cfg.to_lanes.fft_size, cfg.equalize), (2048, OfdmEqualize::Differential));
-/// cfg.set("window_offset", ParamValue::I64(-252))?;
+/// // A null symbol, a reference symbol and one of data, 52 carriers.
+/// let symbol = FrameSegment { len: 80, keep: true };
+/// let frame = [FrameSegment { len: 100, keep: false }, symbol, symbol];
+/// let mut cfg = OfdmDemodConfig::default();
+/// cfg.set("fft_size", ParamValue::I64(64))?;
+/// cfg.set("guard_len", ParamValue::I64(16))?;
+/// cfg.set("window_offset", ParamValue::I64(-8))?;
 /// cfg.set("soft_scale", ParamValue::F64(0.5))?;
-/// assert_eq!((cfg.to_lanes.window_offset, cfg.symbol_demap.scale), (-252, 0.5));
-/// // 75 symbols of 3072 soft bits in 196 608 samples.
-/// assert_eq!(cfg.rate_out(Rate::hz(2_048_000)?)?, Rate::hz(2_400_000)?);
+/// cfg.to_lanes.frame = &frame;
+/// cfg.subcarrier_demap.active = &[CarrierRange { first: -26, last: 26 }];
+/// cfg.symbol_demap.constellation = SymbolDemapConstellation::Qpsk;
+/// assert_eq!(cfg.equalize, OfdmEqualize::Differential);
+/// assert_eq!((cfg.to_lanes.window_offset, cfg.symbol_demap.scale), (-8, 0.5));
+/// // 104 soft bits in 260 samples.
+/// assert_eq!(cfg.rate_out(Rate::hz(1_000_000)?)?, Rate::hz(400_000)?);
 /// // No default for the size of a symbol.
 /// assert!(OfdmDemodConfig::default().validate().is_err());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -222,17 +214,6 @@ pub struct OfdmDemodConfig<'a> {
 }
 
 impl OfdmDemodConfig<'_> {
-    /// DAB transmission mode I at 2.048 MS/s (the preset `dab_mode1`).
-    pub fn dab_mode1() -> Self {
-        Self {
-            to_lanes: ToLanesConfig::dab_mode1(),
-            fft: FftConfig::default(),
-            equalize: OfdmEqualize::Differential,
-            subcarrier_demap: SubcarrierDemapConfig::dab_mode1(),
-            symbol_demap: SymbolDemapConfig::dab_mode1(),
-        }
-    }
-
     fn fft(&self) -> FftConfig {
         FftConfig {
             shift: false,
@@ -322,9 +303,8 @@ impl OfdmDemodConfig<'_> {
         Ok(rate_in.scale(self.ratio()?)?)
     }
 
-    /// Sets a parameter by its flat name ([`OFDM_DEMOD_PARAMS`]); checks kind and range. `preset`
-    /// `dab_mode1` sets the parameters it names, `none` changes nothing. `frame`, `active` and
-    /// `permutation` are structured parameters (`WrongParamType`): assign the fields.
+    /// Sets a parameter by its flat name ([`OFDM_DEMOD_PARAMS`]); checks kind and range.
+    /// `frame`, `active` and `permutation` are structured parameters (`WrongParamType`): assign the fields.
     ///
     /// # Errors
     /// `UnknownParameter`, `WrongParamType`, `OutOfRange`.
@@ -336,15 +316,6 @@ impl OfdmDemodConfig<'_> {
         match OFDM_DEMOD_PARAMS.path(name).and_then(|p| p.split_once('.')) {
             Some(("0", n)) => self.to_lanes.set(n, value),
             Some(("1", n)) => self.fft.set(n, value),
-            Some(("2", "preset")) => {
-                if value.as_choice()? == PRESET_DAB_MODE1 {
-                    self.to_lanes.set(name, value)?;
-                    self.subcarrier_demap.set(name, value)?;
-                    self.symbol_demap.set(name, value)?;
-                    self.equalize = OfdmEqualize::Differential;
-                }
-                Ok(())
-            }
             Some(("2", "equalize")) => {
                 self.equalize = if value.as_choice()? == OfdmEqualize::None.index() {
                     OfdmEqualize::None
@@ -359,8 +330,7 @@ impl OfdmDemodConfig<'_> {
         }
     }
 
-    /// Current value of a parameter by its flat name; `preset` is the preset whose values the
-    /// configuration holds.
+    /// Current value of a parameter by its flat name.
     ///
     /// # Errors
     /// `UnknownParameter`; `WrongParamType` for the structured parameters.
@@ -368,14 +338,6 @@ impl OfdmDemodConfig<'_> {
         match OFDM_DEMOD_PARAMS.path(name).and_then(|p| p.split_once('.')) {
             Some(("0", n)) => self.to_lanes.get(n),
             Some(("1", n)) => self.fft.get(n),
-            Some(("2", "preset")) => {
-                let dab = ParamValue::Choice(PRESET_DAB_MODE1);
-                let held = self.equalize == OfdmEqualize::Differential
-                    && self.to_lanes.get(name)? == dab
-                    && self.subcarrier_demap.get(name)? == dab
-                    && self.symbol_demap.get(name)? == dab;
-                Ok(if held { dab } else { ParamValue::Choice(0) })
-            }
             Some(("2", "equalize")) => Ok(ParamValue::Choice(self.equalize.index())),
             Some(("3", n)) => self.subcarrier_demap.get(n),
             Some(("4", n)) => self.symbol_demap.get(n),
@@ -406,17 +368,23 @@ enum Step {
 /// active carriers of one.
 ///
 /// ```
-/// use sdrk_blocks::{ArenaStorage, Block, OfdmDemodBlock, OfdmDemodConfig, Packet};
+/// use sdrk_blocks::{
+///     ArenaStorage, Block, FrameSegment, OfdmDemodBlock, OfdmDemodConfig, Packet, ToLanesConfig,
+/// };
 /// use sdrk_kernels::{C32, Rate};
-/// let cfg = OfdmDemodConfig::dab_mode1();
-/// let rate = Rate::hz(2_048_000)?;
+/// // A null symbol, a reference symbol and one of data; 63 carriers of one bit (bpsk).
+/// let symbol = FrameSegment { len: 80, keep: true };
+/// let frame = [FrameSegment { len: 100, keep: false }, symbol, symbol];
+/// let to_lanes =
+///     ToLanesConfig { fft_size: 64, guard_len: 16, frame: &frame, ..ToLanesConfig::default() };
+/// let cfg = OfdmDemodConfig { to_lanes, ..OfdmDemodConfig::default() };
+/// let rate = Rate::hz(1_000_000)?;
 /// let mut mem = vec![0u8; OfdmDemodBlock::<ArenaStorage<'_>>::storage_bytes(&cfg)? + 15];
 /// let mut demod = OfdmDemodBlock::new(&cfg, rate, &mut ArenaStorage::new(&mut mem))?;
-/// // The null symbol, the phase reference symbol and one symbol of data.
-/// let input = vec![C32::default(); 2656 + 2 * 2552];
-/// let (mut bits, mut tags) = (vec![0.0; 3072], [Packet::default(); 1]);
+/// let input = [C32::default(); 260];
+/// let (mut bits, mut tags) = ([0.0; 63], [Packet::default(); 1]);
 /// let p = demod.process(&input, (&mut bits, &mut tags))?;
-/// assert_eq!((p.consumed, p.produced, demod.produced_packets()), (input.len(), 3072, 1));
+/// assert_eq!((p.consumed, p.produced, demod.produced_packets()), (260, 63, 1));
 /// assert_eq!((tags[0].index, tags[0].data()), (0, &[1, 0, 0, 0x80][..]));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -431,7 +399,6 @@ pub struct OfdmDemodBlock<S: Storage> {
     b: S::Buf<C32>,
     /// The active carriers of a step.
     carriers: S::Buf<C32>,
-    preset: u16,
     ratio: Ratio,
     kind: RatioKind,
     min_input: usize,
@@ -477,7 +444,6 @@ impl<S: Storage> OfdmDemodBlock<S> {
         // The symbol behind a reference symbol may need a second run of dropped samples.
         let symbols = 1 + usize::try_from(config.references()).unwrap_or(0);
         Ok(Self {
-            preset: config.get("preset")?.as_choice()?,
             ratio: config.ratio()?,
             kind: cut.timing().kind,
             min_input: cut.min_input().saturating_mul(symbols),
@@ -714,7 +680,6 @@ impl<S: Storage> Stages for OfdmDemodBlock<S> {
         match stage_of(path)? {
             ("0", n) => self.cut.param(n),
             ("1", n) => self.fft.param(n),
-            ("2", "preset") => Ok(ParamValue::Choice(self.preset)),
             ("2", "equalize") => Ok(ParamValue::Choice(
                 if self.differential.is_some() {
                     OfdmEqualize::Differential
@@ -733,7 +698,6 @@ impl<S: Storage> Stages for OfdmDemodBlock<S> {
         match stage_of(path)? {
             ("0", n) => self.cut.check_param(n, value),
             ("1", n) => self.fft.check_param(n, value),
-            ("2", "preset") => check_runtime(&PRESET_PARAM, value),
             ("2", "equalize") => check_runtime(&EQUALIZE_PARAM, value),
             ("3", n) => self.gather.check_param(n, value),
             ("4", n) => self.demap.check_param(n, value),

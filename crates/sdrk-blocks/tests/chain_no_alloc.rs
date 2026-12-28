@@ -11,6 +11,8 @@
 )]
 
 mod common;
+#[path = "common/dab.rs"]
+mod dab;
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -19,9 +21,8 @@ use common::{Aligned, rate};
 use sdrk_blocks::{
     ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FftBlock,
     FftConfig, FmDemodBlock, FmDemodConfig, FrameOut, LanesMut, LanesRef, MovingSumBlock,
-    MovingSumConfig, OfdmDemodBlock, OfdmDemodConfig, Packet, ParamValue, SpectrumBlock,
-    SpectrumConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SymbolDemapBlock,
-    SymbolDemapConfig, ToLanesBlock, ToLanesConfig, chain,
+    MovingSumConfig, OfdmDemodBlock, Packet, ParamValue, SpectrumBlock, SpectrumConfig,
+    SubcarrierDemapBlock, SymbolDemapBlock, ToLanesBlock, chain,
 };
 use sdrk_kernels::{C32, CQ15};
 
@@ -174,7 +175,7 @@ fn a_chain_into_a_frame_block_does_not_allocate() {
 
 #[test]
 fn ofdm_demod_and_moving_sum_do_not_allocate() {
-    let cfg = OfdmDemodConfig::dab_mode1();
+    let cfg = dab::ofdm_demod();
     let fs = rate(2_048_000);
     let len = OfdmDemodBlock::<ArenaStorage<'_>>::storage_bytes(&cfg).unwrap() + (504 * 8);
     let mut mem = Aligned::new(len);
@@ -217,13 +218,11 @@ fn ofdm_demod_and_moving_sum_do_not_allocate() {
 fn the_symbols_of_ofdm_do_not_allocate() {
     let mut mem = Aligned::new(1 << 16);
     let mut arena = ArenaStorage::new(mem.bytes(1 << 16));
-    let mut cut = ToLanesBlock::new(&ToLanesConfig::dab_mode1(), &mut arena).unwrap();
+    let mut cut = ToLanesBlock::new(&dab::to_lanes(), &mut arena).unwrap();
     let mut fft = FftBlock::new(&FftConfig::default(), 2048, &mut arena).unwrap();
-    let mut gather =
-        SubcarrierDemapBlock::new(&SubcarrierDemapConfig::dab_mode1(), 2048, &mut arena).unwrap();
+    let mut gather = SubcarrierDemapBlock::new(&dab::subcarrier_demap(), 2048, &mut arena).unwrap();
     let mut demap =
-        SymbolDemapBlock::<C32, _>::new(&SymbolDemapConfig::dab_mode1(), rate(1000), &mut arena)
-            .unwrap();
+        SymbolDemapBlock::<C32, _>::new(&dab::symbol_demap(), rate(1000), &mut arena).unwrap();
     let input = vec![C32::new(0.5, -0.5); 4000];
     let (mut a, mut b) = (vec![C32::default(); 4096], vec![C32::default(); 4096]);
     let (mut tags_a, mut tags_b) = ([0; 2], [0; 2]);

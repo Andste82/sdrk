@@ -13,4 +13,3 @@
 - **B-to_lanes-3 `reset` returns to the `frame_start` of the construction.** A value written since counted from the start before the reset and means another sample after it.
 - **B-to_lanes-4 `window_offset` acts from the next symbol on.** A window in progress keeps its place, so a step is never made of two windows.
 - **B-to_lanes-5 The last sample of a window stays in the input until the output has room for the step.** No finished step waits in the block, and an output that is full never loses a symbol.
-- **B-to_lanes-6 The presets take their numbers from `sdrk_proto::dab`.** `dab_mode1` sets `fft_size`, `guard`, `guard_len` and `frame`. A parameter given beside a preset wins, whatever the order in the flow; `preset` reads back as `dab_mode1` only while all its values hold. `fft_size` has no default and is not in the list of the required parameters, since the preset gives it; without both it is `missing_param`.

@@ -33,7 +33,6 @@
     "guard_len": 504,
     "null_len": 2656,
     "pool_symbols": 21,
-    "preset": "dab_mode1",
     "samples": 393216,
     "scale": 1.0,
     "soft_bits": 460800,

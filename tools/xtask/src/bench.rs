@@ -993,7 +993,7 @@ pub static KERNELS: [KernelSpec; 349] = [
     // The OFDM receiver: `differential_detect` per output value, one step of 2048 lanes per call,
     // against VOLK's conjugate product of the step and the one before it, without fused
     // operations as the contract of ours (KFR's where VOLK's code is below the level); `moving_sum` (`f32`, `L` 2656) and `moving_sum_c32` (`L` 504) per
-    // output against GNU Radio's moving average; the blocks with the preset `dab_mode1`
+    // output against GNU Radio's moving average; the blocks with the numbers of DAB mode I
     // (`info`), per input value.
     lane_step("differential_detect", Family::VolkNoFmaGate),
     spec("moving_sum", Family::GnuRadio),

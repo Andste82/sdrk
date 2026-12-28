@@ -33,7 +33,6 @@
     "keep_max": 1792,
     "keep_min": 256,
     "modulus": 2048,
-    "preset": "dab_mode1",
     "skip": 1024,
     "steps": 2
   },

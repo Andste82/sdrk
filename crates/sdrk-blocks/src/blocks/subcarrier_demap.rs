@@ -3,10 +3,9 @@
 
 use sdrk_core::C32;
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
-use sdrk_proto::dab::MODE_I;
 use sdrk_proto::{Packet, PacketFlags};
 
-use super::{PRESET_DAB_MODE1, PRESET_OPTIONS, multiply_rate, unit_timing, unknown};
+use super::{multiply_rate, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
 use crate::describe::{
     BlockDescription, LaneElem, Mutability, ParamDesc, ParamKind, ParamShape, PortDesc, PortType,
@@ -67,14 +66,13 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         skip_dc leaves carrier 0 out. permutation is none (the order of active), bit_reverse \
         (output i is the active carrier with the bits of i reversed, K a power of two), table \
         (output i is the active carrier number table[i]) or lcg, the recursion P(0) = 0, P(i) = \
-        (a P(i - 1) + c) mod N of DAB, whose values from keep_min to keep_max without skip give \
+        (a P(i - 1) + c) mod N, whose values from keep_min to keep_max without skip give \
         the carriers P - N / 2 in their order. With output stream the carriers leave one after \
         the other at K times the step rate, and the output tags sends a packet for the first \
         step of every frame (without a frame, for every step whose tag has the index 0): its \
         index is the output sample of the first carrier of the step, its data the tag as four \
         bytes, the least significant first. With output lanes each step of K values keeps its \
-        tag, and the output tags sends nothing. The preset dab_mode1 sets the carriers of DAB \
-        transmission mode I.",
+        tag, and the output tags sends nothing.",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::Lanes {
@@ -104,19 +102,6 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         },
     ],
     params: &[
-        ParamDesc {
-            name: "preset",
-            unit: Unit::None,
-            kind: ParamKind::Choice {
-                options: PRESET_OPTIONS,
-                default: 0,
-            },
-            typical: "dab_mode1 for DAB",
-            mutability: Mutability::Build,
-            description: "Sets active, skip_dc and permutation: none, or dab_mode1 (the carriers \
-                -768 to 768 without 0, the interleaver of DAB; the input has 2048 lanes). A \
-                parameter given beside it wins.",
-        },
         ParamDesc {
             name: "output",
             unit: Unit::None,
@@ -204,27 +189,11 @@ pub enum DemapOutput {
     Lanes,
 }
 
-static DAB_MODE1_ACTIVE: [CarrierRange; 1] = [CarrierRange {
-    first: -(MODE_I.carriers as i32 / 2),
-    last: MODE_I.carriers as i32 / 2,
-}];
-
-const DAB_MODE1_LCG: Lcg = Lcg {
-    a: MODE_I.interleaving.a,
-    c: MODE_I.interleaving.c,
-    modulus: MODE_I.interleaving.modulus,
-    keep_min: MODE_I.interleaving.keep_min,
-    keep_max: MODE_I.interleaving.keep_max,
-    skip: MODE_I.interleaving.skip,
-};
-
 /// Configuration of [`SubcarrierDemapBlock`] and [`SubcarrierDemapLanesBlock`]. The lists are
 /// borrowed; the block computes its table from them once.
 ///
 /// ```
 /// use sdrk_blocks::{CarrierRange, SubcarrierDemapConfig};
-/// let cfg = SubcarrierDemapConfig::dab_mode1();
-/// assert_eq!(cfg.carriers(2048)?, 1536);
 /// let active = [CarrierRange { first: -26, last: 26 }];
 /// let cfg = SubcarrierDemapConfig { active: &active, ..SubcarrierDemapConfig::default() };
 /// assert_eq!(cfg.carriers(64)?, 52); // without carrier 0
@@ -264,20 +233,6 @@ fn lane_of(carrier: i32, width: i32) -> u16 {
 }
 
 impl<'a> SubcarrierDemapConfig<'a> {
-    /// DAB transmission mode I (the preset `dab_mode1`), the numbers of
-    /// [`sdrk_proto::dab::MODE_I`].
-    pub fn dab_mode1() -> Self {
-        let mut cfg = Self::default();
-        cfg.apply_dab_mode1();
-        cfg
-    }
-
-    fn apply_dab_mode1(&mut self) {
-        self.active = &DAB_MODE1_ACTIVE;
-        self.skip_dc = true;
-        self.permutation = Permutation::Lcg(DAB_MODE1_LCG);
-    }
-
     /// The active carriers in the order of the ranges, for a step of `width` lanes.
     fn active_carriers(&self, width: i32) -> impl Iterator<Item = i32> + use<'a> {
         let all = CarrierRange {
@@ -301,7 +256,7 @@ impl<'a> SubcarrierDemapConfig<'a> {
             Ok(w) if (1..=MAX_WIDTH).contains(&width) => w,
             _ => return invalid(WIDTH, "subcarrier_demap reads 1 to 65536 lanes"),
         };
-        // First: a preset for another width then names the width, not the carriers.
+        // First: an lcg for another width then names the width, not the carriers.
         if let Permutation::Lcg(g) = self.permutation
             && g.modulus as usize != width
         {
@@ -490,9 +445,8 @@ impl<'a> SubcarrierDemapConfig<'a> {
         self.carriers(width).map(|_| ())
     }
 
-    /// Sets a parameter by its description name; checks kind and range. `preset` `dab_mode1` sets
-    /// the parameters it names, `none` changes nothing. `active` and `permutation` are structured
-    /// parameters (`WrongParamType`): assign the fields.
+    /// Sets a parameter by its description name; checks kind and range. `active` and
+    /// `permutation` are structured parameters (`WrongParamType`): assign the fields.
     ///
     /// # Errors
     /// `UnknownParameter`, `WrongParamType`, `OutOfRange`.
@@ -500,11 +454,6 @@ impl<'a> SubcarrierDemapConfig<'a> {
         let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
         p.check(&value)?;
         match p.name {
-            "preset" => {
-                if value.as_choice()? == PRESET_DAB_MODE1 {
-                    self.apply_dab_mode1();
-                }
-            }
             "output" => {
                 self.output = if value.as_choice()? == 1 {
                     DemapOutput::Lanes
@@ -518,22 +467,13 @@ impl<'a> SubcarrierDemapConfig<'a> {
         Ok(())
     }
 
-    /// Current value of a parameter; `preset` is the preset whose values the configuration holds.
+    /// Current value of a parameter by its description name.
     ///
     /// # Errors
     /// `UnknownParameter`; `WrongParamType` for `active` and `permutation`, which have no
     /// [`ParamValue`].
     pub fn get(&self, name: &str) -> Result<ParamValue> {
         match name {
-            "preset" => {
-                let mut preset = *self;
-                preset.apply_dab_mode1();
-                Ok(ParamValue::Choice(if preset == *self {
-                    PRESET_DAB_MODE1
-                } else {
-                    0
-                }))
-            }
             "output" => Ok(ParamValue::Choice(match self.output {
                 DemapOutput::Stream => 0,
                 DemapOutput::Lanes => 1,
@@ -565,7 +505,6 @@ fn lcg_values(g: Lcg) -> impl Iterator<Item = u32> {
 /// The table and what both blocks answer.
 struct Gather<S: Storage> {
     width: usize,
-    preset: u16,
     skip_dc: bool,
     /// The lane of every output of a step.
     table: S::Buf<u16>,
@@ -577,7 +516,6 @@ impl<S: Storage> Gather<S> {
         config.table(width, table.as_mut())?;
         Ok(Self {
             width,
-            preset: config.get("preset")?.as_choice()?,
             skip_dc: config.skip_dc,
             table,
         })
@@ -601,15 +539,12 @@ impl<S: Storage> Gather<S> {
     }
 
     fn param(&self, name: &str, output: DemapOutput) -> Result<ParamValue> {
-        match name {
-            "preset" => Ok(ParamValue::Choice(self.preset)),
-            _ => SubcarrierDemapConfig {
-                output,
-                skip_dc: self.skip_dc,
-                ..SubcarrierDemapConfig::default()
-            }
-            .get(name),
+        SubcarrierDemapConfig {
+            output,
+            skip_dc: self.skip_dc,
+            ..SubcarrierDemapConfig::default()
         }
+        .get(name)
     }
 }
 

@@ -23,12 +23,15 @@
     clippy::large_stack_frames
 )]
 
+#[path = "../../../crates/sdrk-blocks/tests/common/dab.rs"]
+mod dab;
+
 use core::f64::consts::{FRAC_1_SQRT_2, PI};
 use num_complex::Complex64;
 use sdrk_blocks::{
     Block, DifferentialDemodConfig, DifferentialDemodLanesBlock, FftBlock, FftConfig, LanesMut,
     LanesRef, OfdmDemodBlock, OfdmDemodConfig, Packet, ParamValue, SubcarrierDemapBlock,
-    SubcarrierDemapConfig, SymbolDemapBlock, SymbolDemapConfig, ToLanesBlock, ToLanesConfig,
+    SymbolDemapBlock, ToLanesBlock,
 };
 use sdrk_kernels::{C32, Rate};
 use sdrk_proto::dab::MODE_I;
@@ -159,18 +162,17 @@ fn errors(soft: &[f32], bits: &[bool]) -> usize {
 fn ten_frames_come_back() {
     let mut source = Source::new(935);
     let st = &mut VecStorage;
-    let mut cut = ToLanesBlock::new(&ToLanesConfig::dab_mode1(), st).unwrap();
+    let mut cut = ToLanesBlock::new(&dab::to_lanes(), st).unwrap();
     let mut fft = FftBlock::new(&FftConfig::default(), N, st).unwrap();
     let differential = DifferentialDemodConfig {
         reset_on_frame: true,
         ..DifferentialDemodConfig::default()
     };
     let mut diff = DifferentialDemodLanesBlock::new(&differential, N, st).unwrap();
-    let mut gather = SubcarrierDemapBlock::new(&SubcarrierDemapConfig::dab_mode1(), N, st).unwrap();
+    let mut gather = SubcarrierDemapBlock::new(&dab::subcarrier_demap(), N, st).unwrap();
     let rate = Rate::hz(2_400_000).unwrap();
-    let mut demap =
-        SymbolDemapBlock::<C32, _>::new(&SymbolDemapConfig::dab_mode1(), rate, st).unwrap();
-    let mut one = composite(&OfdmDemodConfig::dab_mode1());
+    let mut demap = SymbolDemapBlock::<C32, _>::new(&dab::symbol_demap(), rate, st).unwrap();
+    let mut one = composite(&dab::ofdm_demod());
 
     let all = MODE_I.symbols_per_frame;
     let lanes = || (vec![C32::default(); all * N], vec![0u32; all]);
@@ -269,7 +271,7 @@ fn the_error_rate_in_noise_is_that_of_the_theory() {
         // Behind the transform a carrier has the energy N and the noise 2 N sigma^2.
         let sigma = (0.5 / 10f64.powf(esn0_db / 10.0)).sqrt();
         let mut channel = Awgn::new(sigma, 936 + k as u64).unwrap();
-        let mut block = composite(&OfdmDemodConfig::dab_mode1());
+        let mut block = composite(&dab::ofdm_demod());
         let mut wrong = 0;
         for _ in 0..frames {
             let (x, bits) = source.frame();
@@ -292,8 +294,8 @@ fn the_error_rate_in_noise_is_that_of_the_theory() {
 fn a_window_inside_the_guard_interval_changes_nothing() {
     let (x, bits) = Source::new(936).frame();
     let x = narrow(&x);
-    let want = receive(&mut composite(&OfdmDemodConfig::dab_mode1()), &x);
-    let mut cfg = OfdmDemodConfig::dab_mode1();
+    let want = receive(&mut composite(&dab::ofdm_demod()), &x);
+    let mut cfg = dab::ofdm_demod();
     cfg.to_lanes.window_offset = -252;
     let got = receive(&mut composite(&cfg), &x);
     assert_eq!(errors(&got.0, &bits), 0);
@@ -314,7 +316,7 @@ fn frame_start_restarts_the_pattern() {
     let cut = 50_001;
     let mut x = narrow(&first[..cut]);
     x.extend(narrow(&second));
-    let mut block = composite(&OfdmDemodConfig::dab_mode1());
+    let mut block = composite(&dab::ofdm_demod());
     let before = receive(&mut block, &x[..40_000]).0.len();
     assert_eq!(before, (40_000 - 2656) / 2552 * 3072 - 3072);
     block

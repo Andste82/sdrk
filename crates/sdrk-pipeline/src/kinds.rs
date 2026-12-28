@@ -36,15 +36,15 @@ use sdrk_blocks::{
     MovingSumConfig, MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
     NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig,
     OfdmEqualize, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamValue,
-    Permutation, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig,
-    PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock,
-    PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig,
-    QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock,
-    QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig,
-    QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig,
-    RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock,
-    ResampleBlock, ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock,
-    ScaleConfig, ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
+    PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
+    PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig,
+    PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock,
+    QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig,
+    QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
+    QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
+    RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
+    ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
+    ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
     SensorEncodeBlock, SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock,
     SpectrumConfig, SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock,
     SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
@@ -203,10 +203,7 @@ fn parse_params<K: Kind>(
         return Err(diags);
     }
     let mut cfg = K::default_cfg();
-    // The preset first: a parameter given beside it wins.
-    let preset = |name: &str| name == "preset";
-    let first = params.iter().filter(|(k, _)| preset(k));
-    for (name, value) in first.chain(params.iter().filter(|(k, _)| !preset(k))) {
+    for (name, value) in params {
         let Some(p) = desc.param(name) else {
             continue;
         };
@@ -3388,11 +3385,9 @@ impl Kind for SymbolDemapKind {
     /// (K-qam_soft_bits-1, K-qam_soft_bits-6); the others call no kernel.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
         let text = |name: &str| params.get(name).and_then(Value::as_str);
-        let dab = text("preset") == Some("dab_mode1");
-        let preset = |v: &'static str| dab.then_some(v);
         // The planar order writes its bits itself.
-        let planar = text("bit_order").or(preset("planar")) == Some("planar");
-        match text("constellation").or(preset("qpsk")) {
+        let planar = text("bit_order") == Some("planar");
+        match text("constellation") {
             Some("qpsk") if planar => Self::kernels(),
             Some("qpsk" | "qam16" | "qam64" | "qam256" | "qam1024") => &["qam_soft_bits"],
             _ => Self::kernels(),
@@ -5330,14 +5325,13 @@ impl Kind for ChannelSelectKind {
 #[derive(Debug, Clone)]
 pub(crate) struct ToLanesCfg {
     config: ToLanesConfig<'static>,
-    /// The parameter `frame`; without it that of the preset, or none.
-    frame: Option<Vec<FrameSegment>>,
+    frame: Vec<FrameSegment>,
 }
 
 impl ToLanesCfg {
     fn view(&self) -> ToLanesConfig<'_> {
         ToLanesConfig {
-            frame: self.frame.as_deref().unwrap_or(self.config.frame),
+            frame: &self.frame,
             ..self.config
         }
     }
@@ -5355,7 +5349,7 @@ impl Kind for ToLanesKind {
     fn default_cfg() -> ToLanesCfg {
         ToLanesCfg {
             config: ToLanesConfig::default(),
-            frame: None,
+            frame: Vec::new(),
         }
     }
     fn set(cfg: &mut ToLanesCfg, name: &str, value: ParamValue) -> BlockResult<()> {
@@ -5363,7 +5357,7 @@ impl Kind for ToLanesKind {
     }
     fn set_structured(cfg: &mut ToLanesCfg, name: &str, value: Structured) -> BlockResult<()> {
         match (name, value) {
-            ("frame", Structured::Segments(v)) => cfg.frame = Some(v),
+            ("frame", Structured::Segments(v)) => cfg.frame = v,
             _ => return Err(sdrk_blocks::Error::WrongParamType),
         }
         Ok(())
@@ -5388,15 +5382,9 @@ impl Kind for ToLanesKind {
         })
     }
     fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
-        match e {
-            sdrk_blocks::Error::InvalidParameter { reason, .. }
-                if *reason == ToLanesConfig::FFT_SIZE_MISSING =>
-            {
-                d.code = DiagCode::MissingParam;
-            }
-            // The limits follow from other parameters, not from the rate.
-            sdrk_blocks::Error::OutOfRange { .. } => d.code = DiagCode::OutOfRange,
-            _ => {}
+        // The limits follow from other parameters, not from the rate.
+        if let sdrk_blocks::Error::OutOfRange { .. } = e {
+            d.code = DiagCode::OutOfRange;
         }
     }
     fn build(
@@ -5588,22 +5576,16 @@ impl Kind for DifferentialDemodKind {
 #[derive(Debug, Clone)]
 pub(crate) struct SubcarrierDemapCfg {
     config: SubcarrierDemapConfig<'static>,
-    /// The parameters `active` and `permutation`; without them those of the preset or the
-    /// defaults.
-    active: Option<Vec<CarrierRange>>,
-    permutation: Option<PermutationSpec>,
+    active: Vec<CarrierRange>,
+    permutation: PermutationSpec,
     width: usize,
 }
 
 impl SubcarrierDemapCfg {
     fn view(&self) -> SubcarrierDemapConfig<'_> {
-        let permutation: Permutation<'_> = match &self.permutation {
-            Some(p) => p.view(),
-            None => self.config.permutation,
-        };
         SubcarrierDemapConfig {
-            active: self.active.as_deref().unwrap_or(self.config.active),
-            permutation,
+            active: &self.active,
+            permutation: self.permutation.view(),
             ..self.config
         }
     }
@@ -5621,8 +5603,8 @@ impl Kind for SubcarrierDemapKind {
     fn default_cfg() -> SubcarrierDemapCfg {
         SubcarrierDemapCfg {
             config: SubcarrierDemapConfig::default(),
-            active: None,
-            permutation: None,
+            active: Vec::new(),
+            permutation: PermutationSpec::None,
             width: 0,
         }
     }
@@ -5635,8 +5617,8 @@ impl Kind for SubcarrierDemapKind {
         value: Structured,
     ) -> BlockResult<()> {
         match (name, value) {
-            ("active", Structured::Ranges(v)) => cfg.active = Some(v),
-            ("permutation", Structured::Permutation(v)) => cfg.permutation = Some(v),
+            ("active", Structured::Ranges(v)) => cfg.active = v,
+            ("permutation", Structured::Permutation(v)) => cfg.permutation = v,
             _ => return Err(sdrk_blocks::Error::WrongParamType),
         }
         Ok(())
@@ -5722,10 +5704,9 @@ impl Kind for SubcarrierDemapKind {
 #[derive(Debug, Clone)]
 pub(crate) struct OfdmDemodCfg {
     config: OfdmDemodConfig<'static>,
-    /// The structured parameters; without them those of the preset or the defaults.
-    frame: Option<Vec<FrameSegment>>,
-    active: Option<Vec<CarrierRange>>,
-    permutation: Option<PermutationSpec>,
+    frame: Vec<FrameSegment>,
+    active: Vec<CarrierRange>,
+    permutation: PermutationSpec,
 }
 
 impl OfdmDemodCfg {
@@ -5735,18 +5716,14 @@ impl OfdmDemodCfg {
             subcarrier_demap,
             ..
         } = self.config;
-        let permutation: Permutation<'_> = match &self.permutation {
-            Some(p) => p.view(),
-            None => subcarrier_demap.permutation,
-        };
         OfdmDemodConfig {
             to_lanes: ToLanesConfig {
-                frame: self.frame.as_deref().unwrap_or(to_lanes.frame),
+                frame: &self.frame,
                 ..to_lanes
             },
             subcarrier_demap: SubcarrierDemapConfig {
-                active: self.active.as_deref().unwrap_or(subcarrier_demap.active),
-                permutation,
+                active: &self.active,
+                permutation: self.permutation.view(),
                 ..subcarrier_demap
             },
             ..self.config
@@ -5778,9 +5755,9 @@ impl Kind for OfdmDemodKind {
     fn default_cfg() -> OfdmDemodCfg {
         OfdmDemodCfg {
             config: OfdmDemodConfig::default(),
-            frame: None,
-            active: None,
-            permutation: None,
+            frame: Vec::new(),
+            active: Vec::new(),
+            permutation: PermutationSpec::None,
         }
     }
     fn set(cfg: &mut OfdmDemodCfg, name: &str, value: ParamValue) -> BlockResult<()> {
@@ -5788,9 +5765,9 @@ impl Kind for OfdmDemodKind {
     }
     fn set_structured(cfg: &mut OfdmDemodCfg, name: &str, value: Structured) -> BlockResult<()> {
         match (name, value) {
-            ("frame", Structured::Segments(v)) => cfg.frame = Some(v),
-            ("active", Structured::Ranges(v)) => cfg.active = Some(v),
-            ("permutation", Structured::Permutation(v)) => cfg.permutation = Some(v),
+            ("frame", Structured::Segments(v)) => cfg.frame = v,
+            ("active", Structured::Ranges(v)) => cfg.active = v,
+            ("permutation", Structured::Permutation(v)) => cfg.permutation = v,
             _ => return Err(sdrk_blocks::Error::WrongParamType),
         }
         Ok(())

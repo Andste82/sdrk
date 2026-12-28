@@ -37,9 +37,7 @@ use sdrk_kernels::Rate;
 
 use super::bit_scramble::{BitPolynomial, SCRAMBLER_PARAM, Scrambler};
 use super::frame_decode::FrameRotations;
-use super::ofdm_demod::{
-    EQUALIZE_PARAM, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, PRESET_PARAM,
-};
+use super::ofdm_demod::{EQUALIZE_PARAM, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize};
 use super::psk_mod::{PskModBlock, PskModConfig, PskVariant};
 use super::qam_demod::{QamDemodBlock, QamDemodConfig};
 use super::qam_frame_decode::{FRAME_TIMEOUT_PARAM, QamFrameDecodeBlock, QamFrameDecodeConfig};
@@ -109,7 +107,6 @@ fn ofdm_stage(path: &str) -> Option<&'static ParamDesc> {
     match split(path) {
         ("0", n) => to_lanes::DESCRIPTION.param(n),
         ("1", n) => fft::DESCRIPTION.param(n),
-        ("2", "preset") => Some(&PRESET_PARAM),
         ("2", "equalize") => Some(&EQUALIZE_PARAM),
         ("3", n) => subcarrier_demap::DESCRIPTION.param(n),
         ("4", n) => symbol_demap::DESCRIPTION.param(n),
@@ -526,16 +523,37 @@ fn the_parameters_of_every_composite_follow_the_naming_rule() {
 
 #[test]
 fn the_parameters_of_ofdm_demod_follow_the_naming_rule() {
-    let mut other = OfdmDemodConfig::dab_mode1();
+    let symbol = to_lanes::FrameSegment {
+        len: 80,
+        keep: true,
+    };
+    let null = to_lanes::FrameSegment {
+        len: 100,
+        keep: false,
+    };
+    let frame = [null, symbol, symbol];
+    let mut cfg = OfdmDemodConfig::default();
+    cfg.to_lanes.fft_size = 64;
+    cfg.to_lanes.guard_len = 16;
+    cfg.to_lanes.frame = &frame;
+    cfg.subcarrier_demap.active = &[subcarrier_demap::CarrierRange {
+        first: -24,
+        last: 24,
+    }];
+    cfg.symbol_demap.constellation = symbol_demap::SymbolDemapConstellation::Qpsk;
+    cfg.symbol_demap.bit_order = symbol_demap::BitOrder::Planar;
+    cfg.symbol_demap.planar_block = 48;
+    cfg.symbol_demap.invert = true;
+    let mut other = cfg;
     other.to_lanes.guard = to_lanes::Guard::Zp;
-    other.to_lanes.window_offset = -252;
+    other.to_lanes.window_offset = -8;
     other.to_lanes.frame_start = 5000;
     other.fft.scale = fft::FftScaling::Unitary;
     other.equalize = OfdmEqualize::None;
     other.symbol_demap.scale = 0.25;
-    other.symbol_demap.planar_block = 768;
+    other.symbol_demap.planar_block = 24;
     other.symbol_demap.invert = false;
-    for cfg in [OfdmDemodConfig::dab_mode1(), other] {
+    for cfg in [cfg, other] {
         let mut mem = arena();
         let mut st = ArenaStorage::new(&mut mem);
         let mut b = OfdmDemodBlock::new(&cfg, rate(2_048_000), &mut st).unwrap();

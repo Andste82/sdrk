@@ -10416,91 +10416,91 @@
   "to_lanes_block": {
     "sse2": {
       "status": "info",
-      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the numbers of DAB transmission mode I (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the numbers of DAB transmission mode I (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the numbers of DAB transmission mode I (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `to_lanes_block` is the block `to_lanes` with the numbers of DAB transmission mode I (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the numbers of DAB transmission mode I (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "neon": {
       "status": "info",
-      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the numbers of DAB transmission mode I (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "`to_lanes_block` is the block `to_lanes` with the preset `dab_mode1` (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`to_lanes_block` is the block `to_lanes` with the numbers of DAB transmission mode I (2048 lanes, a guard interval of 504 samples, the frame of 76 symbols), calls of 4096 samples, per input sample: it copies the windows of the symbols and skips the rest, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
   },
   "subcarrier_demap_block": {
     "sse2": {
       "status": "info",
-      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the numbers of DAB transmission mode I (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the numbers of DAB transmission mode I (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the numbers of DAB transmission mode I (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `subcarrier_demap_block` is the block `subcarrier_demap` with the numbers of DAB transmission mode I (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the numbers of DAB transmission mode I (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "neon": {
       "status": "info",
-      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the numbers of DAB transmission mode I (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the preset `dab_mode1` (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`subcarrier_demap_block` is the block `subcarrier_demap` with the numbers of DAB transmission mode I (1536 of 2048 lanes in the order of the frequency interleaving of EN 300 401), calls of two steps inside a frame, per lane value of the input: a gather through a table, no arithmetic and no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
   },
   "ofdm_demod_block": {
     "sse2": {
       "status": "info",
-      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "neon": {
       "status": "info",
-      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the preset `dab_mode1`, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+      "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the kernel `qam_soft_bits` of `symbol_demap`; its SIMD paths are those of the kernels, judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
   },
   "differential_detect_scalar": {

@@ -3,9 +3,8 @@
 
 use sdrk_core::C32;
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
-use sdrk_proto::dab::{MODE_I, Mode};
 
-use super::{PRESET_DAB_MODE1, PRESET_OPTIONS, check_count, head, head_mut, tail, unknown};
+use super::{check_count, head, head_mut, tail, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, check_runtime};
 use crate::describe::{
     BlockDescription, LaneElem, Mutability, ParamDesc, ParamKind, ParamShape, PortDesc, PortType,
@@ -38,7 +37,7 @@ pub(crate) const FFT_SIZE_PARAM: ParamDesc = ParamDesc {
     typical: "2048",
     mutability: Mutability::Build,
     description: "Length of the useful part of a symbol and width of the lane stream, a \
-        power of two. Required unless a preset gives it; there is no default.",
+        power of two.",
 };
 
 /// The `guard` parameter.
@@ -131,8 +130,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         without a frame pattern, the next symbol) starts: a synchroniser writes it while the \
         block runs, the input up to it is discarded, a symbol in progress with it, and the \
         pattern starts again. The output rate is the input rate times the kept symbols of a frame \
-        divided by the length of the frame; delay 0. The preset dab_mode1 sets the numbers of DAB \
-        transmission mode I at 2.048 MS/s.",
+        divided by the length of the frame; delay 0.",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32],
@@ -147,19 +145,6 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         description: "One time step of fft_size samples per kept symbol, with its tag.",
     }],
     params: &[
-        ParamDesc {
-            name: "preset",
-            unit: Unit::None,
-            kind: ParamKind::Choice {
-                options: PRESET_OPTIONS,
-                default: 0,
-            },
-            typical: "dab_mode1 for DAB",
-            mutability: Mutability::Build,
-            description: "Sets fft_size, guard, guard_len and frame: none, or dab_mode1 (2048, cp, \
-                504, a dropped null symbol of 2656 samples and 76 kept symbols of 2552). A \
-                parameter given beside it wins.",
-        },
         FFT_SIZE_PARAM,
         GUARD_PARAM,
         GUARD_LEN_PARAM,
@@ -167,7 +152,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         WINDOW_OFFSET_PARAM,
         FRAME_START_PARAM,
     ],
-    required: &[],
+    required: &["fft_size"],
 };
 
 /// The guard interval in front of every symbol.
@@ -198,31 +183,17 @@ pub struct FrameSegment {
     pub keep: bool,
 }
 
-/// The segments of a transmission frame of `mode`, `N` = its symbols and the null symbol.
-const fn dab_frame<const N: usize>(mode: &Mode) -> [FrameSegment; N] {
-    let mut out = [FrameSegment {
-        len: mode.symbol_len() as u32,
-        keep: true,
-    }; N];
-    if let Some((first, _)) = out.split_first_mut() {
-        *first = FrameSegment {
-            len: mode.null_len as u32,
-            keep: false,
-        };
-    }
-    out
-}
-
-static DAB_MODE1_FRAME: [FrameSegment; MODE_I.symbols_per_frame + 1] = dab_frame(&MODE_I);
-
 /// Configuration of [`ToLanesBlock`]. The frame is borrowed; the block copies it into its
 /// storage.
 ///
 /// ```
-/// use sdrk_blocks::ToLanesConfig;
-/// let cfg = ToLanesConfig::dab_mode1();
-/// assert_eq!((cfg.fft_size, cfg.guard_len, cfg.frame.len()), (2048, 504, 77));
+/// use sdrk_blocks::{FrameSegment, ToLanesConfig};
+/// // A null symbol, then two symbols of 16 + 64 samples.
+/// let symbol = FrameSegment { len: 80, keep: true };
+/// let frame = [FrameSegment { len: 100, keep: false }, symbol, symbol];
+/// let cfg = ToLanesConfig { fft_size: 64, guard_len: 16, frame: &frame, ..ToLanesConfig::default() };
 /// assert!(cfg.validate().is_ok());
+/// assert_eq!(cfg.symbol_len(), 80);
 /// // No default for the size.
 /// assert!(ToLanesConfig::default().validate().is_err());
 /// ```
@@ -261,24 +232,6 @@ fn count_value(v: usize) -> ParamValue {
 }
 
 impl ToLanesConfig<'_> {
-    /// The reason of the `InvalidParameter` of an `fft_size` that was not given.
-    pub const FFT_SIZE_MISSING: &'static str = "fft_size is required: give it or a preset";
-
-    /// DAB transmission mode I at 2.048 MS/s (the preset `dab_mode1`), the numbers of
-    /// [`sdrk_proto::dab::MODE_I`].
-    pub fn dab_mode1() -> Self {
-        let mut cfg = Self::default();
-        cfg.apply_dab_mode1();
-        cfg
-    }
-
-    fn apply_dab_mode1(&mut self) {
-        self.fft_size = MODE_I.fft_size;
-        self.guard = Guard::Cp;
-        self.guard_len = MODE_I.guard_len;
-        self.frame = &DAB_MODE1_FRAME;
-    }
-
     /// Samples of one symbol, `guard_len + fft_size`.
     pub const fn symbol_len(&self) -> usize {
         self.guard_len.saturating_add(self.fft_size)
@@ -316,16 +269,13 @@ impl ToLanesConfig<'_> {
     /// Checks the sizes, the frame and the window.
     ///
     /// # Errors
-    /// `InvalidParameter` for a missing `fft_size` or one that is not a power of two, for a
+    /// `InvalidParameter` for an `fft_size` that is not a power of two, for a
     /// `guard_len` beside `guard` `none` and for a frame without a kept segment, with a kept
     /// segment that is not one symbol long, with a segment of length 0 or above `2^31 - 1`, or
     /// with more than 65 536 kept symbols; `OutOfRange` for `fft_size`, `guard_len`,
     /// `window_offset` and `frame_start`.
     pub fn validate(&self) -> Result<()> {
         let invalid = |name, reason| Err(Error::InvalidParameter { name, reason });
-        if self.fft_size == 0 {
-            return invalid("fft_size", Self::FFT_SIZE_MISSING);
-        }
         check_count("fft_size", self.fft_size, MIN_FFT, MAX_FFT)?;
         if !self.fft_size.is_power_of_two() {
             return invalid("fft_size", "the fft size must be a power of two");
@@ -375,9 +325,8 @@ impl ToLanesConfig<'_> {
         }
     }
 
-    /// Sets a parameter by its description name; checks kind and range. `preset` `dab_mode1` sets
-    /// the parameters it names, `none` changes nothing. `frame` is a structured parameter
-    /// (`WrongParamType`): assign the field.
+    /// Sets a parameter by its description name; checks kind and range. `frame` is a
+    /// structured parameter (`WrongParamType`): assign the field.
     ///
     /// # Errors
     /// `UnknownParameter`, `WrongParamType`, `OutOfRange`.
@@ -385,11 +334,6 @@ impl ToLanesConfig<'_> {
         let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
         p.check(&value)?;
         match p.name {
-            "preset" => {
-                if value.as_choice()? == PRESET_DAB_MODE1 {
-                    self.apply_dab_mode1();
-                }
-            }
             "fft_size" => self.fft_size = value.as_usize()?,
             "guard" => {
                 self.guard = match value.as_choice()? {
@@ -406,21 +350,12 @@ impl ToLanesConfig<'_> {
         Ok(())
     }
 
-    /// Current value of a parameter; `preset` is the preset whose values the configuration holds.
+    /// Current value of a parameter by its description name.
     ///
     /// # Errors
     /// `UnknownParameter`; `WrongParamType` for `frame`, which has no [`ParamValue`].
     pub fn get(&self, name: &str) -> Result<ParamValue> {
         match name {
-            "preset" => {
-                let mut preset = *self;
-                preset.apply_dab_mode1();
-                Ok(ParamValue::Choice(if preset == *self {
-                    PRESET_DAB_MODE1
-                } else {
-                    0
-                }))
-            }
             "fft_size" => Ok(count_value(self.fft_size)),
             "guard" => Ok(ParamValue::Choice(match self.guard {
                 Guard::Cp => 0,
@@ -494,7 +429,6 @@ pub struct ToLanesBlock<S: Storage> {
     fft_size: usize,
     guard: Guard,
     guard_len: usize,
-    preset: u16,
     window_offset: i64,
     /// The value of the parameter `frame_start`, and that of the construction (`reset`).
     frame_start: u64,
@@ -545,7 +479,6 @@ impl<S: Storage> ToLanesBlock<S> {
             fft_size: config.fft_size,
             guard: config.guard,
             guard_len: config.guard_len,
-            preset: config.get("preset")?.as_choice()?,
             window_offset: config.window_offset,
             frame_start: config.frame_start,
             first_start: config.frame_start,
@@ -823,9 +756,6 @@ impl<S: Storage> Block for ToLanesBlock<S> {
     }
 
     fn param(&self, name: &str) -> Result<ParamValue> {
-        if name == "preset" {
-            return Ok(ParamValue::Choice(self.preset));
-        }
         ToLanesConfig {
             fft_size: self.fft_size,
             guard: self.guard,

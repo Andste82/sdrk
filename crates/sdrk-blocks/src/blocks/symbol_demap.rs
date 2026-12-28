@@ -9,9 +9,7 @@ use sdrk_core::C32;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
-use sdrk_proto::dab::MODE_I;
-
-use super::{PRESET_DAB_MODE1, PRESET_OPTIONS, check_count, multiply_rate, unknown};
+use super::{check_count, multiply_rate, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
 use crate::describe::{
     BlockDescription, Mutability, ParamDesc, ParamKind, PortDesc, PortType, Unit,
@@ -137,7 +135,7 @@ pub(crate) const INVERT_PARAM: ParamDesc = ParamDesc {
     name: "invert",
     unit: Unit::None,
     kind: ParamKind::Bool { default: false },
-    typical: "false; true for DAB",
+    typical: "false; true where the bit 0 is the positive level",
     mutability: Mutability::Build,
     description: "Negates every soft bit: swaps the bits 0 and 1 of the constellation.",
 };
@@ -168,11 +166,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         symbols pass through as NaN and infinite soft bits, except for 8psk: there an \
         infinite symbol, or one so large that its squared distances overflow (a part above \
         about 1.8e19), gives NaN soft bits (inf - inf). invert negates every soft bit, for a \
-        mapping in which the bit 0 is the positive level (DAB). bit_order planar, for qpsk, \
+        mapping in which the bit 0 is the positive level. bit_order planar, for qpsk, \
         groups the bits of each block of planar_block symbols: first the bits of all real parts, \
-        then those of all imaginary parts; bpsk has one bit per symbol and is not affected. The \
-        preset dab_mode1 sets the mapping of DAB transmission mode I. Delay 0; the output rate is \
-        the symbol rate times the bits per symbol.",
+        then those of all imaginary parts; bpsk has one bit per symbol and is not affected. \
+        Delay 0; the output rate is the symbol rate times the bits per symbol.",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32, PortType::F32],
@@ -185,18 +182,6 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         description: "Soft bits, bits-per-symbol samples per input symbol; above 0 is a 1.",
     }],
     params: &[
-        ParamDesc {
-            name: "preset",
-            unit: Unit::None,
-            kind: ParamKind::Choice {
-                options: PRESET_OPTIONS,
-                default: 0,
-            },
-            typical: "dab_mode1 for DAB",
-            mutability: Mutability::Build,
-            description: "Sets constellation, bit_order, planar_block and invert: none, or \
-                dab_mode1 (qpsk, planar, 1536, true). A parameter given beside it wins.",
-        },
         ParamDesc {
             name: "constellation",
             unit: Unit::None,
@@ -392,21 +377,6 @@ fn check_scale(v: f64) -> Result<()> {
 }
 
 impl SymbolDemapConfig {
-    /// The mapping of DAB transmission mode I (the preset `dab_mode1`): QPSK whose bit 0 is the
-    /// positive level (EN 300 401, clause 14.5), planar per OFDM symbol.
-    pub fn dab_mode1() -> Self {
-        let mut cfg = Self::default();
-        cfg.apply_dab_mode1();
-        cfg
-    }
-
-    fn apply_dab_mode1(&mut self) {
-        self.constellation = SymbolDemapConstellation::Qpsk;
-        self.bit_order = BitOrder::Planar;
-        self.planar_block = MODE_I.carriers;
-        self.invert = true;
-    }
-
     /// Checks the ranges and the bit order.
     ///
     /// # Errors
@@ -443,8 +413,7 @@ impl SymbolDemapConfig {
             .then_some(self.planar_block)
     }
 
-    /// Sets a parameter by its description name; checks kind and range. `preset` `dab_mode1` sets
-    /// the parameters it names, `none` changes nothing.
+    /// Sets a parameter by its description name; checks kind and range.
     ///
     /// # Errors
     /// `UnknownParameter`, `WrongParamType`, `OutOfRange`.
@@ -452,11 +421,6 @@ impl SymbolDemapConfig {
         let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
         p.check(&value)?;
         match p.name {
-            "preset" => {
-                if value.as_choice()? == PRESET_DAB_MODE1 {
-                    self.apply_dab_mode1();
-                }
-            }
             "constellation" => {
                 self.constellation = SymbolDemapConstellation::from_index(value.as_choice()?);
             }
@@ -475,21 +439,12 @@ impl SymbolDemapConfig {
         Ok(())
     }
 
-    /// Current value of a parameter; `preset` is the preset whose values the configuration holds.
+    /// Current value of a parameter by its description name.
     ///
     /// # Errors
     /// `UnknownParameter`.
     pub fn get(&self, name: &str) -> Result<ParamValue> {
         match name {
-            "preset" => {
-                let mut preset = *self;
-                preset.apply_dab_mode1();
-                Ok(ParamValue::Choice(if preset == *self {
-                    PRESET_DAB_MODE1
-                } else {
-                    0
-                }))
-            }
             "constellation" => Ok(ParamValue::Choice(self.constellation.index())),
             "scale" => Ok(ParamValue::F64(self.scale)),
             "bit_order" => Ok(ParamValue::Choice(match self.bit_order {

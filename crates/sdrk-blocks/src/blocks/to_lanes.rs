@@ -26,6 +26,92 @@ const MAX_SYMBOLS: u64 = 65_536;
 /// The bit of a stored segment that says that it is kept; the others are its length.
 const KEEP: u32 = 1 << 31;
 
+/// The `fft_size` parameter.
+pub(crate) const FFT_SIZE_PARAM: ParamDesc = ParamDesc {
+    name: "fft_size",
+    unit: Unit::Samples,
+    kind: ParamKind::I64 {
+        min: MIN_FFT as i64,
+        max: MAX_FFT as i64,
+        default: None,
+    },
+    typical: "2048",
+    mutability: Mutability::Build,
+    description: "Length of the useful part of a symbol and width of the lane stream, a \
+        power of two. Required unless a preset gives it; there is no default.",
+};
+
+/// The `guard` parameter.
+pub(crate) const GUARD_PARAM: ParamDesc = ParamDesc {
+    name: "guard",
+    unit: Unit::None,
+    kind: ParamKind::Choice {
+        options: GUARD_OPTIONS,
+        default: 0,
+    },
+    typical: "cp",
+    mutability: Mutability::Build,
+    description: "The guard interval in front of every symbol: cp (a cyclic prefix), zp \
+        (silence) or none (then guard_len is 0).",
+};
+
+/// The `guard_len` parameter.
+pub(crate) const GUARD_LEN_PARAM: ParamDesc = ParamDesc {
+    name: "guard_len",
+    unit: Unit::Samples,
+    kind: ParamKind::I64 {
+        min: 0,
+        max: MAX_FFT as i64,
+        default: Some(0),
+    },
+    typical: "fft_size / 4",
+    mutability: Mutability::Build,
+    description: "Length of the guard interval, 0 to fft_size.",
+};
+
+/// The `frame` parameter.
+pub(crate) const FRAME_PARAM: ParamDesc = ParamDesc {
+    name: "frame",
+    unit: Unit::None,
+    kind: ParamKind::Structured(ParamShape::FrameSegments),
+    typical: "empty by default; a dropped null symbol, then the kept symbols",
+    mutability: Mutability::Build,
+    description: "The frame as a list of segments {len, keep} that repeats: a kept segment \
+        is one symbol (len = guard_len + fft_size), a dropped one is skipped. Empty: every \
+        symbol is kept and there is no frame.",
+};
+
+/// The `window_offset` parameter.
+pub(crate) const WINDOW_OFFSET_PARAM: ParamDesc = ParamDesc {
+    name: "window_offset",
+    unit: Unit::Samples,
+    kind: ParamKind::I64 {
+        min: -(MAX_FFT as i64),
+        max: 0,
+        default: Some(0),
+    },
+    typical: "0; -guard_len / 2 with a cyclic prefix and echoes",
+    mutability: Mutability::Runtime,
+    description: "Start of the window relative to the end of the guard interval, \
+        -guard_len to 0; applies from the next symbol that starts.",
+};
+
+/// The `frame_start` parameter.
+pub(crate) const FRAME_START_PARAM: ParamDesc = ParamDesc {
+    name: "frame_start",
+    unit: Unit::Samples,
+    kind: ParamKind::I64 {
+        min: 0,
+        max: i64::MAX,
+        default: Some(0),
+    },
+    typical: "0; written by a synchroniser",
+    mutability: Mutability::Runtime,
+    description: "Input sample, counted from the start or the last reset, at which the \
+        next frame starts. The input up to it is discarded and the pattern starts again; \
+        a sample that the block has already read is out of range.",
+};
+
 /// Description of the `to_lanes` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "to_lanes",
@@ -74,80 +160,12 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 504, a dropped null symbol of 2656 samples and 76 kept symbols of 2552). A \
                 parameter given beside it wins.",
         },
-        ParamDesc {
-            name: "fft_size",
-            unit: Unit::Samples,
-            kind: ParamKind::I64 {
-                min: MIN_FFT as i64,
-                max: MAX_FFT as i64,
-                default: None,
-            },
-            typical: "2048",
-            mutability: Mutability::Build,
-            description: "Length of the useful part of a symbol and width of the lane stream, a \
-                power of two. Required unless a preset gives it; there is no default.",
-        },
-        ParamDesc {
-            name: "guard",
-            unit: Unit::None,
-            kind: ParamKind::Choice {
-                options: GUARD_OPTIONS,
-                default: 0,
-            },
-            typical: "cp",
-            mutability: Mutability::Build,
-            description: "The guard interval in front of every symbol: cp (a cyclic prefix), zp \
-                (silence) or none (then guard_len is 0).",
-        },
-        ParamDesc {
-            name: "guard_len",
-            unit: Unit::Samples,
-            kind: ParamKind::I64 {
-                min: 0,
-                max: MAX_FFT as i64,
-                default: Some(0),
-            },
-            typical: "fft_size / 4",
-            mutability: Mutability::Build,
-            description: "Length of the guard interval, 0 to fft_size.",
-        },
-        ParamDesc {
-            name: "frame",
-            unit: Unit::None,
-            kind: ParamKind::Structured(ParamShape::FrameSegments),
-            typical: "empty by default; a dropped null symbol, then the kept symbols",
-            mutability: Mutability::Build,
-            description: "The frame as a list of segments {len, keep} that repeats: a kept segment \
-                is one symbol (len = guard_len + fft_size), a dropped one is skipped. Empty: every \
-                symbol is kept and there is no frame.",
-        },
-        ParamDesc {
-            name: "window_offset",
-            unit: Unit::Samples,
-            kind: ParamKind::I64 {
-                min: -(MAX_FFT as i64),
-                max: 0,
-                default: Some(0),
-            },
-            typical: "0; -guard_len / 2 with a cyclic prefix and echoes",
-            mutability: Mutability::Runtime,
-            description: "Start of the window relative to the end of the guard interval, \
-                -guard_len to 0; applies from the next symbol that starts.",
-        },
-        ParamDesc {
-            name: "frame_start",
-            unit: Unit::Samples,
-            kind: ParamKind::I64 {
-                min: 0,
-                max: i64::MAX,
-                default: Some(0),
-            },
-            typical: "0; written by a synchroniser",
-            mutability: Mutability::Runtime,
-            description: "Input sample, counted from the start or the last reset, at which the \
-                next frame starts. The input up to it is discarded and the pattern starts again; \
-                a sample that the block has already read is out of range.",
-        },
+        FFT_SIZE_PARAM,
+        GUARD_PARAM,
+        GUARD_LEN_PARAM,
+        FRAME_PARAM,
+        WINDOW_OFFSET_PARAM,
+        FRAME_START_PARAM,
     ],
     required: &[],
 };
@@ -420,6 +438,15 @@ impl ToLanesConfig<'_> {
     }
 }
 
+/// Steps of the output, counted from a reset.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct StepCount {
+    /// All of them.
+    pub(crate) all: u64,
+    /// Those whose tag has the frame-start bit.
+    pub(crate) starts: u64,
+}
+
 /// Where the block stands in its input.
 #[derive(Debug, Clone, Copy)]
 enum Place {
@@ -484,11 +511,11 @@ pub struct ToLanesBlock<S: Storage> {
     next: usize,
     /// Kept symbols of the current frame so far.
     symbol: u32,
-    /// Samples read and steps written since the last reset.
+    /// Samples read since the last reset, and the steps written, all and those that start a frame.
     read: u64,
-    steps: u64,
+    steps: StepCount,
     /// The input sample at which the pattern started last, and the steps before it.
-    base: (u64, u64),
+    base: (u64, StepCount),
 }
 
 impl<S: Storage> core::fmt::Debug for ToLanesBlock<S> {
@@ -530,8 +557,8 @@ impl<S: Storage> ToLanesBlock<S> {
             next: 0,
             symbol: 0,
             read: 0,
-            steps: 0,
-            base: (0, 0),
+            steps: StepCount::default(),
+            base: (0, StepCount::default()),
         };
         block.reset();
         Ok(block)
@@ -633,6 +660,22 @@ impl<S: Storage> ToLanesBlock<S> {
         }
     }
 
+    /// The steps before the first one that holds the input sample `rel_in`
+    /// ([`Block::map_index`]).
+    pub(crate) fn map_steps(&self, rel_in: u64) -> StepCount {
+        let (start, before) = self.base;
+        let all = self.windows_within(rel_in.saturating_sub(start));
+        let starts = if self.frame.as_ref().is_empty() {
+            0
+        } else {
+            all.div_ceil(self.period.1.max(1))
+        };
+        StepCount {
+            all: before.all.saturating_add(all),
+            starts: before.starts.saturating_add(starts),
+        }
+    }
+
     /// The windows that end within the first `n` samples of the pattern.
     fn windows_within(&self, n: u64) -> u64 {
         let end = self
@@ -710,7 +753,9 @@ impl<S: Storage> Block for ToLanesBlock<S> {
                             super::tail_mut(step, filled)?.copy_from_slice(head(rest, k)?);
                             *tag = self.tag();
                             done += 1;
-                            self.steps = self.steps.saturating_add(1);
+                            self.steps.all = self.steps.all.saturating_add(1);
+                            let starts = u64::from(*tag & LANE_TAG_FRAME_START != 0);
+                            self.steps.starts = self.steps.starts.saturating_add(starts);
                             self.symbol = self.symbol.saturating_add(1);
                         } else {
                             // The last sample stays in the input until there is room.
@@ -758,7 +803,7 @@ impl<S: Storage> Block for ToLanesBlock<S> {
     /// written since counted from the start before.
     fn reset(&mut self) {
         self.read = 0;
-        self.steps = 0;
+        self.steps = StepCount::default();
         self.start_at(self.first_start);
     }
 
@@ -814,7 +859,6 @@ impl<S: Storage> Block for ToLanesBlock<S> {
     /// The windows complete within the first `rel_in` samples, so that the step after them is the
     /// first that holds sample `rel_in`.
     fn map_index(&self, rel_in: u64) -> u64 {
-        let (start, before) = self.base;
-        before.saturating_add(self.windows_within(rel_in.saturating_sub(start)))
+        self.map_steps(rel_in).all
     }
 }

@@ -1,8 +1,8 @@
 //! The naming rule of the parameters of a composite: every composite block that lists a `ParamMap`
 //! answers each public parameter through its building blocks.
 //!
-//! For `qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode` and `qam_frame_decode`, each built
-//! with two or three configurations that differ in every parameter: every public parameter of
+//! For `qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode` and `ofdm_demod`,
+//! each built with two or three configurations that differ in every parameter: every public parameter of
 //! the description appears once and maps to one or more paths; no path is reached by two
 //! public parameters (a building block parameter that the composite exposes is reached by
 //! exactly one); every path reaches a parameter of a building block of the same type, unit and
@@ -12,8 +12,9 @@
 //! `bit_descramble` of the QAM frame composites, left out for `scrambler` `none`, answer from the
 //! configuration);
 //! `param` answers the value of the first path, all paths hold the same value, and the value is
-//! the one the composite was built with; a `set` reaches all paths or none (all parameters are
-//! build parameters: `ReadOnlyParameter`, nothing changes); the old name `order` is unknown.
+//! the one the composite was built with; a `set` reaches all paths or none (a build parameter is
+//! `ReadOnlyParameter`, and nothing changes; a runtime parameter takes its value again); a
+//! structured parameter has no value to read; the old name `order` is unknown.
 
 #![allow(
     clippy::unwrap_used,
@@ -36,6 +37,9 @@ use sdrk_kernels::Rate;
 
 use super::bit_scramble::{BitPolynomial, SCRAMBLER_PARAM, Scrambler};
 use super::frame_decode::FrameRotations;
+use super::ofdm_demod::{
+    EQUALIZE_PARAM, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, PRESET_PARAM,
+};
 use super::psk_mod::{PskModBlock, PskModConfig, PskVariant};
 use super::qam_demod::{QamDemodBlock, QamDemodConfig};
 use super::qam_frame_decode::{FRAME_TIMEOUT_PARAM, QamFrameDecodeBlock, QamFrameDecodeConfig};
@@ -43,11 +47,12 @@ use super::qam_frame_encode::{QamFrameEncodeBlock, QamFrameEncodeConfig};
 use super::qam_mod::{QAM_MOD_PARAMS, QamModBlock, QamModConfig};
 use super::symbol_map::SymbolMapConstellation;
 use super::{
-    bit_descramble, bit_scramble, costas, equalize, frame_decode, frame_encode, iq_offset,
-    pulse_match, pulse_shape, qam_demod, qam_mod, symbol_demap, symbol_map, symbol_sync,
+    bit_descramble, bit_scramble, costas, equalize, fft, frame_decode, frame_encode, iq_offset,
+    pulse_match, pulse_shape, qam_demod, qam_mod, subcarrier_demap, symbol_demap, symbol_map,
+    symbol_sync, to_lanes,
 };
 use crate::block::{Block, ParamValue};
-use crate::describe::{ParamDesc, ParamKind};
+use crate::describe::{Mutability, ParamDesc, ParamKind};
 use crate::error::Error;
 use crate::param_map::{ParamMap, Stages};
 use crate::storage::ArenaStorage;
@@ -100,6 +105,18 @@ fn decode_stage(path: &str) -> Option<&'static ParamDesc> {
     }
 }
 
+fn ofdm_stage(path: &str) -> Option<&'static ParamDesc> {
+    match split(path) {
+        ("0", n) => to_lanes::DESCRIPTION.param(n),
+        ("1", n) => fft::DESCRIPTION.param(n),
+        ("2", "preset") => Some(&PRESET_PARAM),
+        ("2", "equalize") => Some(&EQUALIZE_PARAM),
+        ("3", n) => subcarrier_demap::DESCRIPTION.param(n),
+        ("4", n) => symbol_demap::DESCRIPTION.param(n),
+        _ => None,
+    }
+}
+
 /// The range of the composite's parameter `c` lies in that of the building block's `s`;
 /// `off` allows the value 0 below the range (an optional stage left out).
 fn range_holds(c: &ParamDesc, s: &ParamDesc, off: bool) -> bool {
@@ -111,6 +128,7 @@ fn range_holds(c: &ParamDesc, s: &ParamDesc, off: bool) -> bool {
             (x <= a || (off && a == 0)) && b <= y
         }
         (ParamKind::Bool { .. }, ParamKind::Bool { .. }) => true,
+        (ParamKind::Structured(a), ParamKind::Structured(x)) => a == x,
         (ParamKind::Choice { options: a, .. }, ParamKind::Choice { options: x, .. }) => {
             a.len() <= x.len() && a.iter().zip(x.iter()).all(|(p, q)| p == q)
         }
@@ -119,7 +137,7 @@ fn range_holds(c: &ParamDesc, s: &ParamDesc, off: bool) -> bool {
 }
 
 /// The checks of the module documentation on one composite; `built` are the values it was
-/// built with (every public parameter).
+/// built with (every public parameter but the structured ones, which have no value).
 /// `map` is the composite's map and `stage` reads the building-block parameter at a path of it.
 fn check<T: Block>(
     label: &str,
@@ -150,12 +168,26 @@ fn check<T: Block>(
         n,
         "{label}: a path reached by two public parameters"
     );
+    let structured = |p: &&ParamDesc| matches!(p.kind, ParamKind::Structured(_));
     assert_eq!(
         built.len(),
-        names.len(),
+        names.len() - desc.params.iter().filter(structured).count(),
         "{label}: a value for every parameter"
     );
-    for p in desc.params {
+    for p in desc.params.iter().filter(structured) {
+        let path = map.path(p.name).unwrap();
+        let s = resolve(path).unwrap();
+        assert_eq!((p.unit, p.mutability), (s.unit, s.mutability), "{label}");
+        assert!(range_holds(p, s, false), "{label}.{}", p.name);
+        assert_eq!(block.param(p.name), Err(Error::WrongParamType), "{label}");
+        assert_eq!(stage(block, path), Err(Error::WrongParamType), "{label}");
+        assert_eq!(
+            block.set_param(p.name, ParamValue::Bool(true)),
+            Err(Error::ReadOnlyParameter),
+            "{label}"
+        );
+    }
+    for p in desc.params.iter().filter(|p| !structured(p)) {
         let value = block.param(p.name).unwrap();
         let want = built.iter().find(|(n, _)| *n == p.name).unwrap().1;
         assert_eq!(
@@ -217,21 +249,26 @@ fn check<T: Block>(
             "{label}.{}: param reads the first path",
             p.name
         );
-        // A set reaches all or none: build parameters, so none, and nothing changes.
+        // A set reaches all or none: a build parameter none, and nothing changes.
+        let want = if p.mutability == Mutability::Runtime {
+            Ok(())
+        } else {
+            Err(Error::ReadOnlyParameter)
+        };
         assert_eq!(
             block.check_param(p.name, &value),
-            Err(Error::ReadOnlyParameter),
+            want,
             "{label}.{}",
             p.name
         );
-        assert_eq!(
-            block.set_param(p.name, value),
-            Err(Error::ReadOnlyParameter),
-            "{label}"
-        );
+        assert_eq!(block.set_param(p.name, value), want, "{label}");
         for path in map.paths(p.name) {
             if let Ok(v) = stage(block, path) {
-                assert_eq!(v, value, "{label}.{}: {path} after a refused set", p.name);
+                assert_eq!(
+                    v, value,
+                    "{label}.{}: {path} after a set of its value",
+                    p.name
+                );
             }
         }
     }
@@ -487,11 +524,43 @@ fn the_parameters_of_every_composite_follow_the_naming_rule() {
     }
 }
 
+#[test]
+fn the_parameters_of_ofdm_demod_follow_the_naming_rule() {
+    let mut other = OfdmDemodConfig::dab_mode1();
+    other.to_lanes.guard = to_lanes::Guard::Zp;
+    other.to_lanes.window_offset = -252;
+    other.to_lanes.frame_start = 5000;
+    other.fft.scale = fft::FftScaling::Unitary;
+    other.equalize = OfdmEqualize::None;
+    other.symbol_demap.scale = 0.25;
+    other.symbol_demap.planar_block = 768;
+    other.symbol_demap.invert = false;
+    for cfg in [OfdmDemodConfig::dab_mode1(), other] {
+        let mut mem = arena();
+        let mut st = ArenaStorage::new(&mut mem);
+        let mut b = OfdmDemodBlock::new(&cfg, rate(2_048_000), &mut st).unwrap();
+        let values: Vec<(&str, ParamValue)> = b
+            .description()
+            .params
+            .iter()
+            .filter_map(|p| Some((p.name, cfg.get(p.name).ok()?)))
+            .collect();
+        check(
+            "ofdm_demod",
+            &mut b,
+            OfdmDemodBlock::<ArenaStorage<'_>>::PARAMS,
+            Stages::stage_param,
+            ofdm_stage,
+            &values,
+        );
+    }
+}
+
 /// The resolution of the paths above names every stage of every map (a guard against a map
 /// entry that the test would not see).
 #[test]
 fn every_path_of_every_map_is_resolved() {
-    let maps: [(&str, crate::param_map::ParamMap, Resolve); 5] = [
+    let maps: [(&str, crate::param_map::ParamMap, Resolve); 6] = [
         ("qam_mod", QAM_MOD_PARAMS, mod_stage),
         (
             "psk_mod",
@@ -512,6 +581,11 @@ fn every_path_of_every_map_is_resolved() {
             "qam_frame_decode",
             QamFrameDecodeBlock::<ArenaStorage<'static>>::PARAMS,
             decode_stage,
+        ),
+        (
+            "ofdm_demod",
+            OfdmDemodBlock::<ArenaStorage<'static>>::PARAMS,
+            ofdm_stage,
         ),
     ];
     for (label, map, resolve) in maps {

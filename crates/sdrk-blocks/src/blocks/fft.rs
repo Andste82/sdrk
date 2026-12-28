@@ -15,6 +15,20 @@ use crate::storage::{Plan, Storage};
 
 const SCALE_OPTIONS: &[&str] = &["none", "unitary", "inverse"];
 
+/// The `scale` parameter.
+pub(crate) const SCALE_PARAM: ParamDesc = ParamDesc {
+    name: "scale",
+    unit: Unit::None,
+    kind: ParamKind::Choice {
+        options: SCALE_OPTIONS,
+        default: 0,
+    },
+    typical: "none",
+    mutability: Mutability::Build,
+    description: "The factor of the result: none (1), unitary (1 / sqrt(N)) or inverse \
+        (1 / N).",
+};
+
 /// Description of the `fft` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "fft",
@@ -53,18 +67,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             mutability: Mutability::Build,
             description: "Puts carrier 0 into the middle: lane k holds the carrier k - N / 2.",
         },
-        ParamDesc {
-            name: "scale",
-            unit: Unit::None,
-            kind: ParamKind::Choice {
-                options: SCALE_OPTIONS,
-                default: 0,
-            },
-            typical: "none",
-            mutability: Mutability::Build,
-            description: "The factor of the result: none (1), unitary (1 / sqrt(N)) or inverse \
-                (1 / N).",
-        },
+        SCALE_PARAM,
     ],
     required: &[],
 };

@@ -30,6 +30,7 @@ pub mod decimate;
 pub mod deemphasis;
 pub mod delay;
 pub mod depuncture;
+pub mod differential_demod;
 pub mod duc;
 pub mod equalize;
 pub mod fft;
@@ -53,10 +54,12 @@ pub mod mag;
 pub mod make_complex;
 pub mod morse_decode;
 pub mod morse_encode;
+pub mod moving_sum;
 pub mod mul;
 pub mod nco;
 pub mod noise;
 pub mod noise_blank;
+pub mod ofdm_demod;
 pub mod ook_demod;
 pub mod ook_mod;
 pub mod preemph_limit;
@@ -205,8 +208,8 @@ pub(crate) fn unknown<T>() -> Result<T> {
     Err(Error::UnknownParameter)
 }
 
-/// The names of the `preset` choice of `to_lanes`, `subcarrier_demap` and `symbol_demap`, in
-/// index order.
+/// The names of the `preset` choice of `to_lanes`, `subcarrier_demap`, `symbol_demap` and
+/// `ofdm_demod`, in index order.
 pub(crate) const PRESET_OPTIONS: &[&str] = &["none", "dab_mode1"];
 
 /// The index of `dab_mode1` in [`PRESET_OPTIONS`].

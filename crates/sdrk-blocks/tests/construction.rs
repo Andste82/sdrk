@@ -41,12 +41,12 @@ use sdrk_blocks::{
 use sdrk_blocks::{
     CostasBlock, CostasConfig, FrameRotations, FskDemodBlock, IqOffsetBlock, IqOffsetConfig,
     IqPart, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
-    OokDemodBlock, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PskVariant,
-    PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, QamAcquireBlock,
-    QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig,
-    QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, RdsDecodeBlock,
-    RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, SnrEstimateBlock, SnrEstimateConfig,
-    SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
+    OfdmDemodBlock, OokDemodBlock, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig,
+    PskVariant, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig,
+    QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock,
+    QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig,
+    RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, SnrEstimateBlock,
+    SnrEstimateConfig, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
 };
 use sdrk_io::{SdrkError, formats};
 use sdrk_kernels::{C32, CQ15, Q15, Rate};
@@ -747,6 +747,8 @@ fn no_block_is_larger_than_512_bytes() {
         BitScrambleBlock,
         ChannelizeBlock,
         CorrelateBlock,
+        DifferentialDemodBlock,
+        DifferentialDemodLanesBlock,
         EqualizeBlock,
         FftBlock,
         FmStereoRdsModBlock,
@@ -767,6 +769,8 @@ fn no_block_is_larger_than_512_bytes() {
         SubcarrierDemapLanesBlock,
         ToLanesBlock
     );
+    check::<sdrk_blocks::MovingSumBlock<C32, A<'static>>>("MovingSumBlock<C32>");
+    check::<sdrk_blocks::MovingSumBlock<f32, A<'static>>>("MovingSumBlock<f32>");
     check::<sdrk_blocks::ChannelSelectBlock>("ChannelSelectBlock");
     check::<sdrk_blocks::RdsEncodeBlock<f32, A<'static>>>("RdsEncodeBlock<f32>");
     check::<sdrk_blocks::RdsEncodeBlock<Q15, A<'static>>>("RdsEncodeBlock<Q15>");
@@ -794,6 +798,7 @@ fn no_composite_block_is_larger_than_2048_bytes() {
         QamFrameEncodeBlock,
         QamFrameDecodeBlock,
         FskDemodBlock,
+        OfdmDemodBlock,
         OokDemodBlock
     );
 }

@@ -18,8 +18,9 @@ use std::cell::Cell;
 use common::{Aligned, rate};
 use sdrk_blocks::{
     ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FftBlock,
-    FftConfig, FmDemodBlock, FmDemodConfig, FrameOut, LanesMut, LanesRef, Packet, ParamValue,
-    SpectrumBlock, SpectrumConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SymbolDemapBlock,
+    FftConfig, FmDemodBlock, FmDemodConfig, FrameOut, LanesMut, LanesRef, MovingSumBlock,
+    MovingSumConfig, OfdmDemodBlock, OfdmDemodConfig, Packet, ParamValue, SpectrumBlock,
+    SpectrumConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SymbolDemapBlock,
     SymbolDemapConfig, ToLanesBlock, ToLanesConfig, chain,
 };
 use sdrk_kernels::{C32, CQ15};
@@ -168,6 +169,47 @@ fn a_chain_into_a_frame_block_does_not_allocate() {
         frames
     });
     assert!(frames > 100);
+    assert_eq!(allocations, 0);
+}
+
+#[test]
+fn ofdm_demod_and_moving_sum_do_not_allocate() {
+    let cfg = OfdmDemodConfig::dab_mode1();
+    let fs = rate(2_048_000);
+    let len = OfdmDemodBlock::<ArenaStorage<'_>>::storage_bytes(&cfg).unwrap() + (504 * 8);
+    let mut mem = Aligned::new(len);
+    let mut arena = ArenaStorage::new(mem.bytes(len));
+    let mut demod = OfdmDemodBlock::new(&cfg, fs, &mut arena).unwrap();
+    let window = MovingSumConfig {
+        length: 504,
+        ..MovingSumConfig::default()
+    };
+    let mut sum = MovingSumBlock::<C32, _>::new(&window, &mut arena).unwrap();
+    let input = vec![C32::new(0.5, -0.5); 4000];
+    let mut sums = vec![C32::default(); 4000];
+    let mut bits = vec![0.0f32; 7000];
+    let mut packets = [Packet::default(); 2];
+    let (produced, allocations) = count_allocations(|| {
+        let mut produced = 0;
+        for i in 0..400usize {
+            let end = 1 + (i * 37) % 4000;
+            sum.process(&input[..end], &mut sums).unwrap();
+            let p = demod
+                .process(&sums[..end], (&mut bits, &mut packets))
+                .unwrap();
+            produced += p.produced;
+            if i % 100 == 99 {
+                let start = i64::try_from(demod.position()).unwrap() + 50;
+                demod
+                    .set_param("frame_start", ParamValue::I64(start))
+                    .unwrap();
+            }
+        }
+        demod.reset();
+        sum.reset();
+        produced
+    });
+    assert!(produced > 100_000, "{produced}");
     assert_eq!(allocations, 0);
 }
 

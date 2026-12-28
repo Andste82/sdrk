@@ -89,6 +89,59 @@ const MIN_SCALE: f64 = 1e-9;
 /// Largest `scale` (B-symbol_demap-2).
 const MAX_SCALE: f64 = 1e9;
 
+/// The `scale` parameter.
+pub(crate) const SCALE_PARAM: ParamDesc = ParamDesc {
+    name: "scale",
+    unit: Unit::None,
+    kind: ParamKind::F64 {
+        min: MIN_SCALE,
+        max: MAX_SCALE,
+        default: Some(1.0),
+    },
+    typical: "1.0; 2 / sigma^2 for log-likelihood ratios",
+    mutability: Mutability::Runtime,
+    description: "Factor of every soft bit.",
+};
+
+/// The `bit_order` parameter.
+pub(crate) const BIT_ORDER_PARAM: ParamDesc = ParamDesc {
+    name: "bit_order",
+    unit: Unit::None,
+    kind: ParamKind::Choice {
+        options: BIT_ORDER_OPTIONS,
+        default: 0,
+    },
+    typical: "interleaved; planar for DAB",
+    mutability: Mutability::Build,
+    description: "interleaved (the bits of a symbol follow each other) or planar (per \
+        block of planar_block symbols first the bits of the real parts, then those of \
+        the imaginary parts; qpsk, and bpsk without effect).",
+};
+
+/// The `planar_block` parameter.
+pub(crate) const PLANAR_BLOCK_PARAM: ParamDesc = ParamDesc {
+    name: "planar_block",
+    unit: Unit::None,
+    kind: ParamKind::I64 {
+        min: 0,
+        max: MAX_PLANAR_BLOCK as i64,
+        default: Some(0),
+    },
+    typical: "0; the active carriers of an OFDM symbol with planar",
+    mutability: Mutability::Build,
+    description: "Symbols of a planar block; planar with qpsk needs at least 1.",
+};
+
+/// The `invert` parameter.
+pub(crate) const INVERT_PARAM: ParamDesc = ParamDesc {
+    name: "invert",
+    unit: Unit::None,
+    kind: ParamKind::Bool { default: false },
+    typical: "false; true for DAB",
+    mutability: Mutability::Build,
+    description: "Negates every soft bit: swaps the bits 0 and 1 of the constellation.",
+};
+
 /// Description of the `symbol_demap` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "symbol_demap",
@@ -160,51 +213,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
                 8 bits) or qam1024 (C32, 10 bits; the QAM Gray, in-phase bits first, \
                 piecewise-linear max-log).",
         },
-        ParamDesc {
-            name: "scale",
-            unit: Unit::None,
-            kind: ParamKind::F64 {
-                min: MIN_SCALE,
-                max: MAX_SCALE,
-                default: Some(1.0),
-            },
-            typical: "1.0; 2 / sigma^2 for log-likelihood ratios",
-            mutability: Mutability::Runtime,
-            description: "Factor of every soft bit.",
-        },
-        ParamDesc {
-            name: "bit_order",
-            unit: Unit::None,
-            kind: ParamKind::Choice {
-                options: BIT_ORDER_OPTIONS,
-                default: 0,
-            },
-            typical: "interleaved; planar for DAB",
-            mutability: Mutability::Build,
-            description: "interleaved (the bits of a symbol follow each other) or planar (per \
-                block of planar_block symbols first the bits of the real parts, then those of \
-                the imaginary parts; qpsk, and bpsk without effect).",
-        },
-        ParamDesc {
-            name: "planar_block",
-            unit: Unit::None,
-            kind: ParamKind::I64 {
-                min: 0,
-                max: MAX_PLANAR_BLOCK as i64,
-                default: Some(0),
-            },
-            typical: "0; the active carriers of an OFDM symbol with planar",
-            mutability: Mutability::Build,
-            description: "Symbols of a planar block; planar with qpsk needs at least 1.",
-        },
-        ParamDesc {
-            name: "invert",
-            unit: Unit::None,
-            kind: ParamKind::Bool { default: false },
-            typical: "false; true for DAB",
-            mutability: Mutability::Build,
-            description: "Negates every soft bit: swaps the bits 0 and 1 of the constellation.",
-        },
+        SCALE_PARAM,
+        BIT_ORDER_PARAM,
+        PLANAR_BLOCK_PARAM,
+        INVERT_PARAM,
     ],
     required: &[],
 };

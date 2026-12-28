@@ -64,6 +64,10 @@ use sdrk_blocks::{
     Ted, ToComplexBlock, ToLanesBlock, ToLanesConfig, all_descriptions,
 };
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
+use sdrk_blocks::{
+    DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock, MovingSumBlock,
+    MovingSumConfig, OfdmDemodBlock, OfdmDemodConfig,
+};
 use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
 use sdrk_kernels::{C32, CQ15};
 
@@ -85,8 +89,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 95);
-    assert_eq!(all_descriptions().len(), 95);
+    assert_eq!(kinds.len(), 98);
+    assert_eq!(all_descriptions().len(), 98);
     for kind in [
         "convert",
         "convert_out",
@@ -155,7 +159,10 @@ fn every_kind_is_described_once() {
         "channel_select",
         "to_lanes",
         "fft",
+        "differential_demod",
         "subcarrier_demap",
+        "ofdm_demod",
+        "moving_sum",
         "band_pulse_detect",
         "adsb_parse",
         "sensor_decode",
@@ -422,6 +429,13 @@ fn config_defaults_match_the_descriptions() {
     defaults_match("to_lanes", |n| ToLanesConfig::default().get(n), &[]);
     defaults_match("fft", |n| FftConfig::default().get(n), &[]);
     defaults_match(
+        "differential_demod",
+        |n| DifferentialDemodConfig::default().get(n),
+        &[],
+    );
+    defaults_match("ofdm_demod", |n| OfdmDemodConfig::default().get(n), &[]);
+    defaults_match("moving_sum", |n| MovingSumConfig::default().get(n), &[]);
+    defaults_match(
         "subcarrier_demap",
         |n| SubcarrierDemapConfig::default().get(n),
         &[],
@@ -603,7 +617,10 @@ fn configs_accept_every_described_parameter() {
     round_trip!("channel_select", ChannelSelectConfig);
     round_trip!("to_lanes", ToLanesConfig<'_>);
     round_trip!("fft", FftConfig);
+    round_trip!("differential_demod", DifferentialDemodConfig);
     round_trip!("subcarrier_demap", SubcarrierDemapConfig<'_>);
+    round_trip!("ofdm_demod", OfdmDemodConfig<'_>);
+    round_trip!("moving_sum", MovingSumConfig);
     round_trip!("band_pulse_detect", BandPulseDetectConfig);
     round_trip!("adsb_parse", AdsbParseConfig);
     round_trip!("sensor_decode", SensorDecodeConfig);
@@ -1010,6 +1027,39 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params(
         "fft",
         &mut FftBlock::new(&FftConfig::default(), 16, &mut s).unwrap(),
+    );
+    let differential = DifferentialDemodConfig::default();
+    check_block_params(
+        "differential_demod",
+        &mut DifferentialDemodBlock::new(&differential, &mut s).unwrap(),
+    );
+    check_block_params(
+        "differential_demod",
+        &mut DifferentialDemodLanesBlock::new(
+            &DifferentialDemodConfig {
+                reset_on_frame: true,
+                ..differential
+            },
+            16,
+            &mut s,
+        )
+        .unwrap(),
+    );
+    check_block_params(
+        "ofdm_demod",
+        &mut OfdmDemodBlock::new(&OfdmDemodConfig::dab_mode1(), rate(2_048_000), &mut s).unwrap(),
+    );
+    let sum = MovingSumConfig {
+        length: 504,
+        ..MovingSumConfig::default()
+    };
+    check_block_params(
+        "moving_sum",
+        &mut MovingSumBlock::<C32, _>::new(&sum, &mut s).unwrap(),
+    );
+    check_block_params(
+        "moving_sum",
+        &mut MovingSumBlock::<f32, _>::new(&sum, &mut s).unwrap(),
     );
     let demap = SubcarrierDemapConfig::dab_mode1();
     check_block_params(

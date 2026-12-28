@@ -367,11 +367,11 @@ pub enum ParamShape {
 ///
 /// ```
 /// let kinds: Vec<_> = sdrk_blocks::all_descriptions().iter().map(|d| d.kind).collect();
-/// assert_eq!(kinds.len(), 95);
+/// assert_eq!(kinds.len(), 98);
 /// assert!(kinds.contains(&"resample"));
 /// ```
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
-    static ALL: [&BlockDescription; 95] = [
+    static ALL: [&BlockDescription; 98] = [
         &crate::blocks::convert::DESCRIPTION,
         &crate::blocks::convert_out::DESCRIPTION,
         &crate::blocks::scale::DESCRIPTION,
@@ -441,7 +441,10 @@ pub fn all_descriptions() -> &'static [&'static BlockDescription] {
         &crate::blocks::channel_select::DESCRIPTION,
         &crate::blocks::to_lanes::DESCRIPTION,
         &crate::blocks::fft::DESCRIPTION,
+        &crate::blocks::differential_demod::DESCRIPTION,
         &crate::blocks::subcarrier_demap::DESCRIPTION,
+        &crate::blocks::ofdm_demod::DESCRIPTION,
+        &crate::blocks::moving_sum::DESCRIPTION,
         &crate::blocks::band_pulse_detect::DESCRIPTION,
         &crate::blocks::adsb_parse::DESCRIPTION,
         &crate::blocks::sensor_decode::DESCRIPTION,

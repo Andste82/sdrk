@@ -62,6 +62,7 @@ mod convert_out;
 pub(crate) mod costas;
 mod decim;
 mod demod;
+mod differential;
 pub(crate) mod dot;
 mod equalize;
 mod examples;

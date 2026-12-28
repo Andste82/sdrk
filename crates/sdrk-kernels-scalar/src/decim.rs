@@ -215,7 +215,8 @@ const NARROW_GROUP: usize = 8;
 /// the outputs of a step as interleaved groups, `zip` / `uzp` shuffles at `neon`) and the SLP
 /// vectorizer turns each step into vector products of the taps with consecutive samples. At
 /// `avx512` the loop vectorizer still folded the seven steps into one masked step of gathers and
-/// scatters; each step ends with [`block::end_block`], which keeps it off the loop (#404).
+/// scatters; each step of the contiguous taps ends with [`block::end_block`], which keeps it off
+/// the loop (#404).
 const TAP_STEPS: usize = 7;
 /// Taps per block of [`tap_blocks`] (K-fir-9): the accumulators of a step are loaded and stored
 /// once per eight taps.
@@ -337,12 +338,12 @@ fn group_unit_native<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Resu
 #[inline(always)]
 fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result<[T; G]> {
     if T::STEP == 8 && G.is_multiple_of(8) {
-        return tap_blocks::<T, G, TAP_BLOCK, 8>(taps.len(), w, |c| {
+        return tap_blocks::<T, G, TAP_BLOCK, 8, true>(taps.len(), w, |c| {
             block::unit_taps::<_, TAP_BLOCK>(taps, c)
         });
     }
     if T::STEP == 4 && G.is_multiple_of(4) {
-        return tap_blocks::<T, G, TAP_BLOCK, 4>(taps.len(), w, |c| {
+        return tap_blocks::<T, G, TAP_BLOCK, 4, true>(taps.len(), w, |c| {
             block::unit_taps::<_, TAP_BLOCK>(taps, c)
         });
     }
@@ -371,12 +372,17 @@ fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result
 /// `cortex-a72`); with vectorisation the `P` products of a tap are a product of the tap with `P`
 /// consecutive samples, one vector each, and the steps are independent of each other, so the
 /// sums of different steps overlap instead of forming one chain per vector of accumulators.
+///
+/// With `FENCE` each step ends with [`block::end_block`] (the contiguous taps of `fir`, #404);
+/// the strided taps of `fir_interpolate` take the steps without it, as with the fence they lost
+/// up to 62 % at `avx2` and 35 % at `avx512` (K-fir-9). `FENCE` is chosen per caller, the same on
+/// every target.
 #[allow(
     clippy::inline_always,
     reason = "the group size and the block sizes must be constants in the hot loops"
 )]
 #[inline(always)]
-fn tap_blocks<T: FbMac, const G: usize, const R: usize, const P: usize>(
+fn tap_blocks<T: FbMac, const G: usize, const R: usize, const P: usize, const FENCE: bool>(
     len: usize,
     w: &[T],
     taps: impl Fn(usize) -> [T::Tap; R],
@@ -401,7 +407,9 @@ fn tap_blocks<T: FbMac, const G: usize, const R: usize, const P: usize>(
                     T::mac_exact(a, *h, *x);
                 }
             }
-            block::end_block();
+            if FENCE {
+                block::end_block();
+            }
         }
     }
     let done = blocks * R;
@@ -470,12 +478,12 @@ fn group_rows_loop<T: FbMac, const G: usize>(
         return branch_dots::<T, G>(branch, l, len, w, 1);
     }
     if T::STEP == 8 && G.is_multiple_of(8) {
-        return tap_blocks::<T, G, TAP_BLOCK, 8>(len, w, |c| {
+        return tap_blocks::<T, G, TAP_BLOCK, 8, false>(len, w, |c| {
             block::strided_taps::<_, TAP_BLOCK>(branch, l, c)
         });
     }
     if T::STEP == 4 && G.is_multiple_of(4) {
-        return tap_blocks::<T, G, TAP_BLOCK, 4>(len, w, |c| {
+        return tap_blocks::<T, G, TAP_BLOCK, 4, false>(len, w, |c| {
             block::strided_taps::<_, TAP_BLOCK>(branch, l, c)
         });
     }

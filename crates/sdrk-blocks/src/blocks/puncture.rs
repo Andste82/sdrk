@@ -388,8 +388,8 @@ fn protection_index(p: EepProfile) -> u16 {
 
 impl PunctureConfig {
     /// Sets a parameter by its description name; checks kind and range. The combination is
-    /// checked by [`validate`](Self::validate) (at construction, and by `set_param` at run
-    /// time).
+    /// checked by [`validate`](Self::validate) at construction; at run time a profile takes
+    /// effect once its combination is valid (B-depuncture-1).
     ///
     /// ```
     /// use sdrk_blocks::{ParamValue, PunctureConfig};
@@ -759,7 +759,26 @@ pub(crate) fn is_profile_param(name: &str) -> bool {
     )
 }
 
-/// The shared `set_param` of `puncture` and `depuncture`.
+/// The configuration after a runtime change of `name`: kind, range and mutability checked, the
+/// combination not (B-depuncture-1). Shared by `set_param` and `check_param` of `puncture` and
+/// `depuncture`.
+pub(crate) fn runtime_next(
+    desc: &'static BlockDescription,
+    config: &PunctureConfig,
+    name: &str,
+    value: ParamValue,
+) -> Result<PunctureConfig> {
+    let p = desc.param(name).ok_or(Error::UnknownParameter)?;
+    check_runtime(p, &value)?;
+    let mut next = *config;
+    next.set(p.name, value)?;
+    Ok(next)
+}
+
+/// The shared `set_param` of `puncture` and `depuncture`: the parameter is taken; when the
+/// combination of the profile parameters is complete (valid), its profile takes the next block
+/// start, otherwise the profile of the last complete combination stays (B-depuncture-1), so that
+/// a change such as `dab_protection` and `dab_size` can come in either order.
 pub(crate) fn set_runtime(
     desc: &'static BlockDescription,
     config: &mut PunctureConfig,
@@ -767,13 +786,12 @@ pub(crate) fn set_runtime(
     name: &str,
     value: ParamValue,
 ) -> Result<()> {
-    let p = desc.param(name).ok_or(Error::UnknownParameter)?;
-    check_runtime(p, &value)?;
-    let mut next = *config;
-    next.set(p.name, value)?;
-    next.validate()?;
-    if is_profile_param(p.name) && next.rule == PunctureRule::Pattern {
-        engine.set_profile(next.profile()?);
+    let next = runtime_next(desc, config, name, value)?;
+    if is_profile_param(name)
+        && next.rule == PunctureRule::Pattern
+        && let Ok(p) = next.profile()
+    {
+        engine.set_profile(p);
     }
     *config = next;
     Ok(())
@@ -878,11 +896,7 @@ impl<S: Storage> Block for PunctureBlock<S> {
     }
 
     fn check_param(&self, name: &str, value: &ParamValue) -> Result<()> {
-        let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
-        check_runtime(p, value)?;
-        let mut next = self.config;
-        next.set(p.name, *value)?;
-        next.validate()
+        runtime_next(&DESCRIPTION, &self.config, name, *value).map(|_| ())
     }
 
     fn param(&self, name: &str) -> Result<ParamValue> {

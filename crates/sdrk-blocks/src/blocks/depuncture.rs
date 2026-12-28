@@ -6,10 +6,10 @@ use core::marker::PhantomData;
 
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 
-use super::puncture::{Engine, PUNCTURE_PARAMS, PunctureConfig, set_runtime};
-use crate::block::{Block, BlockTiming, ParamValue, check_runtime};
+use super::puncture::{Engine, PUNCTURE_PARAMS, PunctureConfig, runtime_next, set_runtime};
+use crate::block::{Block, BlockTiming, ParamValue};
 use crate::describe::{BlockDescription, PortDesc, PortType};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::storage::{Plan, Storage};
 
 /// Description of the `depuncture` block.
@@ -143,11 +143,7 @@ impl<S: Storage> Block for DepunctureBlock<S> {
     }
 
     fn check_param(&self, name: &str, value: &ParamValue) -> Result<()> {
-        let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
-        check_runtime(p, value)?;
-        let mut next = self.config;
-        next.set(p.name, *value)?;
-        next.validate()
+        runtime_next(&DESCRIPTION, &self.config, name, *value).map(|_| ())
     }
 
     fn param(&self, name: &str) -> Result<ParamValue> {

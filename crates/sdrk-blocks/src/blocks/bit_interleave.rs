@@ -188,9 +188,10 @@ pub(crate) const INTERLEAVE_PARAMS: &[ParamDesc] = &[
             default: Some(32.0),
         },
         typical: "32 for soft bits of magnitude up to 4; the scale of viterbi",
-        mutability: Mutability::Runtime,
+        mutability: Mutability::Build,
         description: "The full scale of the store i8, an integer: the step of the quantiser is \
-            1 / scale.",
+            1 / scale. A build parameter: the stored values hold the scale they were written \
+            with.",
     },
 ];
 
@@ -646,6 +647,8 @@ enum Stored<S: Storage> {
 /// The shared state of `bit_interleave` and `bit_deinterleave`.
 pub(crate) struct Interleaver<S: Storage> {
     config: BitInterleaveConfig,
+    /// The unit the storage was sized for at construction.
+    capacity_unit: usize,
     inverse: bool,
     format: SampleFormat,
     core: Stored<S>,
@@ -673,6 +676,7 @@ impl<S: Storage> Interleaver<S> {
         };
         Ok(Self {
             config: *config,
+            capacity_unit: config.capacity_unit(),
             inverse,
             format: config.format()?,
             core,
@@ -761,13 +765,14 @@ impl<S: Storage> Interleaver<S> {
         let mut next = self.config;
         next.set(p.name, value)?;
         next.validate()?;
-        match p.name {
-            "unit" => match &mut self.core {
+        if p.name == "unit" {
+            if next.unit > self.capacity_unit {
+                return Err(invalid("unit", "unit may not exceed max_unit"));
+            }
+            match &mut self.core {
                 Stored::F32(c) => c.set_unit(next.unit)?,
                 Stored::I8(c) => c.set_unit(next.unit)?,
-            },
-            "scale" => self.format = next.format()?,
-            _ => {}
+            }
         }
         self.config = next;
         Ok(())
@@ -784,7 +789,7 @@ impl<S: Storage> Interleaver<S> {
         let mut next = self.config;
         next.set(p.name, *value)?;
         next.validate()?;
-        if p.name == "unit" && next.unit > self.config.capacity_unit() {
+        if p.name == "unit" && next.unit > self.capacity_unit {
             return Err(invalid("unit", "unit may not exceed max_unit"));
         }
         Ok(())

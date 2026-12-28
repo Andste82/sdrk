@@ -586,6 +586,32 @@ fn viterbi_decodes_flags_corrections_and_reads_the_margin() {
     let p = v.process(&clean[..4 * 106], &mut out).unwrap();
     assert_eq!((p.consumed, p.produced), (4 * 106, 1));
     assert_eq!(out[0].len(), 13);
+    // scale takes the next block: a block cut by the change is quantised with the old one, the
+    // next with the new one (the margin grows with the scale).
+    let margin_at = |scale: f64| {
+        let mut c = cfg;
+        c.set("scale", ParamValue::F64(scale)).unwrap();
+        let mut v = ViterbiBlock::new(&c, r, &mut VecStorage).unwrap();
+        v.process(&clean, &mut out.clone()).unwrap();
+        v.reading(0).unwrap().1
+    };
+    let (m32, m8) = (margin_at(32.0), margin_at(8.0));
+    assert!(m32 > m8);
+    let mut v = ViterbiBlock::new(&cfg, r, &mut VecStorage).unwrap();
+    v.process(&clean[..1000], &mut out).unwrap();
+    v.set_param("scale", ParamValue::F64(8.0)).unwrap();
+    v.process(&clean[1000..], &mut out).unwrap();
+    assert_eq!(
+        v.reading(0).unwrap().1,
+        m32,
+        "the block in progress keeps its scale"
+    );
+    v.process(&clean, &mut out).unwrap();
+    assert_eq!(
+        v.reading(0).unwrap().1,
+        m8,
+        "the next block takes the new scale"
+    );
     // A full output leaves the input; reset restarts the index.
     let mut v = ViterbiBlock::new(&cfg, r, &mut VecStorage).unwrap();
     let p = v.process(&clean, &mut out[..1]).unwrap();
@@ -646,6 +672,129 @@ fn the_packet_scramblers_join_fragments_and_restart_per_payload() {
     bad.set("taps", ParamValue::I64(0b11)).unwrap();
     assert!(AdditiveScrambleBlock::new(&bad, r, &mut VecStorage).is_err());
     assert!(s.set_param("restart", ParamValue::Choice(1)).is_err());
+}
+
+#[test]
+fn without_max_unit_the_bound_is_the_unit_of_the_build() {
+    // max_unit 0: the storage holds the unit of the build; a smaller unit and back is fine, above
+    // it is refused by check_param and set_param alike; scale is fixed at the build.
+    let r = rate(48_000);
+    let cfg = delay_lines(16, false, 1, 24, 1);
+    let mut de = BitDeinterleaveBlock::new(&cfg, r, &mut VecStorage).unwrap();
+    de.set_param("unit", ParamValue::I64(12)).unwrap();
+    de.check_param("unit", &ParamValue::I64(24)).unwrap();
+    de.set_param("unit", ParamValue::I64(24)).unwrap();
+    assert!(de.check_param("unit", &ParamValue::I64(25)).is_err());
+    assert!(de.set_param("unit", ParamValue::I64(25)).is_err());
+    assert_eq!(de.param("unit").unwrap(), ParamValue::I64(24));
+    assert!(de.set_param("scale", ParamValue::F64(16.0)).is_err());
+}
+
+#[test]
+fn a_change_between_protection_sets_works_in_either_order() {
+    // 2-A at 64 CU to 1-B at 27 CU: 2-A at 27 CU and 1-B at 64 CU are both invalid, so the
+    // first of the two parameters leaves an incomplete combination; the old profile runs on
+    // until the second completes it, then the new one takes the next block (B-depuncture-1).
+    let r = rate(48_000);
+    let mut a = PunctureConfig::default();
+    a.set("profile", ParamValue::Choice(2)).unwrap();
+    a.set("dab_protection", ParamValue::Choice(1)).unwrap(); // 2-A
+    a.set("dab_size", ParamValue::I64(64)).unwrap();
+    let mut b = a;
+    b.set("dab_protection", ParamValue::Choice(4)).unwrap(); // 1-B
+    b.set("dab_size", ParamValue::I64(27)).unwrap();
+    let (pa, pb) = (a.profile().unwrap(), b.profile().unwrap());
+    let steps = [
+        [
+            ("dab_protection", ParamValue::Choice(4)),
+            ("dab_size", ParamValue::I64(27)),
+        ],
+        [
+            ("dab_size", ParamValue::I64(27)),
+            ("dab_protection", ParamValue::Choice(4)),
+        ],
+    ];
+    for (order, step) in steps.iter().enumerate() {
+        let mut rng = Pcg32::new(SEED_RUNTIME, 1 + order as u64);
+        let mut pu = PunctureBlock::new(&a, r, &mut VecStorage).unwrap();
+        let mut de = DepunctureBlock::new(&a, r, &mut VecStorage).unwrap();
+        let v1 = soft(&mut rng, 2 * pa.mother_len());
+        let mut sent = stream(&mut pu, &v1[..pa.mother_len() + 100]);
+        let mut back = stream(&mut de, &sent);
+        let (first, second) = (step[0], step[1]);
+        pu.check_param(first.0, &first.1).unwrap();
+        pu.set_param(first.0, first.1).unwrap();
+        de.set_param(first.0, first.1).unwrap();
+        assert_eq!(pu.param(first.0).unwrap(), first.1);
+        // Still incomplete: the rest of the second block with the old profile.
+        let s = stream(&mut pu, &v1[pa.mother_len() + 100..]);
+        back.extend(stream(&mut de, &s));
+        sent.extend(s);
+        assert_eq!(sent.len(), 2 * pa.coded_len(), "order {order}");
+        pu.set_param(second.0, second.1).unwrap();
+        de.set_param(second.0, second.1).unwrap();
+        let v2 = soft(&mut rng, 2 * pb.mother_len());
+        let s = stream(&mut pu, &v2);
+        assert_eq!(
+            s.len(),
+            2 * pb.coded_len(),
+            "order {order}: the new profile"
+        );
+        back.extend(stream(&mut de, &s));
+        let keep = |p: &sdrk_proto::fec::PatternPuncture| {
+            let mut k = vec![0u8; p.mother_len()];
+            p.depuncture(&vec![1u8; p.coded_len()], &mut k).unwrap();
+            k
+        };
+        let (ka, kb) = (keep(&pa), keep(&pb));
+        let mask = |v: &[f32], k: &[u8]| -> Vec<f32> {
+            v.iter()
+                .enumerate()
+                .map(|(i, &x)| if k[i % k.len()] == 1 { x } else { 0.0 })
+                .collect()
+        };
+        let mut want = mask(&v1, &ka);
+        want.extend(mask(&v2, &kb));
+        assert_eq!(back, want, "order {order}");
+    }
+}
+
+#[test]
+fn a_lost_last_fragment_drops_only_its_own_payload_in_the_descrambler() {
+    // R128: payload A loses its last fragment; B, with another index, restarts the register and
+    // comes out whole, and the Assembler drops A alone.
+    let r = rate(1000);
+    let cfg = AdditiveScrambleConfig::default();
+    let mut s = AdditiveScrambleBlock::new(&cfg, r, &mut VecStorage).unwrap();
+    let mut d = AdditiveDescrambleBlock::new(&cfg, r, &mut VecStorage).unwrap();
+    let mut rng = Pcg32::new(SEED_INVARIANCE, 3);
+    let a: Vec<u8> = (0..600).map(|_| rng.next_u32() as u8).collect();
+    let b: Vec<u8> = (0..600).map(|_| rng.next_u32() as u8).collect();
+    let scramble = |s: &mut AdditiveScrambleBlock<VecStorage>, index, payload: &[u8]| {
+        sdrk_proto::packet::fragments(index, PacketFlags::CRC_OK, payload)
+            .map(|p| {
+                let mut o = [Packet::default(); 1];
+                s.process(&[p.unwrap()], &mut o).unwrap();
+                o[0]
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut sent = scramble(&mut s, 7, &a);
+    assert_eq!(sent.len(), 3);
+    sent.pop();
+    s.reset();
+    sent.extend(scramble(&mut s, 9, &b));
+    let mut asm = sdrk_proto::packet::Assembler::new(vec![0u8; 1152]);
+    let mut joined = Vec::new();
+    for p in &sent {
+        let mut o = [Packet::default(); 1];
+        d.process(core::slice::from_ref(p), &mut o).unwrap();
+        if let Some(j) = asm.push(&o[0]) {
+            joined.push((j.index, j.data.to_vec()));
+        }
+    }
+    assert_eq!(asm.dropped(), 1);
+    assert_eq!(joined, [(9, b)]);
 }
 
 #[test]

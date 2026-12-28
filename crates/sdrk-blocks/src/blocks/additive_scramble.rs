@@ -334,8 +334,10 @@ pub(crate) struct Additive {
     pos: usize,
     /// Whether the register runs in the block (it starts with the first scrambled byte).
     running: bool,
-    /// Whether the last packet had `CONTINUED` (its payload goes on).
-    open: bool,
+    /// The index of the payload in progress: the last packet had `CONTINUED`. A packet with
+    /// another index starts a new payload, so a lost last fragment drops only its own payload
+    /// (R128), as in `sdrk_proto::packet::Assembler`.
+    open: Option<u64>,
 }
 
 impl Additive {
@@ -348,7 +350,7 @@ impl Additive {
             start,
             pos: 0,
             running: false,
-            open: false,
+            open: None,
         })
     }
 
@@ -358,7 +360,7 @@ impl Additive {
 
     pub(crate) fn reset(&mut self) {
         self.restart();
-        self.open = false;
+        self.open = None;
     }
 
     fn restart(&mut self) {
@@ -401,7 +403,7 @@ impl Additive {
 
     /// Scrambles one packet.
     pub(crate) fn packet(&mut self, p: &Packet) -> Result<Packet> {
-        if self.config.restart && self.config.block_bytes == 0 && !self.open {
+        if self.config.restart && self.config.block_bytes == 0 && self.open != Some(p.index) {
             self.restart();
         }
         let mut buf = [0u8; sdrk_proto::MAX_PACKET_BYTES];
@@ -409,7 +411,7 @@ impl Additive {
         let data = buf.get_mut(..len).unwrap_or(&mut []);
         data.copy_from_slice(p.data());
         self.bytes(data);
-        self.open = p.flags.contains(PacketFlags::CONTINUED);
+        self.open = p.flags.contains(PacketFlags::CONTINUED).then_some(p.index);
         Ok(Packet::new(p.index, p.flags, data)?)
     }
 

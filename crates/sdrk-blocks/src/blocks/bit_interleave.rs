@@ -492,7 +492,7 @@ impl BitInterleaveConfig {
 
 /// The format of the quantiser with the full scale `scale` (an integer at least 1).
 fn quantiser(scale: f64) -> Result<SampleFormat> {
-    if !(1.0..=2_147_483_647.0).contains(&scale) || scale.fract() != 0.0 {
+    if !(1.0..=2_147_483_647.0).contains(&scale) || f64::from(scale as u32) != scale {
         return Err(invalid("scale", "the full scale is an integer"));
     }
     formats::RS8

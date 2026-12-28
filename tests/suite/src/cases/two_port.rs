@@ -611,13 +611,24 @@ pub(super) fn extremes_two_port(arena: &mut Arena<'_>) -> Result<(), Failure> {
         bit_exact(g1, g2).is_none() && same_c32_or_nan(g1, g3),
         || fail("add C32 specials differ between implementations"),
     )?;
-    Mul::<C32>::mul(&Scalar, ca, cb, g1)?;
-    Mul::<C32>::mul(&Reference, ca, cb, g2)?;
-    Mul::<C32>::mul(&Sdrk, ca, cb, g3)?;
-    ensure(
-        bit_exact(g1, g2).is_none() && same_c32_or_nan(g1, g3),
-        || fail("mul C32 specials differ between implementations"),
-    )?;
+    // All 64 samples (whole groups of the scalar), then the first 63: seven samples in the
+    // padded last group of the scalar (K-mul-2), whose NaN of the imaginary sum K-mul-1 fixes too.
+    for n in [P, P - 1] {
+        let (a, b) = (
+            ca.get(..n).unwrap_or_default(),
+            cb.get(..n).unwrap_or_default(),
+        );
+        let o1 = g1.get_mut(..n).unwrap_or_default();
+        let o2 = g2.get_mut(..n).unwrap_or_default();
+        let o3 = g3.get_mut(..n).unwrap_or_default();
+        Mul::<C32>::mul(&Scalar, a, b, o1)?;
+        Mul::<C32>::mul(&Reference, a, b, o2)?;
+        Mul::<C32>::mul(&Sdrk, a, b, o3)?;
+        ensure(
+            o1.len() == n && bit_exact(o1, o2).is_none() && same_c32_or_nan(o1, o3),
+            || fail("mul C32 specials differ between implementations"),
+        )?;
+    }
 
     // Silence in, silence out (positive zero).
     ca.fill(C32::ZERO);

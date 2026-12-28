@@ -322,6 +322,10 @@ jobs:
         # Without `-p sdrk-kernels` nothing switches the tables on.
         if: matrix.notables
         run: cargo test -p sdrk-kernels-simd
+      - name: The two-port cases of the suite optimised (the specials of the scalar mul, K-mul-1)
+        # Elsewhere the scalar code of these levels runs the suite unoptimised (`sse2`) or not at
+        # all, and the optimised code can lose the NaN order that the debug build keeps (#437).
+        run: cargo test --profile emulated -p sdrk-suite --features std --test suite_two_port
 
   # Intel SDE on the x86-64 runner: AVX-512 (the runner pool mixes CPUs with and without it)
   # and CPUs below the runner's level for the run-time dispatch.

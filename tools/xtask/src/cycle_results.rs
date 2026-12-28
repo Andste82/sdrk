@@ -217,7 +217,9 @@ fn level_header(level: &str, block_counts: &Value) -> anyhow::Result<Map<String,
 /// and the record of every entry.
 ///
 /// # Errors
-/// A level without a core model.
+/// A level without a core model, or an entry that was not measured in the binary with every
+/// kernel ([`crate::families::Build::All`]): the inliner decides by the whole binary, so the
+/// records come from one build.
 pub fn levels_of(cycles: &Value, branches: Option<&Value>) -> anyhow::Result<Map<String, Value>> {
     let mut out = Map::new();
     let Some(levels) = cycles.as_object() else {
@@ -229,6 +231,15 @@ pub fn levels_of(cycles: &Value, branches: Option<&Value>) -> anyhow::Result<Map
         };
         if entries.contains_key("error") && !entries.values().any(Value::is_object) {
             continue;
+        }
+        for (name, e) in entries {
+            if let Some(binary) = e.get("binary").and_then(Value::as_str)
+                && binary != crate::families::Build::All.name()
+            {
+                bail!(
+                    "{level} {name} was measured in a binary with the kernels of {binary} only; the results take the binary with every kernel (`--all-kernels`)"
+                );
+            }
         }
         let block_counts = entries
             .values()
@@ -1806,6 +1817,18 @@ mod tests {
             old["levels"]["sse2"]["entries"]["a"],
             doc["levels"]["sse2"]["entries"]["a"]
         );
+    }
+
+    #[test]
+    fn records_from_a_small_binary_are_refused() {
+        let doc = |binary: &str| {
+            let mut e = simulated(1.0, 2.0);
+            e["binary"] = json!(binary);
+            json!({ "avx2": { "fir": e } })
+        };
+        assert!(levels_of(&doc("all"), None).is_ok());
+        let e = levels_of(&doc("fir"), None).unwrap_err().to_string();
+        assert!(e.contains("avx2 fir") && e.contains("--all-kernels"), "{e}");
     }
 
     #[test]

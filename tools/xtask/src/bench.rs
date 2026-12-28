@@ -33,6 +33,8 @@ use std::process::{Command, Stdio};
 use anyhow::{Context, anyhow, bail};
 use serde_json::Value;
 
+use crate::families::Build;
+
 /// Calls per measurement in the differential method.
 pub const K: u64 = 16;
 /// Samples per call unless a kernel fixes its own size.
@@ -3009,7 +3011,11 @@ fn encoded_rustflags(flags: &str, root: &Path, cargo_home: Option<&Path>) -> std
     args.join(std::ffi::OsStr::new("\u{1f}"))
 }
 
-fn build(root: &Path, plan: &LevelPlan, refs: &Path) -> anyhow::Result<PathBuf> {
+/// Builds the measurement binary of `plan` with `workloads` and returns its path:
+/// `bin/<directory>/count` beside the output of cargo, one directory per build
+/// ([`Build::directory`]). Cargo keeps the libraries of the builds apart in one target
+/// directory, but writes every binary to the same `release/count`.
+fn build(root: &Path, plan: &LevelPlan, refs: &Path, workloads: &Build) -> anyhow::Result<PathBuf> {
     let target_dir = root.join("benches").join("target").join(plan.level);
     let mut cmd = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
     cmd.current_dir(root.join("benches"))
@@ -3018,9 +3024,7 @@ fn build(root: &Path, plan: &LevelPlan, refs: &Path) -> anyhow::Result<PathBuf> 
     if let Some(target) = plan.target {
         cmd.args(["--target", target]);
     }
-    if plan.runtime_detect {
-        cmd.args(["--features", "std"]);
-    }
+    cmd.args(workloads.cargo_args(plan.runtime_detect));
     // Only the references of benches/refs/build.sh, never a VOLK of the system: the
     // distribution's libvolk is built differently (-O2, LTO, ORC) and gives other counts.
     cmd.env_remove("RUSTFLAGS")
@@ -3039,23 +3043,33 @@ fn build(root: &Path, plan: &LevelPlan, refs: &Path) -> anyhow::Result<PathBuf> 
         );
     }
     println!(
-        "==> building the measurement binary for {}/{}",
-        plan.platform, plan.level
+        "==> building the measurement binary for {}/{} ({})",
+        plan.platform,
+        plan.level,
+        workloads.name()
     );
     let status = cmd.status().context("cannot run cargo")?;
     if !status.success() {
         bail!("building benches/kernels failed");
     }
-    let mut path = target_dir;
+    let mut dir = target_dir;
     if let Some(target) = plan.target {
-        path.push(target);
+        dir.push(target);
     }
-    path.push("release");
-    path.push(if plan.target.is_some_and(|t| t.starts_with("wasm")) {
+    let name = if plan.target.is_some_and(|t| t.starts_with("wasm")) {
         "count.wasm"
     } else {
         "count"
-    });
+    };
+    let output = dir.join("release").join(name);
+    let own = dir.join("bin").join(workloads.directory());
+    std::fs::create_dir_all(&own)?;
+    let path = own.join(name);
+    // Renamed into place: a run that still uses the binary of the build before keeps it.
+    let copy = own.join(format!("{name}.new"));
+    std::fs::copy(&output, &copy)
+        .and_then(|_| std::fs::rename(&copy, &path))
+        .with_context(|| format!("cannot copy {} to {}", output.display(), path.display()))?;
     Ok(path)
 }
 
@@ -3069,13 +3083,19 @@ pub(crate) fn volk_config(dir: PathBuf, text: &str) -> anyhow::Result<PathBuf> {
     Ok(dir)
 }
 
-/// Builds the measurement binary of `plan` and sets up the session of its runs.
+/// Builds the measurement binary of `plan` with `workloads` and sets up the session of its
+/// runs.
 #[allow(
     clippy::large_stack_frames,
     reason = "std::process::Command and the Windows file system calls are large; xtask is a host tool"
 )]
-pub(crate) fn session(root: &Path, plan: &LevelPlan, refs: &Path) -> anyhow::Result<Session> {
-    let binary = build(root, plan, refs)?;
+pub(crate) fn session(
+    root: &Path,
+    plan: &LevelPlan,
+    refs: &Path,
+    workloads: &Build,
+) -> anyhow::Result<Session> {
+    let binary = build(root, plan, refs, workloads)?;
     let scratch = root.join("benches").join("target").join(plan.level);
     std::fs::create_dir_all(&scratch)?;
     let cpuid = match plan.runner {
@@ -3167,6 +3187,7 @@ pub fn branch_profiles(
     platform: &str,
     level: &str,
     kernels: &[String],
+    workloads: &Build,
 ) -> anyhow::Result<Vec<(String, anyhow::Result<EntryBranches>)>> {
     let plan = PLANS
         .iter()
@@ -3183,7 +3204,7 @@ pub fn branch_profiles(
         bail!("the level {level} has no branch simulation (R004: x86-64 builds under Valgrind)");
     }
     let refs = references(root, plan.refs)?;
-    let session = session(root, plan, &refs)?;
+    let session = session(root, plan, &refs, workloads)?;
     let mut out = Vec::new();
     for spec in KERNELS
         .iter()
@@ -3258,6 +3279,7 @@ pub fn profiles(
     level: &str,
     kernels: &[String],
     profiler: Profiler,
+    workloads: &Build,
 ) -> anyhow::Result<Vec<(String, anyhow::Result<EntryProfiles>)>> {
     let plan = PLANS
         .iter()
@@ -3274,7 +3296,7 @@ pub fn profiles(
         ),
     }
     let refs = references(root, plan.refs)?;
-    let session = session(root, plan, &refs)?;
+    let session = session(root, plan, &refs, workloads)?;
     // A level measured against our own build of another level (`avx2-runtime` against `avx2`,
     // information, R008): the other side is the same entry in the binary of that
     // level.
@@ -3284,7 +3306,7 @@ pub fn profiles(
                 .iter()
                 .find(|p| p.platform == platform && p.level == base)
                 .ok_or_else(|| anyhow!("the platform `{platform}` has no level `{base}`"))?;
-            Ok((self::session(root, base_plan, &refs)?, base_plan))
+            Ok((self::session(root, base_plan, &refs, workloads)?, base_plan))
         })
         .transpose()?;
     let mut out = Vec::new();

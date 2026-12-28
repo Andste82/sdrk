@@ -22,6 +22,7 @@ pub mod interp;
 pub mod math;
 pub mod mix;
 pub mod modulate;
+pub mod moving_sum;
 pub mod noise;
 pub mod noise_blank;
 pub mod preemph_limit;

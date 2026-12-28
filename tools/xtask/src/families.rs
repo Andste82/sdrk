@@ -162,6 +162,21 @@ impl Build {
         }
     }
 
+    /// Checks that a binary that says it holds `families` is of this build.
+    ///
+    /// # Errors
+    /// It holds others, or does not say.
+    pub fn require(&self, families: Option<&str>) -> anyhow::Result<()> {
+        if families != Some(&*self.name()) {
+            bail!(
+                "the measurement binary holds the families {}, not {}: another run built it at the same time; run the command again",
+                families.unwrap_or("?"),
+                self.name()
+            );
+        }
+        Ok(())
+    }
+
     /// The directory of the binary under `benches/target/<level>/bin`, so that no build replaces
     /// the binary of another one: `all`, or a digit and two characters from the hash of the
     /// families. Every name has three characters: the path of the binary lies on the stack of
@@ -203,7 +218,7 @@ pub fn check_each(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
             .current_dir(root)
             .args(["check", "--quiet", "--manifest-path"])
             .arg(root.join("benches").join("Cargo.toml"))
-            .args(["-p", "kernels", "--all-targets"])
+            .args(["-p", "kernels", "--lib", "--bins"])
             .args(build.cargo_args(false))
             .status()
             .context("cannot run cargo")?;
@@ -298,6 +313,26 @@ mod tests {
             );
             assert!(LIB.contains(&format!("feature = \"{family}\"")), "{family}");
         }
+    }
+
+    #[test]
+    fn the_binary_states_its_families_and_another_build_is_refused() {
+        let list = LIB
+            .split("built!(\n")
+            .nth(1)
+            .and_then(|t| t.split(')').next())
+            .unwrap();
+        let stated: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
+        let ours: Vec<&str> = FAMILIES.iter().map(|(f, _)| *f).collect();
+        assert_eq!(stated, ours);
+
+        let small = Build::Families(vec!["costas", "qam"]);
+        assert!(small.require(Some("costas+qam")).is_ok());
+        assert!(Build::All.require(Some("all")).is_ok());
+        for other in [Some("all"), Some("qam"), None] {
+            assert!(small.require(other).is_err(), "{other:?}");
+        }
+        assert!(Build::All.require(Some("costas+qam")).is_err());
     }
 
     #[test]

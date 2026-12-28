@@ -2920,7 +2920,8 @@ pub(crate) fn qam_of(name: &str) -> Qam {
     }
 }
 
-#[cfg(test)]
+// Another family can use this module without the entries of its own.
+#[cfg(all(test, feature = "qam"))]
 mod tests {
     use super::super::{Impl, Layout, prepare};
 

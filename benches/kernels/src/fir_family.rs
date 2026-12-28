@@ -1477,7 +1477,8 @@ where
     }
 }
 
-#[cfg(test)]
+// Another family can use this module without the entries of its own.
+#[cfg(all(test, feature = "fir"))]
 mod tests {
     use super::super::{Impl, Layout, prepare};
 

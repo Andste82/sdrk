@@ -57,6 +57,7 @@ mod convert_out;
 mod costas;
 mod decim;
 mod demod;
+mod differential;
 mod dot;
 mod equalize;
 mod fft;

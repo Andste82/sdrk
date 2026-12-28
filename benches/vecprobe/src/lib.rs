@@ -19,6 +19,7 @@ use sdrk_core::kernels::conv::{ConvCode, Viterbi, ViterbiInfo};
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
+use sdrk_core::kernels::differential::{DifferentialDetect, DifferentialState};
 use sdrk_core::kernels::equalize::{Equalize, EqualizeState};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
 use sdrk_core::kernels::filter::{Fir, FirState};
@@ -72,6 +73,7 @@ probe!(halfband_decimate_real__Q15, halfband_decimate_real, HalfbandRealState<Q1
 probe!(real_to_complex__C32, real_to_complex, RealToComplexState<C32, Vec<f32>, Vec<C32>>, f32, C32, Progress);
 probe!(real_to_complex__CQ15, real_to_complex, RealToComplexState<CQ15, Vec<Q15>, Vec<CQ15>>, Q15, CQ15, Progress);
 probe!(channelize__C32, channelize, ChannelizeState<C32, Vec<f32>, Vec<C32>, Vec<C32>>, C32, C32, Progress);
+probe!(differential_detect__C32, differential_detect, DifferentialState<Vec<C32>>, C32, C32, ());
 probe!(noise_blank__C32, noise_blank, NoiseBlankState<C32, Vec<C32>>, C32, C32, ());
 probe!(noise_blank__CQ15, noise_blank, NoiseBlankState<CQ15, Vec<CQ15>>, CQ15, CQ15, ());
 probe!(xcorr_fft__C32, xcorr_fft, XcorrFftState<C32, Vec<C32>, Vec<C32>, Vec<C32>, Vec<C32>>, C32, C32, Progress);

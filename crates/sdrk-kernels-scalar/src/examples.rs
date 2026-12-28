@@ -369,6 +369,26 @@
 //! # Ok::<(), sdrk_core::Error>(())
 //! ```
 //!
+//! # `differential`
+//!
+//! `sdrk_core::kernels::differential::DifferentialDetect`:
+//!
+//! ```
+//! use sdrk_core::{kernels::differential::{DifferentialDetect, DifferentialState}, C32};
+//! use sdrk_kernels_scalar::Scalar;
+//! // Two lanes, each against its own sample of the step before.
+//! let mut state = DifferentialState::new(1, 2, [C32::default(); 2])?;
+//! state.load(&[C32::new(1.0, 0.0), C32::new(0.0, 1.0)])?;
+//! // Lane 0 turns by a quarter turn, lane 1 by a half turn.
+//! let input = [C32::new(0.0, 1.0), C32::new(0.0, -1.0)];
+//! let mut output = [C32::default(); 2];
+//! Scalar.differential_detect(&mut state, &input, &mut output)?;
+//! assert_eq!(output, [C32::new(0.0, 1.0), C32::new(-1.0, 0.0)]);
+//! // One sample is no whole step of two lanes.
+//! assert!(Scalar.differential_detect(&mut state, &input[..1], &mut output[..1]).is_err());
+//! # Ok::<(), sdrk_core::Error>(())
+//! ```
+//!
 //! # `dot`
 //!
 //! `sdrk_core::kernels::dot::Dot`:

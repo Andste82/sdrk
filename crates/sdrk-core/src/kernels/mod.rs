@@ -11,6 +11,7 @@ pub mod convert;
 pub mod costas;
 pub mod decim;
 pub mod demod;
+pub mod differential;
 pub mod dot;
 pub mod equalize;
 pub mod fft;

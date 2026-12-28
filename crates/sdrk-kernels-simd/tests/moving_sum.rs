@@ -158,7 +158,9 @@ where
     Simd: MovingSum<T>,
 {
     let mut rng = Rng::new(SEED + 1);
-    for length in [1, 2, 7, 8, 9, 15, 16, 17, 63, 64, 65, 66, 130, 504] {
+    for length in [
+        1, 2, 7, 8, 9, 15, 16, 17, 23, 24, 25, 63, 64, 65, 66, 130, 504,
+    ] {
         let x: Vec<T> = noise(&mut rng, 21 * length + 1);
         for position in [0, 1, 2, length / 2, length - 1] {
             for segments in [0, 1, 2, 3, 4, 5, 8, 9, 10, 17, 19] {

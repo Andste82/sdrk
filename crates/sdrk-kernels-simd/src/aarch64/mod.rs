@@ -13,6 +13,8 @@ pub(crate) mod convert_out;
 pub(crate) mod demod;
 #[allow(unsafe_code)]
 pub(crate) mod differential;
+#[allow(unsafe_code)]
+pub(crate) mod differential_encode;
 pub(crate) mod dot;
 pub(crate) mod equalize;
 pub(crate) mod fft;

@@ -253,8 +253,8 @@ fn validate_schema_and_backends() {
     // the kernel of the kind `correlate`, and the kind itself in the schema.
     assert!(matches!(backend("xcorr_fft"), "simd" | "scalar"));
     assert!(Engine::schema().contains("\"const\": \"correlate\""));
-    // the kernels of the kinds of OFDM reception, and the kinds in the schema.
-    for kernel in ["differential_detect", "moving_sum"] {
+    // the kernels of OFDM reception and transmission, and the kinds of the reception in the schema.
+    for kernel in ["differential_detect", "differential_encode", "moving_sum"] {
         let want = if sdrk::SIMD_BACKEND { "simd" } else { "scalar" };
         assert_eq!(backend(kernel), want, "{kernel}");
     }

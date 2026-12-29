@@ -10,6 +10,7 @@ pub(crate) mod convert;
 pub(crate) mod convert_out;
 pub(crate) mod demod;
 pub(crate) mod differential;
+pub(crate) mod differential_encode;
 pub(crate) mod dot;
 pub(crate) mod encode;
 pub(crate) mod equalize;

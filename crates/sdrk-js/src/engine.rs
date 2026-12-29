@@ -680,6 +680,7 @@ impl Engine {
             ("deemphasis", F32),
             ("deinterleave", C32),
             ("differential_detect", C32),
+            ("differential_encode", C32),
             ("dot", C32),
             ("dot_real", F32),
             ("duc", C32),

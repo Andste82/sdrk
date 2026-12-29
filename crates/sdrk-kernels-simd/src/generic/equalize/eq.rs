@@ -809,23 +809,12 @@ fn tree2<S: SimdToken>(simd: S, a: Sums<S>) -> f32x4<S> {
 
 // ------------------------------------------------------------------------------- linear path
 
-/// The history part of the working copy of the linear path (zeroed on its own, see [`Work`]).
-struct HistPart {
+/// The storage of the working copy of the linear path, zeroed as one block at the start of a
+/// call (see [`Work`]).
+struct Storage {
     xr: [f32; HIST],
     xi: [f32; HIST],
     mag: [f32; HIST],
-}
-
-impl HistPart {
-    const ZERO: Self = Self {
-        xr: [0.0; HIST],
-        xi: [0.0; HIST],
-        mag: [0.0; HIST],
-    };
-}
-
-/// The weight part of the working copy of the linear path (zeroed on its own, see [`Work`]).
-struct TapPart {
     wr: [f32; PADDED_MAX],
     wi: [f32; PADDED_MAX],
     mask: [u32; PADDED_MAX],
@@ -833,8 +822,11 @@ struct TapPart {
     steps: [f32; RUN],
 }
 
-impl TapPart {
+impl Storage {
     const ZERO: Self = Self {
+        xr: [0.0; HIST],
+        xi: [0.0; HIST],
+        mag: [0.0; HIST],
         wr: [0.0; PADDED_MAX],
         wi: [0.0; PADDED_MAX],
         mask: [0; PADDED_MAX],
@@ -844,10 +836,7 @@ impl TapPart {
 }
 
 /// The working copy of the linear path, all zero at the start of a call (the padding stays
-/// so). Its two parts are zeroed apart: one block of 2816 bytes is a `rep stos` in the C
-/// library's `memset`, which the cycle models count at about 100 cycles per byte, two blocks
-/// below 2048 bytes are vector stores (the composites call the kernel per piece of a few
-/// symbols).
+/// so).
 struct Work<'a> {
     /// The history, newest first: symbol `k` of a run at `RUN - 1 - k`, the history before the
     /// run from `RUN` on.
@@ -866,17 +855,17 @@ struct Work<'a> {
 }
 
 impl<'a> Work<'a> {
-    /// The working copy on the two parts.
-    fn new(h: &'a mut HistPart, t: &'a mut TapPart) -> Self {
+    /// The working copy on its storage.
+    fn new(s: &'a mut Storage) -> Self {
         Self {
-            xr: &mut h.xr,
-            xi: &mut h.xi,
-            wr: &mut t.wr,
-            wi: &mut t.wi,
-            mask: &mut t.mask,
-            mag: &mut h.mag,
-            power: &mut t.power,
-            steps: &mut t.steps,
+            xr: &mut s.xr,
+            xi: &mut s.xi,
+            wr: &mut s.wr,
+            wi: &mut s.wi,
+            mask: &mut s.mask,
+            mag: &mut s.mag,
+            power: &mut s.power,
+            steps: &mut s.steps,
         }
     }
 
@@ -1214,9 +1203,8 @@ fn linear<S: SimdToken, K: Dec>(
     input: &[C32],
     output: &mut [C32],
 ) -> Result<()> {
-    let mut h = HistPart::ZERO;
-    let mut t = TapPart::ZERO;
-    let mut w = Work::new(&mut h, &mut t);
+    let mut storage = Storage::ZERO;
+    let mut w = Work::new(&mut storage);
     w.load(p);
     let result = linear_runs(simd, p, k, &mut w, input, output);
     // The state is written back also after an (internal) error.

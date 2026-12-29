@@ -3346,7 +3346,7 @@ fn short_lanes<S: SimdToken>(_simd: S) -> usize {
 /// loaded as it is) multiplies the sample `r` back, its real and imaginary part broadcast, for all
 /// `L` outputs; the outputs of two samples run together (independent chains), and the parts are
 /// interleaved when they are stored (a factor of whole vectors at a level with FMA keeps the
-/// parts interleaved throughout, [`short_dup`]). Rows ascending, fused on the levels with FMA; the
+/// parts interleaved throughout, [`short_dup`], K-fir_interpolate-3). Rows ascending, fused on the levels with FMA; the
 /// last row of `rem < L` taps adds only to the lanes of its taps (a select), so no output takes a
 /// sample that is not in its window. `hist` (`ceil(N / L)` samples) and `xs` are interleaved `C32`.
 /// The plan of the polyphase state with `down = 1`: first the outputs still pending of the newest
@@ -3374,11 +3374,17 @@ fn short_c32<S: SimdToken>(
 
 /// `count` samples of the short-branch form with vectors `V`: the window of sample `j` ends at
 /// the complex sample `end + j` of `src`, its `L` outputs go to `out[2 L j ..]`. A factor of
-/// whole vectors runs [`short_whole`], any other [`short_run`].
+/// whole vectors runs [`short_whole`] (`dup` the duplicated taps of [`short_dup_taps`], empty
+/// where they are not prepared), any other [`short_run`].
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the short-branch form of one call: its taps in both forms, the window and the outputs"
+)]
 #[inline(always)]
 fn short_any<S: SimdToken, V: Lanes<S>, const FMA: bool>(
     simd: S,
     taps: &[f32],
+    dup: &[f32],
     l: usize,
     src: &[f32],
     end: usize,
@@ -3387,10 +3393,10 @@ fn short_any<S: SimdToken, V: Lanes<S>, const FMA: bool>(
 ) {
     if l.is_multiple_of(V::LEN) {
         match l / V::LEN {
-            1 => short_whole::<S, V, 1, FMA>(simd, taps, l, src, end, count, out),
-            2 => short_whole::<S, V, 2, FMA>(simd, taps, l, src, end, count, out),
-            3 => short_whole::<S, V, 3, FMA>(simd, taps, l, src, end, count, out),
-            _ => short_whole::<S, V, SHORT_COLS, FMA>(simd, taps, l, src, end, count, out),
+            1 => short_whole::<S, V, 1, FMA>(simd, taps, dup, l, src, end, count, out),
+            2 => short_whole::<S, V, 2, FMA>(simd, taps, dup, l, src, end, count, out),
+            3 => short_whole::<S, V, 3, FMA>(simd, taps, dup, l, src, end, count, out),
+            _ => short_whole::<S, V, SHORT_COLS, FMA>(simd, taps, dup, l, src, end, count, out),
         }
         return;
     }
@@ -3417,69 +3423,95 @@ fn short_width(native: usize, l: usize) -> usize {
 /// store whole vectors, without the checks of the general form; `4 / COLS` samples per pass
 /// (independent chains that hide the latency of the multiply-add), each output with two sums
 /// (the first half of the rows and the rest, added at the end: shorter chains of rounded
-/// additions than one sum over all rows). The levels with FMA run [`short_dup`] (interleaved
-/// outputs on duplicated taps), the others [`short_pass`] (the parts apart on the taps in
-/// place): each is the faster one on its levels (K-fir_interpolate-1).
+/// additions than one sum over all rows). Where the duplicated taps are prepared (`dup`, at the
+/// levels with FMA, [`short_dup_taps`]) [`short_dup`] runs (interleaved outputs), else
+/// [`short_pass`] (the parts apart on the taps in place): each is the faster one on its levels
+/// (K-fir_interpolate-3).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the short-branch form of one call: its taps in both forms, the window and the outputs"
+)]
 #[inline(always)]
 fn short_whole<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
     simd: S,
     taps: &[f32],
+    dup: &[f32],
     l: usize,
     src: &[f32],
     end: usize,
     count: usize,
     out: &mut [f32],
 ) {
-    match (COLS, FMA) {
-        (1, true) => short_dup::<S, V, 2, 4, FMA>(simd, taps, l, src, end, count, out),
-        (2, true) => short_dup::<S, V, 4, 2, FMA>(simd, taps, l, src, end, count, out),
-        (3, true) => short_dup::<S, V, 6, 1, FMA>(simd, taps, l, src, end, count, out),
-        (_, true) => short_dup::<S, V, 8, 1, FMA>(simd, taps, l, src, end, count, out),
+    match (COLS, FMA && !dup.is_empty()) {
+        (1, true) => short_dup::<S, V, 2, 4, FMA>(simd, taps.len(), dup, l, src, end, count, out),
+        (2, true) => short_dup::<S, V, 4, 2, FMA>(simd, taps.len(), dup, l, src, end, count, out),
+        (3, true) => short_dup::<S, V, 6, 1, FMA>(simd, taps.len(), dup, l, src, end, count, out),
+        (_, true) => short_dup::<S, V, 8, 1, FMA>(simd, taps.len(), dup, l, src, end, count, out),
         (1, false) => short_pass::<S, V, COLS, 4, FMA>(simd, taps, l, src, end, count, out),
         (2, false) => short_pass::<S, V, COLS, 2, FMA>(simd, taps, l, src, end, count, out),
         (_, false) => short_pass::<S, V, COLS, 1, FMA>(simd, taps, l, src, end, count, out),
     }
 }
 
-/// Floats of the duplicated taps of [`short_dup`]: `2 N` for the longest filter of the
-/// short-branch form (`N` at most `SHORT_MAX_BRANCH L`, `2 L` at most [`SHORT_ONE`]), 8 KiB.
-const SHORT_DUP: usize = SHORT_MAX_BRANCH * SHORT_ONE;
+/// Floats of the duplicated taps of [`short_dup`]: `2 ceil(N / L) L` floats, a filter that
+/// needs more takes [`short_pass`]. 704 bytes, so that the frame of [`short_call`] stays within
+/// the 4 KiB of R061: without them it is 3328 bytes at `avx2`, 2912 at `avx512` and 2048 at
+/// `neon`. They hold the pulse shapers of `psk_mod` and `qam_mod` at 8 samples per symbol (81
+/// taps, 176 floats).
+const SHORT_DUP: usize = 176;
 
-/// [`short_pass`] on interleaved outputs: the taps prepared once per call as duplicated pairs
-/// (`[t, t]` per tap) in a zeroed stack buffer, the complex sample broadcast as a pair, so that
-/// a vector holds the real and imaginary parts of `V::LEN / 2` outputs and is stored as it is
-/// (no interleave before the store). `D = 2 COLS` vectors per sample; every lane takes the
-/// products and sums of [`short_pass`] in the same order, so the bits are the same.
+/// Whether [`short_dup`] runs for `taps` at the factor `l` on the vectors `V`: at a level with
+/// FMA, `L` a multiple of `V::LEN` (other factors run [`short_run`]) and at most [`SHORT_DUP`]
+/// floats of duplicated taps.
+#[inline(always)]
+fn short_dup_fits<S: SimdToken, V: Lanes<S>, const FMA: bool>(taps: &[f32], l: usize) -> bool {
+    FMA && l.is_multiple_of(V::LEN) && 2 * taps.len().div_ceil(l) * l <= SHORT_DUP
+}
+
+/// The duplicated taps of [`short_dup`] into the zeroed `dup`: `[t, t]` per tap, the zero rest
+/// of the last row from the zeroing (`2 ceil(N / L) L` floats, checked by [`short_dup_fits`]).
+#[inline(always)]
+fn short_dup_taps<'a>(taps: &[f32], l: usize, dup: &'a mut [f32; SHORT_DUP]) -> &'a [f32] {
+    let td = dup
+        .get_mut(..2 * taps.len().div_ceil(l) * l)
+        .unwrap_or_default();
+    for (d, &t) in td.chunks_exact_mut(2).zip(taps) {
+        d.fill(t);
+    }
+    td
+}
+
+/// [`short_pass`] on interleaved outputs: the taps as duplicated pairs (`td`, prepared once per
+/// kernel call by [`short_dup_taps`]), the complex sample broadcast as a pair, so that a vector
+/// holds the real and imaginary parts of `V::LEN / 2` outputs and is stored as it is (no
+/// interleave before the store). `D = 2 COLS` vectors per sample; every lane takes the products
+/// and sums of [`short_pass`] in the same order, so the bits are the same.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the short-branch form of one call: its taps, the window and the outputs"
+)]
 #[allow(
     clippy::large_stack_frames,
-    clippy::large_stack_arrays,
-    reason = "the duplicated taps, at most 8 KiB, and the sums in registers"
+    reason = "clippy counts the generic vectors of every instance as 64-byte values; the sums \
+              of an instance are at most 16 vectors of the level, kept in registers"
 )]
 #[inline(always)]
 fn short_dup<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FMA: bool>(
     simd: S,
-    taps: &[f32],
+    n: usize,
+    td: &[f32],
     l: usize,
     src: &[f32],
     end: usize,
     count: usize,
     out: &mut [f32],
 ) {
-    if count == 0 || 2 * l != D * V::LEN {
+    let k = n.div_ceil(l);
+    if count == 0 || 2 * l != D * V::LEN || td.len() != 2 * k * l {
         return;
     }
-    let n = taps.len();
-    let k = n.div_ceil(l);
     let full = n / l;
     let rem = n - full * l;
-    let mut dup = [0.0f32; SHORT_DUP];
-    let Some(td) = dup.get_mut(..2 * k * l) else {
-        return;
-    };
-    for (d, &t) in td.chunks_exact_mut(2).zip(taps) {
-        d.fill(t);
-    }
-    let td: &[f32] = td;
     let zero = V::splat(simd, 0.0);
     let iota = V::from_slice(simd, IOTA.get(..V::LEN).unwrap_or_default());
     let mut masks = [zero.simd_lt(zero); D];
@@ -3714,7 +3746,7 @@ fn short_tail<S: SimdToken, V: Lanes<S>>(
 #[allow(
     clippy::large_stack_frames,
     reason = "clippy adds the buffers of both branches and every temporary; the frame holds the \
-              256-byte window and one 512-byte buffer of outputs"
+              704-byte duplicated taps, the 256-byte window and one 512-byte buffer of outputs"
 )]
 #[inline(always)]
 fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
@@ -3730,6 +3762,14 @@ fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
     let samples = xs.len() / 2;
     let room = out.len() / 2;
     let mut produced = 0;
+    // The duplicated taps once per call, zeroed only where they run.
+    let mut buf: [f32; SHORT_DUP];
+    let dup: &[f32] = if short_dup_fits::<S, V, FMA>(taps, l) {
+        buf = [0.0; SHORT_DUP];
+        short_dup_taps(taps, l, &mut buf)
+    } else {
+        &[]
+    };
     // The outputs still pending of the newest sample of the history (its window is the whole
     // history).
     if q < 0 {
@@ -3740,6 +3780,7 @@ fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
         short_any::<S, V, FMA>(
             simd,
             taps,
+            dup,
             l,
             hist,
             k - 1,
@@ -3774,8 +3815,8 @@ fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
         .unwrap_or_default();
     let (o_head, o_rest) = dst.split_at_mut(2 * head * l);
     let src_head = stitched.get(..2 * (k + head)).unwrap_or_default();
-    short_any::<S, V, FMA>(simd, taps, l, src_head, k, head, o_head);
-    short_any::<S, V, FMA>(simd, taps, l, xs, head, whole - head, o_rest);
+    short_any::<S, V, FMA>(simd, taps, dup, l, src_head, k, head, o_head);
+    short_any::<S, V, FMA>(simd, taps, dup, l, xs, head, whole - head, o_rest);
     produced += whole * l;
     // One more sample with room for only some of its outputs.
     let part = room - produced;
@@ -3790,6 +3831,7 @@ fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
         short_any::<S, V, FMA>(
             simd,
             taps,
+            dup,
             l,
             src,
             end,

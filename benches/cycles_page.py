@@ -40,7 +40,7 @@ the wasm compiled ahead of time by Cranelift, on the models of `avx2`.
   `own (information)`.
 - Justification: why a row is light blue or why a red row is let through: the `slower_because`
   text with its kind as the label, then the `accuracy_trade`, `contract_trade`, `waiver`,
-  `accuracy_waiver` and `cycle_waiver` texts of `benches/limits.json` for the entry and level, the
+  `accuracy_waiver`, `accuracy_unfused` and `cycle_waiver` texts of `benches/limits.json` for the entry and level, the
   head shown, the full text on a click. The `info_reason` of an `info` entry is not shown: the
   status says that the row is information.
 
@@ -284,7 +284,8 @@ LEVEL_ORDER = [PROXY] + [lvl for _, lvl in LEVELS if lvl != PROXY]
 # The texts of benches/limits.json that justify a row, in the order shown: why it is light blue or
 # why a red row is let through. The `info_reason` of an `info` entry is not shown.
 REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
-           ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
+           ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"),
+           ("accuracy_unfused", "accuracy unfused"), ("cycle_waiver", "cycle waiver")]
 RELEASE, LITTLE = 1.10, 0.80
 # The kinds of a `slower_because` text ("<kind>: <text>"): why we are slower than the opponent.
 SLOWER_KINDS = ("more work", "more accurate", "more robust")

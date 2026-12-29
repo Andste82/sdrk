@@ -162,18 +162,19 @@ pub struct Lcg {
     pub skip: u32,
 }
 
-/// The order in which [`SubcarrierDemapConfig`] gives the `K` active carriers.
+/// The order in which [`SubcarrierDemapConfig`] gives and
+/// [`SubcarrierMapConfig`](crate::SubcarrierMapConfig) takes the `K` active carriers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum Permutation<'a> {
     /// The order of the ranges.
     #[default]
     None,
-    /// Output `i` is the active carrier `table[i]`, numbered from 0 in the order of the ranges.
+    /// Value `i` is the active carrier `table[i]`, numbered from 0 in the order of the ranges.
     Table(&'a [u16]),
     /// A linear congruential recursion.
     Lcg(Lcg),
-    /// Output `i` is the active carrier whose number has the bits of `i` in reverse order.
+    /// Value `i` is the active carrier whose number has the bits of `i` in reverse order.
     BitReverse,
 }
 
@@ -308,6 +309,17 @@ impl<'a> SubcarrierDemapConfig<'a> {
         Ok(k)
     }
 
+    /// [`SubcarrierDemapConfig::carriers`] for the lanes of a transform, whose size is checked: an
+    /// lcg for another width is `InvalidParameter` of `permutation`.
+    pub(crate) fn carriers_of_fft(&self, fft_size: usize) -> Result<usize> {
+        match self.carriers(fft_size) {
+            Err(Error::InvalidParameter { name: WIDTH, .. }) => {
+                invalid("permutation", "the modulus of the lcg is the fft size")
+            }
+            other => other,
+        }
+    }
+
     /// Writes the lanes of the outputs `0 .. K` into `table`, which has `K` entries. The
     /// permutation has been checked where the caller relies on it.
     fn fill(&self, w: i32, table: &mut [u16]) {
@@ -371,7 +383,7 @@ impl<'a> SubcarrierDemapConfig<'a> {
     }
 
     /// Computes the table of the lanes and checks that it names every active carrier once.
-    fn table(&self, width: usize, table: &mut [u16]) -> Result<()> {
+    pub(crate) fn table(&self, width: usize, table: &mut [u16]) -> Result<()> {
         let k = self.carriers(width)?;
         let w = self.check_ranges(width)?;
         if table.len() != k {

@@ -45,25 +45,26 @@ use sdrk_blocks::{
     FftBlock, FftConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig,
     FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig,
     FmStereoRdsModBlock, FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig,
-    FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FskDemodBlock, FskDemodConfig,
-    FskModBlock, FskModConfig, HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock,
-    HdlcEncodeConfig, ImagPartBlock, InterpolateConfig, IqOffsetBlock, IqOffsetConfig,
-    MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
-    MulBlock, MulRealBlock, Mutability, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
-    NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseRealBlock, OokDemodBlock, OokDemodConfig,
-    OokModBlock, OokModConfig, ParamKind, ParamShape, ParamValue, PortType, PreemphLimitBlock,
-    PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PulseKeyBlock,
-    PulseKeyConfig, QamAcquireBlock, QamAcquireConfig, QamDemodConfig, QamFrameDecodeBlock,
-    QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModConfig, QuadDemodConfig,
-    RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock,
-    RdsEncodeConfig, RealPartBlock, ResampleBlock, ResampleConfig, ResampleRealBlock, RotateConfig,
-    ScaleBlock, ScaleConfig, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
-    SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock, SpectrumConfig,
-    SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig,
-    StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
-    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SymbolDemapBlock, SymbolDemapConfig,
-    SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolSyncBlock, SymbolSyncConfig,
-    Ted, ToComplexBlock, ToLanesBlock, ToLanesConfig, all_descriptions,
+    FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FromLanesBlock, FromLanesConfig,
+    FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig, HdlcDecodeBlock, HdlcDecodeConfig,
+    HdlcEncodeBlock, HdlcEncodeConfig, IfftBlock, IfftConfig, ImagPartBlock, InterpolateConfig,
+    IqOffsetBlock, IqOffsetConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig,
+    MorseEncodeBlock, MorseEncodeConfig, MulBlock, MulRealBlock, Mutability, NcoBlock, NcoConfig,
+    NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseRealBlock,
+    OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamShape, ParamValue,
+    PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
+    PskModConfig, PulseKeyBlock, PulseKeyConfig, QamAcquireBlock, QamAcquireConfig, QamDemodConfig,
+    QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig,
+    QamModConfig, QuadDemodConfig, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig,
+    RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, ResampleBlock, ResampleConfig,
+    ResampleRealBlock, RotateConfig, ScaleBlock, ScaleConfig, SensorDecodeBlock,
+    SensorDecodeConfig, SensorEncodeBlock, SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig,
+    SpectrumBlock, SpectrumConfig, SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig,
+    SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig,
+    SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock,
+    SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
+    SymbolMapBlock, SymbolMapConfig, SymbolSyncBlock, SymbolSyncConfig, Ted, ToComplexBlock,
+    ToLanesBlock, ToLanesConfig, all_descriptions,
 };
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{
@@ -91,8 +92,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 98);
-    assert_eq!(all_descriptions().len(), 98);
+    assert_eq!(kinds.len(), 101);
+    assert_eq!(all_descriptions().len(), 101);
     for kind in [
         "convert",
         "convert_out",
@@ -164,6 +165,9 @@ fn every_kind_is_described_once() {
         "differential_demod",
         "subcarrier_demap",
         "ofdm_demod",
+        "subcarrier_map",
+        "ifft",
+        "from_lanes",
         "moving_sum",
         "band_pulse_detect",
         "adsb_parse",
@@ -436,6 +440,13 @@ fn config_defaults_match_the_descriptions() {
         &[],
     );
     defaults_match("ofdm_demod", |n| OfdmDemodConfig::default().get(n), &[]);
+    defaults_match(
+        "subcarrier_map",
+        |n| SubcarrierMapConfig::default().get(n),
+        &[],
+    );
+    defaults_match("ifft", |n| IfftConfig::default().get(n), &[]);
+    defaults_match("from_lanes", |n| FromLanesConfig::default().get(n), &[]);
     defaults_match("moving_sum", |n| MovingSumConfig::default().get(n), &[]);
     defaults_match(
         "subcarrier_demap",
@@ -622,6 +633,9 @@ fn configs_accept_every_described_parameter() {
     round_trip!("differential_demod", DifferentialDemodConfig);
     round_trip!("subcarrier_demap", SubcarrierDemapConfig<'_>);
     round_trip!("ofdm_demod", OfdmDemodConfig<'_>);
+    round_trip!("subcarrier_map", SubcarrierMapConfig<'_>);
+    round_trip!("ifft", IfftConfig);
+    round_trip!("from_lanes", FromLanesConfig<'_>);
     round_trip!("moving_sum", MovingSumConfig);
     round_trip!("band_pulse_detect", BandPulseDetectConfig);
     round_trip!("adsb_parse", AdsbParseConfig);
@@ -1050,6 +1064,18 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params(
         "ofdm_demod",
         &mut OfdmDemodBlock::new(&dab::ofdm_demod(), rate(2_048_000), &mut s).unwrap(),
+    );
+    check_block_params(
+        "subcarrier_map",
+        &mut SubcarrierMapBlock::new(&dab::subcarrier_map(), &mut s).unwrap(),
+    );
+    check_block_params(
+        "ifft",
+        &mut IfftBlock::new(&IfftConfig::default(), 16, &mut s).unwrap(),
+    );
+    check_block_params(
+        "from_lanes",
+        &mut FromLanesBlock::new(&dab::from_lanes(), &mut s).unwrap(),
     );
     let sum = MovingSumConfig {
         length: 504,

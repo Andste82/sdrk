@@ -13,7 +13,8 @@ use crate::error::{Error, Result};
 use crate::ports::{Lanes, LanesMut, LanesRef};
 use crate::storage::{Plan, Storage};
 
-const SCALE_OPTIONS: &[&str] = &["none", "unitary", "inverse"];
+/// The names of the `scale` choice of `fft` and `ifft`, in index order.
+pub(crate) const SCALE_OPTIONS: &[&str] = &["none", "unitary", "inverse"];
 
 /// The `scale` parameter.
 pub(crate) const SCALE_PARAM: ParamDesc = ParamDesc {
@@ -72,7 +73,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
     required: &[],
 };
 
-/// The factor of the output of [`FftBlock`], rounded once to `f32`.
+/// The factor of the output of [`FftBlock`] and [`IfftBlock`](crate::IfftBlock) against the plain
+/// sum of the transform, rounded once to `f32`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
 pub enum FftScaling {
@@ -83,6 +85,25 @@ pub enum FftScaling {
     Unitary,
     /// `1 / N`.
     Inverse,
+}
+
+impl FftScaling {
+    /// The index of the factor in the choice `scale`.
+    pub(crate) const fn index(self) -> u16 {
+        match self {
+            Self::None => 0,
+            Self::Unitary => 1,
+            Self::Inverse => 2,
+        }
+    }
+
+    pub(crate) const fn from_index(i: u16) -> Self {
+        match i {
+            1 => Self::Unitary,
+            2 => Self::Inverse,
+            _ => Self::None,
+        }
+    }
 }
 
 /// Configuration of [`FftBlock`].
@@ -110,13 +131,7 @@ impl FftConfig {
         p.check(&value)?;
         match p.name {
             "shift" => self.shift = value.as_bool()?,
-            "scale" => {
-                self.scale = match value.as_choice()? {
-                    1 => FftScaling::Unitary,
-                    2 => FftScaling::Inverse,
-                    _ => FftScaling::None,
-                };
-            }
+            "scale" => self.scale = FftScaling::from_index(value.as_choice()?),
             _ => return unknown(),
         }
         Ok(())
@@ -129,11 +144,7 @@ impl FftConfig {
     pub fn get(&self, name: &str) -> Result<ParamValue> {
         match name {
             "shift" => Ok(ParamValue::Bool(self.shift)),
-            "scale" => Ok(ParamValue::Choice(match self.scale {
-                FftScaling::None => 0,
-                FftScaling::Unitary => 1,
-                FftScaling::Inverse => 2,
-            })),
+            "scale" => Ok(ParamValue::Choice(self.scale.index())),
             _ => unknown(),
         }
     }
@@ -174,7 +185,7 @@ impl<S: Storage> core::fmt::Debug for FftBlock<S> {
 }
 
 /// `InvalidParameter` of `width` unless `width` is a size of the transform.
-fn check_width(width: usize) -> Result<()> {
+pub(crate) fn check_width(width: usize) -> Result<()> {
     if width.is_power_of_two() && (16..=65_536).contains(&width) {
         Ok(())
     } else {
@@ -183,6 +194,65 @@ fn check_width(width: usize) -> Result<()> {
             reason: "fft needs a lane stream whose width is a power of two from 16 to 65536",
         })
     }
+}
+
+/// One transform of `plan` per step of `input`, for as many steps as `output` holds. With `shift`
+/// the carriers, the output of the forward and the input of the inverse transform, are in ascending
+/// order. `factor` multiplies the output of the kernel.
+#[inline]
+pub(crate) fn transform_steps<Tw: AsRef<[C32]>>(
+    plan: &FftPlan<C32, Tw>,
+    direction: Direction,
+    shift: bool,
+    factor: Option<f32>,
+    input: LanesRef<'_, C32>,
+    mut output: LanesMut<'_, C32>,
+) -> Result<Progress> {
+    let n = plan.len();
+    for got in [input.width(), output.width()] {
+        if got != n {
+            return Err(Error::Core(sdrk_core::Error::LengthMismatch {
+                expected: n,
+                got,
+            }));
+        }
+    }
+    let steps = input.steps().min(output.steps());
+    for (i, (x, &tag)) in input
+        .data()
+        .chunks_exact(n)
+        .zip(input.tags())
+        .take(steps)
+        .enumerate()
+    {
+        let Some((step, out_tag)) = output.step_and_tag_mut(i) else {
+            break;
+        };
+        *out_tag = tag;
+        step.copy_from_slice(x);
+        if shift && direction == Direction::Inverse {
+            swap_halves(step);
+        }
+        Sdrk.fft(plan, step, direction, Scaling::Default)?;
+        if shift && direction == Direction::Forward {
+            swap_halves(step);
+        }
+        if let Some(factor) = factor {
+            for v in step {
+                *v = C32::new(v.re * factor, v.im * factor);
+            }
+        }
+    }
+    Ok(Progress {
+        consumed: steps,
+        produced: steps,
+    })
+}
+
+/// Exchanges the carriers from 0 on and the negative ones, in either direction.
+fn swap_halves(step: &mut [C32]) {
+    let (low, high) = step.split_at_mut(step.len() / 2);
+    low.swap_with_slice(high);
 }
 
 impl<S: Storage> FftBlock<S> {
@@ -230,48 +300,15 @@ impl<S: Storage> Block for FftBlock<S> {
         &DESCRIPTION
     }
 
-    fn process(
-        &mut self,
-        input: LanesRef<'_, C32>,
-        mut output: LanesMut<'_, C32>,
-    ) -> Result<Progress> {
-        let n = self.plan.len();
-        for got in [input.width(), output.width()] {
-            if got != n {
-                return Err(Error::Core(sdrk_core::Error::LengthMismatch {
-                    expected: n,
-                    got,
-                }));
-            }
-        }
-        let steps = input.steps().min(output.steps());
-        for (i, (x, &tag)) in input
-            .data()
-            .chunks_exact(n)
-            .zip(input.tags())
-            .take(steps)
-            .enumerate()
-        {
-            let Some((step, out_tag)) = output.step_and_tag_mut(i) else {
-                break;
-            };
-            *out_tag = tag;
-            step.copy_from_slice(x);
-            Sdrk.fft(&self.plan, step, Direction::Forward, Scaling::Default)?;
-            if self.config.shift {
-                let (low, high) = step.split_at_mut(n / 2);
-                low.swap_with_slice(high);
-            }
-            if let Some(factor) = self.factor {
-                for v in step {
-                    *v = C32::new(v.re * factor, v.im * factor);
-                }
-            }
-        }
-        Ok(Progress {
-            consumed: steps,
-            produced: steps,
-        })
+    fn process(&mut self, input: LanesRef<'_, C32>, output: LanesMut<'_, C32>) -> Result<Progress> {
+        transform_steps(
+            &self.plan,
+            Direction::Forward,
+            self.config.shift,
+            self.factor,
+            input,
+            output,
+        )
     }
 
     fn timing(&self) -> BlockTiming {

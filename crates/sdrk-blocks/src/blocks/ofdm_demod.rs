@@ -235,14 +235,7 @@ impl OfdmDemodConfig<'_> {
 
     /// The active carriers of a symbol.
     fn active(&self) -> Result<usize> {
-        match self.carriers().carriers(self.to_lanes.fft_size) {
-            // The width is the checked fft size; only the lcg asks for another.
-            Err(Error::InvalidParameter { name: "width", .. }) => Err(Error::InvalidParameter {
-                name: "permutation",
-                reason: "the modulus of the lcg is the fft size",
-            }),
-            other => other,
-        }
+        self.carriers().carriers_of_fft(self.to_lanes.fft_size)
     }
 
     /// Soft bits per symbol.

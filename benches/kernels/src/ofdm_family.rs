@@ -5,7 +5,7 @@
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
-//! | `differential_detect` | facade, lanes of width 2048, lag 1 | VOLK `volk_32fc_x2_multiply_conjugate_32fc` without fused operations, its fused code as information; KFR `a * cconj(b)` where that code is below the level | one output value |
+//! | `differential_detect` | facade, lanes of width 2048, lag 1 | VOLK `volk_32fc_x2_multiply_conjugate_32fc` as VOLK dispatches it, fused at `avx2` and `neon`, its code without fused operations as information; KFR `a * cconj(b)` where that code is below the level | one output value |
 //! | `moving_sum`, `moving_sum_c32` | facade, `L` 2656 of `f32`, `L` 504 of `C32`, the sum of every sample | GNU Radio `moving_average_ff` and `moving_average_cc` | one output |
 //! | `differential_encode` | facade, lanes of width 2048 | VOLK `volk_32fc_x2_multiply_32fc` as VOLK dispatches it, fused at `avx2` and `neon`, its code without fused operations as information; KFR `a * b` where VOLK's code is below the level | one output value |
 //! | `<entry>_scalar` | `Scalar` | VOLK's `generic` protokernel; the same GNU Radio code | as the entry |

@@ -809,12 +809,23 @@ fn tree2<S: SimdToken>(simd: S, a: Sums<S>) -> f32x4<S> {
 
 // ------------------------------------------------------------------------------- linear path
 
-/// The storage of the working copy of the linear path, zeroed as one block at the start of a
-/// call (see [`Work`]).
-struct Storage {
+/// The history part of the working copy of the linear path (zeroed on its own, see [`Work`]).
+struct HistPart {
     xr: [f32; HIST],
     xi: [f32; HIST],
     mag: [f32; HIST],
+}
+
+impl HistPart {
+    const ZERO: Self = Self {
+        xr: [0.0; HIST],
+        xi: [0.0; HIST],
+        mag: [0.0; HIST],
+    };
+}
+
+/// The weight part of the working copy of the linear path (zeroed on its own, see [`Work`]).
+struct TapPart {
     wr: [f32; PADDED_MAX],
     wi: [f32; PADDED_MAX],
     mask: [u32; PADDED_MAX],
@@ -822,11 +833,8 @@ struct Storage {
     steps: [f32; RUN],
 }
 
-impl Storage {
+impl TapPart {
     const ZERO: Self = Self {
-        xr: [0.0; HIST],
-        xi: [0.0; HIST],
-        mag: [0.0; HIST],
         wr: [0.0; PADDED_MAX],
         wi: [0.0; PADDED_MAX],
         mask: [0; PADDED_MAX],
@@ -836,7 +844,11 @@ impl Storage {
 }
 
 /// The working copy of the linear path, all zero at the start of a call (the padding stays
-/// so).
+/// so). Its two parts are zeroed apart (K-equalize-19): one block of 2816 bytes, no longer the
+/// `rep stos` it compiled to before #397, was up to 2.9 % slower at `sse4.2` on `skylake`
+/// (`equalize_qam64` 136.04 -> 140.03 cycles per sample, CI run 52422643567) and 1.6 % at
+/// `avx512` on `sapphirerapids` (`equalize_qam1024` 96.89 -> 98.41), though up to 5.3 % faster
+/// at `neon` and 4.4 % at `simd128`.
 struct Work<'a> {
     /// The history, newest first: symbol `k` of a run at `RUN - 1 - k`, the history before the
     /// run from `RUN` on.
@@ -855,17 +867,17 @@ struct Work<'a> {
 }
 
 impl<'a> Work<'a> {
-    /// The working copy on its storage.
-    fn new(s: &'a mut Storage) -> Self {
+    /// The working copy on the two parts.
+    fn new(h: &'a mut HistPart, t: &'a mut TapPart) -> Self {
         Self {
-            xr: &mut s.xr,
-            xi: &mut s.xi,
-            wr: &mut s.wr,
-            wi: &mut s.wi,
-            mask: &mut s.mask,
-            mag: &mut s.mag,
-            power: &mut s.power,
-            steps: &mut s.steps,
+            xr: &mut h.xr,
+            xi: &mut h.xi,
+            wr: &mut t.wr,
+            wi: &mut t.wi,
+            mask: &mut t.mask,
+            mag: &mut h.mag,
+            power: &mut t.power,
+            steps: &mut t.steps,
         }
     }
 
@@ -1203,8 +1215,9 @@ fn linear<S: SimdToken, K: Dec>(
     input: &[C32],
     output: &mut [C32],
 ) -> Result<()> {
-    let mut storage = Storage::ZERO;
-    let mut w = Work::new(&mut storage);
+    let mut h = HistPart::ZERO;
+    let mut t = TapPart::ZERO;
+    let mut w = Work::new(&mut h, &mut t);
     w.load(p);
     let result = linear_runs(simd, p, k, &mut w, input, output);
     // The state is written back also after an (internal) error.

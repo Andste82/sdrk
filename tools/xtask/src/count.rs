@@ -70,6 +70,12 @@ pub struct Limit {
     pub waiver: Option<String>,
     /// The same for an accuracy more than [`SNR_MARGIN_DB`] below the comparison.
     pub accuracy_waiver: Option<String>,
+    /// The contract of the kernel forbids fused operations for the sake of equal bits on every
+    /// level, and the comparison fuses (R026): the text names that decision (`K-<kernel>-<n>`).
+    /// The accuracy may then lie up to [`crate::cycle_gate::UNFUSED_MARGIN_DB`] below the
+    /// comparison while ours is at least [`crate::cycle_gate::UNFUSED_FLOOR_DB`]. It is no waiver:
+    /// nothing is left to do.
+    pub accuracy_unfused: Option<String>,
     /// The accuracy trade of the cycle gate (`cargo xtask check cycles`, R023): a `release`
     /// entry above the release limit in cycles stays `release` while its SNR is at least
     /// [`crate::cycle_gate::TRADE_DB`] above the comparison's and its ratio within the `dev`
@@ -133,6 +139,7 @@ impl Limit {
             info_reason: None,
             waiver: None,
             accuracy_waiver: None,
+            accuracy_unfused: None,
             accuracy_trade: None,
             contract_trade: None,
             slower_because: None,
@@ -186,7 +193,7 @@ fn check_unequal(
 }
 
 /// The accuracy of an entry (R026): `"accuracy"` is `"judged"` or `"reported"`, only on an `info`
-/// entry; an `accuracy_waiver` or an `accuracy_trade` on an `info` entry needs `"judged"`, since
+/// entry; an `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade` on an `info` entry needs `"judged"`, since
 /// only a judged accuracy has something to waive or trade.
 fn check_accuracy(
     kernel: &str,
@@ -210,7 +217,7 @@ fn check_accuracy(
             "limits.json: `{kernel}.{level}`: `accuracy` is only for an `info` entry; the accuracy of a `release` or `dev` entry is always judged (R026)"
         ),
         (Status::Info, None | Some(Accuracy::Reported)) if waived_or_traded => bail!(
-            "limits.json: `{kernel}.{level}`: an `info` entry has an `accuracy_waiver` or an `accuracy_trade` only with `\"accuracy\": \"judged\"`: an accuracy that is not judged has nothing to waive or trade (R026)"
+            "limits.json: `{kernel}.{level}`: an `info` entry has an `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade` only with `\"accuracy\": \"judged\"`: an accuracy that is not judged has nothing to waive or trade (R026)"
         ),
         _ => Ok(accuracy),
     }
@@ -227,7 +234,7 @@ pub struct Limits {
 impl Limits {
     /// Parses the file: `{ "_limits": { "release": 1.10, ... }, "<kernel>": { "<level>": {
     /// "status": "release" | "dev" | "info", "info_reason": "<text>", "waiver": "<text>",
-    /// "accuracy_waiver": "<text>",
+    /// "accuracy_waiver": "<text>", "accuracy_unfused": "<text>",
     /// "accuracy_trade": "<text>", "contract_trade": "<text>", "slower_because": "<kind>: <text>",
     /// "unequal": "<text>", "accuracy": "judged" | "reported" } } }`.
     /// Other keys starting with `_` are comments.
@@ -237,7 +244,7 @@ impl Limits {
     /// without an `info_reason` or with a `waiver`, or an `info_reason` on a `release` or `dev`
     /// entry; an `unequal` mark on an `info` entry or without a text (R007); an
     /// `accuracy` other than `judged` or `reported`, on a `release` or `dev` entry, or an
-    /// `accuracy_waiver` or `accuracy_trade` on an `info` entry without `"accuracy": "judged"`
+    /// `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade` on an `info` entry without `"accuracy": "judged"`
     /// (R026).
     #[allow(
         clippy::large_stack_frames,
@@ -303,12 +310,15 @@ impl Limits {
                 check_unequal(kernel, level, status, unequal.as_deref())?;
                 let (accuracy_waiver, accuracy_trade) =
                     (text("accuracy_waiver"), text("accuracy_trade"));
+                let accuracy_unfused = text("accuracy_unfused");
                 let accuracy = check_accuracy(
                     kernel,
                     level,
                     status,
                     entry.get("accuracy"),
-                    accuracy_waiver.is_some() || accuracy_trade.is_some(),
+                    accuracy_waiver.is_some()
+                        || accuracy_unfused.is_some()
+                        || accuracy_trade.is_some(),
                 )?;
                 per_level.insert(
                     level.clone(),
@@ -317,6 +327,7 @@ impl Limits {
                         info_reason,
                         waiver,
                         accuracy_waiver,
+                        accuracy_unfused,
                         accuracy_trade,
                         contract_trade: text("contract_trade"),
                         slower_because: text("slower_because"),

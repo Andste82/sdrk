@@ -105,16 +105,16 @@ pub fn ours(function: &str) -> bool {
 pub const KNOWN: &[(&str, u64)] = &[
     (
         "sdrk_suite::cases::halfband_backend::backend_vs_scalar_real_to_complex",
-        9088,
+        9072,
     ),
     (
         "sdrk_suite::cases::halfband::block_halfband_decimate_alias",
-        9040,
+        9008,
     ),
     ("sdrk_suite::cases::squelch::extremes_squelch", 8944),
     (
         "sdrk_suite::cases::halfband_backend::backend_vs_scalar_halfband",
-        8608,
+        8440,
     ),
     (
         "sdrk_testkit::invariance::run_pass::<f32, num_complex::Complex<f32>, core::result::Result<sdrk_core::kernels::halfband::RealToComplexState<num_complex::Complex<f32>, &[f32], [num_complex::Complex<f32>; 62]>, sdrk_core::error::Error>, sdrk_suite::cases::halfband_backend::backend_vs_scalar_real_to_complex::{closure#6}>",
@@ -125,15 +125,100 @@ pub const KNOWN: &[(&str, u64)] = &[
         8152,
     ),
     (
+        "<sdrk_pipeline::node::StreamNode<sdrk_blocks::blocks::real_to_iq::RealToIqBlock<num_complex::Complex<f32>, sdrk_pipeline::storage::VecStorage>> as sdrk_pipeline::node::Node>::process",
+        8104,
+    ),
+    (
         "<sdrk_blocks::blocks::real_to_iq::RealToIqBlock<num_complex::Complex<f32>, sdrk_blocks::storage::ArenaStorage> as sdrk_blocks::block::Block>::process",
-        8064,
+        8096,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimate<num_complex::Complex<f32>>>::halfband_decimate<[f32; 23], [num_complex::Complex<f32>; 22]>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        8040,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimate<num_complex::Complex<f32>>>::halfband_decimate<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        8040,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<num_complex::Complex<f32>>>::real_to_complex<[f32; 23], [num_complex::Complex<f32>; 22]>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        8040,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<num_complex::Complex<f32>>>::real_to_complex<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        8040,
     ),
     (
         "<sdrk_blocks::blocks::halfband_decimate::HalfbandDecimateBlock<num_complex::Complex<f32>, sdrk_blocks::storage::ArenaStorage> as sdrk_blocks::block::Block>::process",
+        8024,
+    ),
+    (
+        "<sdrk_pipeline::node::StreamNode<sdrk_blocks::blocks::halfband_decimate::HalfbandDecimateBlock<num_complex::Complex<f32>, sdrk_pipeline::storage::VecStorage>> as sdrk_pipeline::node::Node>::process",
+        8024,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<num_complex::Complex<f32>>>::real_to_complex<[f32; 23], [num_complex::Complex<f32>; 22]>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
         8008,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<num_complex::Complex<f32>>>::real_to_complex<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        8008,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimate<num_complex::Complex<f32>>>::halfband_decimate<[f32; 23], [num_complex::Complex<f32>; 22]>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7976,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimate<num_complex::Complex<f32>>>::halfband_decimate<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7976,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<num_complex::Complex<f32>>>::real_to_complex<[f32; 23], [num_complex::Complex<f32>; 22]>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7976,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<num_complex::Complex<f32>>>::real_to_complex<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7976,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<f32>>::halfband_decimate_real<[f32; 23], [f32; 22]>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7944,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<f32>>::halfband_decimate_real<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[f32]>>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7944,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimate<num_complex::Complex<f32>>>::halfband_decimate<[f32; 23], [num_complex::Complex<f32>; 22]>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7944,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimate<num_complex::Complex<f32>>>::halfband_decimate<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7944,
+    ),
+    (
+        "<sdrk_pipeline::node::StreamNode<sdrk_blocks::blocks::halfband_decimate::HalfbandDecimateRealBlock<f32, sdrk_pipeline::storage::VecStorage>> as sdrk_pipeline::node::Node>::process",
+        7944,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<f32>>::halfband_decimate_real<[f32; 23], [f32; 22]>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7896,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<f32>>::halfband_decimate_real<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[f32]>>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7896,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<f32>>::halfband_decimate_real<[f32; 23], [f32; 22]>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7864,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<f32>>::halfband_decimate_real<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[f32]>>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        7864,
     ),
     ("sdrk_suite::cases::dot_complex_equalize::eq_agree", 6544),
     ("sdrk_suite::cases::receive::extremes_rx_kernels", 6496),
+    ("sdrk_suite::cases::backend::backend_vs_scalar_fir", 5880),
     (
         "sdrk_suite::cases::noise_reduction::extremes_noise_reduction",
         5856,
@@ -142,23 +227,102 @@ pub const KNOWN: &[(&str, u64)] = &[
         "sdrk_suite::cases::dot_complex_equalize::equalize_c32",
         5248,
     ),
-    ("sdrk_suite::cases::backend::backend_vs_scalar_fir", 5072),
     (
-        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<&[f32], &mut [f32], &mut [f32]>",
-        4976,
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::xcorr::XcorrFft<num_complex::Complex<f32>>>::xcorr_fft<&mut [num_complex::Complex<f32>], &mut [num_complex::Complex<f32>], &mut [num_complex::Complex<f32>], &mut [num_complex::Complex<f32>]>::{closure#3}, core::result::Result<sdrk_core::timing::Progress, sdrk_core::error::Error>>",
+        4920,
     ),
     (
-        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<&[f32], &mut [f32], [f32; 0]>",
-        4976,
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::xcorr::XcorrFft<num_complex::Complex<f32>>>::xcorr_fft<alloc::boxed::Box<[num_complex::Complex<f32>]>, alloc::boxed::Box<[num_complex::Complex<f32>]>, alloc::boxed::Box<[num_complex::Complex<f32>]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#3}, core::result::Result<sdrk_core::timing::Progress, sdrk_core::error::Error>>",
+        4920,
     ),
     (
-        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<&mut [f32], &mut [f32], &mut [f32]>",
-        4976,
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real<&mut [f32], &mut [f32], &mut [f32]>::{closure#1}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4888,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[f32]>, [f32; 0]>::{closure#1}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4888,
+    ),
+    (
+        "<fearless_simd::generated::sse2::Sse2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real<&mut [f32], &mut [f32], &mut [f32]>::{closure#0}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4856,
+    ),
+    (
+        "<fearless_simd::generated::sse2::Sse2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[f32]>, [f32; 0]>::{closure#0}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4856,
+    ),
+    (
+        "<sdrk_blocks::blocks::bit_interleave::Interleaver<sdrk_pipeline::storage::VecStorage>>::new",
+        4776,
+    ),
+    (
+        "<fearless_simd::generated::sse2::Sse2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample<[f32; 3], [num_complex::Complex<f32>; 1], [f32; 0]>::{closure#0}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4760,
+    ),
+    (
+        "<fearless_simd::generated::sse2::Sse2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>, [f32; 0]>::{closure#0}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4760,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample<[f32; 3], [num_complex::Complex<f32>; 1], [f32; 0]>::{closure#1}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4744,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>, [f32; 0]>::{closure#1}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4744,
+    ),
+    (
+        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::FirDecimate<num_complex::Complex<f32>>>::fir_decimate::<&mut [f32], &mut [num_complex::Complex<f32>]>",
+        4680,
+    ),
+    (
+        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::FirDecimate<num_complex::Complex<f32>>>::fir_decimate::<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>",
+        4680,
+    ),
+    (
+        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::FirDecimate<num_complex::Complex<f32>>>::fir_decimate::<&[f32], [num_complex::Complex<f32>; 20]>",
+        4664,
+    ),
+    (
+        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::FirDecimate<num_complex::Complex<f32>>>::fir_decimate::<&[f32], [num_complex::Complex<f32>; 62]>",
+        4664,
     ),
     ("sdrk_suite::cases::backend::backend_vs_scalar_mag_sq", 4632),
     (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::FirDecimate<num_complex::Complex<f32>>>::fir_decimate<[f32; 3], [num_complex::Complex<f32>; 2]>::{closure#1}, ()>",
+        4616,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::FirDecimate<num_complex::Complex<f32>>>::fir_decimate<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#1}, ()>",
+        4616,
+    ),
+    (
         "<sdrk_core::reference::Reference as sdrk_core::kernels::conv::Viterbi>::viterbi_zero_tail",
         4528,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::channelize::Channelize<num_complex::Complex<f32>>>::channelize<&mut [f32], &mut [num_complex::Complex<f32>], &mut [num_complex::Complex<f32>]>::{closure#3}, core::result::Result<sdrk_core::timing::Progress, sdrk_core::error::Error>>",
+        4488,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::channelize::Channelize<num_complex::Complex<f32>>>::channelize<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#3}, core::result::Result<sdrk_core::timing::Progress, sdrk_core::error::Error>>",
+        4488,
+    ),
+    (
+        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir::<[f32; 31], [num_complex::Complex<f32>; 30]>",
+        4488,
+    ),
+    (
+        "sdrk_core::kernels::equalize::equalize_linear::<sdrk_core::kernels::equalize::PskDecide>",
+        4456,
+    ),
+    (
+        "sdrk_core::kernels::equalize::equalize_linear::<sdrk_core::kernels::equalize::Qam64Table>",
+        4456,
+    ),
+    (
+        "sdrk_core::kernels::equalize::equalize_linear::<sdrk_core::kernels::equalize::Qam16Decide>",
+        4440,
     ),
     (
         "sdrk_core::kernels::equalize::equalize_linear::<sdrk_core::kernels::equalize::QamGrid<4>>",
@@ -169,71 +333,127 @@ pub const KNOWN: &[(&str, u64)] = &[
         4440,
     ),
     (
-        "sdrk_core::kernels::equalize::equalize_linear::<sdrk_core::kernels::equalize::PskDecide>",
-        4424,
-    ),
-    (
-        "sdrk_core::kernels::equalize::equalize_linear::<sdrk_core::kernels::equalize::Qam64Table>",
-        4424,
-    ),
-    (
-        "sdrk_core::kernels::equalize::equalize_linear::<sdrk_core::kernels::equalize::Qam16Decide>",
-        4392,
-    ),
-    (
-        "<sdrk_blocks::blocks::resample::ResampleBlock<num_complex::Complex<f32>, sdrk_blocks::storage::ArenaStorage> as sdrk_blocks::block::Block>::process",
-        4368,
-    ),
-    (
-        "<sdrk_kernels::Sdrk as sdrk_core::kernels::interp::FirInterpolate<num_complex::Complex<f32>>>::fir_interpolate::<&[f32], &mut [num_complex::Complex<f32>], &mut [f32]>",
-        4368,
-    ),
-    (
-        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample::<&[f32], &mut [num_complex::Complex<f32>], [f32; 0]>",
-        4368,
-    ),
-    (
-        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample::<[f32; 3], [num_complex::Complex<f32>; 1], [f32; 0]>",
-        4336,
+        "sdrk_testkit::invariance::run_pass::<sdrk_core::types::Q15, sdrk_core::types::CQ15, core::result::Result<sdrk_core::kernels::halfband::RealToComplexState<sdrk_core::types::CQ15, &[sdrk_core::types::Q15], [sdrk_core::types::CQ15; 62]>, sdrk_core::error::Error>, sdrk_suite::cases::halfband_backend::backend_vs_scalar_real_to_complex::{closure#8}>",
+        4296,
     ),
     (
         "<sdrk_kernels::Sdrk as sdrk_core::kernels::halfband::RealToComplex<num_complex::Complex<f32>>>::real_to_complex::<[f32; 31], &mut [num_complex::Complex<f32>]>",
         4280,
     ),
     (
-        "sdrk_testkit::invariance::run_pass::<sdrk_core::types::Q15, sdrk_core::types::CQ15, core::result::Result<sdrk_core::kernels::halfband::RealToComplexState<sdrk_core::types::CQ15, &[sdrk_core::types::Q15], [sdrk_core::types::CQ15; 62]>, sdrk_core::error::Error>, sdrk_suite::cases::halfband_backend::backend_vs_scalar_real_to_complex::{closure#8}>",
+        "<sdrk_blocks::blocks::real_to_iq::RealToIqBlock<sdrk_core::types::CQ15, sdrk_blocks::storage::ArenaStorage> as sdrk_blocks::block::Block>::process",
         4264,
     ),
     (
         "sdrk_testkit::invariance::run_pass::<sdrk_core::types::Q15, sdrk_core::types::Q15, core::result::Result<sdrk_core::kernels::halfband::HalfbandRealState<sdrk_core::types::Q15, &[sdrk_core::types::Q15], [sdrk_core::types::Q15; 46]>, sdrk_core::error::Error>, sdrk_suite::cases::halfband_backend::backend_vs_scalar_halfband::{closure#13}>",
-        4248,
+        4264,
     ),
     (
         "sdrk_suite::cases::dot_complex_equalize::extremes_dot_complex_equalize",
         4224,
     ),
     (
-        "<sdrk_blocks::blocks::real_to_iq::RealToIqBlock<sdrk_core::types::CQ15, sdrk_blocks::storage::ArenaStorage> as sdrk_blocks::block::Block>::process",
-        4168,
+        "sdrk_testkit::invariance::run_pass::<num_complex::Complex<f32>, num_complex::Complex<f32>, core::result::Result<sdrk_core::kernels::filter::FirState<num_complex::Complex<f32>, &[f32], [num_complex::Complex<f32>; 30]>, sdrk_core::error::Error>, sdrk_suite::cases::backend::backend_vs_scalar_fir::{closure#4}>",
+        4216,
+    ),
+    (
+        "<sdrk_pipeline::node::StreamNode<sdrk_blocks::blocks::real_to_iq::RealToIqBlock<sdrk_core::types::CQ15, sdrk_pipeline::storage::VecStorage>> as sdrk_pipeline::node::Node>::process",
+        4200,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<sdrk_core::types::CQ15>>::real_to_complex<[sdrk_core::types::Q15; 23], [sdrk_core::types::CQ15; 22]>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4184,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<sdrk_core::types::CQ15>>::real_to_complex<alloc::boxed::Box<[sdrk_core::types::Q15]>, alloc::boxed::Box<[sdrk_core::types::CQ15]>>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4184,
     ),
     (
         "<sdrk_blocks::blocks::halfband_decimate::HalfbandDecimateBlock<sdrk_core::types::CQ15, sdrk_blocks::storage::ArenaStorage> as sdrk_blocks::block::Block>::process",
-        4160,
+        4168,
     ),
     (
-        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample::<&[f32], &mut [num_complex::Complex<f32>], &mut [f32]>",
-        4144,
+        "core::slice::sort::stable::driftsort_main::<(alloc::string::String, serde_json::value::Value), <[(alloc::string::String, serde_json::value::Value)]>::sort_by<<alloc::collections::btree::map::BTreeMap<alloc::string::String, serde_json::value::Value> as core::iter::traits::collect::FromIterator<(alloc::string::String, serde_json::value::Value)>>::from_iter<core::iter::adapters::map::Map<alloc::collections::btree::map::Iter<alloc::string::String, serde_json::value::Value>, <sdrk_pipeline::analysis::Stage2>::params_map::{closure#0}>>::{closure#0}>::{closure#0}, alloc::vec::Vec<(alloc::string::String, serde_json::value::Value)>>",
+        4168,
     ),
     (
-        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::Resample<num_complex::Complex<f32>>>::resample::<&mut [f32], &mut [num_complex::Complex<f32>], &mut [f32]>",
-        4144,
+        "core::slice::sort::stable::driftsort_main::<(alloc::string::String, usize), <[(alloc::string::String, usize)]>::sort_by<<alloc::collections::btree::map::BTreeMap<alloc::string::String, usize> as core::iter::traits::collect::FromIterator<(alloc::string::String, usize)>>::from_iter<core::iter::adapters::map::Map<core::iter::adapters::enumerate::Enumerate<core::slice::iter::Iter<sdrk_pipeline::analysis::PlanInput>>, sdrk_pipeline::build::assemble::{closure#2}>>::{closure#0}>::{closure#0}, alloc::vec::Vec<(alloc::string::String, usize)>>",
+        4168,
+    ),
+    (
+        "core::slice::sort::stable::driftsort_main::<(alloc::string::String, usize), <[(alloc::string::String, usize)]>::sort_by<<alloc::collections::btree::map::BTreeMap<alloc::string::String, usize> as core::iter::traits::collect::FromIterator<(alloc::string::String, usize)>>::from_iter<core::iter::adapters::map::Map<core::iter::adapters::filter::Filter<core::iter::adapters::enumerate::Enumerate<core::slice::iter::Iter<sdrk_pipeline::analysis::PlanNode>>, sdrk_pipeline::build::assemble::{closure#3}>, sdrk_pipeline::build::assemble::{closure#4}>>::{closure#0}>::{closure#0}, alloc::vec::Vec<(alloc::string::String, usize)>>",
+        4168,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir<[f32; 17], [num_complex::Complex<f32>; 16]>::{closure#1}, ()>",
+        4152,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>::{closure#1}, ()>",
+        4152,
     ),
     (
         "<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimate<sdrk_core::types::CQ15>>::halfband_decimate::<&[sdrk_core::types::Q15], &mut [sdrk_core::types::CQ15]>",
-        4144,
+        4152,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<sdrk_core::types::CQ15>>::real_to_complex<[sdrk_core::types::Q15; 23], [sdrk_core::types::CQ15; 22]>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4136,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<sdrk_core::types::CQ15>>::real_to_complex<alloc::boxed::Box<[sdrk_core::types::Q15]>, alloc::boxed::Box<[sdrk_core::types::CQ15]>>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4136,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<sdrk_core::types::CQ15>>::real_to_complex<[sdrk_core::types::Q15; 23], [sdrk_core::types::CQ15; 22]>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4136,
+    ),
+    (
+        "<fearless_simd::generated::sse4_2::Sse4_2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_sse4_2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::RealToComplex<sdrk_core::types::CQ15>>::real_to_complex<alloc::boxed::Box<[sdrk_core::types::Q15]>, alloc::boxed::Box<[sdrk_core::types::CQ15]>>::{closure#1}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4136,
+    ),
+    (
+        "<sdrk_kernels_simd::Simd as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir::<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[num_complex::Complex<f32>]>>",
+        4136,
+    ),
+    (
+        "<sdrk_pipeline::node::StreamNode<sdrk_blocks::blocks::halfband_decimate::HalfbandDecimateBlock<sdrk_core::types::CQ15, sdrk_pipeline::storage::VecStorage>> as sdrk_pipeline::node::Node>::process",
+        4136,
+    ),
+    (
+        "<sdrk_pipeline::node::StreamNode<sdrk_blocks::blocks::halfband_decimate::HalfbandDecimateRealBlock<sdrk_core::types::Q15, sdrk_pipeline::storage::VecStorage>> as sdrk_pipeline::node::Node>::process",
+        4136,
+    ),
+    (
+        "core::slice::sort::stable::driftsort_main::<(&str, usize), <[(&str, usize)]>::sort_by<<alloc::collections::btree::map::BTreeMap<&str, usize> as core::iter::traits::collect::FromIterator<(&str, usize)>>::from_iter<core::iter::adapters::map::Map<alloc::collections::btree::map::Iter<&str, alloc::vec::Vec<&str>>, <sdrk_pipeline::analysis::Stage2>::topological_order::{closure#1}>>::{closure#0}>::{closure#0}, alloc::vec::Vec<(&str, usize)>>",
+        4136,
     ),
     (
         "<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<sdrk_core::types::Q15>>::halfband_decimate_real::<&[sdrk_core::types::Q15], &mut [sdrk_core::types::Q15]>",
+        4120,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real<&mut [f32], &mut [f32], &mut [f32]>::{closure#2}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4112,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real<alloc::boxed::Box<[f32]>, alloc::boxed::Box<[f32]>, [f32; 0]>::{closure#2}, core::result::Result<(usize, usize), sdrk_core::error::Error>>",
+        4112,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<sdrk_core::types::Q15>>::halfband_decimate_real<[sdrk_core::types::Q15; 23], [sdrk_core::types::Q15; 22]>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4104,
+    ),
+    (
+        "<fearless_simd::generated::avx2::Avx2 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx2::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<sdrk_core::types::Q15>>::halfband_decimate_real<alloc::boxed::Box<[sdrk_core::types::Q15]>, alloc::boxed::Box<[sdrk_core::types::Q15]>>::{closure#2}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4104,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<sdrk_core::types::Q15>>::halfband_decimate_real<[sdrk_core::types::Q15; 23], [sdrk_core::types::Q15; 22]>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
+        4104,
+    ),
+    (
+        "<fearless_simd::generated::avx512::Avx512 as fearless_simd::generated::simd_trait::Simd>::vectorize::vectorize_avx512::<<sdrk_kernels_simd::Simd as sdrk_core::kernels::halfband::HalfbandDecimateReal<sdrk_core::types::Q15>>::halfband_decimate_real<alloc::boxed::Box<[sdrk_core::types::Q15]>, alloc::boxed::Box<[sdrk_core::types::Q15]>>::{closure#3}, core::result::Result<core::option::Option<sdrk_core::timing::Progress>, sdrk_core::error::Error>>",
         4104,
     ),
 ];

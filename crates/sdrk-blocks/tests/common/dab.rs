@@ -3,8 +3,9 @@
 #![allow(dead_code, reason = "not every user takes every configuration")]
 
 use sdrk_blocks::{
-    BitOrder, CarrierRange, FftConfig, FrameSegment, Guard, Lcg, OfdmDemodConfig, OfdmEqualize,
-    Permutation, SubcarrierDemapConfig, SymbolDemapConfig, SymbolDemapConstellation, ToLanesConfig,
+    BitOrder, CarrierRange, FftConfig, FrameSegment, FromLanesConfig, Guard, Lcg, OfdmDemodConfig,
+    OfdmEqualize, Permutation, SubcarrierDemapConfig, SubcarrierMapConfig, SymbolDemapConfig,
+    SymbolDemapConstellation, SymbolMapConfig, SymbolMapConstellation, ToLanesConfig,
 };
 use sdrk_proto::dab::MODE_I;
 
@@ -65,6 +66,40 @@ pub fn symbol_demap() -> SymbolDemapConfig {
         planar_block: MODE_I.carriers,
         invert: true,
         ..SymbolDemapConfig::default()
+    }
+}
+
+/// The transmit side of [`symbol_demap`]: hard bits, 1.0 for bit 1.
+pub fn symbol_map() -> SymbolMapConfig {
+    SymbolMapConfig {
+        constellation: SymbolMapConstellation::Qpsk,
+        bit_order: BitOrder::Planar,
+        planar_block: MODE_I.carriers,
+        invert: true,
+        ..SymbolMapConfig::default()
+    }
+}
+
+/// The transmit side of [`subcarrier_demap`]; the frame counts the symbols with data.
+pub fn subcarrier_map() -> SubcarrierMapConfig<'static> {
+    let demap = subcarrier_demap();
+    SubcarrierMapConfig {
+        fft_size: MODE_I.fft_size,
+        active: demap.active,
+        skip_dc: demap.skip_dc,
+        permutation: demap.permutation,
+        frame_len: MODE_I.symbols_per_frame - 1,
+    }
+}
+
+/// The transmit side of [`to_lanes`], without a window on the edges.
+pub fn from_lanes() -> FromLanesConfig<'static> {
+    FromLanesConfig {
+        fft_size: MODE_I.fft_size,
+        guard: Guard::Cp,
+        guard_len: MODE_I.guard_len,
+        frame: &FRAME,
+        window_len: 0,
     }
 }
 

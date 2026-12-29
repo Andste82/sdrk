@@ -220,6 +220,9 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `differential_demod` | Multiplies every sample by the conjugate of the sample lag before it, on a stream or lane by lane. | `in`: c32, lanes&lt;c32&gt; | `out`: c32, lanes&lt;c32&gt; | - |
 | `subcarrier_demap` | Reads the active carriers of every fft step in the order of a frequency interleaver. | `in`: lanes&lt;c32&gt; | `out`: c32, lanes&lt;c32&gt;; `tags`: packets | - |
 | `ofdm_demod` | OFDM demodulator: synchronised samples to the soft bits of the active carriers. | `in`: c32 | `out`: f32; `tags`: packets | `fft_size` |
+| `subcarrier_map` | Puts symbols on the active carriers of an ifft in the order of a frequency interleaver. | `in`: c32 | `out`: lanes&lt;c32&gt; | `fft_size` |
+| `ifft` | Inverse fast Fourier transform (ifft) of every step of a lane stream: N carriers in, N samples out. | `in`: lanes&lt;c32&gt; | `out`: lanes&lt;c32&gt; | - |
+| `from_lanes` | Writes the steps of a lane stream as a stream of symbols with their guard intervals. | `in`: lanes&lt;c32&gt; | `out`: c32 | `fft_size` |
 | `moving_sum` | Sum or mean of the last length samples (a sliding window), with an optional decimation. | `in`: c32, f32 | `out`: c32, f32 | `length` |
 | `band_pulse_detect` | Detects short-range transmissions in every lane of a channelizer and emits their pulse trains as packets. | `in`: lanes&lt;c32&gt; | `out`: packets | - |
 | `adsb_parse` | Parses the frames of adsb_decode into aircraft messages as JSON text packets. | `in`: packets | `out`: packets | - |
@@ -500,6 +503,18 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `ofdm_demod` | `bit_order` | - | build | choice interleaved / planar, default interleaved | interleaved; planar for DAB |
 | `ofdm_demod` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
 | `ofdm_demod` | `invert` | - | build | flag, default false | false; true where the bit 0 is the positive level |
+| `subcarrier_map` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
+| `subcarrier_map` | `active` | - | build | list of `[first, last]`, default empty | empty by default, all carriers; [[-26, 26]] |
+| `subcarrier_map` | `skip_dc` | - | build | flag, default true | true |
+| `subcarrier_map` | `permutation` | - | build | none / bit_reverse / `{table: [...]}` / `{lcg: {a, c, modulus, keep_min, keep_max, skip}}`, default none | none by default; the frequency interleaver of the transmission |
+| `subcarrier_map` | `frame_len` | - | build | integer, 0 to 65536, default 0 | 0; the symbols with data of a transmission frame |
+| `ifft` | `shift` | - | build | flag, default false | false; true for carriers from the lowest to the highest frequency |
+| `ifft` | `scale` | - | build | choice none / unitary / inverse, default inverse | inverse |
+| `from_lanes` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
+| `from_lanes` | `guard` | - | build | choice cp / zp / none, default cp | cp |
+| `from_lanes` | `guard_len` | samples | build | integer, 0 to 65536, default 0 | fft_size / 4 |
+| `from_lanes` | `frame` | - | build | list of `{len, keep}`, default empty | empty by default; a dropped null symbol, then the kept symbols |
+| `from_lanes` | `window_len` | samples | build | integer, 0 to 65536, default 0 | 0; guard_len / 16 for less power beside the channel |
 | `moving_sum` | `length` | samples | build | integer, 1 to 65536, no default | the length of the pattern to integrate, for example a guard interval |
 | `moving_sum` | `output` | - | build | choice sum / mean, default sum | sum |
 | `moving_sum` | `decimation` | ratio | build | integer, 1 to 65536, default 1 | 1 |

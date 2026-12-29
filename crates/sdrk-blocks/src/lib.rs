@@ -79,6 +79,7 @@ pub use blocks::fm_stereo_mod::{FmStereoModBlock, FmStereoModConfig};
 pub use blocks::fm_stereo_rds_mod::{FmStereoRdsModBlock, FmStereoRdsModConfig};
 pub use blocks::frame_decode::{FrameDecodeBlock, FrameDecodeConfig, FrameRotations};
 pub use blocks::frame_encode::{FrameEncodeBlock, FrameEncodeConfig, FrameIdle};
+pub use blocks::from_lanes::{FromLanesBlock, FromLanesConfig};
 pub use blocks::fsk_demod::{
     FSK_DEMOD_CHUNK, FskDemodBlock, FskDemodConfig, TED_GAIN_2FSK, TED_GAIN_4FSK,
 };
@@ -88,6 +89,7 @@ pub use blocks::halfband_decimate::{
 };
 pub use blocks::hdlc_decode::{HdlcDecodeBlock, HdlcDecodeConfig};
 pub use blocks::hdlc_encode::{HdlcEncodeBlock, HdlcEncodeConfig};
+pub use blocks::ifft::{IfftBlock, IfftConfig};
 pub use blocks::imag_part::ImagPartBlock;
 pub use blocks::interpolate::{InterpolateBlock, InterpolateConfig, InterpolateRealBlock};
 pub use blocks::iq_offset::{IQ_OFFSET_MAX_SPS, IqOffsetBlock, IqOffsetConfig, IqPart};
@@ -173,6 +175,7 @@ pub use blocks::subcarrier_demap::{
     CarrierRange, DemapOutput, Lcg, Permutation, SubcarrierDemapBlock, SubcarrierDemapConfig,
     SubcarrierDemapLanesBlock,
 };
+pub use blocks::subcarrier_map::{SubcarrierMapBlock, SubcarrierMapConfig};
 pub use blocks::symbol_demap::{
     BitOrder, PSK8_GRAY, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
     SymbolDemapElem,

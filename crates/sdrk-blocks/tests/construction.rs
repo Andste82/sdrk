@@ -754,9 +754,11 @@ fn no_block_is_larger_than_512_bytes() {
         FmStereoRdsModBlock,
         FrameDecodeBlock,
         FrameEncodeBlock,
+        FromLanesBlock,
         FskModBlock,
         HdlcDecodeBlock,
         HdlcEncodeBlock,
+        IfftBlock,
         MorseDecodeBlock,
         MorseEncodeBlock,
         OokModBlock,
@@ -767,6 +769,7 @@ fn no_block_is_larger_than_512_bytes() {
         SensorEncodeBlock,
         SubcarrierDemapBlock,
         SubcarrierDemapLanesBlock,
+        SubcarrierMapBlock,
         ToLanesBlock
     );
     check::<sdrk_blocks::MovingSumBlock<C32, A<'static>>>("MovingSumBlock<C32>");

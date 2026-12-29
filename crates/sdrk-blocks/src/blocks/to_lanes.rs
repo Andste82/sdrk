@@ -20,7 +20,7 @@ const MIN_FFT: usize = 16;
 const MAX_FFT: usize = 65_536;
 
 /// The largest number of symbols of a frame: the index of a step has 16 bits.
-const MAX_SYMBOLS: u64 = 65_536;
+pub(crate) const MAX_SYMBOLS: usize = 65_536;
 
 /// The bit of a stored segment that says that it is kept; the others are its length.
 const KEEP: u32 = 1 << 31;
@@ -155,6 +155,19 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
     required: &["fft_size"],
 };
 
+/// Checks the parameter `fft_size` of the blocks that cut or write symbols.
+pub(crate) fn check_fft_size(fft_size: usize) -> Result<()> {
+    check_count("fft_size", fft_size, MIN_FFT, MAX_FFT)?;
+    if fft_size.is_power_of_two() {
+        Ok(())
+    } else {
+        Err(Error::InvalidParameter {
+            name: "fft_size",
+            reason: "the fft size must be a power of two",
+        })
+    }
+}
+
 /// The guard interval in front of every symbol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
@@ -168,7 +181,26 @@ pub enum Guard {
     None,
 }
 
-/// One segment of the frame of [`ToLanesConfig`].
+impl Guard {
+    /// The index of the guard in the choice `guard`.
+    pub(crate) const fn index(self) -> u16 {
+        match self {
+            Self::Cp => 0,
+            Self::Zp => 1,
+            Self::None => 2,
+        }
+    }
+
+    pub(crate) const fn from_index(i: u16) -> Self {
+        match i {
+            1 => Self::Zp,
+            2 => Self::None,
+            _ => Self::Cp,
+        }
+    }
+}
+
+/// One segment of the frame of [`ToLanesConfig`] and [`FromLanesConfig`](crate::FromLanesConfig).
 ///
 /// ```
 /// use sdrk_blocks::FrameSegment;
@@ -179,8 +211,130 @@ pub enum Guard {
 pub struct FrameSegment {
     /// Length in samples, 1 to `2^31 - 1`.
     pub len: u32,
-    /// Whether the segment is a symbol that gives a step.
+    /// Whether the segment is a symbol: a step of the lane stream.
     pub keep: bool,
+}
+
+/// The segments of a frame in the storage of a block, or symbol after symbol without a frame.
+pub(crate) struct Pattern<S: Storage> {
+    symbol_len: usize,
+    /// The segments, the length with [`KEEP`]; empty without a frame.
+    frame: S::Buf<u32>,
+    /// Samples of a period and its kept symbols.
+    period: (u64, u64),
+}
+
+/// A stored segment.
+fn unpack(s: u32) -> FrameSegment {
+    FrameSegment {
+        len: s & !KEEP,
+        keep: s & KEEP != 0,
+    }
+}
+
+impl<S: Storage> Pattern<S> {
+    /// Copies the frame of a checked configuration.
+    pub(crate) fn new(config: &ToLanesConfig<'_>, storage: &mut S) -> Result<Self> {
+        let mut frame = storage.alloc::<u32>(config.frame.len())?;
+        for (d, s) in frame.as_mut().iter_mut().zip(config.frame) {
+            *d = s.len | if s.keep { KEEP } else { 0 };
+        }
+        Ok(Self {
+            symbol_len: config.symbol_len(),
+            frame,
+            period: config.period(),
+        })
+    }
+
+    /// Whether there is a frame.
+    pub(crate) fn is_frame(&self) -> bool {
+        !self.frame.as_ref().is_empty()
+    }
+
+    /// Samples of a period and its kept symbols (without a frame: one symbol).
+    pub(crate) fn period(&self) -> (u64, u64) {
+        self.period
+    }
+
+    /// The ratio of the rates varies with a frame.
+    pub(crate) fn ratio_kind(&self) -> RatioKind {
+        if self.is_frame() {
+            RatioKind::Variable
+        } else {
+            RatioKind::Constant
+        }
+    }
+
+    fn segments(&self) -> impl Iterator<Item = FrameSegment> {
+        self.frame.as_ref().iter().copied().map(unpack)
+    }
+
+    /// The segment number `next` and whether it is the first one of a frame; `next` goes on to the
+    /// segment behind it.
+    pub(crate) fn enter(&self, next: &mut usize) -> (FrameSegment, bool) {
+        let frame = self.frame.as_ref();
+        if *next >= frame.len() {
+            *next = 0;
+        }
+        let Some(&segment) = frame.get(*next) else {
+            // At most twice the largest transform.
+            let len = u32::try_from(self.symbol_len).unwrap_or(0);
+            return (FrameSegment { len, keep: true }, false);
+        };
+        let first = *next == 0;
+        *next += 1;
+        (unpack(segment), first)
+    }
+
+    /// The sample at which the symbol `step` starts, both counted from the start of the pattern.
+    pub(crate) fn symbol_start(&self, step: u64) -> Option<u64> {
+        let (len, kept) = self.period;
+        let mut at = (step / kept.max(1)).checked_mul(len)?;
+        let mut left = step % kept.max(1);
+        for s in self.segments() {
+            if s.keep {
+                if left == 0 {
+                    break;
+                }
+                left -= 1;
+            }
+            at = at.checked_add(u64::from(s.len))?;
+        }
+        Some(at)
+    }
+
+    /// The symbol that holds the sample `n` and the place of the sample in it; for a sample in a
+    /// dropped segment the start of the symbol behind it.
+    pub(crate) fn symbol_at(&self, n: u64) -> Option<(u64, u64)> {
+        let (len, kept) = self.period;
+        let mut step = (n / len.max(1)).checked_mul(kept)?;
+        let mut rest = n % len.max(1);
+        for s in self.segments() {
+            if rest < u64::from(s.len) {
+                return Some((step, if s.keep { rest } else { 0 }));
+            }
+            rest -= u64::from(s.len);
+            step = step.checked_add(u64::from(s.keep))?;
+        }
+        // Without a frame.
+        Some((step, rest))
+    }
+
+    /// The symbols whose first `end` samples lie within the first `n` samples of the pattern.
+    fn symbols_within(&self, n: u64, end: u64) -> u64 {
+        let (len, kept) = self.period;
+        let len = len.max(1);
+        let mut rest = n % len;
+        let mut count = (n / len).saturating_mul(kept);
+        if !self.is_frame() {
+            return count.saturating_add(u64::from(rest >= end));
+        }
+        for s in self.segments() {
+            count = count.saturating_add(u64::from(s.keep && rest >= end));
+            rest = rest.saturating_sub(u64::from(s.len));
+        }
+        count
+    }
 }
 
 /// Configuration of [`ToLanesBlock`]. The frame is borrowed; the block copies it into its
@@ -227,7 +381,7 @@ impl Default for ToLanesConfig<'_> {
 }
 
 /// `v` as a `usize` parameter.
-fn count_value(v: usize) -> ParamValue {
+pub(crate) fn count_value(v: usize) -> ParamValue {
     ParamValue::I64(i64::try_from(v).unwrap_or(i64::MAX))
 }
 
@@ -293,10 +447,7 @@ impl ToLanesConfig<'_> {
     /// `window_offset` and `frame_start`.
     pub fn validate(&self) -> Result<()> {
         let invalid = |name, reason| Err(Error::InvalidParameter { name, reason });
-        check_count("fft_size", self.fft_size, MIN_FFT, MAX_FFT)?;
-        if !self.fft_size.is_power_of_two() {
-            return invalid("fft_size", "the fft size must be a power of two");
-        }
+        check_fft_size(self.fft_size)?;
         check_count("guard_len", self.guard_len, 0, self.fft_size)?;
         if self.guard == Guard::None && self.guard_len != 0 {
             return invalid("guard_len", "guard none has no guard interval");
@@ -323,7 +474,7 @@ impl ToLanesConfig<'_> {
         }
         match self.period().1 {
             0 => invalid("frame", "a frame keeps at least one symbol"),
-            1..=MAX_SYMBOLS => Ok(()),
+            n if n <= MAX_SYMBOLS as u64 => Ok(()),
             _ => invalid("frame", "a frame keeps at most 65536 symbols"),
         }
     }
@@ -352,13 +503,7 @@ impl ToLanesConfig<'_> {
         p.check(&value)?;
         match p.name {
             "fft_size" => self.fft_size = value.as_usize()?,
-            "guard" => {
-                self.guard = match value.as_choice()? {
-                    1 => Guard::Zp,
-                    2 => Guard::None,
-                    _ => Guard::Cp,
-                };
-            }
+            "guard" => self.guard = Guard::from_index(value.as_choice()?),
             "guard_len" => self.guard_len = value.as_usize()?,
             "window_offset" => self.window_offset = value.as_i64()?,
             "frame_start" => self.frame_start = value.as_i64()?.unsigned_abs(),
@@ -374,11 +519,7 @@ impl ToLanesConfig<'_> {
     pub fn get(&self, name: &str) -> Result<ParamValue> {
         match name {
             "fft_size" => Ok(count_value(self.fft_size)),
-            "guard" => Ok(ParamValue::Choice(match self.guard {
-                Guard::Cp => 0,
-                Guard::Zp => 1,
-                Guard::None => 2,
-            })),
+            "guard" => Ok(ParamValue::Choice(self.guard.index())),
             "guard_len" => Ok(count_value(self.guard_len)),
             "frame" => Err(Error::WrongParamType),
             "window_offset" => Ok(ParamValue::I64(self.window_offset)),
@@ -450,10 +591,7 @@ pub struct ToLanesBlock<S: Storage> {
     /// The value of the parameter `frame_start`, and that of the construction (`reset`).
     frame_start: u64,
     first_start: u64,
-    /// The segments, the length with [`KEEP`]; empty without a frame.
-    frame: S::Buf<u32>,
-    /// Samples of a period of the pattern and its kept symbols.
-    period: (u64, u64),
+    pattern: Pattern<S>,
     min_input: usize,
     /// The first samples of a window that a call did not complete.
     held: S::Buf<C32>,
@@ -491,10 +629,7 @@ impl<S: Storage> ToLanesBlock<S> {
     pub fn new(config: &ToLanesConfig<'_>, storage: &mut S) -> Result<Self> {
         config.validate()?;
         let held = storage.alloc::<C32>(config.fft_size)?;
-        let mut frame = storage.alloc::<u32>(config.frame.len())?;
-        for (d, s) in frame.as_mut().iter_mut().zip(config.frame) {
-            *d = s.len | if s.keep { KEEP } else { 0 };
-        }
+        let pattern = Pattern::new(config, storage)?;
         let mut block = Self {
             fft_size: config.fft_size,
             guard: config.guard,
@@ -502,8 +637,7 @@ impl<S: Storage> ToLanesBlock<S> {
             window_offset: config.window_offset,
             frame_start: config.frame_start,
             first_start: config.frame_start,
-            frame,
-            period: config.period(),
+            pattern,
             min_input: config.min_input(),
             held,
             place: Place::Skip { left: 0 },
@@ -584,36 +718,27 @@ impl<S: Storage> ToLanesBlock<S> {
 
     /// Enters the segment that begins next.
     fn enter(&mut self) {
-        let frame = self.frame.as_ref();
-        let segment = if frame.is_empty() {
-            KEEP
-        } else {
-            if self.next >= frame.len() {
-                self.next = 0;
-                self.symbol = 0;
-            }
-            frame.get(self.next).copied().unwrap_or(KEEP)
-        };
-        if !frame.is_empty() {
-            self.next += 1;
+        let (segment, first) = self.pattern.enter(&mut self.next);
+        if first {
+            self.symbol = 0;
         }
-        self.place = if segment & KEEP == 0 {
-            Place::Skip {
-                left: u64::from(segment),
-            }
-        } else {
+        self.place = if segment.keep {
             // `-guard_len <= window_offset <= 0`.
             let early = usize::try_from(self.window_offset.unsigned_abs()).unwrap_or(0);
             let window = self.guard_len.saturating_sub(early);
             self.entered = Some((self.read, self.read.saturating_add(window as u64)));
             Place::Symbol { at: 0, window }
+        } else {
+            Place::Skip {
+                left: u64::from(segment.len),
+            }
         };
     }
 
     /// The tag of the symbol in progress.
     fn tag(&self) -> u32 {
         match self.symbol {
-            _ if self.frame.as_ref().is_empty() => 0,
+            _ if !self.pattern.is_frame() => 0,
             0 => LANE_TAG_FRAME_START,
             i => i,
         }
@@ -623,7 +748,8 @@ impl<S: Storage> ToLanesBlock<S> {
     /// ([`Block::map_index`]).
     pub(crate) fn map_steps(&self, rel_in: u64) -> StepCount {
         let (start, before) = self.base;
-        let mut all = self.windows_within(rel_in.saturating_sub(start));
+        let since = rel_in.saturating_sub(start);
+        let mut all = self.pattern.symbols_within(since, self.window_end());
         // The symbol in progress keeps its window when `window_offset` changes.
         if let Some((from, window)) = self.entered
             && let Some(n) = rel_in.checked_sub(from)
@@ -632,10 +758,10 @@ impl<S: Storage> ToLanesBlock<S> {
             let ended = rel_in >= window.saturating_add(self.fft_size as u64);
             all = all.saturating_sub(u64::from(n >= self.window_end())) + u64::from(ended);
         }
-        let starts = if self.frame.as_ref().is_empty() {
-            0
+        let starts = if self.pattern.is_frame() {
+            all.div_ceil(self.pattern.period().1.max(1))
         } else {
-            all.div_ceil(self.period.1.max(1))
+            0
         };
         StepCount {
             all: before.all.saturating_add(all),
@@ -646,20 +772,7 @@ impl<S: Storage> ToLanesBlock<S> {
     /// The input sample at which the symbol of step `step` starts, its guard interval included.
     pub(crate) fn step_start(&self, step: u64) -> Option<u64> {
         let (start, before) = self.base;
-        let (len, kept) = self.period;
-        let step = step.saturating_sub(before.all);
-        let mut at = start.checked_add((step / kept.max(1)).checked_mul(len)?)?;
-        let mut left = step % kept.max(1);
-        for s in self.frame.as_ref() {
-            if s & KEEP != 0 {
-                if left == 0 {
-                    break;
-                }
-                left -= 1;
-            }
-            at = at.checked_add(u64::from(s & !KEEP))?;
-        }
-        Some(at)
+        start.checked_add(self.pattern.symbol_start(step.saturating_sub(before.all))?)
     }
 
     /// The step of the symbol `n` of those that are not the first one of their frame, for the
@@ -667,7 +780,8 @@ impl<S: Storage> ToLanesBlock<S> {
     pub(crate) fn step_behind_references(&self, n: u64) -> Option<u64> {
         let before = self.base.1;
         let n = n.saturating_sub(before.all.saturating_sub(before.starts));
-        let (kept, data) = (self.period.1, self.period.1.saturating_sub(1).max(1));
+        let kept = self.pattern.period().1;
+        let data = kept.saturating_sub(1).max(1);
         let step = (n / data).checked_mul(kept)?.checked_add(1 + n % data)?;
         before.all.checked_add(step)
     }
@@ -677,23 +791,6 @@ impl<S: Storage> ToLanesBlock<S> {
         self.symbol_len()
             .saturating_sub(usize::try_from(self.window_offset.unsigned_abs()).unwrap_or(0))
             as u64
-    }
-
-    /// The windows that end within the first `n` samples of the pattern.
-    fn windows_within(&self, n: u64) -> u64 {
-        let end = self.window_end();
-        let (len, kept) = self.period;
-        let len = len.max(1);
-        let mut rest = n % len;
-        let mut count = (n / len).saturating_mul(kept);
-        if self.frame.as_ref().is_empty() {
-            return count.saturating_add(u64::from(rest >= end));
-        }
-        for s in self.frame.as_ref() {
-            count = count.saturating_add(u64::from(s & KEEP != 0 && rest >= end));
-            rest = rest.saturating_sub(u64::from(s & !KEEP));
-        }
-        count
     }
 }
 
@@ -787,13 +884,10 @@ impl<S: Storage> Block for ToLanesBlock<S> {
     }
 
     fn timing(&self) -> BlockTiming {
+        let (len, kept) = self.pattern.period();
         BlockTiming {
-            ratio: Ratio::new(self.period.1, self.period.0).unwrap_or(Ratio::ONE),
-            kind: if self.frame.as_ref().is_empty() {
-                RatioKind::Constant
-            } else {
-                RatioKind::Variable
-            },
+            ratio: Ratio::new(kept, len).unwrap_or(Ratio::ONE),
+            kind: self.pattern.ratio_kind(),
             delay: Delay::ZERO,
         }
     }

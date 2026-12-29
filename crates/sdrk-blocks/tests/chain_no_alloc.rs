@@ -20,9 +20,10 @@ use std::cell::Cell;
 use common::{Aligned, rate};
 use sdrk_blocks::{
     ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FftBlock,
-    FftConfig, FmDemodBlock, FmDemodConfig, FrameOut, LanesMut, LanesRef, MovingSumBlock,
-    MovingSumConfig, OfdmDemodBlock, Packet, ParamValue, SpectrumBlock, SpectrumConfig,
-    SubcarrierDemapBlock, SymbolDemapBlock, ToLanesBlock, chain,
+    FftConfig, FmDemodBlock, FmDemodConfig, FrameOut, FromLanesBlock, IfftBlock, IfftConfig,
+    LanesMut, LanesRef, MovingSumBlock, MovingSumConfig, OfdmDemodBlock, Packet, ParamValue,
+    SpectrumBlock, SpectrumConfig, SubcarrierDemapBlock, SubcarrierMapBlock, SymbolDemapBlock,
+    SymbolMapBlock, ToLanesBlock, chain,
 };
 use sdrk_kernels::{C32, CQ15};
 
@@ -253,6 +254,50 @@ fn the_symbols_of_ofdm_do_not_allocate() {
         cut.reset();
         gather.reset();
         demap.reset();
+        produced
+    });
+    assert!(produced > 100_000, "{produced}");
+    assert_eq!(allocations, 0);
+}
+
+/// The transmit side of the symbols, without and with a window on the edges.
+#[test]
+fn the_transmit_side_of_ofdm_does_not_allocate() {
+    let mut mem = Aligned::new(1 << 16);
+    let mut arena = ArenaStorage::new(mem.bytes(1 << 16));
+    let mut map = SymbolMapBlock::new(&dab::symbol_map(), rate(2000), &mut arena).unwrap();
+    let mut scatter = SubcarrierMapBlock::new(&dab::subcarrier_map(), &mut arena).unwrap();
+    let mut ifft = IfftBlock::new(&IfftConfig::default(), 2048, &mut arena).unwrap();
+    let mut plain = FromLanesBlock::new(&dab::from_lanes(), &mut arena).unwrap();
+    let window = sdrk_blocks::FromLanesConfig {
+        window_len: 200,
+        ..dab::from_lanes()
+    };
+    let mut edges = FromLanesBlock::new(&window, &mut arena).unwrap();
+    let input: Vec<f32> = (0..3072u16).map(|i| f32::from(i % 3 % 2)).collect();
+    let mut symbols = vec![C32::default(); 3072];
+    let (mut a, mut b) = (vec![C32::default(); 4096], vec![C32::default(); 4096]);
+    let (mut tags_a, mut tags_b) = ([0; 2], [0; 2]);
+    let mut out = vec![C32::default(); 8192];
+    let (produced, allocations) = count_allocations(|| {
+        let mut produced = 0;
+        for i in 0..400usize {
+            let end = 1 + (i * 37) % 3072;
+            let n = map.process(&input[..end], &mut symbols).unwrap().produced;
+            let steps = LanesMut::new(&mut a, &mut tags_a, 2048).unwrap();
+            let steps = scatter.process(&symbols[..n], steps).unwrap().produced;
+            let step = LanesRef::new(&a[..steps * 2048], &tags_a[..steps], 2048).unwrap();
+            let to = LanesMut::new(&mut b, &mut tags_b, 2048).unwrap();
+            ifft.process(step, to).unwrap();
+            let step = LanesRef::new(&b[..steps * 2048], &tags_b[..steps], 2048).unwrap();
+            for block in [&mut plain, &mut edges] {
+                produced += block.process(step, &mut out).unwrap().produced;
+            }
+        }
+        map.reset();
+        scatter.reset();
+        plain.reset();
+        edges.reset();
         produced
     });
     assert!(produced > 100_000, "{produced}");

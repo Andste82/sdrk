@@ -17,4 +17,4 @@ The halfband filter, its state API and the evaluation of the sums are those of `
 
 ## Forms tried
 
-- The ring for the narrow `CQ15` sums (CI run 47932780905): slower on the proxy.
+- The ring for the narrow `CQ15` sums: slower on the proxy.

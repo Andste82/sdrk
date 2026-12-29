@@ -17,4 +17,4 @@
 
 ## Forms tried
 
-- A 32-bit draw of `Prbs::next_bits` per group of indices (commit 9eb81c71): several times the cost of the word-parallel form.
+- A 32-bit draw of `Prbs::next_bits` per group of indices: several times the cost of the word-parallel form.

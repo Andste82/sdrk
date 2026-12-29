@@ -23,7 +23,7 @@ The multiplex signal of ITU-R BS.450 is `m(t) = 0.45 (L + R) + 0.45 (L - R) sin(
 - **K-stereo_pll-3 Coefficients that vanish are rejected.** A pilot level of `1e-300` or a rate that makes `beta` vanish would otherwise run a loop with infinite or zero gains, for both types.
 - **K-stereo_pll-4 `integrator_limit()` is the limit of the sample type.** The `f32` loop clamps to `imax as f32`, above the f64 value by about one `f32` ulp at some rates, so a saturated integrator would exceed the f64 coefficient.
 - **K-stereo_pll-5 The `f32` lock level is not guarded against overflow.** A pilot alternating near `+-f32::MAX` makes `q - level` infinite and the level NaN, and the flag keeps its last value until `reset()`; a pilot after the band-pass of a normalised signal cannot reach these magnitudes, and a clamp would cost every sample.
-- **K-stereo_pll-6 The flush of the integrator is tested beside its clamp.** `flush_clamp(v, limit) = |v| < 1e-30 ? +0 : clamp(v, limit)` equals `clamp(flush(v), limit)` for every `v` and every non-negative limit, NaN included; the clamp no longer waits for the flush on the chain of the phase.
+- **K-stereo_pll-6 The flush of the integrator is tested beside its clamp.** `flush_clamp(v, limit) = |v| < 1e-30 ? +0 : clamp(v, limit)` equals `clamp(flush(v), limit)` for every `v` and every non-negative limit, NaN included; so the clamp does not wait for the flush on the chain of the phase.
 - **K-stereo_pll-7 Stereo switches on at `0.6 kd`.** Noise without a carrier keeps the lock level below it; the margin alone suffices, so no minimum duration (a counter per sample) is added, and the stereo signal still switches within the time allowed.
 
 ## Forms tried

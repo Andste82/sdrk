@@ -17,16 +17,16 @@
 - **K-convert_out-2 The `U8` integer rules for every bit count and full scale.** The specification gave only the 8-bit case; a `U8` container may hold fewer bits or an explicit full scale, and the rules invert the decoder.
 - **K-convert_out-3 One `f64` path in the `Reference`.** Every intermediate value is exact in `f64`, so the `Reference` uses the `f64` formula with a bit-by-bit writer for both sample types, a form independent of the scalar's integer formulas.
 - **K-convert_out-4 Ties to even, NaN as amplitude 0.** Ties to even is what the conversion instructions of every level do, where round half up costs many more instructions; NaN stays amplitude 0 on every level, as the output of a bit-exact kernel must not depend on the level.
-- **K-convert_out-5 The `CU8` contract is kept.** NaN gives 128 and every byte is that of the `f64` formula; the maintainer accepts its cost for good.
+- **K-convert_out-5 The `CU8` contract is kept.** NaN gives 128 and every byte is that of the `f64` formula; its cost is accepted.
 - **K-convert_out-6 The integer path of the scalar on bare-metal 32-bit Arm and RISC-V.** Where `f64` is emulated, the general encoder computes `rint(x * 2^k)` from the exponent and mantissa of `x` for the formats without offset whose full scale is a power of two up to `2^21`; both paths agree for every `f32`. A switch by hardware class (R029), as no stable `cfg` names the FPU class.
-- **K-convert_out-7 The direct loops of the scalar.** The formats with one value per byte or 16-bit word run one branch-free `f32` loop whose bytes equal the `f64` formula for every `f32`, `U8` and `I8` in runs of 16 lanes (`I8` by the maintainer's weighing, R031); from `CQ15` and `Q15` they take direct integer loops, as the general encoder matched the format per value and kept every loop scalar.
+- **K-convert_out-7 The direct loops of the scalar.** The formats with one value per byte or 16-bit word run one branch-free `f32` loop whose bytes equal the `f64` formula for every `f32`, `U8` and `I8` in runs of 16 lanes (`I8` as a weighed trade, R031); from `CQ15` and `Q15` they take direct integer loops, as the general encoder matched the format per value and kept every loop scalar.
 - **K-convert_out-8 The SIMD paths.** A path per level for the formats of the direct loops, the real kernels through the same code; the complex formats are recognised by the field test of `convert` (K-convert-10), the well-known real ones by one comparison each before theirs, the rest goes to the scalar. The `unsafe` is limited to the AVX-512 masked load and store.
 - **K-convert_out-9 The SIMD `U8` form.** Each level converts `x * 128 - C` with `C = 0.5 - 2^-25` and bounds the byte by -1 where `x < -2^-54` and by 127 elsewhere, which equals the `f64` formula for every `f32`. AVX-512 puts the four masks of 64 floats side by side in an `asm!` block: written in Rust, LLVM moved the masks through general registers and the stack.
 
 ## Forms tried
 
 - `U8` and `I8` bytes of the scalar in a form per target (compare-selects on x86, SSE4.1 bound without NaN test): removed for one portable form (R029).
-- The integer path as the one form of the scalar (CI run 47951802204): much slower on every level and on the proxy.
+- The integer path as the one form of the scalar: much slower on every level and on the proxy.
 - The SIMD `U8` sum in `f64` lanes, and `floor(v + 0.5)` with a tie repair: replaced by the rounding with ties to even in `f32`.
 - SSE2 and SSE4.2 with the NaN mask and cap of the AVX2 form: two register copies more per vector in the two-operand encoding.
 - Other forms of `CU8`, `CS8` and `CS16` at `avx2`: every variant slower or equal on `alderlake`.

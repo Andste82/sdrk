@@ -14,11 +14,11 @@
 | K-mag-3 | **The SIMD `CQ15` root**: an estimate within one of `y` from the vector square root of `s`, corrected by compare masks, `s` from `smull`/`smlal` on NEON. x86 and wasm32 limit the input to -32767 and the estimate to 32768 and take the maximum with 0 after the narrowing (the only negative result is the -1 of `s = 0`); the generic code limits the sum to `2^30` as an unsigned minimum. One step each way is exact because the estimate is within 0.01 of the root plus one half. Proven by the sweep over all `2^32` raw pairs. |
 | K-mag-4 | **`CQ15` at `neon`: the root from `frsqrte` and two `frsqrts` steps**, `s e - 1/4` in one `fmla`, rounded by the addition of `2^23`, then one comparison `s > y (y + 1)`: the vector `fsqrt` bounds the loop on `cortex-a72`, and the estimate and the steps run on the free pipes. The estimate is within 0.02 of `sqrt(s)`, so the rounded value is `y` or `y - 1`, never above; `frsqrte` and `frsqrts` are defined bit for bit by the architecture. |
 | K-mag-5 | **`CQ15` at `simd128`: the root rounded by the addition of `2^23` and limited as an integer** (`i32x4.min_s`) instead of `trunc_sat` and `f32x4.min`, which Cranelift lowers to six and seven instructions for NaN and overflow that cannot occur here. |
-| K-mag-6 | **`C32` has no level-specific path**: the loop of `mag_sq` with a vector `sqrt` on every level; at `avx512` and `neon` the correctly rounded vector square root is the bound, accepted by the maintainer. |
+| K-mag-6 | **`C32` has no level-specific path**: the loop of `mag_sq` with a vector `sqrt` on every level; at `avx512` and `neon` the correctly rounded vector square root is the bound; accepted. |
 | K-mag-7 | **The scalar `C32` takes two runs of 16 pairs** (`block::map_pairs`, 64 samples per block): the form weighed across the proxy and the vector code of `avx2`, `neon` and `simd128` (R031). |
 
 ## Forms tried
 
 - `C32` at `avx512` and `neon`: a correctly rounded Newton form instead of the vector square root gains only on `sapphirerapids` and `cortex-a72`.
-- Scalar `C32` in runs of 16 samples (CI run 48040511172): slower on the proxy.
+- Scalar `C32` in runs of 16 samples: slower on the proxy.
 - Scalar `C32` in one pair per step in runs of 64: slower on `cortex-a76` than the two runs of 16 pairs.

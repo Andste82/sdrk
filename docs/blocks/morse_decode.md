@@ -16,6 +16,6 @@
 
 ## Forms tried
 
-- A peak-hold level that rose at once (commit fa5c7ec3): a burst far above the key-down level blinded the decoder for a second.
-- Learning the noise without the edge rule (commit fa5c7ec3): the rising edge in front of an element was taken for noise and the signal was lost.
-- A glitch limit of 1/(8 `wpm_max`) seconds (commit fa5c7ec3): let the spikes of Gaussian noise in.
+- A peak-hold level that rose at once: a burst far above the key-down level blinded the decoder for a second.
+- Learning the noise without the edge rule: the rising edge in front of an element was taken for noise and the signal was lost.
+- A glitch limit of 1/(8 `wpm_max`) seconds: let the spikes of Gaussian noise in.

@@ -18,6 +18,6 @@
 
 ## Forms tried
 
-- Scalar `C32`, the `fmaxnm` clamp at `neon` (local `llvm-mca`): faster on `cortex-a72`, slower on `cortex-a76`.
-- `C32` at `sse4.2`, `pmovzxdq` for the low pairs (CI run 49150578264): LLVM rewrites it into `unpcklps` and a copy.
-- `C32` at `avx2` (CI run 49150578264): the input permuted by `vpermpd`, `vpermps` with `vblendps`, the output layout from `vpmovzxdq` loads: slower than the form taken.
+- Scalar `C32`, the `fmaxnm` clamp at `neon` (in `llvm-mca`): faster on `cortex-a72`, slower on `cortex-a76`.
+- `C32` at `sse4.2`, `pmovzxdq` for the low pairs: LLVM rewrites it into `unpcklps` and a copy.
+- `C32` at `avx2`: the input permuted by `vpermpd`, `vpermps` with `vblendps`, the output layout from `vpmovzxdq` loads: slower than the form taken.

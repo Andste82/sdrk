@@ -10,4 +10,4 @@
 
 ## Forms tried
 
-- One dispatch per call of the fused kernel, every part on one token: faster on both models only at some levels, slower beyond R031 at others; not taken, also not for one chain alone.
+- One dispatch per call of the fused kernel, every part on one token: faster on both models only at some levels, more than 1 % slower at others (R031); not taken, also not for one chain alone.

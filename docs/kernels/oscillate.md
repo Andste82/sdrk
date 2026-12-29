@@ -18,6 +18,6 @@
 
 ## Forms tried
 
-- Scalar `CQ15` with the table lookups of a run of 16 lanes first: vectorises at `neon` but not at `simd128`, and loses at most levels: a trade beyond R031, rejected.
+- Scalar `CQ15` with the table lookups of a run of 16 lanes first (CI run 50011932517): vectorises at `neon` but not at `simd128`, and loses at most levels: a trade beyond R031, rejected.
 - SIMD `C32` at NEON: the entries of `NCO_F32` from the phases in general registers, and the pairs with two zips and `stp`: slower in `llvm-mca`.
 - Scalar `C32` with the linear interpolation of the table: replaced by the Taylor step.

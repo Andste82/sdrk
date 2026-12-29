@@ -22,4 +22,4 @@
 
 ## Forms tried
 
-- Scalar, the table lookups of a run first, both encoders: vectorises at `neon`, slower at several levels; rejected.
+- Scalar, the table lookups of a run first, both encoders (CI run 50011932517): vectorises at `neon`, slower at several levels; rejected.

@@ -21,6 +21,6 @@
 ## Forms tried
 
 - Scalar `CQ15`: a branch-free clamp at `sse2`, slower.
-- Scalar `CQ15` with the table lookups of a run of 16 lanes first, then the arithmetic in a loop of its own: vectorises, gaining at `neon`, `sse4.2` and `avx512`, losing at `sse2`, `avx2` and `simd128`: a trade beyond R031, rejected.
+- Scalar `CQ15` with the table lookups of a run of 16 lanes first, then the arithmetic in a loop of its own (CI run 50011932517): vectorises, gaining at `neon`, `sse4.2` and `avx512`, losing at `sse2`, `avx2` and `simd128`: a trade beyond R031, rejected.
 - SIMD `C32` with per-lane table loads and linear interpolation: more instructions than the polynomials.
 - SIMD `CQ15` at AVX-512 without gathers: slower on `znver4`, faster on `sapphirerapids`.

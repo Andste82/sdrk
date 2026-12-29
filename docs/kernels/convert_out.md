@@ -26,7 +26,7 @@
 ## Forms tried
 
 - `U8` and `I8` bytes of the scalar in a form per target (compare-selects on x86, SSE4.1 bound without NaN test): removed for one portable form (R029).
-- The integer path as the one form of the scalar: much slower on every level and on the proxy.
+- The integer path as the one form of the scalar (CI run 47951802204): much slower on every level and on the proxy.
 - The SIMD `U8` sum in `f64` lanes, and `floor(v + 0.5)` with a tie repair: replaced by the rounding with ties to even in `f32`.
 - SSE2 and SSE4.2 with the NaN mask and cap of the AVX2 form: two register copies more per vector in the two-operand encoding.
 - Other forms of `CU8`, `CS8` and `CS16` at `avx2`: every variant slower or equal on `alderlake`.

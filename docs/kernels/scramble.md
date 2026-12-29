@@ -49,4 +49,4 @@
 - NEON above 16 phasors: four `tbl`/`tbx` per table and 32 table registers; for `CQ15` at `b = 8` scalar loads combined by `orr`: slower than the scalar.
 - `C32` at `b = 1` by the lane helper of `sign` at SSE2, AVX2, NEON and SIMD128; at NEON `tbl` per two samples eight per step and `ld2`/`st2` with `tbl` per four samples: slower.
 - SIMD128 `C32` at `b ≥ 3`: eight `f32` lane inserts per step: more instructions than the scalar.
-- Scalar `CQ15` at `b ≥ 3` in runs of 32 lanes: not vectorised at `neon`, slower at `avx2` and `avx512`.
+- Scalar `CQ15` at `b ≥ 3` in runs of 32 lanes (CI run 48045952038): not vectorised at `neon`, slower at `avx2` and `avx512`.

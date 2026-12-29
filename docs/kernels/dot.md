@@ -20,7 +20,7 @@
 
 - Scalar `dot` `CQ15` with the byte split for `pmaddwd` on x86, and the products of `dot_real` `f32` first at `sse2` and `sse4.2`: removed for one portable form (R029), or slower.
 - Scalar `dot_real` `f32` with the products in blocks of eight: slower on `cortex-a76` than its chain of additions.
-- Scalar `Q15` and `CQ15` in runs of 32 and 128 lanes: slower on the proxy than runs of 256 (`Q15`) or the blocks of two (`CQ15`); `CQ15` also at `neon` and `simd128`. A split of the run into four contiguous parts: register-offset loads, two micro-operations each on `cortex-a72`.
-- Scalar `dot` `CQ15` as one plain loop with two `i64` sums: faster at the x86 levels and `neon` but far slower at `simd128`, a trade beyond R031, rejected.
+- Scalar `Q15` and `CQ15` in runs of 32 and 128 lanes (CI runs 48247399493, 48254719950): slower on the proxy than runs of 256 (`Q15`) or the blocks of two (`CQ15`); `CQ15` also at `neon` and `simd128`. A split of the run into four contiguous parts: register-offset loads, two micro-operations each on `cortex-a72`.
+- Scalar `dot` `CQ15` as one plain loop with two `i64` sums (CI run 50021949250): faster at the x86 levels and `neon` but far slower at `simd128`, a trade beyond R031, rejected.
 - SIMD `CQ15` at NEON with `uzp1` / `uzp2`: slower than the scalar on one model.
-- SIMD128 real-tap `dot` with four accumulators: faster, less accurate; not taken.
+- SIMD128 real-tap `dot` with four accumulators (CI run 47531848834): faster, less accurate; not taken.

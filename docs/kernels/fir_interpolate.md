@@ -16,9 +16,10 @@
 
 ## Forms tried
 
-- Short branches, SIMD, at `sse2`, `sse4.2` and `simd128`: the interleaved form of K-fir_interpolate-3; slower at these levels without FMA.
+- Short branches, SIMD, at `sse2`, `sse4.2` and `simd128`: the interleaved form of K-fir_interpolate-3; slower at these levels without FMA, `fir_interpolate_short` in cycles per sample, reference / counter model (parts apart -> interleaved): `sse2` 7.44 / 9.00 -> 7.75 / 9.46, `sse4.2` 7.20 / 8.86 -> 7.72 / 9.87, `simd128` 7.84 / 7.81 -> 8.15 / 8.06; `psk_mod_block` at `sse4.2` 8.57 / 10.62 -> 9.52 / 12.09 (CI run 52388395664).
+- Short branches, SIMD, at the levels with FMA: the parts apart on the taps in place; slower than the interleaved form, `fir_interpolate_short` (parts apart -> interleaved) `avx2` 4.72 / 5.19 -> 3.78 / 3.87, `avx2-runtime` 4.72 / 5.20 -> 3.78 / 3.90, `avx512` 3.63 / 2.68 -> 3.10 / 2.46, `neon` 11.77 / 10.87 -> 10.35 / 10.13; interleaved, the pulse shapers are 4.9 to 22.4 % faster (`pulse_shape_block` at `avx2` 4.98 / 5.61 -> 4.09 / 4.35) (CI run 52427518613).
 - Short branches, SIMD: two samples per pass with checked loads; chains of multiply-add latency.
 - Short branches, SIMD: one sum per output over all rows; less accurate (R025).
-- Short branches, SIMD: the duplicated taps in a buffer for every filter of the form (2048 floats, prepared per inner call); beyond R061 and slower than the buffer of 176 floats prepared once per kernel call.
+- Short branches, SIMD: the duplicated taps in a buffer for every filter of the form (2048 floats, 8 KiB, prepared per inner call); beyond R061 and slower than the buffer of 176 floats prepared once per kernel call, `fir_interpolate_short` at `avx2` 3.94 / 3.85 against 3.78 / 3.87 (CI run 52388395664).
 - Short branches, scalar: the sums of a column pass laid out as the outputs, so that SLP builds whole vectors; the same code at `neon`.
-- `fir_interpolate_real` `Q15` and `fir_interpolate` `CQ15` scalar: each output the dot product of the contiguous branch taps with its window read backwards: faster at `neon`, slower at every x86 level and `simd128`.
+- `fir_interpolate_real` `Q15` and `fir_interpolate` `CQ15` scalar: each output the dot product of the contiguous branch taps with its window read backwards, CI run 50021949250; faster at `neon`, slower at every x86 level and `simd128`.

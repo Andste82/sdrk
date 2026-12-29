@@ -84,7 +84,7 @@ Blocks never allocate: they ask a `Storage` for zero-initialised buffers while t
 
 - **`ArenaStorage`** carves the buffers out of one caller-provided byte slice by bump allocation, without `unsafe`. A request that does not fit is `Error::Storage { needed, available }` (kind `CapacityExceeded`) and changes nothing. `sdrk-pipeline` implements `Storage` on the heap with `Box<[T]>`.
 - **`storage_bytes(config, rate_in)`** is exact for an arena that starts at a 16-byte aligned address (`ARENA_ALIGN`; `AlignedBytes<N>` for stack arenas and statics): the buffers are allocated in a fixed order, each at the next multiple of its alignment. A slice that is not aligned may need up to 15 bytes more. The tests build every block in an arena of exactly `storage_bytes` bytes and check that one byte less fails.
-- All big data lives in the storage. A primitive block is at most 512 bytes; a composite block, one that holds other blocks inline (`qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode`, `fsk_demod`, `ook_demod`, `ofdm_demod`, the list of `tests/construction.rs`), at most 2048 bytes, because splitting it would move the configuration and state of its building blocks into the storage. The limits follow the stack limit of R061: `chain!` holds up to 8 blocks inline.
+- All big data lives in the storage. A primitive block is at most 512 bytes; a composite block, one that holds other blocks inline (`qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode`, `fsk_demod`, `ook_demod`, `ofdm_demod`, `ofdm_mod`, the list of `tests/construction.rs`), at most 2048 bytes, because splitting it would move the configuration and state of its building blocks into the storage. The limits follow the stack limit of R061: `chain!` holds up to 8 blocks inline.
 
 ## Chains
 
@@ -92,7 +92,7 @@ Blocks never allocate: they ask a `Storage` for zero-initialised buffers while t
 
 ## Composite blocks
 
-A *composite block* is a block whose result is exactly that of a small graph of primitive blocks; `Chain`, `Fork` and `ParamMap` write such a graph as one Rust expression, without buffers or loops of its own. `qam_mod` and `psk_mod` are a `Chain` of `symbol_map` and `pulse_shape`; `qam_demod` holds its building blocks in fields and drives them from a controller; `ofdm_demod` does the same symbol by symbol, since its edges are lanes; the older composites (`fm_stereo_demod` and others) keep loops of their own. The primitive blocks that wrap one kernel (`quad_demod`, `deemphasis`, `rotate`, `decimate`, `interpolate`, `mag`) equal its direct call bit for bit and have no benchmark of their own; the composites equal the chain of their kernels or primitive blocks: the flow `rotate -> decimate -> quad_demod -> deemphasis -> decimate` equals `fm_receiver` when the last `decimate` gets the audio filter of `fm_demod` explicitly, since its own default cutoff is `0.4 * fs / factor`.
+A *composite block* is a block whose result is exactly that of a small graph of primitive blocks; `Chain`, `Fork` and `ParamMap` write such a graph as one Rust expression, without buffers or loops of its own. `qam_mod` and `psk_mod` are a `Chain` of `symbol_map` and `pulse_shape`; `qam_demod` holds its building blocks in fields and drives them from a controller; `ofdm_demod` and `ofdm_mod` do the same symbol by symbol, since their edges are lanes; the older composites (`fm_stereo_demod` and others) keep loops of their own. The primitive blocks that wrap one kernel (`quad_demod`, `deemphasis`, `rotate`, `decimate`, `interpolate`, `mag`) equal its direct call bit for bit and have no benchmark of their own; the composites equal the chain of their kernels or primitive blocks: the flow `rotate -> decimate -> quad_demod -> deemphasis -> decimate` equals `fm_receiver` when the last `decimate` gets the audio filter of `fm_demod` explicitly, since its own default cutoff is `0.4 * fs / factor`.
 
 A composite calls its kernels once per piece of input. For `CQ15` the result is bit for bit independent of the piece size; for `C32` the tolerance kernels of the SIMD backend may change the last bits, within the 120 dB of the invariance tests. Its taps come from `DesignSpec` ([Filter design](#filter-design)), quantized per tap to `f32` (`C32`) or rounded to Q15 (`CQ15`).
 
@@ -221,8 +221,10 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `subcarrier_demap` | Reads the active carriers of every fft step in the order of a frequency interleaver. | `in`: lanes&lt;c32&gt; | `out`: c32, lanes&lt;c32&gt;; `tags`: packets | - |
 | `ofdm_demod` | OFDM demodulator: synchronised samples to the soft bits of the active carriers. | `in`: c32 | `out`: f32; `tags`: packets | `fft_size` |
 | `subcarrier_map` | Puts symbols on the active carriers of an ifft in the order of a frequency interleaver. | `in`: c32 | `out`: lanes&lt;c32&gt; | `fft_size` |
+| `differential_mod` | Multiplies every step of a lane stream by the output step before it, lane by lane: the data become phase steps. | `in`: lanes&lt;c32&gt; | `out`: lanes&lt;c32&gt; | - |
 | `ifft` | Inverse fast Fourier transform (ifft) of every step of a lane stream: N carriers in, N samples out. | `in`: lanes&lt;c32&gt; | `out`: lanes&lt;c32&gt; | - |
 | `from_lanes` | Writes the steps of a lane stream as a stream of symbols with their guard intervals. | `in`: lanes&lt;c32&gt; | `out`: c32 | `fft_size` |
+| `ofdm_mod` | OFDM modulator: soft bits on the active carriers to the samples of the transmission. | `in`: f32 | `out`: c32 | `fft_size` |
 | `moving_sum` | Sum or mean of the last length samples (a sliding window), with an optional decimation. | `in`: c32, f32 | `out`: c32, f32 | `length` |
 | `band_pulse_detect` | Detects short-range transmissions in every lane of a channelizer and emits their pulse trains as packets. | `in`: lanes&lt;c32&gt; | `out`: packets | - |
 | `adsb_parse` | Parses the frames of adsb_decode into aircraft messages as JSON text packets. | `in`: packets | `out`: packets | - |
@@ -508,6 +510,8 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `subcarrier_map` | `skip_dc` | - | build | flag, default true | true |
 | `subcarrier_map` | `permutation` | - | build | none / bit_reverse / `{table: [...]}` / `{lcg: {a, c, modulus, keep_min, keep_max, skip}}`, default none | none by default; the frequency interleaver of the transmission |
 | `subcarrier_map` | `frame_len` | - | build | integer, 0 to 65536, default 0 | 0; the symbols with data of a transmission frame |
+| `differential_mod` | `start` | - | build | choice ones / reference, default ones | ones; reference for a transmission whose frames begin with a reference symbol |
+| `differential_mod` | `reference` | - | build | list of `[re, im]`, default empty | empty by default; the reference symbol of the transmission, one value per lane |
 | `ifft` | `shift` | - | build | flag, default false | false; true for carriers from the lowest to the highest frequency |
 | `ifft` | `scale` | - | build | choice none / unitary / inverse, default inverse | inverse |
 | `from_lanes` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
@@ -515,6 +519,22 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `from_lanes` | `guard_len` | samples | build | integer, 0 to 65536, default 0 | fft_size / 4 |
 | `from_lanes` | `frame` | - | build | list of `{len, keep}`, default empty | empty by default; a dropped null symbol, then the kept symbols |
 | `from_lanes` | `window_len` | samples | build | integer, 0 to 65536, default 0 | 0; guard_len / 16 for less power beside the channel |
+| `ofdm_mod` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
+| `ofdm_mod` | `guard` | - | build | choice cp / zp / none, default cp | cp |
+| `ofdm_mod` | `guard_len` | samples | build | integer, 0 to 65536, default 0 | fft_size / 4 |
+| `ofdm_mod` | `frame` | - | build | list of `{len, keep}`, default empty | empty by default; a dropped null symbol, then the kept symbols |
+| `ofdm_mod` | `window_len` | samples | build | integer, 0 to 65536, default 0 | 0; guard_len / 16 for less power beside the channel |
+| `ofdm_mod` | `scale` | - | build | choice none / unitary / inverse, default inverse | inverse |
+| `ofdm_mod` | `modulation` | - | build | choice differential / coherent, default differential | differential |
+| `ofdm_mod` | `start` | - | build | choice ones / reference, default ones | ones; reference for a transmission whose frames begin with a reference symbol |
+| `ofdm_mod` | `reference` | - | build | list of `[re, im]`, default empty | empty by default; the reference symbol of the transmission, one value per lane |
+| `ofdm_mod` | `active` | - | build | list of `[first, last]`, default empty | empty by default, all carriers; [[-26, 26]] |
+| `ofdm_mod` | `skip_dc` | - | build | flag, default true | true |
+| `ofdm_mod` | `permutation` | - | build | none / bit_reverse / `{table: [...]}` / `{lcg: {a, c, modulus, keep_min, keep_max, skip}}`, default none | none by default; the frequency interleaver of the transmission |
+| `ofdm_mod` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024, default bpsk | qpsk with modulation differential |
+| `ofdm_mod` | `bit_order` | - | build | choice interleaved / planar, default interleaved | interleaved; planar for DAB |
+| `ofdm_mod` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
+| `ofdm_mod` | `invert` | - | build | flag, default false | false; true for a mapping whose bit 0 is the positive level |
 | `moving_sum` | `length` | samples | build | integer, 1 to 65536, no default | the length of the pattern to integrate, for example a guard interval |
 | `moving_sum` | `output` | - | build | choice sum / mean, default sum | sum |
 | `moving_sum` | `decimation` | ratio | build | integer, 1 to 65536, default 1 | 1 |

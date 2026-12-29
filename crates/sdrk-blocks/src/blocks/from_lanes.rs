@@ -320,6 +320,17 @@ impl<S: Storage> FromLanesBlock<S> {
         self.fft_size
     }
 
+    /// Samples of a symbol with its guard interval.
+    pub(crate) fn symbol_len(&self) -> usize {
+        self.guard_len.saturating_add(self.fft_size)
+    }
+
+    /// The symbol of the output sample `n` and the place of the sample in it; for silence the start
+    /// of the symbol behind it.
+    pub(crate) fn symbol_at(&self, n: u64) -> Option<(u64, u64)> {
+        self.pattern.symbol_at(n)
+    }
+
     /// Writes samples of a dropped segment, silence behind what is left of a falling edge.
     fn silence(&mut self, out: &mut [C32]) -> Result<usize> {
         let edge = tail(self.edge.as_ref(), self.edge_at)?;
@@ -477,8 +488,8 @@ impl<S: Storage> Block for FromLanesBlock<S> {
     /// The step of the symbol, spread over the length of the symbol; the silence in front of a
     /// symbol lies at its start.
     fn input_position(&self, rel_out: u64) -> Option<Delay> {
-        let (step, at) = self.pattern.symbol_at(rel_out)?;
-        let len = self.guard_len.checked_add(self.fft_size)? as u64;
+        let (step, at) = self.symbol_at(rel_out)?;
+        let len = self.symbol_len() as u64;
         Delay::new(step.checked_mul(len)?.checked_add(at)?, len).ok()
     }
 }

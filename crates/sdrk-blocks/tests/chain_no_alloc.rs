@@ -19,11 +19,12 @@ use std::cell::Cell;
 
 use common::{Aligned, rate};
 use sdrk_blocks::{
-    ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FftBlock,
-    FftConfig, FmDemodBlock, FmDemodConfig, FrameOut, FromLanesBlock, IfftBlock, IfftConfig,
-    LanesMut, LanesRef, MovingSumBlock, MovingSumConfig, OfdmDemodBlock, Packet, ParamValue,
-    SpectrumBlock, SpectrumConfig, SubcarrierDemapBlock, SubcarrierMapBlock, SymbolDemapBlock,
-    SymbolMapBlock, ToLanesBlock, chain,
+    ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig,
+    DifferentialModBlock, FftBlock, FftConfig, FmDemodBlock, FmDemodConfig, FrameOut,
+    FromLanesBlock, IfftBlock, IfftConfig, LanesMut, LanesRef, MovingSumBlock, MovingSumConfig,
+    OfdmDemodBlock, OfdmModBlock, Packet, ParamValue, SpectrumBlock, SpectrumConfig,
+    SubcarrierDemapBlock, SubcarrierMapBlock, SymbolDemapBlock, SymbolMapBlock, ToLanesBlock,
+    chain,
 };
 use sdrk_kernels::{C32, CQ15};
 
@@ -298,6 +299,41 @@ fn the_transmit_side_of_ofdm_does_not_allocate() {
         scatter.reset();
         plain.reset();
         edges.reset();
+        produced
+    });
+    assert!(produced > 100_000, "{produced}");
+    assert_eq!(allocations, 0);
+}
+
+/// The two blocks with a reference symbol in front of every frame.
+#[test]
+fn the_differential_transmit_side_of_ofdm_does_not_allocate() {
+    let cfg = dab::ofdm_mod();
+    let bytes = OfdmModBlock::<ArenaStorage<'_>>::storage_bytes(&cfg).unwrap() + 32 + 2 * 2048 * 8;
+    let mut mem = Aligned::new(bytes);
+    let mut arena = ArenaStorage::new(mem.bytes(bytes));
+    let mut encode = DifferentialModBlock::new(&dab::differential_mod(), 2048, &mut arena).unwrap();
+    let mut ofdm = OfdmModBlock::new(&cfg, rate(2_400_000), &mut arena).unwrap();
+    let steps = vec![C32::new(0.0, 1.0); 3 * 2048];
+    let (mut data, mut tags) = (vec![C32::default(); 5 * 2048], [0; 5]);
+    let input: Vec<f32> = (0..5000u16).map(|i| f32::from(i % 3 % 2)).collect();
+    let mut out = vec![C32::default(); 8192];
+    let (produced, allocations) = count_allocations(|| {
+        let mut produced = 0;
+        for i in 0..200usize {
+            let step = LanesRef::new(&steps, &[1, 0x8000_0000, 1], 2048).unwrap();
+            let room = 1 + i % 5;
+            let to = LanesMut::new(&mut data[..room * 2048], &mut tags[..room], 2048).unwrap();
+            produced += encode.process(step, to).unwrap().produced;
+            let end = 1 + (i * 37) % input.len();
+            let room = (i * 531) % out.len();
+            produced += ofdm
+                .process(&input[..end], &mut out[..room])
+                .unwrap()
+                .produced;
+        }
+        encode.reset();
+        ofdm.reset();
         produced
     });
     assert!(produced > 100_000, "{produced}");

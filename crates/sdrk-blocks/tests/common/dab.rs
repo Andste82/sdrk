@@ -3,11 +3,13 @@
 #![allow(dead_code, reason = "not every user takes every configuration")]
 
 use sdrk_blocks::{
-    BitOrder, CarrierRange, FftConfig, FrameSegment, FromLanesConfig, Guard, Lcg, OfdmDemodConfig,
-    OfdmEqualize, Permutation, SubcarrierDemapConfig, SubcarrierMapConfig, SymbolDemapConfig,
+    BitOrder, CarrierRange, DifferentialModConfig, DifferentialStart, FftConfig, FrameSegment,
+    FromLanesConfig, Guard, IfftConfig, Lcg, OfdmDemodConfig, OfdmEqualize, OfdmModConfig,
+    OfdmModulation, Permutation, SubcarrierDemapConfig, SubcarrierMapConfig, SymbolDemapConfig,
     SymbolDemapConstellation, SymbolMapConfig, SymbolMapConstellation, ToLanesConfig,
 };
-use sdrk_proto::dab::MODE_I;
+use sdrk_kernels::C32;
+use sdrk_proto::dab::{MODE_I, PRS};
 
 /// The null symbol and the symbols behind it.
 static FRAME: [FrameSegment; MODE_I.symbols_per_frame + 1] = {
@@ -27,6 +29,18 @@ static ACTIVE: [CarrierRange; 1] = [CarrierRange {
     first: -(MODE_I.carriers as i32 / 2),
     last: MODE_I.carriers as i32 / 2,
 }];
+
+/// The phase reference symbol on the lanes of a step.
+static REFERENCE: [C32; MODE_I.fft_size] = {
+    let mut step = [C32 { re: 0.0, im: 0.0 }; MODE_I.fft_size];
+    let mut lane = 0;
+    while lane < step.len() {
+        let [re, im] = PRS.lane(lane);
+        step[lane] = C32 { re, im };
+        lane += 1;
+    }
+    step
+};
 
 /// The symbols of the transmission frame.
 pub fn to_lanes() -> ToLanesConfig<'static> {
@@ -111,5 +125,25 @@ pub fn ofdm_demod() -> OfdmDemodConfig<'static> {
         equalize: OfdmEqualize::Differential,
         subcarrier_demap: subcarrier_demap(),
         symbol_demap: symbol_demap(),
+    }
+}
+
+/// The transmit side of `differential_demod`: every frame begins with the phase reference symbol.
+pub fn differential_mod() -> DifferentialModConfig<'static> {
+    DifferentialModConfig {
+        start: DifferentialStart::Reference,
+        reference: &REFERENCE,
+    }
+}
+
+/// The transmitter of [`ofdm_demod`], without a window on the edges.
+pub fn ofdm_mod() -> OfdmModConfig<'static> {
+    OfdmModConfig {
+        symbol_map: symbol_map(),
+        subcarrier_map: subcarrier_map(),
+        modulation: OfdmModulation::Differential,
+        differential_mod: differential_mod(),
+        ifft: IfftConfig::default(),
+        from_lanes: from_lanes(),
     }
 }

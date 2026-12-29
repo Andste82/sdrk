@@ -68,8 +68,9 @@ use sdrk_blocks::{
 };
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{
-    DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock, MovingSumBlock,
-    MovingSumConfig, OfdmDemodBlock, OfdmDemodConfig,
+    DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
+    DifferentialModBlock, DifferentialModConfig, MovingSumBlock, MovingSumConfig, OfdmDemodBlock,
+    OfdmDemodConfig, OfdmModBlock, OfdmModConfig,
 };
 use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
 use sdrk_kernels::{C32, CQ15};
@@ -92,8 +93,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 101);
-    assert_eq!(all_descriptions().len(), 101);
+    assert_eq!(kinds.len(), 103);
+    assert_eq!(all_descriptions().len(), 103);
     for kind in [
         "convert",
         "convert_out",
@@ -166,8 +167,10 @@ fn every_kind_is_described_once() {
         "subcarrier_demap",
         "ofdm_demod",
         "subcarrier_map",
+        "differential_mod",
         "ifft",
         "from_lanes",
+        "ofdm_mod",
         "moving_sum",
         "band_pulse_detect",
         "adsb_parse",
@@ -445,6 +448,12 @@ fn config_defaults_match_the_descriptions() {
         |n| SubcarrierMapConfig::default().get(n),
         &[],
     );
+    defaults_match(
+        "differential_mod",
+        |n| DifferentialModConfig::default().get(n),
+        &[],
+    );
+    defaults_match("ofdm_mod", |n| OfdmModConfig::default().get(n), &[]);
     defaults_match("ifft", |n| IfftConfig::default().get(n), &[]);
     defaults_match("from_lanes", |n| FromLanesConfig::default().get(n), &[]);
     defaults_match("moving_sum", |n| MovingSumConfig::default().get(n), &[]);
@@ -634,8 +643,10 @@ fn configs_accept_every_described_parameter() {
     round_trip!("subcarrier_demap", SubcarrierDemapConfig<'_>);
     round_trip!("ofdm_demod", OfdmDemodConfig<'_>);
     round_trip!("subcarrier_map", SubcarrierMapConfig<'_>);
+    round_trip!("differential_mod", DifferentialModConfig<'_>);
     round_trip!("ifft", IfftConfig);
     round_trip!("from_lanes", FromLanesConfig<'_>);
+    round_trip!("ofdm_mod", OfdmModConfig<'_>);
     round_trip!("moving_sum", MovingSumConfig);
     round_trip!("band_pulse_detect", BandPulseDetectConfig);
     round_trip!("adsb_parse", AdsbParseConfig);
@@ -1068,6 +1079,14 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params(
         "subcarrier_map",
         &mut SubcarrierMapBlock::new(&dab::subcarrier_map(), &mut s).unwrap(),
+    );
+    check_block_params(
+        "differential_mod",
+        &mut DifferentialModBlock::new(&dab::differential_mod(), 2048, &mut s).unwrap(),
+    );
+    check_block_params(
+        "ofdm_mod",
+        &mut OfdmModBlock::new(&dab::ofdm_mod(), rate(2_400_000), &mut s).unwrap(),
     );
     check_block_params(
         "ifft",
@@ -2245,6 +2264,9 @@ fn kind_text(k: &ParamKind) -> String {
             "none / bit_reverse / `{table: [...]}` / `{lcg: {a, c, modulus, keep_min, keep_max, \
              skip}}`, default none"
                 .to_string()
+        }
+        ParamKind::Structured(ParamShape::ComplexValues) => {
+            "list of `[re, im]`, default empty".to_string()
         }
         _ => "?".to_string(),
     }

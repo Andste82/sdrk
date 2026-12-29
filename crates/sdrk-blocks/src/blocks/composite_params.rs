@@ -1,20 +1,19 @@
 //! The naming rule of the parameters of a composite: every composite block that lists a `ParamMap`
 //! answers each public parameter through its building blocks.
 //!
-//! For `qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode` and `ofdm_demod`,
-//! each built with two or three configurations that differ in every parameter: every public parameter of
-//! the description appears once and maps to one or more paths; no path is reached by two
-//! public parameters (a building block parameter that the composite exposes is reached by
-//! exactly one); every path reaches a parameter of a building block of the same type, unit and
-//! mutability whose range holds the range of the composite (a choice: the same names at the
-//! same indices; `equalizer_taps` adds the value 0, which leaves the optional equalizer out;
+//! For `qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode`, `ofdm_demod` and
+//! `ofdm_mod`, each built with two or three configurations that differ in every parameter: every
+//! public parameter of the description appears once and maps to one or more paths; no path is
+//! reached by two public parameters (a building block parameter that the composite exposes is
+//! reached by exactly one); every path reaches a parameter of a building block of the same type,
+//! unit and mutability whose range holds the range of the composite (a choice: the same names at
+//! the same indices; `equalizer_taps` adds the value 0, which leaves the optional equalizer out;
 //! the `iq_offset` of `psk_mod` is there for the variant `offset` only; the `bit_scramble` and
 //! `bit_descramble` of the QAM frame composites, left out for `scrambler` `none`, answer from the
-//! configuration);
-//! `param` answers the value of the first path, all paths hold the same value, and the value is
-//! the one the composite was built with; a `set` reaches all paths or none (a build parameter is
-//! `ReadOnlyParameter`, and nothing changes; a runtime parameter takes its value again); a
-//! structured parameter has no value to read; the old name `order` is unknown.
+//! configuration); `param` answers the value of the first path, all paths hold the same value, and
+//! the value is the one the composite was built with; a `set` reaches all paths or none (a build
+//! parameter is `ReadOnlyParameter`, and nothing changes; a runtime parameter takes its value
+//! again); a structured parameter has no value to read; the old name `order` is unknown.
 
 #![allow(
     clippy::unwrap_used,
@@ -38,6 +37,7 @@ use sdrk_kernels::Rate;
 use super::bit_scramble::{BitPolynomial, SCRAMBLER_PARAM, Scrambler};
 use super::frame_decode::FrameRotations;
 use super::ofdm_demod::{EQUALIZE_PARAM, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize};
+use super::ofdm_mod::{MODULATION_PARAM, OfdmModBlock, OfdmModConfig, OfdmModulation};
 use super::psk_mod::{PskModBlock, PskModConfig, PskVariant};
 use super::qam_demod::{QamDemodBlock, QamDemodConfig};
 use super::qam_frame_decode::{FRAME_TIMEOUT_PARAM, QamFrameDecodeBlock, QamFrameDecodeConfig};
@@ -45,9 +45,9 @@ use super::qam_frame_encode::{QamFrameEncodeBlock, QamFrameEncodeConfig};
 use super::qam_mod::{QAM_MOD_PARAMS, QamModBlock, QamModConfig};
 use super::symbol_map::SymbolMapConstellation;
 use super::{
-    bit_descramble, bit_scramble, costas, equalize, fft, frame_decode, frame_encode, iq_offset,
-    pulse_match, pulse_shape, qam_demod, qam_mod, subcarrier_demap, symbol_demap, symbol_map,
-    symbol_sync, to_lanes,
+    bit_descramble, bit_scramble, costas, differential_mod, equalize, fft, frame_decode,
+    frame_encode, from_lanes, ifft, iq_offset, pulse_match, pulse_shape, qam_demod, qam_mod,
+    subcarrier_demap, subcarrier_map, symbol_demap, symbol_map, symbol_sync, to_lanes,
 };
 use crate::block::{Block, ParamValue};
 use crate::describe::{Mutability, ParamDesc, ParamKind};
@@ -110,6 +110,18 @@ fn ofdm_stage(path: &str) -> Option<&'static ParamDesc> {
         ("2", "equalize") => Some(&EQUALIZE_PARAM),
         ("3", n) => subcarrier_demap::DESCRIPTION.param(n),
         ("4", n) => symbol_demap::DESCRIPTION.param(n),
+        _ => None,
+    }
+}
+
+fn ofdm_mod_stage(path: &str) -> Option<&'static ParamDesc> {
+    match split(path) {
+        ("0", n) => symbol_map::DESCRIPTION.param(n),
+        ("1", n) => subcarrier_map::DESCRIPTION.param(n),
+        ("2", "modulation") => Some(&MODULATION_PARAM),
+        ("3", n) => differential_mod::DESCRIPTION.param(n),
+        ("4", n) => ifft::DESCRIPTION.param(n),
+        ("5", n) => from_lanes::DESCRIPTION.param(n),
         _ => None,
     }
 }
@@ -574,11 +586,68 @@ fn the_parameters_of_ofdm_demod_follow_the_naming_rule() {
     }
 }
 
+#[test]
+fn the_parameters_of_ofdm_mod_follow_the_naming_rule() {
+    let symbol = to_lanes::FrameSegment {
+        len: 80,
+        keep: true,
+    };
+    let null = to_lanes::FrameSegment {
+        len: 100,
+        keep: false,
+    };
+    let frame = [null, symbol, symbol];
+    let reference = [sdrk_core::C32::new(0.0, 1.0); 64];
+    let mut cfg = OfdmModConfig::default();
+    cfg.from_lanes.fft_size = 64;
+    cfg.from_lanes.guard_len = 16;
+    cfg.from_lanes.window_len = 4;
+    cfg.from_lanes.frame = &frame;
+    cfg.differential_mod.start = differential_mod::DifferentialStart::Reference;
+    cfg.differential_mod.reference = &reference;
+    cfg.subcarrier_map.active = &[subcarrier_demap::CarrierRange {
+        first: -24,
+        last: 24,
+    }];
+    cfg.symbol_map.constellation = SymbolMapConstellation::Qpsk;
+    cfg.symbol_map.bit_order = symbol_demap::BitOrder::Planar;
+    cfg.symbol_map.planar_block = 48;
+    cfg.symbol_map.invert = true;
+    // Without differential_mod, whose start step then answers from its default.
+    let mut other = cfg;
+    other.from_lanes.guard = to_lanes::Guard::Zp;
+    other.from_lanes.window_len = 0;
+    other.ifft.scale = fft::FftScaling::Unitary;
+    other.modulation = OfdmModulation::Coherent;
+    other.differential_mod = differential_mod::DifferentialModConfig::default();
+    other.symbol_map.planar_block = 24;
+    other.symbol_map.invert = false;
+    for cfg in [cfg, other] {
+        let mut mem = arena();
+        let mut st = ArenaStorage::new(&mut mem);
+        let mut b = OfdmModBlock::new(&cfg, rate(2_400_000), &mut st).unwrap();
+        let values: Vec<(&str, ParamValue)> = b
+            .description()
+            .params
+            .iter()
+            .filter_map(|p| Some((p.name, cfg.get(p.name).ok()?)))
+            .collect();
+        check(
+            "ofdm_mod",
+            &mut b,
+            OfdmModBlock::<ArenaStorage<'_>>::PARAMS,
+            Stages::stage_param,
+            ofdm_mod_stage,
+            &values,
+        );
+    }
+}
+
 /// The resolution of the paths above names every stage of every map (a guard against a map
 /// entry that the test would not see).
 #[test]
 fn every_path_of_every_map_is_resolved() {
-    let maps: [(&str, crate::param_map::ParamMap, Resolve); 6] = [
+    let maps: [(&str, crate::param_map::ParamMap, Resolve); 7] = [
         ("qam_mod", QAM_MOD_PARAMS, mod_stage),
         (
             "psk_mod",
@@ -604,6 +673,11 @@ fn every_path_of_every_map_is_resolved() {
             "ofdm_demod",
             OfdmDemodBlock::<ArenaStorage<'static>>::PARAMS,
             ofdm_stage,
+        ),
+        (
+            "ofdm_mod",
+            OfdmModBlock::<ArenaStorage<'static>>::PARAMS,
+            ofdm_mod_stage,
         ),
     ];
     for (label, map, resolve) in maps {

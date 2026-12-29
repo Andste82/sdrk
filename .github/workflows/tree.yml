@@ -459,6 +459,28 @@ jobs:
       - name: Every kernel and block on a stack of 64 KiB
         run: cargo test -p sdrk-system-tests --test small_stack --profile ${{ matrix.profile }}
 
+  stack_frames:
+    # The frames of R061 in the machine code (`cargo xtask check stack`), optimised in the
+    # `release` profile: the suite driver of the embedded targets at x86-64-v3, x86-64-v4,
+    # aarch64 and wasm32 with SIMD128 (the level fixed at compile time), and the stack guard with
+    # the run-time level of x86-64; a function above 4 KiB fails the job.
+    name: stack_frames
+    needs: build_x64_linux
+    if: ${{ !inputs.skip_pr_nodes }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: x64-linux-stack-frames
+      - name: The llvm-objdump of the toolchain
+        run: |
+          rustup component add llvm-tools
+          echo "SDRK_LLVM_OBJDUMP=$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-objdump" >> "$GITHUB_ENV"
+      - name: No function above 4 KiB on its stack in the optimised builds
+        run: cargo xtask check stack --list 10
+
   # Intel SDE on the x86-64 runner: AVX-512 (the runner pool mixes CPUs with and without it)
   # and CPUs below the runner's level for the run-time dispatch.
   build_x64_linux_sde_avx512:

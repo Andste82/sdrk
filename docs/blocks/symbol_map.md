@@ -7,7 +7,9 @@
 - `differential` keeps the phase as a multiple of `pi / 8` (modulo 16), advanced by the phase of the mapped symbol from the start phase 0; a counter in the struct, which `reset` sets to 0. `variant` `pi4` takes the phase steps of pi/4-DQPSK (B-psk_mod-3).
 - `validate` checks the combination: `differential` needs `bpsk`, `qpsk` or `8psk`, otherwise `InvalidParameter` of `differential`; `pi4` needs `qpsk` with `differential`, otherwise `InvalidParameter` of `variant`.
 - `invert` swaps the bits 0 and 1 before the mapping, the counterpart of `invert` of `symbol_demap` (B-symbol_demap-7).
-- A call takes `min(input / bits, output)` whole symbols.
+- `bit_order` `planar` with `qpsk` reads blocks of `2 planar_block` bits, the bits `b0` of all symbols of the block and then their bits `b1`: the order that `symbol_demap` writes with the same parameters. The points are those of the interleaved order with the same options. `bpsk` has one bit per symbol and is not affected; with any other constellation, and with `qpsk` and `planar_block` 0, `validate` fails as for `symbol_demap`.
+- A call takes `min(input / bits, output)` whole symbols; with `planar` it reads the first half of a block without any room in the output, and each bit of the second half gives a symbol.
+- Storage: none; with `planar` and `qpsk` four bytes per symbol of a block.
 
 ## Decisions
 
@@ -17,3 +19,4 @@
 - **B-symbol_map-4 `qam256` and `qam1024` at the indices 5 and 6**, in `symbol_map` and with it in every composite that takes its choice; `costas` and `equalize` take the list of `symbol_map` (one constant), so names and indices cannot drift.
 - **B-symbol_map-5 The dense grids are computed per axis.** For `qam256` and `qam1024` the first half of the soft bits gives the Gray code of the in-phase level and the second half that of the quadrature level, each looked up in a table of the levels by Gray code (built at compile time from `Qam`); the same bits as the point table, faster on every core model but one, and without the 10 KiB of point tables in the block. `qam16` and `qam64` keep the point table.
 - **B-symbol_map-6 `qpsk` is the 4-QAM grid.** The points of `symbol_map` `qpsk` and of `equalize` `qpsk` are those of `Qam::Qpsk` bit for bit, so one name keeps one meaning in the PSK and the QAM blocks.
+- **B-symbol_map-7 `planar` holds the first half of a block only.** A bit `b1` stays in the input until its symbol has room, so the ratio is one symbol per two bits over a whole block and no finished symbol waits. A bit maps to its symbol and a symbol to its first bit, so the index mapping goes back at the middle of a block; the interleaved order keeps the even mapping.

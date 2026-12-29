@@ -3960,7 +3960,7 @@ impl Kind for SymbolMapKind {
             cost: 1.0 / bits as f64,
             taps: 0,
             delay: Delay::ZERO,
-            min_input: bits,
+            min_input: cfg.min_input(),
             output: stream(PortType::C32),
         })
     }

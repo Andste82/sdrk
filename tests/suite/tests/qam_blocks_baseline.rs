@@ -934,7 +934,6 @@ fn symbol_map_then_pulse_shape_gives_the_modulators() {
                 let bits = mod_bits(MOD_SYMBOLS * cfg.bits_per_symbol(), stream);
                 stream += 1;
                 let map = SymbolMapConfig {
-                    invert: false,
                     constellation: cfg.constellation,
                     differential,
                     variant: if variant == PskVariant::Pi4 {
@@ -942,6 +941,7 @@ fn symbol_map_then_pulse_shape_gives_the_modulators() {
                     } else {
                         SymbolMapVariant::Plain
                     },
+                    ..SymbolMapConfig::default()
                 };
                 let y = map_then_shape(map, &cfg.pulse(), cfg.offset(), &bits);
                 let case = format!(

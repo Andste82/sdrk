@@ -712,6 +712,11 @@ fn starts_in_lanes<S: SimdToken, T: Turn<S, W, R>, const W: usize, const R: usiz
 /// it reads there is not used, and what it writes there is written over by the next segment, since
 /// the rows are written from the last to the first. The last segment writes past the block, so the
 /// block needs as many inputs behind it.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "the lint counts the temporaries of the inlined vector steps before optimization; \
+              the buffers are two arrays of 352 `f32` (2816 bytes)"
+)]
 #[inline(always)]
 fn blocks<S: SimdToken, T: Turn<S, W, R>, const C: usize, const W: usize, const R: usize>(
     simd: S,
@@ -919,11 +924,12 @@ const fn starts_at_once(most: usize) -> usize {
 fn call_f32<S: SimdToken, const SHORT: bool>(simd: S, call: Call<'_, 1>) {
     #[cfg(target_arch = "x86_64")]
     if let Some(t) = simd.level().as_avx2() {
-        return if SHORT {
-            crate::x86::moving_sum::call_short_f32(t, call)
+        if SHORT {
+            crate::x86::moving_sum::call_short_f32(t, call);
         } else {
-            crate::x86::moving_sum::call_f32(t, call)
-        };
+            crate::x86::moving_sum::call_f32(t, call);
+        }
+        return;
     }
     whole_call::<_, _, 1, 4, 4, { starts_at_once(4) }, SHORT>(simd, Zips, call);
 }
@@ -933,11 +939,12 @@ fn call_f32<S: SimdToken, const SHORT: bool>(simd: S, call: Call<'_, 1>) {
 fn call_c32<S: SimdToken, const SHORT: bool>(simd: S, call: Call<'_, 2>) {
     #[cfg(target_arch = "x86_64")]
     if let Some(t) = simd.level().as_avx2() {
-        return if SHORT {
-            crate::x86::moving_sum::call_short_c32(t, call)
+        if SHORT {
+            crate::x86::moving_sum::call_short_c32(t, call);
         } else {
-            crate::x86::moving_sum::call_c32(t, call)
-        };
+            crate::x86::moving_sum::call_c32(t, call);
+        }
+        return;
     }
     whole_call::<_, _, 2, 4, 2, { starts_at_once(2) }, SHORT>(simd, Zips, call);
 }

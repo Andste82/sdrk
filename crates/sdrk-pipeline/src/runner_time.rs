@@ -67,16 +67,15 @@ fn signal_offset_ns(
     in_rel: i128,
 ) -> Option<i128> {
     // `p` is `down / up`.
-    let (up, down) = match node.node.input_position(elems_of(out_rel, dst.elems)) {
-        Some(p) => (
+    let (up, down) = if let Some(p) = node.node.input_position(elems_of(out_rel, dst.elems)) {
+        (
             i128::from(p.den()) * i128::from(src.elems.0),
             i128::from(p.num()) * i128::from(src.elems.1),
-        ),
-        None => {
-            let up = i128::from(node.rate_out.num()) * i128::from(node.rate_in.den());
-            let down = i128::from(node.rate_out.den()) * i128::from(node.rate_in.num());
-            (up, down.checked_mul(i128::from(out_rel))?)
-        }
+        )
+    } else {
+        let up = i128::from(node.rate_out.num()) * i128::from(node.rate_in.den());
+        let down = i128::from(node.rate_out.den()) * i128::from(node.rate_in.num());
+        (up, down.checked_mul(i128::from(out_rel))?)
     };
     let delay_num = i128::from(node.delay.num());
     let delay_den = i128::from(node.delay.den());

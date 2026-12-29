@@ -676,9 +676,9 @@ fn the_index_mapping_of_ofdm_demod_leaves_the_reference_symbols_out() {
         let mut block = OfdmDemodBlock::new(cfg, rate(48_000), &mut VecStorage).unwrap();
         let mut whole = 0;
         // The end of the window of a symbol that starts at sample 0.
-        let window_end = 80 + cfg.to_lanes.window_offset as i64;
+        let window_end = 80 + cfg.to_lanes.window_offset;
         // One sample: `map_index` before it, `input_position` at the first and the middle bit.
-        let mut feed = |block: &mut OfdmDemodBlock<VecStorage>, whole: &mut u64, n, v| {
+        let feed = |block: &mut OfdmDemodBlock<VecStorage>, whole: &mut u64, n, v| {
             assert_eq!(block.map_index(n), *whole, "{n}");
             let start = block.input_position(*whole).unwrap().as_f64();
             let written = at_once(block, std::slice::from_ref(v)).0.len() as u64;

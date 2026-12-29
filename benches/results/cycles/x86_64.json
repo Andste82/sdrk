@@ -12224,26 +12224,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.167510986328125,
-              "mispredictions_per_sample": 0.000701904296875
+              "mispredictions_per_sample": 0.00067138671875
             },
             "ours": {
-              "branches_per_sample": 0.541748046875,
-              "mispredictions_per_sample": 0.016937255859375
+              "branches_per_sample": 0.542236328125,
+              "mispredictions_per_sample": 0.0169677734375
             }
           },
           "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 10.759007038617819,
+              "comparison": 10.758396687055319,
               "cpu": "alderlake",
-              "ours": 6.077812275119245,
+              "ours": 6.080415803038309,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 8.047911556716768,
+              "comparison": 8.047514828201143,
               "cpu": "znver3",
-              "ours": 5.115033931137006,
+              "ours": 5.119419421801387,
               "penalty": 13.0
             }
           },
@@ -12255,11 +12255,11 @@
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.94725941523162,
-              "cycles_per_sample": 5.739067157931745,
-              "efficiency": 0.5021531147090083
+              "coverage": 0.9472521710984638,
+              "cycles_per_sample": 5.741060334288309,
+              "efficiency": 0.5022011911774154
             },
-            "ratio": 0.5341166813236945
+            "ratio": 0.53430217989194
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -12270,11 +12270,11 @@
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.94725941523162,
-              "cycles_per_sample": 4.894849604965131,
-              "efficiency": 0.40679654474471943
+              "coverage": 0.9472521710984638,
+              "cycles_per_sample": 4.898838367113887,
+              "efficiency": 0.4068357234085933
             },
-            "ratio": 0.6089040207463968
+            "ratio": 0.609400210314247
           },
           "samples": 65536,
           "snr_db": {
@@ -12286,26 +12286,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 2.036163330078125,
-              "mispredictions_per_sample": 0.000732421875
+              "mispredictions_per_sample": 0.0006561279296875
             },
             "ours": {
-              "branches_per_sample": 0.6788330078125,
-              "mispredictions_per_sample": 0.034271240234375
+              "branches_per_sample": 0.6793212890625,
+              "mispredictions_per_sample": 0.0344696044921875
             }
           },
           "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 8.900968004491016,
+              "comparison": 8.899442125584766,
               "cpu": "alderlake",
-              "ours": 3.618324372494452,
+              "ours": 3.6239508727405223,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 6.84232211624604,
+              "comparison": 6.841330294956977,
               "cpu": "znver3",
-              "ours": 3.2728826443981767,
+              "ours": 3.279290136826924,
               "penalty": 13.0
             }
           },
@@ -12317,11 +12317,11 @@
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9680787774325815,
-              "cycles_per_sample": 2.932899567806952,
-              "efficiency": 0.5668281144369292
+              "coverage": 0.9680971465770892,
+              "cycles_per_sample": 2.9345587828967723,
+              "efficiency": 0.5669007797685172
             },
-            "ratio": 0.33004660092367766
+            "ratio": 0.3302333165912059
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -12332,11 +12332,11 @@
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9680787774325815,
-              "cycles_per_sample": 2.8273565213513017,
-              "efficiency": 0.5856615348448226
+              "coverage": 0.9680971465770892,
+              "cycles_per_sample": 2.8311852784284866,
+              "efficiency": 0.585481937790035
             },
-            "ratio": 0.4137917486079322
+            "ratio": 0.41435209820445434
           },
           "samples": 65536,
           "snr_db": {
@@ -12348,26 +12348,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 2.036163330078125,
-              "mispredictions_per_sample": 0.000732421875
+              "mispredictions_per_sample": 0.0006561279296875
             },
             "ours": {
               "branches_per_sample": 0.365234375,
-              "mispredictions_per_sample": 0.0050048828125
+              "mispredictions_per_sample": 0.004974365234375
             }
           },
           "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 8.900968004491016,
+              "comparison": 8.899442125584766,
               "cpu": "alderlake",
-              "ours": 6.845259968430575,
+              "ours": 6.844649616868075,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 6.84232211624604,
+              "comparison": 6.841330294956977,
               "cpu": "znver3",
-              "ours": 6.6247114968426635,
+              "ours": 6.6243147683270385,
               "penalty": 13.0
             }
           },
@@ -12410,26 +12410,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.167510986328125,
-              "mispredictions_per_sample": 0.000701904296875
+              "mispredictions_per_sample": 0.00067138671875
             },
             "ours": {
               "branches_per_sample": 0.3161773681640625,
-              "mispredictions_per_sample": 0.0024566650390625
+              "mispredictions_per_sample": 0.0025177001953125
             }
           },
           "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 10.759007038617819,
+              "comparison": 10.758396687055319,
               "cpu": "alderlake",
-              "ours": 8.869956193988163,
+              "ours": 8.871176897113163,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 8.047911556716768,
+              "comparison": 8.047514828201143,
               "cpu": "znver3",
-              "ours": 6.63271677213162,
+              "ours": 6.63351022916287,
               "penalty": 13.0
             }
           },
@@ -13277,56 +13277,56 @@
         "ofdm_demod_block": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 1.3376922607421875,
-              "mispredictions_per_sample": 0.0241241455078125
+              "branches_per_sample": 1.33770751953125,
+              "mispredictions_per_sample": 0.0231170654296875
             },
             "ours": {
-              "branches_per_sample": 1.3376922607421875,
-              "mispredictions_per_sample": 0.0241241455078125
+              "branches_per_sample": 1.33770751953125,
+              "mispredictions_per_sample": 0.02313232421875
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 5.25212918624425,
+              "comparison": 5.233790828974752,
               "cpu": "alderlake",
-              "ours": 5.25212918624425,
+              "ours": 5.234096004756002,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 5.436079156967271,
+              "comparison": 5.421214673273555,
               "cpu": "znver3",
-              "ours": 5.436079156967271,
+              "ours": 5.421413037531368,
               "penalty": 13.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9901801638800765,
-              "cycles_per_sample": 4.769646276088,
-              "efficiency": 0.925212393921331
+              "coverage": 0.9900789842123273,
+              "cycles_per_sample": 4.771449520381002,
+              "efficiency": 0.9251672111710688
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9901801638800765,
-              "cycles_per_sample": 4.769646276088,
-              "efficiency": 0.925212393921331
+              "coverage": 0.9900789842123273,
+              "cycles_per_sample": 4.771449520381002,
+              "efficiency": 0.9251672111710688
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9901801638800765,
-              "cycles_per_sample": 5.122465265365708,
-              "efficiency": 0.856153443990352
+              "coverage": 0.9900789842123273,
+              "cycles_per_sample": 5.120692822687618,
+              "efficiency": 0.8568970896191966
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9901801638800765,
-              "cycles_per_sample": 5.122465265365708,
-              "efficiency": 0.856153443990352
+              "coverage": 0.9900789842123273,
+              "cycles_per_sample": 5.120692822687618,
+              "efficiency": 0.8568970896191966
             },
             "ratio": 1.0
           },
@@ -19543,26 +19543,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.943878173828125,
-              "mispredictions_per_sample": 0.000885009765625
+              "mispredictions_per_sample": 0.0009002685546875
             },
             "ours": {
               "branches_per_sample": 0.943878173828125,
-              "mispredictions_per_sample": 0.000885009765625
+              "mispredictions_per_sample": 0.0009002685546875
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 0.8644959116054037,
+              "comparison": 0.8648010873866537,
               "cpu": "alderlake",
-              "ours": 0.8644959116054037,
+              "ours": 0.8648010873866537,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 0.7868279202025024,
+              "comparison": 0.7870262844603149,
               "cpu": "znver3",
-              "ours": 0.7868279202025024,
+              "ours": 0.7870262844603149,
               "penalty": 13.0
             }
           },
@@ -20597,55 +20597,55 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.084716796875,
-              "mispredictions_per_sample": 0.002685546875
+              "mispredictions_per_sample": 0.002899169921875
             },
             "ours": {
               "branches_per_sample": 0.084716796875,
-              "mispredictions_per_sample": 0.002685546875
+              "mispredictions_per_sample": 0.002899169921875
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 0.24187478919068492,
+              "comparison": 0.24770850914669984,
               "cpu": "alderlake",
-              "ours": 0.24187478919068492,
+              "ours": 0.24770850914669984,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 0.3354682269607069,
+              "comparison": 0.3409605824985216,
               "cpu": "znver3",
-              "ours": 0.3354682269607069,
+              "ours": 0.3409605824985216,
               "penalty": 13.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9921263816348637,
-              "cycles_per_sample": 0.18816385169068492,
-              "efficiency": 0.9153732894114625
+              "coverage": 0.9907183802314888,
+              "cycles_per_sample": 0.18972511070919984,
+              "efficiency": 0.9125086308177013
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9921263816348637,
-              "cycles_per_sample": 0.18816385169068492,
-              "efficiency": 0.9153732894114625
+              "coverage": 0.9907183802314888,
+              "cycles_per_sample": 0.18972511070919984,
+              "efficiency": 0.9125086308177013
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9921263816348637,
-              "cycles_per_sample": 0.3005561175857069,
-              "efficiency": 0.9271626889431608
+              "coverage": 0.9907183802314888,
+              "cycles_per_sample": 0.3032713735141466,
+              "efficiency": 0.9218447504194217
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9921263816348637,
-              "cycles_per_sample": 0.3005561175857069,
-              "efficiency": 0.9271626889431608
+              "coverage": 0.9907183802314888,
+              "cycles_per_sample": 0.3032713735141466,
+              "efficiency": 0.9218447504194217
             },
             "ratio": 1.0
           },
@@ -35626,17 +35626,17 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.94725941523162,
-              "cycles_per_sample": 5.739067157931745,
-              "efficiency": 0.5021531147090083
+              "coverage": 0.9472521710984638,
+              "cycles_per_sample": 5.741060334288309,
+              "efficiency": 0.5022011911774154
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9353413412979787,
-              "cycles_per_sample": 5.721881641609066,
-              "efficiency": 0.5131759329045557
+              "coverage": 0.9353131613195012,
+              "cycles_per_sample": 5.722136008997662,
+              "efficiency": 0.51319195994206
             },
-            "ratio": 0.9970055209584143
+            "ratio": 0.9967036881362104
           },
           "cycle_mode": "whole-loop",
           "judged_against": {
@@ -35645,17 +35645,17 @@
           },
           "reference_model": {
             "comparison": {
-              "coverage": 0.94725941523162,
-              "cycles_per_sample": 4.894849604965131,
-              "efficiency": 0.40679654474471943
+              "coverage": 0.9472521710984638,
+              "cycles_per_sample": 4.898838367113887,
+              "efficiency": 0.4068357234085933
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9353413412979787,
-              "cycles_per_sample": 4.86998389802338,
-              "efficiency": 0.41424605005549847
+              "coverage": 0.9353131613195012,
+              "cycles_per_sample": 4.87016247985789,
+              "efficiency": 0.4142676468866045
             },
-            "ratio": 0.994920026364747
+            "ratio": 0.9941463904078771
           },
           "samples": 65536,
           "snr_db": {
@@ -35668,17 +35668,17 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9680787774325815,
-              "cycles_per_sample": 2.932899567806952,
-              "efficiency": 0.5668281144369292
+              "coverage": 0.9680971465770892,
+              "cycles_per_sample": 2.9345587828967723,
+              "efficiency": 0.5669007797685172
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9683392184225156,
-              "cycles_per_sample": 2.8977065209435873,
-              "efficiency": 0.5688182903857888
+              "coverage": 0.9683383337466025,
+              "cycles_per_sample": 2.8978112782177265,
+              "efficiency": 0.5688330488744939
             },
-            "ratio": 0.9880005959802844
+            "ratio": 0.9874776730003781
           },
           "cycle_mode": "whole-loop",
           "judged_against": {
@@ -35687,17 +35687,17 @@
           },
           "reference_model": {
             "comparison": {
-              "coverage": 0.9680787774325815,
-              "cycles_per_sample": 2.8273565213513017,
-              "efficiency": 0.5856615348448226
+              "coverage": 0.9680971465770892,
+              "cycles_per_sample": 2.8311852784284866,
+              "efficiency": 0.585481937790035
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9683392184225156,
-              "cycles_per_sample": 2.7781105056443915,
-              "efficiency": 0.5958127737412598
+              "coverage": 0.9683383337466025,
+              "cycles_per_sample": 2.778000848877767,
+              "efficiency": 0.5959275938627655
             },
-            "ratio": 0.9825823113091611
+            "ratio": 0.9812147830959899
           },
           "samples": 65536,
           "snr_db": {
@@ -36340,17 +36340,17 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9901801638800765,
-              "cycles_per_sample": 4.769646276088,
-              "efficiency": 0.925212393921331
+              "coverage": 0.9900789842123273,
+              "cycles_per_sample": 4.771449520381002,
+              "efficiency": 0.9251672111710688
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9901818770796561,
-              "cycles_per_sample": 4.918780876036939,
-              "efficiency": 0.9166899528079512
+              "coverage": 0.9900813464228366,
+              "cycles_per_sample": 4.921326978777742,
+              "efficiency": 0.9163128076510471
             },
-            "ratio": 1.0312674339597478
+            "ratio": 1.0314113054652567
           },
           "cycle_mode": "whole-loop",
           "judged_against": {
@@ -36359,17 +36359,17 @@
           },
           "reference_model": {
             "comparison": {
-              "coverage": 0.9901801638800765,
-              "cycles_per_sample": 5.122465265365708,
-              "efficiency": 0.856153443990352
+              "coverage": 0.9900789842123273,
+              "cycles_per_sample": 5.120692822687618,
+              "efficiency": 0.8568970896191966
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9901818770796561,
-              "cycles_per_sample": 5.3326995662456165,
-              "efficiency": 0.8529170362868782
+              "coverage": 0.9900813464228366,
+              "cycles_per_sample": 5.331681949236183,
+              "efficiency": 0.8533076628674917
             },
-            "ratio": 1.0410416254652533
+            "ratio": 1.0412032382832577
           },
           "samples": 65536,
           "snr_db": {
@@ -41260,17 +41260,17 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9921263816348637,
-              "cycles_per_sample": 0.18816385169068492,
-              "efficiency": 0.9153732894114625
+              "coverage": 0.9907183802314888,
+              "cycles_per_sample": 0.18972511070919984,
+              "efficiency": 0.9125086308177013
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9921306529406833,
-              "cycles_per_sample": 0.18836947993500572,
-              "efficiency": 0.915023288006543
+              "coverage": 0.9907233883560057,
+              "cycles_per_sample": 0.19026899687114956,
+              "efficiency": 0.9105431889297689
             },
-            "ratio": 1.001092814812586
+            "ratio": 1.00286670625684
           },
           "cycle_mode": "whole-loop",
           "judged_against": {
@@ -41279,17 +41279,17 @@
           },
           "reference_model": {
             "comparison": {
-              "coverage": 0.9921263816348637,
-              "cycles_per_sample": 0.3005561175857069,
-              "efficiency": 0.9271626889431608
+              "coverage": 0.9907183802314888,
+              "cycles_per_sample": 0.3032713735141466,
+              "efficiency": 0.9218447504194217
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9921306529406833,
-              "cycles_per_sample": 0.300296075999258,
-              "efficiency": 0.928360917486913
+              "coverage": 0.9907233883560057,
+              "cycles_per_sample": 0.30328554475623243,
+              "efficiency": 0.9221394374289451
             },
-            "ratio": 0.999134798557628
+            "ratio": 1.0000467279252954
           },
           "samples": 65536,
           "snr_db": {
@@ -54154,26 +54154,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.167510986328125,
-              "mispredictions_per_sample": 0.000701904296875
+              "mispredictions_per_sample": 0.0007781982421875
             },
             "ours": {
               "branches_per_sample": 0.549713134765625,
-              "mispredictions_per_sample": 0.0187835693359375
+              "mispredictions_per_sample": 0.015594482421875
             }
           },
           "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 8.050017269607393,
+              "comparison": 8.051237972732393,
               "cpu": "znver2",
-              "ours": 5.397516326576963,
+              "ours": 5.348211975005577,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 10.697982799350346,
+              "comparison": 10.699508678256596,
               "cpu": "skylake",
-              "ours": 6.838605752860025,
+              "ours": 6.775834501911461,
               "penalty": 20.0
             }
           },
@@ -54185,11 +54185,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9563873667040285,
-              "cycles_per_sample": 5.096979217201963,
-              "efficiency": 0.49785866718099403
+              "coverage": 0.9563884591210567,
+              "cycles_per_sample": 5.098700256255577,
+              "efficiency": 0.49808221769956385
             },
-            "ratio": 0.6340483139394038
+            "ratio": 0.6342624058286711
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -54200,11 +54200,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9563873667040285,
-              "cycles_per_sample": 6.462934366141275,
-              "efficiency": 0.4908375199281953
+              "coverage": 0.9563884591210567,
+              "cycles_per_sample": 6.463944853473961,
+              "efficiency": 0.49096318061988603
             },
-            "ratio": 0.6049202368136156
+            "ratio": 0.6050148167987982
           },
           "samples": 65536,
           "snr_db": {
@@ -54216,26 +54216,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 2.036163330078125,
-              "mispredictions_per_sample": 0.0007171630859375
+              "mispredictions_per_sample": 0.0007476806640625
             },
             "ours": {
               "branches_per_sample": 0.7097625732421875,
-              "mispredictions_per_sample": 0.0321044921875
+              "mispredictions_per_sample": 0.0361480712890625
             }
           },
           "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 7.8357207078972015,
+              "comparison": 7.8362089891472015,
               "cpu": "znver2",
-              "ours": 3.9531521397894,
+              "ours": 4.015637411716188,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 9.465436172538165,
+              "comparison": 9.466046524100665,
               "cpu": "skylake",
-              "ours": 4.358864273747935,
+              "ours": 4.441676393145114,
               "penalty": 20.0
             }
           },
@@ -54248,10 +54248,10 @@
             "cpu": "znver2",
             "ours": {
               "coverage": 0.9447077878612568,
-              "cycles_per_sample": 3.4394802647894,
-              "efficiency": 0.8360913359863019
+              "cycles_per_sample": 3.4372682710911886,
+              "efficiency": 0.836165864257371
             },
-            "ratio": 0.439592546231263
+            "ratio": 0.43930983609275787
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -54263,10 +54263,10 @@
             "cpu": "skylake",
             "ours": {
               "coverage": 0.9447077878612568,
-              "cycles_per_sample": 3.7167744299979355,
-              "efficiency": 0.7182860537682413
+              "cycles_per_sample": 3.7187149673638635,
+              "efficiency": 0.7176391977443078
             },
-            "ratio": 0.39326398174998883
+            "ratio": 0.39346930587326634
           },
           "samples": 65536,
           "snr_db": {
@@ -54278,26 +54278,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 2.036163330078125,
-              "mispredictions_per_sample": 0.0007171630859375
+              "mispredictions_per_sample": 0.0007476806640625
             },
             "ours": {
               "branches_per_sample": 0.66680908203125,
-              "mispredictions_per_sample": 0.005035400390625
+              "mispredictions_per_sample": 0.0050048828125
             }
           },
           "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 7.8357207078972015,
+              "comparison": 7.8362089891472015,
               "cpu": "znver2",
-              "ours": 7.780931596166314,
+              "ours": 7.780443314916314,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 9.465436172538165,
+              "comparison": 9.466046524100665,
               "cpu": "skylake",
-              "ours": 10.91616923571304,
+              "ours": 10.91555888415054,
               "penalty": 20.0
             }
           },
@@ -54340,26 +54340,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.167510986328125,
-              "mispredictions_per_sample": 0.000701904296875
+              "mispredictions_per_sample": 0.0007476806640625
             },
             "ours": {
               "branches_per_sample": 0.5677032470703125,
-              "mispredictions_per_sample": 0.002532958984375
+              "mispredictions_per_sample": 0.0025177001953125
             }
           },
           "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 8.050017269607393,
+              "comparison": 8.050749691482393,
               "cpu": "znver2",
-              "ours": 6.787131701928556,
+              "ours": 6.786887561303556,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 10.697982799350346,
+              "comparison": 10.698898326694096,
               "cpu": "skylake",
-              "ours": 8.933558948001187,
+              "ours": 8.933253772219937,
               "penalty": 20.0
             }
           },
@@ -55207,56 +55207,56 @@
         "ofdm_demod_block": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 1.972259521484375,
-              "mispredictions_per_sample": 0.038330078125
+              "branches_per_sample": 1.9722747802734375,
+              "mispredictions_per_sample": 0.0366363525390625
             },
             "ours": {
-              "branches_per_sample": 1.972259521484375,
-              "mispredictions_per_sample": 0.038330078125
+              "branches_per_sample": 1.9722747802734375,
+              "mispredictions_per_sample": 0.0366363525390625
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 11.532025683266344,
+              "comparison": 11.510143742283768,
               "cpu": "znver2",
-              "ours": 11.532025683266344,
+              "ours": 11.510143742283768,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 11.852387824925996,
+              "comparison": 11.835242757793843,
               "cpu": "skylake",
-              "ours": 11.852387824925996,
+              "ours": 11.835242757793843,
               "penalty": 20.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9901288787527918,
-              "cycles_per_sample": 10.918744433266344,
-              "efficiency": 0.9876396821306996
+              "coverage": 0.9902000827247378,
+              "cycles_per_sample": 10.923962101658768,
+              "efficiency": 0.9874851175901557
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9901288787527918,
-              "cycles_per_sample": 10.918744433266344,
-              "efficiency": 0.9876396821306996
+              "coverage": 0.9902000827247378,
+              "cycles_per_sample": 10.923962101658768,
+              "efficiency": 0.9874851175901557
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9901288787527918,
-              "cycles_per_sample": 11.085786262425996,
-              "efficiency": 0.907706822275123
+              "coverage": 0.9902000827247378,
+              "cycles_per_sample": 11.102515707012593,
+              "efficiency": 0.9066010188903874
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9901288787527918,
-              "cycles_per_sample": 11.085786262425996,
-              "efficiency": 0.907706822275123
+              "coverage": 0.9902000827247378,
+              "cycles_per_sample": 11.102515707012593,
+              "efficiency": 0.9066010188903874
             },
             "ratio": 1.0
           },
@@ -61532,26 +61532,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.131378173828125,
-              "mispredictions_per_sample": 0.0009307861328125
+              "mispredictions_per_sample": 0.000946044921875
             },
             "ours": {
               "branches_per_sample": 1.131378173828125,
-              "mispredictions_per_sample": 0.0009307861328125
+              "mispredictions_per_sample": 0.000946044921875
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 1.366527659696027,
+              "comparison": 1.366771800321027,
               "cpu": "znver2",
-              "ours": 1.366527659696027,
+              "ours": 1.366771800321027,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 1.0535689505920098,
+              "comparison": 1.0538741263732598,
               "cpu": "skylake",
-              "ours": 1.0535689505920098,
+              "ours": 1.0538741263732598,
               "penalty": 20.0
             }
           },
@@ -62586,55 +62586,55 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.084716796875,
-              "mispredictions_per_sample": 0.0026092529296875
+              "mispredictions_per_sample": 0.00274658203125
             },
             "ours": {
               "branches_per_sample": 0.084716796875,
-              "mispredictions_per_sample": 0.0026092529296875
+              "mispredictions_per_sample": 0.00274658203125
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 0.6092940980488901,
+              "comparison": 0.6121513037321401,
               "cpu": "znver2",
-              "ours": 0.6092940980488901,
+              "ours": 0.6121513037321401,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 0.6167545707726709,
+              "comparison": 0.6219739843251582,
               "cpu": "skylake",
-              "ours": 0.6167545707726709,
+              "ours": 0.6219739843251582,
               "penalty": 20.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5675460511738901,
-              "efficiency": 0.9495965136618728
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5682059912321401,
+              "efficiency": 0.9506771316983905
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5675460511738901,
-              "efficiency": 0.9495965136618728
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5682059912321401,
+              "efficiency": 0.9506771316983905
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5645695121789209,
-              "efficiency": 0.9388475543197302
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5670423437001582,
+              "efficiency": 0.9365011285065793
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5645695121789209,
-              "efficiency": 0.9388475543197302
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5670423437001582,
+              "efficiency": 0.9365011285065793
             },
             "ratio": 1.0
           },
@@ -75801,26 +75801,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.167510986328125,
-              "mispredictions_per_sample": 0.000732421875
+              "mispredictions_per_sample": 0.00067138671875
             },
             "ours": {
               "branches_per_sample": 0.549468994140625,
-              "mispredictions_per_sample": 0.019439697265625
+              "mispredictions_per_sample": 0.0155487060546875
             }
           },
           "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 8.050505550857393,
+              "comparison": 8.049528988357393,
               "cpu": "znver2",
-              "ours": 5.40793451781815,
+              "ours": 5.347399672341187,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 10.698593150912846,
+              "comparison": 10.697372447787846,
               "cpu": "skylake",
-              "ours": 6.851505861608469,
+              "ours": 6.77469651119539,
               "penalty": 20.0
             }
           },
@@ -75832,11 +75832,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9564022476619375,
-              "cycles_per_sample": 5.09689936156815,
-              "efficiency": 0.49784456876332267
+              "coverage": 0.956403339791712,
+              "cycles_per_sample": 5.098620375466187,
+              "efficiency": 0.49806812408095874
             },
-            "ratio": 0.6340383801476773
+            "ratio": 0.6342524689076695
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -75847,11 +75847,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9564022476619375,
-              "cycles_per_sample": 6.462711916295969,
-              "efficiency": 0.49084072387695205
+              "coverage": 0.956403339791712,
+              "cycles_per_sample": 6.46372239010164,
+              "efficiency": 0.4909663864337825
             },
-            "ratio": 0.6048994158667395
+            "ratio": 0.6049939945858152
           },
           "samples": 65536,
           "snr_db": {
@@ -75863,26 +75863,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 2.036163330078125,
-              "mispredictions_per_sample": 0.0007476806640625
+              "mispredictions_per_sample": 0.0007171630859375
             },
             "ours": {
               "branches_per_sample": 0.7095184326171875,
-              "mispredictions_per_sample": 0.0365447998046875
+              "mispredictions_per_sample": 0.0339813232421875
             }
           },
           "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 7.8362089891472015,
+              "comparison": 7.8357207078972015,
               "cpu": "znver2",
-              "ours": 4.024033618355913,
+              "ours": 3.9800237798590836,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 9.466046524100665,
+              "comparison": 9.465436172538165,
               "cpu": "skylake",
-              "ours": 4.44972355894216,
+              "ours": 4.401732142625165,
               "penalty": 20.0
             }
           },
@@ -75894,11 +75894,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.944717589992138,
-              "cycles_per_sample": 3.4393168214809133,
-              "efficiency": 0.8358094286850766
+              "coverage": 0.9446979206960623,
+              "cycles_per_sample": 3.4363226079840836,
+              "efficiency": 0.8361750208153013
             },
-            "ratio": 0.4395716568949067
+            "ratio": 0.4391889729328831
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -75909,11 +75909,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.944717589992138,
-              "cycles_per_sample": 3.7188275628484098,
-              "efficiency": 0.7176725662719028
+              "coverage": 0.9446979206960623,
+              "cycles_per_sample": 3.722105677781415,
+              "efficiency": 0.7168319695168875
             },
-            "ratio": 0.39348121936153785
+            "ratio": 0.39382806971672296
           },
           "samples": 65536,
           "snr_db": {
@@ -75925,26 +75925,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 2.036163330078125,
-              "mispredictions_per_sample": 0.0007476806640625
+              "mispredictions_per_sample": 0.0007171630859375
             },
             "ours": {
               "branches_per_sample": 0.609283447265625,
-              "mispredictions_per_sample": 0.0050506591796875
+              "mispredictions_per_sample": 0.0049896240234375
             }
           },
           "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 7.8362089891472015,
+              "comparison": 7.8357207078972015,
               "cpu": "znver2",
-              "ours": 7.167642895771922,
+              "ours": 7.166666333271922,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 9.466046524100665,
+              "comparison": 9.465436172538165,
               "cpu": "skylake",
-              "ours": 9.61906520506086,
+              "ours": 9.61784450193586,
               "penalty": 20.0
             }
           },
@@ -75987,26 +75987,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.167510986328125,
-              "mispredictions_per_sample": 0.000732421875
+              "mispredictions_per_sample": 0.00067138671875
             },
             "ours": {
               "branches_per_sample": 0.5677032470703125,
-              "mispredictions_per_sample": 0.002532958984375
+              "mispredictions_per_sample": 0.00250244140625
             }
           },
           "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 8.050505550857393,
+              "comparison": 8.049528988357393,
               "cpu": "znver2",
-              "ours": 6.786774324267767,
+              "ours": 6.786286043017767,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 10.698593150912846,
+              "comparison": 10.697372447787846,
               "cpu": "skylake",
-              "ours": 8.932495301796019,
+              "ours": 8.931884950233519,
               "penalty": 20.0
             }
           },
@@ -76854,56 +76854,56 @@
         "ofdm_demod_block": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 2.021087646484375,
-              "mispredictions_per_sample": 0.0364532470703125
+              "branches_per_sample": 2.0214996337890625,
+              "mispredictions_per_sample": 0.0362091064453125
             },
             "ours": {
-              "branches_per_sample": 2.021087646484375,
-              "mispredictions_per_sample": 0.0364532470703125
+              "branches_per_sample": 2.0214996337890625,
+              "mispredictions_per_sample": 0.0362091064453125
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 11.479443577651557,
+              "comparison": 11.47722687503419,
               "cpu": "znver2",
-              "ours": 11.479443577651557,
+              "ours": 11.47722687503419,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 11.813175887743865,
+              "comparison": 11.821192493714175,
               "cpu": "skylake",
-              "ours": 11.813175887743865,
+              "ours": 11.821192493714175,
               "penalty": 20.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9901360713056627,
-              "cycles_per_sample": 10.896191624526557,
-              "efficiency": 0.9874395121580424
+              "coverage": 0.99020873488474,
+              "cycles_per_sample": 10.89788117190919,
+              "efficiency": 0.9875009629817444
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9901360713056627,
-              "cycles_per_sample": 10.896191624526557,
-              "efficiency": 0.9874395121580424
+              "coverage": 0.99020873488474,
+              "cycles_per_sample": 10.89788117190919,
+              "efficiency": 0.9875009629817444
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9901360713056627,
-              "cycles_per_sample": 11.084110946337615,
-              "efficiency": 0.9078840002673949
+              "coverage": 0.99020873488474,
+              "cycles_per_sample": 11.097010364807925,
+              "efficiency": 0.9070564761294594
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9901360713056627,
-              "cycles_per_sample": 11.084110946337615,
-              "efficiency": 0.9078840002673949
+              "coverage": 0.99020873488474,
+              "cycles_per_sample": 11.097010364807925,
+              "efficiency": 0.9070564761294594
             },
             "ratio": 1.0
           },
@@ -84174,55 +84174,55 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.084716796875,
-              "mispredictions_per_sample": 0.0027008056640625
+              "mispredictions_per_sample": 0.002716064453125
             },
             "ours": {
               "branches_per_sample": 0.084716796875,
-              "mispredictions_per_sample": 0.0027008056640625
+              "mispredictions_per_sample": 0.002716064453125
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 0.6107589417988901,
+              "comparison": 0.6116630224821401,
               "cpu": "znver2",
-              "ours": 0.6107589417988901,
+              "ours": 0.6116630224821401,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 0.6185856254601709,
+              "comparison": 0.6213636327626582,
               "cpu": "skylake",
-              "ours": 0.6185856254601709,
+              "ours": 0.6213636327626582,
               "penalty": 20.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5675460511738901,
-              "efficiency": 0.9495965136618728
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5682059912321401,
+              "efficiency": 0.9506771316983905
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5675460511738901,
-              "efficiency": 0.9495965136618728
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5682059912321401,
+              "efficiency": 0.9506771316983905
             },
             "ratio": 1.0
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5645695121789209,
-              "efficiency": 0.9388475543197302
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5670423437001582,
+              "efficiency": 0.9365011285065793
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9910269896009481,
-              "cycles_per_sample": 0.5645695121789209,
-              "efficiency": 0.9388475543197302
+              "coverage": 0.9912533161853447,
+              "cycles_per_sample": 0.5670423437001582,
+              "efficiency": 0.9365011285065793
             },
             "ratio": 1.0
           },

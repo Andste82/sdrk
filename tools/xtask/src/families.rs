@@ -53,9 +53,13 @@ pub const FAMILIES: [(&str, &[&str]); 36] = [
         "ofdm",
         &[
             "differential_detect",
+            "differential_encode",
+            "from_lanes",
             "moving_sum",
             "ofdm_demod",
+            "ofdm_mod",
             "subcarrier_demap",
+            "subcarrier_map",
             "to_lanes",
         ],
     ),

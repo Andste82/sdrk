@@ -70,6 +70,12 @@ test("the builder does not share state with the objects passed in", async () => 
   const builder = new module.FlowBuilder("t").node("a", "ddc", params);
   params.frequency_hz = 2;
   assert.equal(builder.toObject().nodes.a.params.frequency_hz, 1);
+  // Lists too: the reference of a transmission, one [re, im] per lane.
+  const reference = [[1, 0], [0, -1]];
+  const mod = new module.FlowBuilder("t").node("a", "ofdm_mod", { start: "reference", reference });
+  reference[1][0] = 5;
+  reference.push([0, 0]);
+  assert.deepStrictEqual(mod.toObject().nodes.a.params.reference, [[1, 0], [0, -1]]);
   assert.throws(() => new module.FlowBuilder(5), TypeError);
 });
 

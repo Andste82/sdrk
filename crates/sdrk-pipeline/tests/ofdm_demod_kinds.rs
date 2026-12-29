@@ -662,6 +662,40 @@ fn anchors_behind_ofdm_demod_are_the_times_of_the_symbols() {
     }
 }
 
+/// `frame_start` written in the middle of a frame: the composite is exact at once; in the chain
+/// `differential_demod` learns of the new frame with its reference step, so an anchor before that
+/// is off by one symbol at most.
+#[test]
+fn anchors_behind_a_frame_start_in_the_middle_of_a_frame() {
+    const WRITTEN: usize = 20 * 4096;
+    // 31 whole symbols lie before the write, the first of them the reference.
+    const BEFORE: u64 = 30 * 3072;
+    let x = noise(WRITTEN + 3 * FRAME, SEED + 9);
+    let first = (WRITTEN + 100) as u64;
+    let mut chain = chain_flow();
+    chain["nodes"]["cut"]["params"] = dab_params::to_lanes();
+    let one = ofdm_flow(dab_params::ofdm_demod());
+    for (spec, node) in [(one, "ofdm"), (chain, "cut")] {
+        let mut p = build(&spec);
+        anchored(&mut p, &x[..WRITTEN], 0);
+        p.set_param(node, "frame_start", json!(first)).unwrap();
+        let anchors = anchored(&mut p, &x[WRITTEN..], WRITTEN as u64);
+        assert!(anchors.len() > 100, "{node}: {}", anchors.len());
+        for (a, _) in &anchors {
+            let bit = a.index.0 - BEFORE;
+            let samples = match (node, bit) {
+                ("cut", 0) => 2552.0,
+                // An anchor on a later reference step, as without a write.
+                ("cut", b) if b % (75 * 3072) == 0 => 2656.0 / 76.0,
+                _ => 0.0,
+            };
+            let error = a.unix_ns as f64 - time_of_input(sample_of(first, bit));
+            let limit = 5.0 + samples * 15_625.0 / 32.0;
+            assert!(error.abs() <= limit, "{node} {bit}: {error} ns");
+        }
+    }
+}
+
 /// The rate behind the reference steps is exact: 75 of 76 symbols of a frame.
 #[test]
 fn the_rate_leaves_the_reference_steps_out() {

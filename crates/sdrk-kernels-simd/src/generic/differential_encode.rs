@@ -87,7 +87,14 @@ fn whole_replace<const L: usize, const G: usize>(
         p.as_chunks_mut::<G>(),
         out.as_chunks_mut::<G>(),
     );
-    exchange_groups(xg, pg, og, |x, p, o| steps(x, p, o));
+    // A zip has one index for the three streams; Cranelift wants a pointer per stream.
+    if cfg!(target_arch = "wasm32") {
+        exchange_groups(xg, pg, og, |x, p, o| steps(x, p, o));
+    } else {
+        for ((x, p), o) in xg.iter().zip(pg).zip(og) {
+            steps(x, p, o);
+        }
+    }
     steps(xr, pr, or);
     if let Some(last) = last {
         let (_, y) = last.split_at(L - rest);

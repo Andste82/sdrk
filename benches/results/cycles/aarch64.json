@@ -3676,6 +3676,82 @@
             "ours": 999.0
           }
         },
+        "differential_detect": {
+          "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_neon without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9924026097641174,
+              "cycles_per_sample": 2.5355132838657926,
+              "efficiency": 0.864381520119225
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9920232052211748,
+              "cycles_per_sample": 1.9994255699470032,
+              "efficiency": 0.9337643027354904
+            },
+            "ratio": 0.7885683670718385
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9924026097641174,
+              "cycles_per_sample": 3.298812364850726,
+              "efficiency": 0.8629247804505537
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9920232052211748,
+              "cycles_per_sample": 3.006519006204884,
+              "efficiency": 0.7878544293073202
+            },
+            "ratio": 0.9113943667241382
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.55,
+            "ours": 148.55
+          }
+        },
+        "differential_detect_scalar": {
+          "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9984764458528856,
+              "cycles_per_sample": 7.070772705078125,
+              "efficiency": 0.9490084985835695
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9915913585038162,
+              "cycles_per_sample": 2.1322038400313605,
+              "efficiency": 0.8729952529252072
+            },
+            "ratio": 0.30155174391336936
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9984764458528856,
+              "cycles_per_sample": 7.085795593261719,
+              "efficiency": 0.8904593639575972
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9915913585038162,
+              "cycles_per_sample": 3.0823367214928057,
+              "efficiency": 0.8239097250678764
+            },
+            "ratio": 0.4350022070103141
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.55,
+            "ours": 148.55
+          }
+        },
         "dot": {
           "compared_with": "volk_32fc_32f_dot_prod_32fc",
           "comparison_kind": "library",
@@ -7662,6 +7738,190 @@
             "ours": 999.0
           }
         },
+        "moving_sum": {
+          "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9982171811740607,
+              "cycles_per_sample": 6.3887043555233864,
+              "efficiency": 0.9568179138394916
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9628169313890422,
+              "cycles_per_sample": 4.278809769025942,
+              "efficiency": 0.892845044987957,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.0007986332067311286,
+                "units": 2
+              }
+            },
+            "ratio": 0.669746091056268
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9982171811740607,
+              "cycles_per_sample": 11.32736627269865,
+              "efficiency": 0.45121175104598105
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9628169313890422,
+              "cycles_per_sample": 7.350368139870091,
+              "efficiency": 0.7708940519234061,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.0007986332067311286,
+                "units": 2
+              }
+            },
+            "ratio": 0.6489035458830384
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 114.72,
+            "ours": 117.13
+          }
+        },
+        "moving_sum_c32": {
+          "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9985749473990927,
+              "cycles_per_sample": 10.32777792953445,
+              "efficiency": 0.9217917729138533
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9837561630044236,
+              "cycles_per_sample": 4.882283508944138,
+              "efficiency": 0.8406402343686089,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.0018665976887745472,
+                "units": 2
+              }
+            },
+            "ratio": 0.47273319994441615
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9985749473990927,
+              "cycles_per_sample": 9.718714180874054,
+              "efficiency": 0.8456389599036505
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9837561630044236,
+              "cycles_per_sample": 6.411106120074088,
+              "efficiency": 0.8242203793509895,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.0018665976887745472,
+                "units": 2
+              }
+            },
+            "ratio": 0.6596660834712915
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 116.29,
+            "ours": 124.48
+          }
+        },
+        "moving_sum_c32_scalar": {
+          "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9985749473990927,
+              "cycles_per_sample": 10.32777792953445,
+              "efficiency": 0.9217917729138533
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9934407512262183,
+              "cycles_per_sample": 7.719725873465554,
+              "efficiency": 0.809270167319437
+            },
+            "ratio": 0.7474721015630454
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9985749473990927,
+              "cycles_per_sample": 9.718714180874054,
+              "efficiency": 0.8456389599036505
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9934407512262183,
+              "cycles_per_sample": 12.922479347144005,
+              "efficiency": 0.5538710454910902
+            },
+            "ratio": 1.3296490777118235
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 116.29,
+            "ours": 124.48
+          }
+        },
+        "moving_sum_scalar": {
+          "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9982171811740607,
+              "cycles_per_sample": 6.3887043555233864,
+              "efficiency": 0.9568179138394916
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9911640161303789,
+              "cycles_per_sample": 4.487361050026095,
+              "efficiency": 0.911197970874505
+            },
+            "ratio": 0.7023898431215595
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9982171811740607,
+              "cycles_per_sample": 11.32736627269865,
+              "efficiency": 0.45121175104598105
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9911640161303789,
+              "cycles_per_sample": 8.626111078000982,
+              "efficiency": 0.48297485578252575
+            },
+            "ratio": 0.7615283968341109
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 114.72,
+            "ours": 117.13
+          }
+        },
         "mul": {
           "compared_with": "volk_32fc_x2_multiply_32fc",
           "comparison_kind": "library",
@@ -8210,6 +8470,72 @@
           "snr_db": {
             "comparison": 999.0,
             "ours": 999.0
+          }
+        },
+        "ofdm_demod_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9893796251569585,
+              "cycles_per_sample": 15.341959880442479,
+              "efficiency": 0.9047590118800963,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0006553348351423305,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9893796251569585,
+              "cycles_per_sample": 15.341959880442479,
+              "efficiency": 0.9047590118800963,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0006553348351423305,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9893796251569585,
+              "cycles_per_sample": 18.92278356868614,
+              "efficiency": 0.8797193285394428,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0006553348351423305,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9893796251569585,
+              "cycles_per_sample": 18.92278356868614,
+              "efficiency": 0.8797193285394428,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0006553348351423305,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 134.87,
+            "ours": 134.87
           }
         },
         "oscillate": {
@@ -10978,11 +11304,11 @@
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9986831466928581,
-              "cycles_per_sample": 6.2957906327157644,
+              "coverage": 0.9987199024687595,
+              "cycles_per_sample": 6.295558929443359,
               "efficiency": 0.926441351888668
             },
-            "ratio": 0.4464264022442629
+            "ratio": 0.4464099724637441
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -10993,11 +11319,11 @@
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9986831466928581,
-              "cycles_per_sample": 8.802842051667987,
+              "coverage": 0.9987199024687595,
+              "cycles_per_sample": 8.802518081665038,
               "efficiency": 0.8161524242855112
             },
-            "ratio": 0.624642457440321
+            "ratio": 0.6246194687944279
           },
           "samples": 65536,
           "snr_db": {
@@ -12145,6 +12471,44 @@
             "ours": 57.02
           }
         },
+        "subcarrier_demap_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9941680544225026,
+              "cycles_per_sample": 3.0553184509277336,
+              "efficiency": 0.9876543209876545
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9941680544225026,
+              "cycles_per_sample": 3.0553184509277336,
+              "efficiency": 0.9876543209876545
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9941680544225026,
+              "cycles_per_sample": 2.6743466440836587,
+              "efficiency": 0.930888575458392
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9941680544225026,
+              "cycles_per_sample": 2.6743466440836587,
+              "efficiency": 0.930888575458392
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "symbol_demap_qam16_block": {
           "compared_with": "GNU Radio constellation_soft_decoder_cf with calc_soft_dec (constellation.cc of gr-digital; the exact log-likelihood ratio over all points, npwr 1, not max-log; no vector allocation per symbol, so faster than GNU Radio's object code)",
           "comparison_kind": "library",
@@ -12778,6 +13142,72 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 61.67,
+            "ours": 999.0
+          }
+        },
+        "to_lanes_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.931650882090188,
+              "cycles_per_sample": 0.08523533532780485,
+              "efficiency": 0.5859556640388814,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.062184644756579845,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.931650882090188,
+              "cycles_per_sample": 0.08523533532780485,
+              "efficiency": 0.5859556640388814,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.062184644756579845,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.931650882090188,
+              "cycles_per_sample": 0.07798689089606227,
+              "efficiency": 0.5982677721394328,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.062184644756579845,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.931650882090188,
+              "cycles_per_sample": 0.07798689089606227,
+              "efficiency": 0.5982677721394328,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.062184644756579845,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
             "ours": 999.0
           }
         },
@@ -15231,6 +15661,47 @@
         "depuncture_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
+        "differential_detect": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "differential_detect_scalar": {
+          "compared_with": "ours at neon",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9915913585038162,
+              "cycles_per_sample": 2.1322038400313605,
+              "efficiency": 0.8729952529252072
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9952142018921046,
+              "cycles_per_sample": 7.566131854513418,
+              "efficiency": 0.8102051191600178
+            },
+            "ratio": 3.548503061697016
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9915913585038162,
+              "cycles_per_sample": 3.0823367214928057,
+              "efficiency": 0.8239097250678764
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9952142018921046,
+              "cycles_per_sample": 4.447849007363645,
+              "efficiency": 0.9849982350864808
+            },
+            "ratio": 1.4430120422435577
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.55,
+            "ours": 148.55
+          }
+        },
         "dot": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -17039,6 +17510,88 @@
         "morse_encode_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
+        "moving_sum": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "moving_sum_c32": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "moving_sum_c32_scalar": {
+          "compared_with": "ours at neon",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9934407512262183,
+              "cycles_per_sample": 7.719725873465554,
+              "efficiency": 0.809270167319437
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9926031134811729,
+              "cycles_per_sample": 10.508414516713941,
+              "efficiency": 0.7778662670911171
+            },
+            "ratio": 1.361241926068093
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9934407512262183,
+              "cycles_per_sample": 12.922479347144005,
+              "efficiency": 0.5538710454910902
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9926031134811729,
+              "cycles_per_sample": 9.643938420089915,
+              "efficiency": 0.6780153213644827
+            },
+            "ratio": 0.7462916489180785
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 124.48,
+            "ours": 124.48
+          }
+        },
+        "moving_sum_scalar": {
+          "compared_with": "ours at neon",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9911640161303789,
+              "cycles_per_sample": 4.487361050026095,
+              "efficiency": 0.911197970874505
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9923326187069166,
+              "cycles_per_sample": 5.2406643495313,
+              "efficiency": 0.9003338430861209
+            },
+            "ratio": 1.167872228489576
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9911640161303789,
+              "cycles_per_sample": 8.626111078000982,
+              "efficiency": 0.48297485578252575
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9923326187069166,
+              "cycles_per_sample": 8.98974268048789,
+              "efficiency": 0.504884996314578
+            },
+            "ratio": 1.0421547553931076
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 117.13,
+            "ours": 117.13
+          }
+        },
         "mul": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -17314,6 +17867,9 @@
           }
         },
         "noise_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "ofdm_demod_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
         "oscillate": {
@@ -18301,8 +18857,8 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9986831466928581,
-              "cycles_per_sample": 6.2957906327157644,
+              "coverage": 0.9987199024687595,
+              "cycles_per_sample": 6.295558929443359,
               "efficiency": 0.926441351888668
             },
             "cpu": "cortex-a76",
@@ -18311,13 +18867,13 @@
               "cycles_per_sample": 12.12989667256673,
               "efficiency": 0.9896907216494846
             },
-            "ratio": 1.9266677340784368
+            "ratio": 1.9267386436233758
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9986831466928581,
-              "cycles_per_sample": 8.802842051667987,
+              "coverage": 0.9987199024687595,
+              "cycles_per_sample": 8.802518081665038,
               "efficiency": 0.8161524242855112
             },
             "cpu": "cortex-a72",
@@ -18326,7 +18882,7 @@
               "cycles_per_sample": 11.209525131225584,
               "efficiency": 0.9549308344489067
             },
-            "ratio": 1.2733984167194699
+            "ratio": 1.2734452831825651
           },
           "samples": 65536,
           "snr_db": {
@@ -18914,6 +19470,9 @@
             "ours": 57.02
           }
         },
+        "subcarrier_demap_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "symbol_demap_qam16_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -18996,6 +19555,9 @@
             "comparison": 999.0,
             "ours": 999.0
           }
+        },
+        "to_lanes_block": {
+          "note": "not simulated: not measured at the level neon-novec"
         },
         "viterbi_block": {
           "note": "not simulated: not measured at the level neon-novec"
@@ -21153,6 +21715,47 @@
         "depuncture_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
+        "differential_detect": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "differential_detect_scalar": {
+          "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9985778716833936,
+              "cycles_per_sample": 8.061464436848958,
+              "efficiency": 0.8322981366459626
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9947578270565633,
+              "cycles_per_sample": 7.569603043265964,
+              "efficiency": 0.8102051191600178
+            },
+            "ratio": 0.9389860989357349
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9985778716833936,
+              "cycles_per_sample": 7.085075887044271,
+              "efficiency": 0.8904593639575972
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9947578270565633,
+              "cycles_per_sample": 4.449889590814246,
+              "efficiency": 0.9849982350864808
+            },
+            "ratio": 0.6280651981372971
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.55,
+            "ours": 148.55
+          }
+        },
         "dot": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
@@ -22961,6 +23564,88 @@
         "morse_encode_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
+        "moving_sum": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "moving_sum_c32": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "moving_sum_c32_scalar": {
+          "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9986365195729873,
+              "cycles_per_sample": 10.449496707670543,
+              "efficiency": 0.918059143555941
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9925592870014267,
+              "cycles_per_sample": 10.508878516015558,
+              "efficiency": 0.7778662670911171
+            },
+            "ratio": 1.0056827433900646
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9986365195729873,
+              "cycles_per_sample": 9.596989115410869,
+              "efficiency": 0.8640000285309102
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9925592870014267,
+              "cycles_per_sample": 9.644364248428209,
+              "efficiency": 0.6780153213644827
+            },
+            "ratio": 1.0049364579294213
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 116.29,
+            "ours": 124.48
+          }
+        },
+        "moving_sum_scalar": {
+          "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9982171811740607,
+              "cycles_per_sample": 6.3887043555233864,
+              "efficiency": 0.9568179138394916
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9922130382389382,
+              "cycles_per_sample": 5.2412959488666075,
+              "efficiency": 0.9003338430861209
+            },
+            "ratio": 0.8204004532366909
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9982171811740607,
+              "cycles_per_sample": 11.32736627269865,
+              "efficiency": 0.45121175104598105
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9922130382389382,
+              "cycles_per_sample": 8.99082611478608,
+              "efficiency": 0.504884996314578
+            },
+            "ratio": 0.7937260876304382
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 114.72,
+            "ours": 117.13
+          }
+        },
         "mul": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
@@ -23236,6 +23921,9 @@
           }
         },
         "noise_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "ofdm_demod_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "oscillate": {
@@ -24836,6 +25524,9 @@
             "ours": 57.02
           }
         },
+        "subcarrier_demap_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
         "symbol_demap_qam16_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
@@ -24918,6 +25609,9 @@
             "comparison": 61.67,
             "ours": 999.0
           }
+        },
+        "to_lanes_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
         },
         "viterbi_block": {
           "note": "not simulated: not measured at the level scalar-a72"

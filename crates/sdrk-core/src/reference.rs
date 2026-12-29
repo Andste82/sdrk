@@ -58,6 +58,7 @@ mod costas;
 mod decim;
 mod demod;
 mod differential;
+mod differential_encode;
 mod dot;
 mod equalize;
 mod fft;

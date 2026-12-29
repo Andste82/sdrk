@@ -537,7 +537,7 @@ pub struct Lanes<T: StreamElem>(core::marker::PhantomData<T>);
 /// let tag = LANE_TAG_FRAME_START | 5;
 /// assert_eq!((tag >> 31, tag & LANE_TAG_INDEX_MASK), (1, 5));
 /// ```
-pub const LANE_TAG_FRAME_START: u32 = 1 << 31;
+pub const LANE_TAG_FRAME_START: u32 = sdrk_core::kernels::differential_encode::FRAME_START;
 
 /// The bits of a lane step tag that hold the index of the step within its frame.
 pub const LANE_TAG_INDEX_MASK: u32 = 0xFFFF;

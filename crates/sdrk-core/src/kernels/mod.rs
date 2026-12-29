@@ -12,6 +12,7 @@ pub mod costas;
 pub mod decim;
 pub mod demod;
 pub mod differential;
+pub mod differential_encode;
 pub mod dot;
 pub mod equalize;
 pub mod fft;

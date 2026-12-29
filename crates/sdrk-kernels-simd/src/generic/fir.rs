@@ -1926,9 +1926,9 @@ fn polyphase_split<const C: usize>(
 }
 
 /// [`prog::planar`] for one branch of [`polyphase_planar`], not inlined (R061): the planes of the
-/// progression (2 x 1792 bytes) stay in its own frame (3848 bytes at `avx2`, K-fir-7) and not in
-/// the frame of the kernel, which also holds the other paths; the call is one per branch and
-/// kernel call.
+/// progression (2 x 1792 bytes) stay in its own frame (3784 bytes at `x86-64-v3`, 3768 at
+/// `x86-64-v4`, 3584 at `wasm32`, K-fir-7) and not in the frame of the kernel, which also holds
+/// the other paths; the call is one per branch and kernel call.
 #[cfg(any(
     target_arch = "x86_64",
     all(target_arch = "wasm32", target_feature = "simd128")

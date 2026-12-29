@@ -138,8 +138,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             typical: "qpsk with equalize differential",
             mutability: Mutability::Build,
             description: "The symbol alphabet of the carriers behind equalize: bpsk (1 bit), qpsk \
-                (2 bits), 8psk (3 bits) or the square QAM qam16 to qam1024 (4 to 10 bits), as in \
-                symbol_demap.",
+                (2 bits), 8psk (3 bits) or, with equalize none, the square QAM qam16 to qam1024 \
+                (4 to 10 bits), as in symbol_demap.",
         },
         ParamDesc {
             name: "soft_scale",
@@ -259,8 +259,8 @@ impl OfdmDemodConfig<'_> {
     /// # Errors
     /// As [`ToLanesConfig::validate`], [`SubcarrierDemapConfig::validate`] for `fft_size` lanes and
     /// [`SymbolDemapConfig::validate`]; `InvalidParameter` for a frame with one kept symbol beside
-    /// `equalize` `differential` (`frame`), for a constellation of real symbols (`constellation`)
-    /// and for a `planar_block` that does not divide the active carriers (`planar_block`).
+    /// `equalize` `differential` (`frame`), for a constellation of real symbols and for a QAM beside
+    /// `equalize` `differential` (`constellation`) and for a `planar_block` that does not divide the active carriers (`planar_block`).
     pub fn validate(&self) -> Result<()> {
         let invalid = |name, reason| Err(Error::InvalidParameter { name, reason });
         self.to_lanes.validate()?;
@@ -274,6 +274,13 @@ impl OfdmDemodConfig<'_> {
         self.symbol_demap.validate()?;
         if self.symbol_demap.constellation.input_type() != PortType::C32 {
             return invalid("constellation", "the carriers of OFDM are complex");
+        }
+        if self.equalize == OfdmEqualize::Differential && !self.symbol_demap.constellation.is_psk()
+        {
+            return invalid(
+                "constellation",
+                "equalize differential needs bpsk, qpsk or 8psk",
+            );
         }
         if self.symbol_demap.bit_order == BitOrder::Planar
             && self.symbol_demap.constellation == SymbolDemapConstellation::Qpsk

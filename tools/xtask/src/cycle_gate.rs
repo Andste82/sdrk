@@ -86,7 +86,8 @@
 //! SIMD code ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
 //! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
 //! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason`
-//! and without an `accuracy`, `accuracy_waiver` or `accuracy_trade` ([`check_scalar_information`]):
+//! and without an `accuracy`, `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade`
+//! ([`check_scalar_information`]):
 //! its accuracy is judged on the proxy. The scalar code serves as the gate of the SIMD paths there
 //! (R013, [`judge_scalars`], unchanged).
 //!
@@ -102,7 +103,7 @@
 //! of 2026-12-16).** Accuracy does not depend on the machine: only the speed of a scalar entry is
 //! reported. On the proxy, against its opponent built as plain scalar C, an `info` scalar entry
 //! whose opponent is a foreign library states `"accuracy": "judged"`, and its SNR is judged as for
-//! a judged entry (`judge_accuracy_only`, R026, with its `accuracy_waiver`; an
+//! a judged entry (`judge_accuracy_only`, R026, with its `accuracy_waiver` or `accuracy_unfused`; an
 //! `accuracy_trade` held to its accuracy part), or `"accuracy": "reported"` where the opponent
 //! does other work ([`check_scalar_information`]).
 //!
@@ -198,10 +199,10 @@ fn foreign_opponent(entry: &str, level: &str) -> Option<bool> {
 /// The static check of the rule [`SCALAR_INFORMATION_RULE`] on `benches/limits.json`: every such scalar entry is `info`.
 /// Its accuracy (R026, [`PROXY_ACCURACY_RULE`]) is judged on the proxy, where its opponent
 /// is plain scalar C: there a scalar entry against a foreign library states `"accuracy":
-/// "judged"` (its `accuracy_waiver` or `accuracy_trade` beside it) or `"accuracy": "reported"`
+/// "judged"` (its `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade` beside it) or `"accuracy": "reported"`
 /// (the opponent does other work, the `info_reason` says why), and one against our own code
 /// states none. At the SIMD levels its accuracy is not judged again: no `accuracy`,
-/// `accuracy_waiver` or `accuracy_trade`. No other entry states `accuracy`.
+/// `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade`. No other entry states `accuracy`.
 #[must_use]
 pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
     let path = PathBuf::from("benches/limits.json");
@@ -1189,20 +1190,10 @@ fn valid_contract_trade(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether an `accuracy_unfused` text admits the accuracy `snr` (R026): it names the decision of
-/// the contract (`K-<kernel>-<n>`), ours is at least [`UNFUSED_FLOOR_DB`] and at most
-/// [`UNFUSED_MARGIN_DB`] below the comparison. `Err` says what does not hold.
-fn valid_unfused(text: &str, snr: &Snr) -> Result<(), String> {
-    let named = text
-        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
-        .any(|w| {
-            w.strip_prefix("K-")
-                .and_then(|w| w.rsplit_once('-'))
-                .is_some_and(|(k, n)| !k.is_empty() && n.parse::<u32>().is_ok())
-        });
-    if !named {
-        return Err("it names no decision `K-<kernel>-<n>`".into());
-    }
+/// Whether an `accuracy_unfused` admits the accuracy `snr` (R026): ours is at least
+/// [`UNFUSED_FLOOR_DB`] and at most [`UNFUSED_MARGIN_DB`] below the comparison. `Err` says what does
+/// not hold. That its text names the decision of the kernel is checked by [`Limits::parse`].
+fn valid_unfused(snr: &Snr) -> Result<(), String> {
     if snr.ours < UNFUSED_FLOOR_DB {
         return Err(format!("ours is below {UNFUSED_FLOOR_DB:.0} dB"));
     }
@@ -1238,7 +1229,7 @@ fn judge_accuracy(
         );
         let text = match &limit.accuracy_unfused {
             None => text,
-            Some(u) => match valid_unfused(u, &snr) {
+            Some(u) => match valid_unfused(&snr) {
                 Ok(()) => {
                     notes.push(format!(
                         "{text}, admitted because the contract forbids fused operations (R026; accuracy unfused: {u})"
@@ -4405,39 +4396,62 @@ mod tests {
 
     #[test]
     fn an_unfused_contract_admits_two_db_above_the_floor_and_names_its_decision() {
-        let judge = |fields: &str, ours: f64, comparison: f64| {
+        let judge_at = |cycles: f64, fields: &str, ours: f64, comparison: f64| {
             let limits = limits_with(&format!(
                 r#""k": {{"sse2": {{"status": "release"{fields}}}}}"#
             ));
             let r = with_snr(
-                results(&[("k", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2"),
+                results(&[("k", cycles, 1.0, 1.0, 1.0, "volk")], "sse2"),
                 "sse2",
                 "k",
                 Some((ours, comparison)),
             );
             gate(&r, &limits)
         };
-        let unfused = r#", "accuracy_unfused": "equal bits on every level (K-k_a-1)""#;
+        let judge = |fields: &str, ours, comparison| judge_at(1.0, fields, ours, comparison);
+        let unfused = r#", "accuracy_unfused": "equal bits on every level (K-k-1)""#;
         let g = judge(unfused, 150.0, 151.7);
         assert_eq!((g.findings.len(), g.waived.len()), (0, 0));
         assert!(g.warnings[0].contains("forbids fused operations"));
-        // Without the field, below the floor, beyond 2 dB, or without a decision it fails.
+        // Without the field, below the floor or beyond 2 dB it fails.
         assert_eq!(judge("", 150.0, 151.7).findings.len(), 1);
         for (fields, ours, comparison, why) in [
             (unfused, 139.9, 141.5, "below 140 dB"),
             (unfused, 150.0, 152.1, "more than 2 dB"),
-            (
-                r#", "accuracy_unfused": "see #9""#,
-                150.0,
-                151.7,
-                "names no decision",
-            ),
         ] {
             let g = judge(fields, ours, comparison);
             assert_eq!(g.findings.len(), 1, "{why}");
             assert!(g.findings[0].message.contains(why), "{why}");
         }
-        // It does not cover the cycles, and within 1 dB it is a remark.
+        // It does not cover the cycles.
+        let g = judge_at(1.3, unfused, 150.0, 151.7);
+        assert_eq!(g.findings.len(), 1);
+        assert!(g.findings[0].message.contains("release limit"));
+        // Its text names a decision of the kernel of the entry.
+        for (entry, text, valid) in [
+            ("mul", "K-mul-4", true),
+            ("mul_scalar", "(K-mul-4)", true),
+            ("mul", "K-add-1", false),
+            ("mul", "K-mu-1", false),
+            ("mul", "K-mul-x", false),
+            ("mul", "see #9", false),
+        ] {
+            let l = Limits::parse(&format!(
+                r#"{{"{entry}": {{"neon": {{"status": "release", "accuracy_unfused": "{text}"}}}}}}"#
+            ));
+            assert_eq!(l.is_ok(), valid, "{entry}: {text}");
+        }
+        // At a SIMD level a scalar entry has none.
+        let scalar = Limits::parse(
+            r#"{"mul_scalar": {"neon": {"status": "info", "info_reason": "x", "accuracy": "judged", "accuracy_unfused": "K-mul-4"}}}"#,
+        )
+        .unwrap();
+        assert!(
+            check_scalar_information(&scalar)
+                .iter()
+                .any(|f| f.message.contains("has an `accuracy_unfused`"))
+        );
+        // Within 1 dB it is a remark.
         let g = judge(unfused, 150.0, 150.5);
         assert_eq!(g.findings.len(), 0);
         assert!(g.warnings[0].contains("no longer needed"));

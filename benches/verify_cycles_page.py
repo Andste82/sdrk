@@ -51,7 +51,8 @@ CPU_NAMES = {"skylake": "Skylake", "znver2": "Zen 2", "znver3": "Zen 3", "znver4
              "cortex-a72": "Cortex-A72", "cortex-a76": "Cortex-A76"}
 # The `info_reason` of an `info` entry is not shown in the justification.
 REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
-           ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
+           ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"),
+           ("accuracy_unfused", "accuracy unfused"), ("cycle_waiver", "cycle waiver")]
 
 
 class Checker:

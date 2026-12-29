@@ -104,7 +104,8 @@ pub struct Limit {
     pub unequal: Option<String>,
     /// The accuracy of an `info` entry (R026, the maintainer's order of 2026-12-16): `info`
     /// drops the judgement of its cycles, `"accuracy": "judged"` keeps that of its SNR against
-    /// its opponent (R026, [`SNR_MARGIN_DB`], with its `accuracy_waiver` or `accuracy_trade`),
+    /// its opponent (R026, [`SNR_MARGIN_DB`], with its `accuracy_waiver`, `accuracy_unfused` or
+    /// `accuracy_trade`),
     /// `"accuracy": "reported"` says that its opponent does other work, so its SNR is reported
     /// only. Never on a `release` or `dev` entry, whose accuracy is always judged; which `info`
     /// entries state it is [`crate::cycle_gate::check_scalar_information`]'s matter.
@@ -192,6 +193,30 @@ fn check_unequal(
     }
 }
 
+/// An `accuracy_unfused` names the decision of the contract of its own kernel (R026): a
+/// `K-<kernel>-<n>` whose kernel is the entry or its beginning (`K-mul-4` for `mul_scalar`).
+fn check_unfused(kernel: &str, level: &str, unfused: Option<&str>) -> anyhow::Result<()> {
+    let Some(text) = unfused else {
+        return Ok(());
+    };
+    let named = text
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+        .filter_map(|w| w.strip_prefix("K-")?.rsplit_once('-'))
+        .filter(|(_, n)| n.parse::<u32>().is_ok())
+        .any(|(k, _)| {
+            !k.is_empty()
+                && kernel
+                    .strip_prefix(k)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
+        });
+    if !named {
+        bail!(
+            "limits.json: `{kernel}.{level}`: an `accuracy_unfused` names the decision of the contract of its kernel, `K-<kernel>-<n>` (R026)"
+        );
+    }
+    Ok(())
+}
+
 /// The accuracy of an entry (R026): `"accuracy"` is `"judged"` or `"reported"`, only on an `info`
 /// entry; an `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade` on an `info` entry needs `"judged"`, since
 /// only a judged accuracy has something to waive or trade.
@@ -245,7 +270,7 @@ impl Limits {
     /// entry; an `unequal` mark on an `info` entry or without a text (R007); an
     /// `accuracy` other than `judged` or `reported`, on a `release` or `dev` entry, or an
     /// `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade` on an `info` entry without `"accuracy": "judged"`
-    /// (R026).
+    /// (R026); an `accuracy_unfused` that names no decision of its kernel (R026).
     #[allow(
         clippy::large_stack_frames,
         reason = "one `Limit` per entry is built in place; xtask is a host tool"
@@ -311,6 +336,7 @@ impl Limits {
                 let (accuracy_waiver, accuracy_trade) =
                     (text("accuracy_waiver"), text("accuracy_trade"));
                 let accuracy_unfused = text("accuracy_unfused");
+                check_unfused(kernel, level, accuracy_unfused.as_deref())?;
                 let accuracy = check_accuracy(
                     kernel,
                     level,

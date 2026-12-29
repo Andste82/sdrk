@@ -31,6 +31,7 @@ pub mod release;
 pub mod rules_doc;
 pub mod runtime_report;
 pub mod scan;
+pub mod stack;
 pub mod vectorize;
 pub mod wasm;
 

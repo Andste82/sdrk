@@ -9,7 +9,7 @@ use anyhow::{Context, bail};
 use crate::layers;
 use crate::scan::Finding;
 
-const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs|agents|issues [--online]] | bare-metal | features | bench-families | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
+const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs|agents|issues [--online]|stack [--target T]... [--list N]] | bare-metal | features | bench-families | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
 
 /// The bare-metal target used to prove that heap-free crates need no allocator.
 pub const BARE_METAL_TARGET: &str = "thumbv7em-none-eabihf";
@@ -65,6 +65,9 @@ pub fn run(root: &Path, args: &[String]) -> anyhow::Result<bool> {
         ["check", "agents"] => Ok(print_findings("agents", &crate::agents::check(root)?)),
         ["check", "own-code"] => Ok(print_findings("own-code", &crate::own_code::check(root)?)),
         ["check", "issues", rest @ ..] => check_issues(root, rest),
+        ["check", "stack", rest @ ..] => {
+            Ok(print_findings("stack", &crate::stack::check(root, rest)?))
+        }
         ["bare-metal"] => bare_metal(root),
         ["features"] => facade_features(root),
         ["bench-families", rest @ ..] => crate::families::check_each(root, rest),

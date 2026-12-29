@@ -17,6 +17,8 @@
     clippy::type_complexity
 )]
 
+use sdrk_core::kernels::decim::work_len;
+
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -245,18 +247,20 @@ fn resample_golden() {
         match (case.array("input").unwrap(), case.array("taps").unwrap()) {
             (Array::CF32(x), Array::F32(h)) => {
                 let new = || {
-                    ResampleState::<C32, _, _>::new(
+                    ResampleState::<C32, _, _, _>::new(
                         h.clone(),
                         vec![C32::ZERO; h.len().div_ceil(up)],
+                        [0.0f32; 0],
                         up,
                         down,
                     )
                     .unwrap()
                 };
-                let mut step =
-                    |s: &mut ResampleState<C32, Vec<f32>, Vec<C32>>, i: &[C32], o: &mut [C32]| {
-                        Resample::<C32>::resample(&Sdrk, s, i, o).unwrap()
-                    };
+                let mut step = |s: &mut ResampleState<C32, Vec<f32>, Vec<C32>, [f32; 0]>,
+                                i: &[C32],
+                                o: &mut [C32]| {
+                    Resample::<C32>::resample(&Sdrk, s, i, o).unwrap()
+                };
                 let whole = run_whole(&mut new(), x, want.len() + 5, &mut step);
                 let chunked = run_chunked(&mut new(), x, plan, &mut step);
                 check_both(&case, want, &whole, &chunked);
@@ -264,15 +268,16 @@ fn resample_golden() {
             (Array::CI16(x), Array::I16(_)) => {
                 let h = case.array("taps").unwrap().as_q15().unwrap();
                 let new = || {
-                    ResampleState::<CQ15, _, _>::new(
+                    ResampleState::<CQ15, _, _, _>::new(
                         h.clone(),
                         vec![CQ15::ZERO; h.len().div_ceil(up)],
+                        vec![Q15(0); work_len::<CQ15>(h.len(), up)],
                         up,
                         down,
                     )
                     .unwrap()
                 };
-                let mut step = |s: &mut ResampleState<CQ15, Vec<Q15>, Vec<CQ15>>,
+                let mut step = |s: &mut ResampleState<CQ15, Vec<Q15>, Vec<CQ15>, Vec<Q15>>,
                                 i: &[CQ15],
                                 o: &mut [CQ15]| {
                     Resample::<CQ15>::resample(&Sdrk, s, i, o).unwrap()
@@ -297,15 +302,16 @@ fn resample_real_golden() {
         match (case.array("input").unwrap(), case.array("taps").unwrap()) {
             (Array::F32(x), Array::F32(h)) => {
                 let new = || {
-                    ResampleRealState::<f32, _, _>::new(
+                    ResampleRealState::<f32, _, _, _>::new(
                         h.clone(),
                         vec![0.0f32; h.len().div_ceil(up)],
+                        [0.0f32; 0],
                         up,
                         down,
                     )
                     .unwrap()
                 };
-                let mut step = |s: &mut ResampleRealState<f32, Vec<f32>, Vec<f32>>,
+                let mut step = |s: &mut ResampleRealState<f32, Vec<f32>, Vec<f32>, [f32; 0]>,
                                 i: &[f32],
                                 o: &mut [f32]| {
                     ResampleReal::<f32>::resample_real(&Sdrk, s, i, o).unwrap()
@@ -318,15 +324,16 @@ fn resample_real_golden() {
                 let x = case.array("input").unwrap().as_q15().unwrap();
                 let h = case.array("taps").unwrap().as_q15().unwrap();
                 let new = || {
-                    ResampleRealState::<Q15, _, _>::new(
+                    ResampleRealState::<Q15, _, _, _>::new(
                         h.clone(),
                         vec![Q15(0); h.len().div_ceil(up)],
+                        vec![Q15(0); work_len::<Q15>(h.len(), up)],
                         up,
                         down,
                     )
                     .unwrap()
                 };
-                let mut step = |s: &mut ResampleRealState<Q15, Vec<Q15>, Vec<Q15>>,
+                let mut step = |s: &mut ResampleRealState<Q15, Vec<Q15>, Vec<Q15>, Vec<Q15>>,
                                 i: &[Q15],
                                 o: &mut [Q15]| {
                     ResampleReal::<Q15>::resample_real(&Sdrk, s, i, o).unwrap()

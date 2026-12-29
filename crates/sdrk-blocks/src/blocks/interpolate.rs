@@ -1,6 +1,7 @@
 //! `interpolate`: zero insertion and image-rejection filter by an integer factor (complex and
 //! real).
 
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::interp::{
     FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
 };
@@ -18,6 +19,17 @@ use crate::design::DesignSpec;
 use crate::error::{Error, Result};
 use crate::sample::{BlockReal, BlockSample, TunedElem};
 use crate::storage::{Plan, Storage};
+
+/// The polyphase state of the block on the buffers of `S`: taps, history, work.
+type Interp<T, S> = FirInterpState<
+    T,
+    <S as Storage>::Buf<<T as sdrk_core::ComplexSample>::Real>,
+    <S as Storage>::Buf<T>,
+    <S as Storage>::Buf<<T as sdrk_core::ComplexSample>::Real>,
+>;
+/// The real polyphase state of the block on the buffers of `S`: taps, history, work.
+type InterpReal<R, S> =
+    FirInterpRealState<R, <S as Storage>::Buf<R>, <S as Storage>::Buf<R>, <S as Storage>::Buf<R>>;
 
 /// Description of the `interpolate` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
@@ -250,7 +262,7 @@ impl InterpolateConfig {
 /// ```
 pub struct InterpolateBlock<T: BlockSample, S: Storage> {
     config: InterpolateConfig,
-    fir: FirInterpState<T, S::Buf<T::Real>, S::Buf<T>>,
+    fir: Interp<T, S>,
 }
 
 impl<T: BlockSample, S: Storage> core::fmt::Debug for InterpolateBlock<T, S> {
@@ -262,7 +274,7 @@ impl<T: BlockSample, S: Storage> core::fmt::Debug for InterpolateBlock<T, S> {
 }
 
 impl<T: BlockSample, S: Storage> InterpolateBlock<T, S> {
-    /// Designs the filter and creates the block; taps and history come from `storage`.
+    /// Designs the filter and creates the block; taps, history and work come from `storage`.
     pub fn new(config: &InterpolateConfig, rate_in: Rate, storage: &mut S) -> Result<Self> {
         config.validate(rate_in)?;
         let l = config.factor;
@@ -276,9 +288,10 @@ impl<T: BlockSample, S: Storage> InterpolateBlock<T, S> {
             *t = <T as TunedElem>::tap(lp.tap(i) * l as f64)?;
         }
         let hist = storage.alloc::<T>(n.div_ceil(l))?;
+        let work = storage.alloc::<T::Real>(work_len::<T>(n, l))?;
         Ok(Self {
             config: config.resolved(rate_in),
-            fir: FirInterpState::new(taps, hist, l)?,
+            fir: FirInterpState::new(taps, hist, work, l)?,
         })
     }
 
@@ -289,6 +302,7 @@ impl<T: BlockSample, S: Storage> InterpolateBlock<T, S> {
         let mut plan = Plan::default();
         plan.add::<T::Real>(n)?;
         plan.add::<T>(n.div_ceil(config.factor))?;
+        plan.add::<T::Real>(work_len::<T>(n, config.factor))?;
         Ok(plan.bytes())
     }
 
@@ -371,7 +385,7 @@ where
 /// ```
 pub struct InterpolateRealBlock<R: BlockReal, S: Storage> {
     config: InterpolateConfig,
-    fir: FirInterpRealState<R, S::Buf<R>, S::Buf<R>>,
+    fir: InterpReal<R, S>,
 }
 
 impl<R: BlockReal, S: Storage> core::fmt::Debug for InterpolateRealBlock<R, S> {
@@ -383,7 +397,7 @@ impl<R: BlockReal, S: Storage> core::fmt::Debug for InterpolateRealBlock<R, S> {
 }
 
 impl<R: BlockReal, S: Storage> InterpolateRealBlock<R, S> {
-    /// Designs the filter and creates the block; taps and history come from `storage`.
+    /// Designs the filter and creates the block; taps, history and work come from `storage`.
     pub fn new(config: &InterpolateConfig, rate_in: Rate, storage: &mut S) -> Result<Self> {
         config.validate(rate_in)?;
         let l = config.factor;
@@ -397,9 +411,10 @@ impl<R: BlockReal, S: Storage> InterpolateRealBlock<R, S> {
             *t = <R as TunedElem>::tap(lp.tap(i) * l as f64)?;
         }
         let hist = storage.alloc::<R>(n.div_ceil(l))?;
+        let work = storage.alloc::<R>(work_len::<R>(n, l))?;
         Ok(Self {
             config: config.resolved(rate_in),
-            fir: FirInterpRealState::new(taps, hist, l)?,
+            fir: FirInterpRealState::new(taps, hist, work, l)?,
         })
     }
 
@@ -410,6 +425,7 @@ impl<R: BlockReal, S: Storage> InterpolateRealBlock<R, S> {
         let mut plan = Plan::default();
         plan.add::<R>(n)?;
         plan.add::<R>(n.div_ceil(config.factor))?;
+        plan.add::<R>(work_len::<R>(n, config.factor))?;
         Ok(plan.bytes())
     }
 

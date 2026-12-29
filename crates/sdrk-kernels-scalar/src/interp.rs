@@ -27,15 +27,16 @@ use super::target::{Native, ScalarAt, Target};
 macro_rules! interpolate_impl {
     ($tr:ident, $method:ident, $inner:ident, $resample:ident, $state:ident, $t:ty, $tap:ty) => {
         impl $tr<$t> for Scalar {
-            fn $method<Taps, Hist>(
+            fn $method<Taps, Hist, Work>(
                 &self,
-                state: &mut $state<$t, Taps, Hist>,
+                state: &mut $state<$t, Taps, Hist, Work>,
                 input: &[$t],
                 output: &mut [$t],
             ) -> Result<Progress>
             where
                 Taps: AsRef<[$tap]>,
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
+                Work: AsRef<[$tap]> + AsMut<[$tap]>,
             {
                 $inner::<$t>::$resample(self, state.inner_mut(), input, output)
             }
@@ -44,15 +45,16 @@ macro_rules! interpolate_impl {
 }
 
 impl FirInterpolate<C32> for Scalar {
-    fn fir_interpolate<Taps, Hist>(
+    fn fir_interpolate<Taps, Hist, Work>(
         &self,
-        state: &mut FirInterpState<C32, Taps, Hist>,
+        state: &mut FirInterpState<C32, Taps, Hist, Work>,
         input: &[C32],
         output: &mut [C32],
     ) -> Result<Progress>
     where
         Taps: AsRef<[f32]>,
         Hist: AsRef<[C32]> + AsMut<[C32]>,
+        Work: AsRef<[f32]> + AsMut<[f32]>,
     {
         let p = state.inner_mut().parts_mut();
         if !short_branches(p.taps.len(), p.up) {
@@ -295,30 +297,32 @@ interpolate_impl!(
     f32
 );
 impl FirInterpolate<CQ15> for Scalar {
-    fn fir_interpolate<Taps, Hist>(
+    fn fir_interpolate<Taps, Hist, Work>(
         &self,
-        state: &mut FirInterpState<CQ15, Taps, Hist>,
+        state: &mut FirInterpState<CQ15, Taps, Hist, Work>,
         input: &[CQ15],
         output: &mut [CQ15],
     ) -> Result<Progress>
     where
         Taps: AsRef<[Q15]>,
         Hist: AsRef<[CQ15]> + AsMut<[CQ15]>,
+        Work: AsRef<[Q15]> + AsMut<[Q15]>,
     {
         ScalarAt(Native).fir_interpolate(state, input, output)
     }
 }
 
 impl<B: Target> FirInterpolate<CQ15> for ScalarAt<B> {
-    fn fir_interpolate<Taps, Hist>(
+    fn fir_interpolate<Taps, Hist, Work>(
         &self,
-        state: &mut FirInterpState<CQ15, Taps, Hist>,
+        state: &mut FirInterpState<CQ15, Taps, Hist, Work>,
         input: &[CQ15],
         output: &mut [CQ15],
     ) -> Result<Progress>
     where
         Taps: AsRef<[Q15]>,
         Hist: AsRef<[CQ15]> + AsMut<[CQ15]>,
+        Work: AsRef<[Q15]> + AsMut<[Q15]>,
     {
         let p = state.inner_mut().parts_mut();
         interpolate::<B, CQ15, CQ15_GROUP>(self.0, p.taps, p.hist, p.up, p.q, input, output)
@@ -326,30 +330,32 @@ impl<B: Target> FirInterpolate<CQ15> for ScalarAt<B> {
 }
 
 impl FirInterpolateReal<Q15> for Scalar {
-    fn fir_interpolate_real<Taps, Hist>(
+    fn fir_interpolate_real<Taps, Hist, Work>(
         &self,
-        state: &mut FirInterpRealState<Q15, Taps, Hist>,
+        state: &mut FirInterpRealState<Q15, Taps, Hist, Work>,
         input: &[Q15],
         output: &mut [Q15],
     ) -> Result<Progress>
     where
         Taps: AsRef<[Q15]>,
         Hist: AsRef<[Q15]> + AsMut<[Q15]>,
+        Work: AsRef<[Q15]> + AsMut<[Q15]>,
     {
         ScalarAt(Native).fir_interpolate_real(state, input, output)
     }
 }
 
 impl<B: Target> FirInterpolateReal<Q15> for ScalarAt<B> {
-    fn fir_interpolate_real<Taps, Hist>(
+    fn fir_interpolate_real<Taps, Hist, Work>(
         &self,
-        state: &mut FirInterpRealState<Q15, Taps, Hist>,
+        state: &mut FirInterpRealState<Q15, Taps, Hist, Work>,
         input: &[Q15],
         output: &mut [Q15],
     ) -> Result<Progress>
     where
         Taps: AsRef<[Q15]>,
         Hist: AsRef<[Q15]> + AsMut<[Q15]>,
+        Work: AsRef<[Q15]> + AsMut<[Q15]>,
     {
         let p = state.inner_mut().parts_mut();
         interpolate::<B, Q15, Q15_GROUP>(self.0, p.taps, p.hist, p.up, p.q, input, output)
@@ -856,6 +862,7 @@ mod tests {
     use std::vec::Vec;
 
     use super::{C32, CQ15, FirInterpolate, FirInterpolateReal, Q15, Scalar};
+    use sdrk_core::kernels::decim::work_len;
     use sdrk_core::kernels::interp::{FirInterpRealState, FirInterpState};
     use sdrk_core::num::Acc64;
 
@@ -898,8 +905,15 @@ mod tests {
         let x: Vec<(Q15, Q15)> = (0..500).map(|_| (q(s, extreme), q(s, extreme))).collect();
         let want = model(&taps, l, &x);
         let hist = n_taps.div_ceil(l);
-        let mut cq = FirInterpState::new(taps.clone(), vec![CQ15::default(); hist], l).unwrap();
-        let mut rq = FirInterpRealState::new(taps, vec![Q15::default(); hist], l).unwrap();
+        let mut cq = FirInterpState::new(
+            taps.clone(),
+            vec![CQ15::default(); hist],
+            vec![Q15(0); work_len::<CQ15>(taps.len(), l)],
+            l,
+        )
+        .unwrap();
+        let work = vec![Q15(0); work_len::<Q15>(taps.len(), l)];
+        let mut rq = FirInterpRealState::new(taps, vec![Q15::default(); hist], work, l).unwrap();
         let xc: Vec<CQ15> = x.iter().map(|&(re, im)| CQ15 { re, im }).collect();
         let xr: Vec<Q15> = x.iter().map(|&(re, _)| re).collect();
         let (mut got_c, mut got_r) = (Vec::new(), Vec::new());
@@ -1022,8 +1036,13 @@ mod tests {
             let taps: Vec<f32> = (0..n_taps).map(|_| f(s)).collect();
             let x: Vec<C32> = (0..300).map(|_| C32::new(f(s), f(s))).collect();
             let want = model_c32(&taps, l, &x);
-            let mut st =
-                FirInterpState::new(taps, vec![C32::default(); n_taps.div_ceil(l)], l).unwrap();
+            let mut st = FirInterpState::new(
+                taps,
+                vec![C32::default(); n_taps.div_ceil(l)],
+                [0.0f32; 0],
+                l,
+            )
+            .unwrap();
             let (mut got, mut at, mut stalls) = (Vec::new(), 0, 0);
             while at < x.len() {
                 let take =

@@ -61,9 +61,9 @@ where
 /// It interpolates `min(input.len(), output.len() / L, scratch.len() / L)` whole input
 /// samples into `scratch` and rotates the interpolated samples into `output`. Returns
 /// `Progress { consumed, produced }` of the interpolator.
-pub fn duc_chained<T, K, Taps, Hist>(
+pub fn duc_chained<T, K, Taps, Hist, Work>(
     k: &K,
-    fir: &mut FirInterpState<T, Taps, Hist>,
+    fir: &mut FirInterpState<T, Taps, Hist, Work>,
     nco: &mut Nco,
     input: &[T],
     output: &mut [T],
@@ -74,6 +74,7 @@ where
     K: Rotate<T> + FirInterpolate<T>,
     Taps: AsRef<[T::Real]>,
     Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T::Real]> + AsMut<[T::Real]>,
 {
     let l = fir.factor();
     let n_in = input.len().min(output.len() / l).min(scratch.len() / l);

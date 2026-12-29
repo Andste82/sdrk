@@ -28,6 +28,7 @@ use sdrk_blocks::{
     DdcConfig, FmDemodBlock, FmDemodConfig,
 };
 use sdrk_core::kernels::convert::{Convert, ConvertOut};
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{FirDecimState, ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{DeemphasisState, QuadDemod, QuadDemodState};
 use sdrk_core::kernels::fused::{Ddc, Duc, FmDemod};
@@ -203,8 +204,14 @@ where
     let taps_ddc = design::<T::Real>(c, 100e3 / 2.4e6, 127, 1.0)?;
     let taps_audio = design::<T::Real>(c, 15e3 / 240e3, 241, 1.0)?;
     let mut fir = FirDecimState::<T, _, _>::new(taps_ddc, c.take::<T>(126)?, 10)?;
-    let mut resampler =
-        ResampleRealState::<T::Real, _, _>::new(taps_audio, c.take::<T::Real>(241)?, 1, 5)?;
+    let work = c.take::<T::Real>(work_len::<T::Real>(taps_audio.len(), 1))?;
+    let mut resampler = ResampleRealState::<T::Real, _, _, _>::new(
+        taps_audio,
+        c.take::<T::Real>(241)?,
+        work,
+        1,
+        5,
+    )?;
     let mut nco = Nco::new(-CARRIER_OFFSET_HZ, if_rate)?;
     let mut quad = QuadDemodState::<T>::new();
     let mut deemph = DeemphasisState::<T::Real>::new(DEEMPHASIS_TAU_S, bb_rate)?;
@@ -388,6 +395,21 @@ where
     Ok(measure_audio(audio, produced))
 }
 
+/// The audio interpolator of [`FmTx`] on carved slices: taps, history, work.
+type InterpReal<'a, T> = FirInterpRealState<
+    <T as ComplexSample>::Real,
+    &'a [<T as ComplexSample>::Real],
+    &'a mut [<T as ComplexSample>::Real],
+    &'a mut [<T as ComplexSample>::Real],
+>;
+/// The up-converter of [`FmTx`] on carved slices: taps, history, work.
+type Interp<'a, T> = FirInterpState<
+    T,
+    &'a [<T as ComplexSample>::Real],
+    &'a mut [T],
+    &'a mut [<T as ComplexSample>::Real],
+>;
+
 /// The FM transmit chain as a byte source for [`fm_rx`] (or any consumer of raw bytes).
 ///
 /// Create it with [`FmTx::new`] and call [`FmTx::fill`] for consecutive blocks of [`CHUNK`]
@@ -402,9 +424,9 @@ pub struct FmTx<'a, T: E2eSample, K> {
     modulated: &'a mut [T],
     scratch: &'a mut [T],
     iq: &'a mut [T],
-    interp: FirInterpRealState<T::Real, &'a [T::Real], &'a mut [T::Real]>,
+    interp: InterpReal<'a, T>,
     fm: FmModState,
-    duc: FirInterpState<T, &'a [T::Real], &'a mut [T]>,
+    duc: Interp<'a, T>,
     nco: Nco,
     next: u64,
 }
@@ -425,6 +447,8 @@ where
         let n_audio = CHUNK / 50;
         let taps_audio = design::<T::Real>(c, 15e3 / 240e3, 241, 5.0)?;
         let taps_duc = design::<T::Real>(c, 100e3 / 2.4e6, 127, 10.0)?;
+        let work_duc = c.take::<T::Real>(work_len::<T>(taps_duc.len(), 10))?;
+        let work = c.take::<T::Real>(work_len::<T::Real>(taps_audio.len(), 5))?;
         Ok(Self {
             k,
             format,
@@ -435,9 +459,9 @@ where
             modulated: c.take::<T>(CHUNK / 10)?,
             scratch: c.take::<T>(CHUNK)?,
             iq: c.take::<T>(CHUNK)?,
-            interp: FirInterpRealState::new(taps_audio, c.take::<T::Real>(49)?, 5)?,
+            interp: FirInterpRealState::new(taps_audio, c.take::<T::Real>(49)?, work, 5)?,
             fm: FmModState::new(DEVIATION_HZ, Rate::hz(BASEBAND_RATE_HZ)?)?,
-            duc: FirInterpState::new(taps_duc, c.take::<T>(13)?, 10)?,
+            duc: FirInterpState::new(taps_duc, c.take::<T>(13)?, work_duc, 10)?,
             nco: Nco::new(CARRIER_OFFSET_HZ, Rate::hz(IF_RATE_HZ)?)?,
             next: 0,
         })

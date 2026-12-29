@@ -2,7 +2,7 @@
 
 ## Contract
 
-- **Rational mode** (`tunable = false`, the default): `L / M` is the reduced ratio of the two rates; the taps are designed at `L * rate_in`, multiplied by `L`, and the block calls `resample` or `resample_real`.
+- **Rational mode** (`tunable = false`, the default): `L / M` is the reduced ratio of the two rates; the taps are designed at `L * rate_in`, multiplied by `L`, and the block calls `resample` or `resample_real`; its storage plan adds the `work_len(taps, L)` taps of the kernel's work storage (K-resample-8; none for `C32` and `f32`).
 - **Tunable mode** (`tunable = true`): a bank of `P = 128` phases of `K` taps. The read position is a 32.32 fixed-point number of input samples, advanced by `step` per output. For an output at `pos`: `n = pos >> 32`, `frac = pos & 0xFFFF_FFFF`, phase `p = frac >> 25`, `mu = (frac >> 9) & 0xFFFF` (a Q16 weight); the output is `dot(x[n-K+1..=n], bank[p]) * (1 - mu) + dot(.., bank[p+1]) * mu`, and phase 128 is phase 0 one sample later. `C32` interpolates in `f32`, `CQ15` computes `round_shift(a (65536 - mu) + b mu, 16)` in `i64` with saturation. `set_param("ppm")` recomputes the step and applies from the next output. The position is kept relative to the oldest sample still held, so it never overflows; `timing().ratio` is the nominal `rate_out / rate_in`.
 
 ## Decisions

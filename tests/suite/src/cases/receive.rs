@@ -8,6 +8,8 @@
 
 use core::f64::consts::PI;
 
+use sdrk_core::kernels::decim::work_len;
+
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -343,9 +345,9 @@ pub(super) fn resample_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fai
             *s = random_c32(&mut rng, 0.9);
         }
         taps_f32(taps, ratio_cutoff(up, down), up as f64);
-        let mut a = ResampleState::<C32, _, _>::new(&*taps, h1, up, down)?;
-        let mut b = ResampleState::<C32, _, _>::new(&*taps, h2, up, down)?;
-        let mut d = ResampleState::<C32, _, _>::new(&*taps, h3, up, down)?;
+        let mut a = ResampleState::<C32, _, _, _>::new(&*taps, h1, [0.0f32; 0], up, down)?;
+        let mut b = ResampleState::<C32, _, _, _>::new(&*taps, h2, [0.0f32; 0], up, down)?;
+        let mut d = ResampleState::<C32, _, _, _>::new(&*taps, h3, [0.0f32; 0], up, down)?;
         let pa = Resample::<C32>::resample(&Scalar, &mut a, input, fb)?;
         let pb = Resample::<C32>::resample(&Reference, &mut b, input, rf)?;
         let pd = Resample::<C32>::resample(&Sdrk, &mut d, input, fac)?;
@@ -418,9 +420,27 @@ pub(super) fn resample_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fa
             }
             // The gain L does not fit into Q15 taps; the caller would restore it afterwards.
             taps_q15(taps, ratio_cutoff(up, down), 1.0);
-            let mut a = ResampleState::<CQ15, _, _>::new(&*taps, h1, up, down)?;
-            let mut b = ResampleState::<CQ15, _, _>::new(&*taps, h2, up, down)?;
-            let mut d = ResampleState::<CQ15, _, _>::new(&*taps, h3, up, down)?;
+            let mut a = ResampleState::<CQ15, _, _, _>::new(
+                &*taps,
+                h1,
+                c.take::<Q15>(work_len::<CQ15>(taps.len(), up))?,
+                up,
+                down,
+            )?;
+            let mut b = ResampleState::<CQ15, _, _, _>::new(
+                &*taps,
+                h2,
+                c.take::<Q15>(work_len::<CQ15>(taps.len(), up))?,
+                up,
+                down,
+            )?;
+            let mut d = ResampleState::<CQ15, _, _, _>::new(
+                &*taps,
+                h3,
+                c.take::<Q15>(work_len::<CQ15>(taps.len(), up))?,
+                up,
+                down,
+            )?;
             let pa = Resample::<CQ15>::resample(&Scalar, &mut a, input, fb)?;
             let pb = Resample::<CQ15>::resample(&Reference, &mut b, input, rf)?;
             let pd = Resample::<CQ15>::resample(&Sdrk, &mut d, input, fac)?;
@@ -475,9 +495,9 @@ pub(super) fn resample_real_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fa
             *s = (rng.next_f64() * 1.8 - 0.9) as f32;
         }
         taps_f32(taps, ratio_cutoff(UP, DOWN), UP as f64);
-        let mut a = ResampleRealState::<f32, _, _>::new(&*taps, h1, UP, DOWN)?;
-        let mut b = ResampleRealState::<f32, _, _>::new(&*taps, h2, UP, DOWN)?;
-        let mut d = ResampleRealState::<f32, _, _>::new(&*taps, h3, UP, DOWN)?;
+        let mut a = ResampleRealState::<f32, _, _, _>::new(&*taps, h1, [0.0f32; 0], UP, DOWN)?;
+        let mut b = ResampleRealState::<f32, _, _, _>::new(&*taps, h2, [0.0f32; 0], UP, DOWN)?;
+        let mut d = ResampleRealState::<f32, _, _, _>::new(&*taps, h3, [0.0f32; 0], UP, DOWN)?;
         let pa = ResampleReal::<f32>::resample_real(&Scalar, &mut a, input, fb)?;
         let pb = ResampleReal::<f32>::resample_real(&Reference, &mut b, input, rf)?;
         let pd = ResampleReal::<f32>::resample_real(&Sdrk, &mut d, input, fac)?;
@@ -519,9 +539,27 @@ pub(super) fn resample_real_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fa
         *s = Q15((rng.next_u32() >> 16) as i16);
     }
     taps_q15(taps, ratio_cutoff(UP, DOWN), 1.0);
-    let mut a = ResampleRealState::<Q15, _, _>::new(&*taps, h1, UP, DOWN)?;
-    let mut b = ResampleRealState::<Q15, _, _>::new(&*taps, h2, UP, DOWN)?;
-    let mut d = ResampleRealState::<Q15, _, _>::new(&*taps, h3, UP, DOWN)?;
+    let mut a = ResampleRealState::<Q15, _, _, _>::new(
+        &*taps,
+        h1,
+        c.take::<Q15>(work_len::<Q15>(taps.len(), UP))?,
+        UP,
+        DOWN,
+    )?;
+    let mut b = ResampleRealState::<Q15, _, _, _>::new(
+        &*taps,
+        h2,
+        c.take::<Q15>(work_len::<Q15>(taps.len(), UP))?,
+        UP,
+        DOWN,
+    )?;
+    let mut d = ResampleRealState::<Q15, _, _, _>::new(
+        &*taps,
+        h3,
+        c.take::<Q15>(work_len::<Q15>(taps.len(), UP))?,
+        UP,
+        DOWN,
+    )?;
     let pa = ResampleReal::<Q15>::resample_real(&Scalar, &mut a, input, fb)?;
     let pb = ResampleReal::<Q15>::resample_real(&Reference, &mut b, input, rf)?;
     let pd = ResampleReal::<Q15>::resample_real(&Sdrk, &mut d, input, fac)?;
@@ -567,7 +605,7 @@ pub(super) fn resample_block_invariance(arena: &mut Arena<'_>) -> Result<(), Fai
                 whole,
                 chunked,
                 ChunkPlan::new(641 + k as u64, 61),
-                || ResampleState::<C32, _, _>::new(taps, hist(), up, down),
+                || ResampleState::<C32, _, _, _>::new(taps, hist(), [0.0f32; 0], up, down),
                 |state, i, o| match state {
                     Ok(st) => Resample::<C32>::resample(&Sdrk, st, i, o),
                     Err(e) => Err(e.clone()),
@@ -590,12 +628,16 @@ pub(super) fn resample_block_invariance(arena: &mut Arena<'_>) -> Result<(), Fai
         }
         taps_q15(taps, ratio_cutoff(up, down), 1.0);
         let taps: &[Q15] = taps;
+        let mut work = hand_out(
+            c.take::<Q15>(work_len::<CQ15>(taps.len(), up))?,
+            c.take::<Q15>(work_len::<CQ15>(taps.len(), up))?,
+        );
         check_block_invariance(
             input,
             whole,
             chunked,
             ChunkPlan::new(651 + k as u64, 67),
-            || ResampleState::<CQ15, _, _>::new(taps, hist(), up, down),
+            || ResampleState::<CQ15, _, _, _>::new(taps, hist(), work(), up, down),
             |state, i, o| match state {
                 Ok(st) => Resample::<CQ15>::resample(&Sdrk, st, i, o),
                 Err(e) => Err(e.clone()),
@@ -625,7 +667,7 @@ pub(super) fn resample_block_invariance(arena: &mut Arena<'_>) -> Result<(), Fai
             whole,
             chunked,
             ChunkPlan::new(661, 59),
-            || ResampleRealState::<f32, _, _>::new(taps, hist(), up, down),
+            || ResampleRealState::<f32, _, _, _>::new(taps, hist(), [0.0f32; 0], up, down),
             |state, i, o| match state {
                 Ok(st) => ResampleReal::<f32>::resample_real(&Sdrk, st, i, o),
                 Err(e) => Err(e.clone()),
@@ -645,12 +687,16 @@ pub(super) fn resample_block_invariance(arena: &mut Arena<'_>) -> Result<(), Fai
     }
     taps_q15(taps, ratio_cutoff(up, down), 1.0);
     let taps: &[Q15] = taps;
+    let mut work = hand_out(
+        c.take::<Q15>(work_len::<Q15>(taps.len(), up))?,
+        c.take::<Q15>(work_len::<Q15>(taps.len(), up))?,
+    );
     check_block_invariance(
         input,
         whole,
         chunked,
         ChunkPlan::new(662, 71),
-        || ResampleRealState::<Q15, _, _>::new(taps, hist(), up, down),
+        || ResampleRealState::<Q15, _, _, _>::new(taps, hist(), work(), up, down),
         |state, i, o| match state {
             Ok(st) => ResampleReal::<Q15>::resample_real(&Sdrk, st, i, o),
             Err(e) => Err(e.clone()),
@@ -1233,7 +1279,7 @@ pub(super) fn extremes_rx_kernels(arena: &mut Arena<'_>) -> Result<(), Failure> 
     ensure(has_nan(yf.get(..N / 2).unwrap_or_default()), || {
         Failure::new(CASE, "fir_decimate swallowed NaN")
     })?;
-    let mut st = ResampleState::<C32, _, _>::new(taps_f, [C32::ZERO; 1], 3, 2)?;
+    let mut st = ResampleState::<C32, _, _, _>::new(taps_f, [C32::ZERO; 1], [0.0f32; 0], 3, 2)?;
     let p = Resample::<C32>::resample(&Sdrk, &mut st, xf, yf)?;
     ensure(
         p.consumed == N && has_nan(yf.get(..p.produced).unwrap_or_default()),
@@ -1275,7 +1321,8 @@ pub(super) fn extremes_rx_kernels(arena: &mut Arena<'_>) -> Result<(), Failure> 
     ensure(yq.iter().take(N / 2).all(|s| *s == CQ15::ZERO), || {
         Failure::new(CASE, "fir_decimate: silence")
     })?;
-    let mut st = ResampleState::<CQ15, _, _>::new(taps_q, [CQ15::ZERO; 1], 3, 2)?;
+    let work = c.take::<Q15>(work_len::<CQ15>(taps_q.len(), 3))?;
+    let mut st = ResampleState::<CQ15, _, _, _>::new(taps_q, [CQ15::ZERO; 1], work, 3, 2)?;
     let p = Resample::<CQ15>::resample(&Sdrk, &mut st, xq, yq)?;
     ensure(yq.iter().take(p.produced).all(|s| *s == CQ15::ZERO), || {
         Failure::new(CASE, "resample: silence")

@@ -189,7 +189,7 @@ impl OokModConfig {
 pub struct OokModBlock<S: Storage> {
     config: OokModConfig,
     level: f32,
-    fir: FirInterpRealState<f32, S::Buf<f32>, S::Buf<f32>>,
+    fir: FirInterpRealState<f32, S::Buf<f32>, S::Buf<f32>, [f32; 0]>,
     levels: S::Buf<f32>,
     shaped: S::Buf<f32>,
 }
@@ -219,7 +219,7 @@ impl<S: Storage> OokModBlock<S> {
         Ok(Self {
             config: *config,
             level: config.level as f32,
-            fir: FirInterpRealState::new(taps, hist, sps)?,
+            fir: FirInterpRealState::new(taps, hist, [], sps)?,
             levels,
             shaped,
         })

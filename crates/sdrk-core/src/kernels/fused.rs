@@ -37,9 +37,9 @@ pub trait Duc<T: ComplexSample> {
     /// Interpolates as many whole input samples as `output` (and `scratch`) can take, then
     /// rotates the interpolated samples into `output`. Returns the consumed and produced
     /// counts; the caller resubmits unconsumed input.
-    fn duc<Taps, Hist>(
+    fn duc<Taps, Hist, Work>(
         &self,
-        fir: &mut FirInterpState<T, Taps, Hist>,
+        fir: &mut FirInterpState<T, Taps, Hist, Work>,
         nco: &mut Nco,
         input: &[T],
         output: &mut [T],
@@ -47,7 +47,8 @@ pub trait Duc<T: ComplexSample> {
     ) -> Result<Progress>
     where
         Taps: AsRef<[T::Real]>,
-        Hist: AsRef<[T]> + AsMut<[T]>;
+        Hist: AsRef<[T]> + AsMut<[T]>,
+        Work: AsRef<[T::Real]> + AsMut<[T::Real]>;
 }
 
 /// FM demodulator: `quad_demod` followed by `deemphasis`.

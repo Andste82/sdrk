@@ -330,7 +330,7 @@ impl OokDemodConfig {
 /// ```
 pub struct OokDemodBlock<S: Storage> {
     config: OokDemodConfig,
-    filter: ResampleRealState<f32, S::Buf<f32>, S::Buf<f32>>,
+    filter: ResampleRealState<f32, S::Buf<f32>, S::Buf<f32>, [f32; 0]>,
     sync: SymbolSyncBlock<f32, S>,
     /// Nominal samples per symbol.
     sps: f64,
@@ -388,7 +388,7 @@ impl<S: Storage> OokDemodBlock<S> {
         let sync = SymbolSyncBlock::new(&config.symbol_sync(), rate_in, storage)?;
         Ok(Self {
             config: *config,
-            filter: ResampleRealState::new(taps, hist, 1, 1)?,
+            filter: ResampleRealState::new(taps, hist, [], 1, 1)?,
             sync,
             sps,
             max_symbols: max_strobes(OOK_DEMOD_CHUNK, sps),

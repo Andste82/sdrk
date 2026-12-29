@@ -337,7 +337,7 @@ pub struct FskDemodBlock<S: Storage> {
     bps: usize,
     gain: f32,
     quad: QuadDemodState<C32>,
-    filter: ResampleRealState<f32, S::Buf<f32>, S::Buf<f32>>,
+    filter: ResampleRealState<f32, S::Buf<f32>, S::Buf<f32>, [f32; 0]>,
     sync: SymbolSyncBlock<f32, S>,
     /// Nominal samples per symbol.
     sps: f64,
@@ -393,7 +393,7 @@ impl<S: Storage> FskDemodBlock<S> {
             bps,
             gain: C32::demod_gain(config.deviation_hz, hz(rate_in)),
             quad: QuadDemodState::new(),
-            filter: ResampleRealState::new(taps, hist, 1, 1)?,
+            filter: ResampleRealState::new(taps, hist, [], 1, 1)?,
             sync,
             sps,
             max_symbols: max_strobes(FSK_DEMOD_CHUNK, sps),

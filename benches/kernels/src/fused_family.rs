@@ -45,6 +45,7 @@ use std::hint::black_box;
 
 use sdrk_core::Reference;
 use sdrk_kernels::kernels::decim::FirDecimState;
+use sdrk_kernels::kernels::decim::work_len;
 use sdrk_kernels::kernels::demod::{DeemphasisState, QuadDemodState};
 use sdrk_kernels::kernels::fused::{Ddc, Duc, FmDemod};
 use sdrk_kernels::kernels::interp::FirInterpState;
@@ -394,7 +395,8 @@ impl<T: FusedSample> Channels<T> {
 /// The decimator of `ddc`.
 type Decim<T> = FirDecimState<T, Vec<<T as ComplexSample>::Real>, Vec<T>>;
 /// The interpolator of `duc`.
-type Interp<T> = FirInterpState<T, Vec<<T as ComplexSample>::Real>, Vec<T>>;
+type Interp<T> =
+    FirInterpState<T, Vec<<T as ComplexSample>::Real>, Vec<T>, Vec<<T as ComplexSample>::Real>>;
 
 /// The text of a composed opponent in [`Kernel::describe`]: the two parts in the order of the
 /// chain (`rotate_first`), and for a filter per channel (`channels`) the split and the merge
@@ -655,7 +657,13 @@ impl<T: FusedSample> DucK<T> {
     fn state(&self) -> (Interp<T>, Nco) {
         let hist = vec![T::default(); self.taps.len().div_ceil(INTERP)];
         (
-            FirInterpState::new(self.taps.clone(), hist, INTERP).expect("taps"),
+            FirInterpState::new(
+                self.taps.clone(),
+                hist,
+                vec![T::Real::default(); work_len::<T>(self.taps.len(), INTERP)],
+                INTERP,
+            )
+            .expect("taps"),
             Nco::from_increment(NCO_INCREMENT),
         )
     }

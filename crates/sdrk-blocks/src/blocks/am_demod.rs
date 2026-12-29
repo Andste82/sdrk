@@ -2,7 +2,7 @@
 
 use core::f64::consts::PI;
 
-use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
+use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState, work_len};
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::timing::Timing;
@@ -22,6 +22,7 @@ use crate::storage::{Plan, Storage};
 /// The audio decimator of a block.
 type AudioState<T, S> = ResampleRealState<
     <T as ComplexSample>::Real,
+    <S as Storage>::Buf<<T as ComplexSample>::Real>,
     <S as Storage>::Buf<<T as ComplexSample>::Real>,
     <S as Storage>::Buf<<T as ComplexSample>::Real>,
 >;
@@ -276,9 +277,11 @@ impl<T: BlockSample, S: Storage> AmDemodBlock<T, S> {
                 *t = <T as TunedElem>::tap(lp.tap(i))?;
             }
             let hist = storage.alloc::<T::Real>(n)?;
+            let work = storage.alloc::<T::Real>(work_len::<T::Real>(n, 1))?;
             Some(ResampleRealState::new(
                 taps,
                 hist,
+                work,
                 1,
                 config.audio_decimation,
             )?)
@@ -313,6 +316,7 @@ impl<T: BlockSample, S: Storage> AmDemodBlock<T, S> {
         if config.audio_decimation > 1 {
             plan.add::<T::Real>(n)?;
             plan.add::<T::Real>(n)?;
+            plan.add::<T::Real>(work_len::<T::Real>(n, 1))?;
         }
         plan.add::<T::Real>(AM_DEMOD_CHUNK)?;
         plan.add::<T::Real>(AM_DEMOD_CHUNK)?;

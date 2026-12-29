@@ -54,6 +54,7 @@ mod tests {
 
     use super::{ScalarAt, Target};
     use crate::Scalar;
+    use sdrk_core::kernels::decim::work_len;
     use sdrk_core::kernels::filter::{Fir, FirState};
     use sdrk_core::kernels::interp::{
         FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
@@ -129,10 +130,29 @@ mod tests {
             let h = n.div_ceil(l);
             let ch = || vec![CQ15::default(); h];
             let rh = || vec![Q15(0); h];
-            let mut ca = FirInterpState::<CQ15, _, _>::new(taps.clone(), ch(), l).unwrap();
-            let mut cb = FirInterpState::<CQ15, _, _>::new(taps.clone(), ch(), l).unwrap();
-            let mut ra = FirInterpRealState::<Q15, _, _>::new(taps.clone(), rh(), l).unwrap();
-            let mut rb = FirInterpRealState::<Q15, _, _>::new(taps, rh(), l).unwrap();
+            let mut ca = FirInterpState::<CQ15, _, _, _>::new(
+                taps.clone(),
+                ch(),
+                vec![Q15(0); work_len::<CQ15>(taps.len(), l)],
+                l,
+            )
+            .unwrap();
+            let mut cb = FirInterpState::<CQ15, _, _, _>::new(
+                taps.clone(),
+                ch(),
+                vec![Q15(0); work_len::<CQ15>(taps.len(), l)],
+                l,
+            )
+            .unwrap();
+            let mut ra = FirInterpRealState::<Q15, _, _, _>::new(
+                taps.clone(),
+                rh(),
+                vec![Q15(0); work_len::<Q15>(taps.len(), l)],
+                l,
+            )
+            .unwrap();
+            let work = vec![Q15(0); work_len::<Q15>(taps.len(), l)];
+            let mut rb = FirInterpRealState::<Q15, _, _, _>::new(taps, rh(), work, l).unwrap();
             for (k, len) in CALLS.into_iter().enumerate() {
                 // Output room that sometimes ends inside the outputs of a sample.
                 let room = len * l - (k % 2) * (l / 2);

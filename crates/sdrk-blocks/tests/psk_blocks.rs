@@ -171,8 +171,13 @@ fn mod_kernels(cfg: &PskModConfig, bits: &[f32]) -> Vec<C32> {
     let sps = cfg.samples_per_symbol;
     let taps = rrc_taps(cfg.rolloff, sps, cfg.span, (sps as f64).sqrt());
     let n = taps.len();
-    let mut st =
-        FirInterpState::<C32, _, _>::new(taps, vec![C32::default(); n.div_ceil(sps)], sps).unwrap();
+    let mut st = FirInterpState::<C32, _, _, _>::new(
+        taps,
+        vec![C32::default(); n.div_ceil(sps)],
+        [0.0f32; 0],
+        sps,
+    )
+    .unwrap();
     let syms = symbols_v(
         bits,
         order_of(cfg.constellation),

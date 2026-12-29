@@ -181,9 +181,10 @@ fn resample_is_block_size_invariant() {
         for n in [1usize, 5, 16, 31, 64, 129, 300] {
             let taps = taps_f32(&mut rng, n);
             let x = c32_noise(&mut rng, 600, 1.0);
-            let mut a = ResampleState::<C32, _, _>::new(
+            let mut a = ResampleState::<C32, _, _, _>::new(
                 taps.clone(),
                 vec![C32::default(); n.div_ceil(up)],
+                [0.0f32; 0],
                 up,
                 down,
             )
@@ -217,9 +218,10 @@ fn resample_with<K: Resample<C32>>(
     x: &[C32],
 ) -> Vec<C32> {
     let n = taps.len();
-    let mut s = ResampleState::<C32, _, _>::new(
+    let mut s = ResampleState::<C32, _, _, _>::new(
         taps.to_vec(),
         vec![C32::default(); n.div_ceil(up)],
+        [0.0f32; 0],
         up,
         down,
     )
@@ -267,9 +269,13 @@ fn a_non_finite_sample_next_to_a_polyphase_window_does_not_leak_into_it() {
 /// `fir_interpolate` of `x` by `up` with the backend `k`, in one call.
 fn interpolate_with<K: FirInterpolate<C32>>(k: &K, taps: &[f32], up: usize, x: &[C32]) -> Vec<C32> {
     let n = taps.len();
-    let mut s =
-        FirInterpState::<C32, _, _>::new(taps.to_vec(), vec![C32::default(); n.div_ceil(up)], up)
-            .unwrap();
+    let mut s = FirInterpState::<C32, _, _, _>::new(
+        taps.to_vec(),
+        vec![C32::default(); n.div_ceil(up)],
+        [0.0f32; 0],
+        up,
+    )
+    .unwrap();
     let mut out = vec![C32::default(); x.len() * up];
     let p = k.fir_interpolate(&mut s, x, &mut out).unwrap();
     assert_eq!(p.consumed, x.len());

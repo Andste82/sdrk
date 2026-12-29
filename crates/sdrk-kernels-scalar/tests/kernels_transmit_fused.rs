@@ -18,6 +18,7 @@
 
 use sdrk_core::fused::{ddc_chained, duc_chained, fm_demod_chained};
 use sdrk_core::kernels::convert::{Convert, ConvertOut, ConvertOutReal, ConvertReal};
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -596,10 +597,10 @@ fn public_types_are_send_and_sync() {
     fn assert_sync<T: Sync>() {}
     assert_send::<FmModState>();
     assert_sync::<FmModState>();
-    assert_send::<FirInterpState<C32, Vec<f32>, Vec<C32>>>();
-    assert_sync::<FirInterpState<CQ15, Vec<Q15>, Vec<CQ15>>>();
-    assert_send::<FirInterpRealState<f32, Vec<f32>, Vec<f32>>>();
-    assert_sync::<FirInterpRealState<Q15, Vec<Q15>, Vec<Q15>>>();
+    assert_send::<FirInterpState<C32, Vec<f32>, Vec<C32>, [f32; 0]>>();
+    assert_sync::<FirInterpState<CQ15, Vec<Q15>, Vec<CQ15>, Vec<Q15>>>();
+    assert_send::<FirInterpRealState<f32, Vec<f32>, Vec<f32>, [f32; 0]>>();
+    assert_sync::<FirInterpRealState<Q15, Vec<Q15>, Vec<Q15>, Vec<Q15>>>();
 }
 
 // --- fir_interpolate -------------------------------------------------------------------
@@ -608,16 +609,29 @@ fn taps_f32(n: usize, seed: u64, gain: f32) -> Vec<f32> {
     random_f32(n, seed, gain)
 }
 
-fn interp_state_c32(taps: &[f32], l: usize) -> FirInterpState<C32, Vec<f32>, Vec<C32>> {
-    FirInterpState::new(taps.to_vec(), vec![C32::ZERO; taps.len().div_ceil(l)], l).unwrap()
+fn interp_state_c32(taps: &[f32], l: usize) -> FirInterpState<C32, Vec<f32>, Vec<C32>, [f32; 0]> {
+    FirInterpState::new(
+        taps.to_vec(),
+        vec![C32::ZERO; taps.len().div_ceil(l)],
+        [0.0f32; 0],
+        l,
+    )
+    .unwrap()
 }
 
 #[test]
 fn fir_interpolate_state_validation_and_timing() {
-    assert!(FirInterpState::<C32, _, _>::new(Vec::<f32>::new(), vec![C32::ZERO; 0], 2).is_err());
-    assert!(FirInterpState::<C32, _, _>::new(vec![1.0f32; 5], vec![C32::ZERO; 3], 0).is_err());
+    assert!(
+        FirInterpState::<C32, _, _, _>::new(Vec::<f32>::new(), vec![C32::ZERO; 0], [0.0f32; 0], 2)
+            .is_err()
+    );
+    assert!(
+        FirInterpState::<C32, _, _, _>::new(vec![1.0f32; 5], vec![C32::ZERO; 3], [0.0f32; 0], 0)
+            .is_err()
+    );
     assert_eq!(
-        FirInterpState::<C32, _, _>::new(vec![1.0f32; 5], vec![C32::ZERO; 2], 2).unwrap_err(),
+        FirInterpState::<C32, _, _, _>::new(vec![1.0f32; 5], vec![C32::ZERO; 2], [0.0f32; 0], 2)
+            .unwrap_err(),
         Error::LengthMismatch {
             expected: 3,
             got: 2
@@ -631,7 +645,9 @@ fn fir_interpolate_state_validation_and_timing() {
     assert_eq!(state.ratio_kind(), RatioKind::Constant);
     assert_eq!(state.group_delay(), Delay::new(240, 10).unwrap());
     assert_eq!(state.group_delay().reduced(), Delay::new(24, 1).unwrap());
-    let real = FirInterpRealState::<Q15, _, _>::new(vec![Q15(0); 11], vec![Q15(0); 3], 4).unwrap();
+    let work = vec![Q15(0); work_len::<Q15>(vec![Q15(0); 11].len(), 4)];
+    let real = FirInterpRealState::<Q15, _, _, _>::new(vec![Q15(0); 11], vec![Q15(0); 3], work, 4)
+        .unwrap();
     assert_eq!(real.group_delay(), Delay::new(10, 8).unwrap());
     assert_eq!(real.ratio(), Ratio::new(4, 1).unwrap());
 }
@@ -642,9 +658,14 @@ fn fir_interpolate_is_resample_with_down_one() {
     let x = random_c32(200, 2, 0.5);
     for l in [1usize, 2, 5, 8] {
         let mut a = interp_state_c32(&h, l);
-        let mut b =
-            ResampleState::<C32, _, _>::new(h.clone(), vec![C32::ZERO; h.len().div_ceil(l)], l, 1)
-                .unwrap();
+        let mut b = ResampleState::<C32, _, _, _>::new(
+            h.clone(),
+            vec![C32::ZERO; h.len().div_ceil(l)],
+            [0.0f32; 0],
+            l,
+            1,
+        )
+        .unwrap();
         let mut ya = vec![C32::ZERO; x.len() * l];
         let mut yb = vec![C32::ZERO; x.len() * l];
         let pa = Scalar.fir_interpolate(&mut a, &x, &mut ya).unwrap();
@@ -721,12 +742,21 @@ fn fir_interpolate_cq15_and_real_variants() {
         .collect::<Vec<_>>();
     let x = random_cq15(120, 7);
     let l = 3;
-    let mut a =
-        FirInterpState::<CQ15, _, _>::new(h.clone(), vec![CQ15::ZERO; h.len().div_ceil(l)], l)
-            .unwrap();
-    let mut b =
-        ResampleState::<CQ15, _, _>::new(h.clone(), vec![CQ15::ZERO; h.len().div_ceil(l)], l, 1)
-            .unwrap();
+    let mut a = FirInterpState::<CQ15, _, _, _>::new(
+        h.clone(),
+        vec![CQ15::ZERO; h.len().div_ceil(l)],
+        vec![Q15(0); work_len::<CQ15>(h.len(), l)],
+        l,
+    )
+    .unwrap();
+    let mut b = ResampleState::<CQ15, _, _, _>::new(
+        h.clone(),
+        vec![CQ15::ZERO; h.len().div_ceil(l)],
+        vec![Q15(0); work_len::<CQ15>(h.len(), l)],
+        l,
+        1,
+    )
+    .unwrap();
     let (mut ya, mut yb) = (vec![CQ15::ZERO; 360], vec![CQ15::ZERO; 360]);
     Scalar.fir_interpolate(&mut a, &x, &mut ya).unwrap();
     Scalar.resample(&mut b, &x, &mut yb).unwrap();
@@ -734,20 +764,42 @@ fn fir_interpolate_cq15_and_real_variants() {
     // Real f32 and Q15.
     let hr = taps_f32(21, 8, 0.5);
     let xr = random_f32(80, 9, 0.5);
-    let mut a =
-        FirInterpRealState::<f32, _, _>::new(hr.clone(), vec![0f32; hr.len().div_ceil(5)], 5)
-            .unwrap();
-    let mut b =
-        ResampleRealState::<f32, _, _>::new(hr.clone(), vec![0f32; hr.len().div_ceil(5)], 5, 1)
-            .unwrap();
+    let mut a = FirInterpRealState::<f32, _, _, _>::new(
+        hr.clone(),
+        vec![0f32; hr.len().div_ceil(5)],
+        [0.0f32; 0],
+        5,
+    )
+    .unwrap();
+    let mut b = ResampleRealState::<f32, _, _, _>::new(
+        hr.clone(),
+        vec![0f32; hr.len().div_ceil(5)],
+        [0.0f32; 0],
+        5,
+        1,
+    )
+    .unwrap();
     let (mut ya, mut yb) = (vec![0f32; 400], vec![0f32; 400]);
     Scalar.fir_interpolate_real(&mut a, &xr, &mut ya).unwrap();
     Scalar.resample_real(&mut b, &xr, &mut yb).unwrap();
     assert_eq!(ya, yb);
     let hq: Vec<Q15> = random_q15(21, 10).iter().map(|q| Q15(q.0 / 4)).collect();
     let xq = random_q15(80, 11);
-    let mut a = FirInterpRealState::<Q15, _, _>::new(hq.clone(), vec![Q15(0); 6], 4).unwrap();
-    let mut b = ResampleRealState::<Q15, _, _>::new(hq.clone(), vec![Q15(0); 6], 4, 1).unwrap();
+    let mut a = FirInterpRealState::<Q15, _, _, _>::new(
+        hq.clone(),
+        vec![Q15(0); 6],
+        vec![Q15(0); work_len::<Q15>(hq.len(), 4)],
+        4,
+    )
+    .unwrap();
+    let mut b = ResampleRealState::<Q15, _, _, _>::new(
+        hq.clone(),
+        vec![Q15(0); 6],
+        vec![Q15(0); work_len::<Q15>(hq.len(), 4)],
+        4,
+        1,
+    )
+    .unwrap();
     let (mut ya, mut yb) = (vec![Q15(0); 320], vec![Q15(0); 320]);
     Scalar.fir_interpolate_real(&mut a, &xq, &mut ya).unwrap();
     Scalar.resample_real(&mut b, &xq, &mut yb).unwrap();
@@ -1360,8 +1412,15 @@ mod against_the_reference {
         // CQ15 is bit-exact.
         let hq: Vec<Q15> = random_q15(241, 32).iter().map(|q| Q15(q.0 / 64)).collect();
         let xq = random_cq15(300, 33);
-        let new =
-            || FirInterpState::<CQ15, _, _>::new(hq.clone(), vec![CQ15::ZERO; 49], 5).unwrap();
+        let new = || {
+            FirInterpState::<CQ15, _, _, _>::new(
+                hq.clone(),
+                vec![CQ15::ZERO; 49],
+                vec![Q15(0); work_len::<CQ15>(hq.len(), 5)],
+                5,
+            )
+            .unwrap()
+        };
         let (mut a, mut b) = (new(), new());
         let (mut ya, mut yb) = (vec![CQ15::ZERO; 1500], vec![CQ15::ZERO; 1500]);
         Scalar.fir_interpolate(&mut a, &xq, &mut ya).unwrap();
@@ -1370,7 +1429,10 @@ mod against_the_reference {
         // Real variants.
         let hr = taps_f32(61, 34, 0.1);
         let xr = random_f32(200, 35, 0.5);
-        let new = || FirInterpRealState::<f32, _, _>::new(hr.clone(), vec![0f32; 13], 5).unwrap();
+        let new = || {
+            FirInterpRealState::<f32, _, _, _>::new(hr.clone(), vec![0f32; 13], [0.0f32; 0], 5)
+                .unwrap()
+        };
         let (mut a, mut b) = (new(), new());
         let (mut ya, mut yb) = (vec![0f32; 1000], vec![0f32; 1000]);
         Scalar.fir_interpolate_real(&mut a, &xr, &mut ya).unwrap();

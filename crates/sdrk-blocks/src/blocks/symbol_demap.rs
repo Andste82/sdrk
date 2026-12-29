@@ -266,6 +266,11 @@ impl SymbolDemapConstellation {
         }
     }
 
+    /// Whether the constellation is a phase-shift keying (BPSK, QPSK or 8PSK).
+    pub const fn is_psk(self) -> bool {
+        matches!(self, Self::Bpsk | Self::Qpsk | Self::Psk8)
+    }
+
     /// The input type the constellation takes.
     ///
     /// ```

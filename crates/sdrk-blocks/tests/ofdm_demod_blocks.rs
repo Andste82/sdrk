@@ -843,6 +843,37 @@ fn ofdm_demod_rejects_parts_that_do_not_fit() {
         let got = OfdmDemodBlock::new(&cfg, rate(1000), &mut VecStorage);
         assert_eq!(name_of(got), want);
     }
+    // The product of two symbols has no levels: QAM only without the differential.
+    for constellation in [
+        SymbolDemapConstellation::Bpsk,
+        SymbolDemapConstellation::Qpsk,
+        SymbolDemapConstellation::Psk8,
+        SymbolDemapConstellation::Qam16,
+        SymbolDemapConstellation::Qam64,
+        SymbolDemapConstellation::Qam256,
+        SymbolDemapConstellation::Qam1024,
+    ] {
+        let cfg = OfdmDemodConfig {
+            symbol_demap: SymbolDemapConfig {
+                constellation,
+                ..SymbolDemapConfig::default()
+            },
+            ..good
+        };
+        assert_eq!(cfg.equalize, OfdmEqualize::Differential);
+        if constellation.is_psk() {
+            assert_eq!(cfg.validate(), Ok(()));
+        } else {
+            let got = OfdmDemodBlock::new(&cfg, rate(1000), &mut VecStorage);
+            assert_eq!(name_of(got), "constellation");
+            assert!(OfdmDemodBlock::<VecStorage>::storage_bytes(&cfg).is_err());
+        }
+        let none = OfdmDemodConfig {
+            equalize: OfdmEqualize::None,
+            ..cfg
+        };
+        assert_eq!(none.validate(), Ok(()));
+    }
     // Without the differential the one symbol of a frame has bits.
     let single = OfdmDemodConfig {
         equalize: OfdmEqualize::None,

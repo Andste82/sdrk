@@ -18,4 +18,4 @@
 
 ## Forms tried
 
-- The rule of `four` checked inside `Decoder::push_bit` (commit d07f773d): the plain decoder lost the register promotion of its state; not taken.
+- The rule of `four` checked inside `Decoder::push_bit`: the plain decoder lost the register promotion of its state; not taken.

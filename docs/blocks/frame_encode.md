@@ -17,5 +17,5 @@
 
 ## Forms tried
 
-- The bit iterator `FrameBits`, one bit per sample (commit 4b36dd20): several times slower than the byte table.
-- A byte table `[[f32; 8]; 256]` (8 KiB, commit 4b36dd20): its `const fn` exceeds the stack limit of R061.
+- The bit iterator `FrameBits`, one bit per sample: several times slower than the byte table.
+- A byte table `[[f32; 8]; 256]` (8 KiB): its `const fn` exceeds the stack limit of R061.

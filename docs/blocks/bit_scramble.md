@@ -17,6 +17,6 @@
 
 ## Forms tried
 
-- The hard bits packed into 64-bit words, the parity of two words of a ring of 1024 bits (commit babcca2d): several times slower than the element-wise form.
-- A scrambler that copied its input into the output before working in place (commit babcca2d, measured again with the vector copies of glibc in CI run 52154793484): 9 to 49 % slower at every level with vectors, the copy one more pass over the call.
-- Pieces of 18 bits with a division per bit of the ring (commit babcca2d): slower than pieces of `B` bits.
+- The hard bits packed into 64-bit words, the parity of two words of a ring of 1024 bits: several times slower than the element-wise form.
+- A scrambler that copied its input into the output before working in place: slower at every level with vectors, the copy one more pass over the call.
+- Pieces of 18 bits with a division per bit of the ring: slower than pieces of `B` bits.

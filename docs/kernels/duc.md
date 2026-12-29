@@ -11,4 +11,4 @@
 
 ## Forms tried
 
-- One dispatch per call (its results in commit 01aeff5a): not taken, as for `ddc`.
+- One dispatch per call: not taken, as for `ddc`.

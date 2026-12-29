@@ -29,7 +29,7 @@ With `m = |y|` and `e = reference - m` the gain is updated by attack (`e < 0`) `
 ## Forms tried
 
 - The release as `(1 - r_r) g + r_r ref / a`: one instruction less, but the rounded `1 - r_r` changes the rate, accuracy lost.
-- `vminnm_f32` and `f32::min` / `max` for the limits of the recursion, `neon` (CI run 47572161777): LLVM evaluated every branch of the step.
-- The SIMD loop in blocks of 256 samples in three passes (CI run 47558031527): the passes added to the chain.
+- `vminnm_f32` and `f32::min` / `max` for the limits of the recursion, `neon`: LLVM evaluated every branch of the step.
+- The SIMD loop in blocks of 256 samples in three passes: the passes added to the chain.
 - The limits as selects at `simd128`: slower than the scalar on one model.
 - Running the scalar on x86-64 and AArch64: a switch to the scalar (R032).

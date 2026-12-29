@@ -15,4 +15,4 @@
 
 ## Forms tried
 
-- Scalar with the components of four samples apart before the products (CI run 50021949250): no change.
+- Scalar with the components of four samples apart before the products: no change.

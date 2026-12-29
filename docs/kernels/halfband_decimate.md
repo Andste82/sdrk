@@ -20,5 +20,5 @@
 
 ## Forms tried
 
-- The `Q15` scalar with the narrow sums straight from the window, CI run 48087456982: faster on the proxy, but the vector code got slower at `avx2`, `sse4.2` and `simd128`.
-- The ring of samples for the narrow `Q15` and `CQ15` sums of `halfband_decimate_real`, CI run 47932780905: the proxy got slower; reverted.
+- The `Q15` scalar with the narrow sums straight from the window: faster on the proxy, but the vector code got slower at `avx2`, `sse4.2` and `simd128`.
+- The ring of samples for the narrow `Q15` and `CQ15` sums of `halfband_decimate_real`: the proxy got slower.

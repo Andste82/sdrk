@@ -41,7 +41,9 @@
 //! comparison against the f64 reference of the measurement binary, on the workload of the
 //! cycles (`snr_db`, `cargo measure`). Ours must be at least the comparison's minus
 //! [`SNR_MARGIN_DB`]; below that it passes only with an `accuracy_waiver` of the same form,
-//! as the count judges it. A judged record without `snr_db` fails.
+//! as the count judges it. A judged record without `snr_db` fails. Where the contract forbids
+//! fused operations and the comparison fuses, an `accuracy_unfused` that names the decision admits
+//! up to [`UNFUSED_MARGIN_DB`] while ours is at least [`UNFUSED_FLOOR_DB`] (R026).
 //!
 //! **The accuracy regression guard (R025).** Every entry and level whose SNR of ours lies more
 //! than [`SNR_DROP_DB`] below the committed records of `main` (`--main`, default `origin/main`)
@@ -145,6 +147,11 @@ const NOT_MEASURED: &str = "not simulated: not measured at";
 
 /// How far the SNR of ours may lie below the comparison's, in dB (R025).
 pub use crate::count::SNR_MARGIN_DB;
+/// How far the SNR of ours may lie below that of a comparison that fuses, in dB, where the
+/// contract of ours forbids fused operations (`accuracy_unfused`, R026).
+pub const UNFUSED_MARGIN_DB: f64 = 2.0;
+/// The least SNR of ours, in dB, with an `accuracy_unfused` (R026).
+pub const UNFUSED_FLOOR_DB: f64 = 140.0;
 /// The SNR advantage over the comparison, in dB, that lets a `release` entry above the release
 /// limit stay `release` with an `accuracy_trade` (R023, the maintainer's decision).
 pub const TRADE_DB: f64 = 3.0;
@@ -224,6 +231,7 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
                 for (field, set) in [
                     ("accuracy", limit.accuracy.is_some()),
                     ("accuracy_waiver", limit.accuracy_waiver.is_some()),
+                    ("accuracy_unfused", limit.accuracy_unfused.is_some()),
                     ("accuracy_trade", limit.accuracy_trade.is_some()),
                 ] {
                     if set {
@@ -1181,8 +1189,34 @@ fn valid_contract_trade(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The accuracy part of a judgement (R025): ours at most [`SNR_MARGIN_DB`] below the
-/// comparison, else a valid `accuracy_waiver` ([`valid_waiver`]).
+/// Whether an `accuracy_unfused` text admits the accuracy `snr` (R026): it names the decision of
+/// the contract (`K-<kernel>-<n>`), ours is at least [`UNFUSED_FLOOR_DB`] and at most
+/// [`UNFUSED_MARGIN_DB`] below the comparison. `Err` says what does not hold.
+fn valid_unfused(text: &str, snr: &Snr) -> Result<(), String> {
+    let named = text
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+        .any(|w| {
+            w.strip_prefix("K-")
+                .and_then(|w| w.rsplit_once('-'))
+                .is_some_and(|(k, n)| !k.is_empty() && n.parse::<u32>().is_ok())
+        });
+    if !named {
+        return Err("it names no decision `K-<kernel>-<n>`".into());
+    }
+    if snr.ours < UNFUSED_FLOOR_DB {
+        return Err(format!("ours is below {UNFUSED_FLOOR_DB:.0} dB"));
+    }
+    if -snr.advantage() > UNFUSED_MARGIN_DB {
+        return Err(format!(
+            "ours is more than {UNFUSED_MARGIN_DB:.0} dB below the comparison"
+        ));
+    }
+    Ok(())
+}
+
+/// The accuracy part of a judgement (R025, R026): ours at most [`SNR_MARGIN_DB`] below the
+/// comparison, else a valid `accuracy_unfused` ([`valid_unfused`]) or a valid `accuracy_waiver`
+/// ([`valid_waiver`]).
 fn judge_accuracy(
     limit: &crate::count::Limit,
     r: &Record,
@@ -1202,6 +1236,18 @@ fn judge_accuracy(
             "the accuracy is more than {SNR_MARGIN_DB:.0} dB below the comparison: {} (R025)",
             snr.describe()
         );
+        let text = match &limit.accuracy_unfused {
+            None => text,
+            Some(u) => match valid_unfused(u, &snr) {
+                Ok(()) => {
+                    notes.push(format!(
+                        "{text}, admitted because the contract forbids fused operations (R026; accuracy unfused: {u})"
+                    ));
+                    return;
+                }
+                Err(why) => format!("{text}; the `accuracy_unfused` does not hold: {why} (R026)"),
+            },
+        };
         match &limit.accuracy_waiver {
             None => failing.push(text),
             Some(w) => match valid_waiver(w) {
@@ -1211,7 +1257,15 @@ fn judge_accuracy(
                 }
             },
         }
-    } else if let Some(w) = &limit.accuracy_waiver {
+        return;
+    }
+    if let Some(u) = &limit.accuracy_unfused {
+        notes.push(format!(
+            "the accuracy is within {SNR_MARGIN_DB:.0} dB of the comparison ({}): the `accuracy_unfused` is no longer needed ({u})",
+            snr.describe()
+        ));
+    }
+    if let Some(w) = &limit.accuracy_waiver {
         notes.push(format!(
             "the accuracy is within {SNR_MARGIN_DB:.0} dB of the comparison ({}): the accuracy waiver is no longer needed ({w})",
             snr.describe()
@@ -4347,6 +4401,46 @@ mod tests {
         let g = gate(&ok, &w("see #9"));
         assert_eq!(g.findings.len(), 0);
         assert!(g.warnings[0].contains("accuracy waiver is no longer needed"));
+    }
+
+    #[test]
+    fn an_unfused_contract_admits_two_db_above_the_floor_and_names_its_decision() {
+        let judge = |fields: &str, ours: f64, comparison: f64| {
+            let limits = limits_with(&format!(
+                r#""k": {{"sse2": {{"status": "release"{fields}}}}}"#
+            ));
+            let r = with_snr(
+                results(&[("k", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2"),
+                "sse2",
+                "k",
+                Some((ours, comparison)),
+            );
+            gate(&r, &limits)
+        };
+        let unfused = r#", "accuracy_unfused": "equal bits on every level (K-k_a-1)""#;
+        let g = judge(unfused, 150.0, 151.7);
+        assert_eq!((g.findings.len(), g.waived.len()), (0, 0));
+        assert!(g.warnings[0].contains("forbids fused operations"));
+        // Without the field, below the floor, beyond 2 dB, or without a decision it fails.
+        assert_eq!(judge("", 150.0, 151.7).findings.len(), 1);
+        for (fields, ours, comparison, why) in [
+            (unfused, 139.9, 141.5, "below 140 dB"),
+            (unfused, 150.0, 152.1, "more than 2 dB"),
+            (
+                r#", "accuracy_unfused": "see #9""#,
+                150.0,
+                151.7,
+                "names no decision",
+            ),
+        ] {
+            let g = judge(fields, ours, comparison);
+            assert_eq!(g.findings.len(), 1, "{why}");
+            assert!(g.findings[0].message.contains(why), "{why}");
+        }
+        // It does not cover the cycles, and within 1 dB it is a remark.
+        let g = judge(unfused, 150.0, 150.5);
+        assert_eq!(g.findings.len(), 0);
+        assert!(g.warnings[0].contains("no longer needed"));
     }
 
     #[test]

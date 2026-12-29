@@ -376,6 +376,13 @@ fn parameters_are_checked_with_their_paths() {
             InvalidValue,
             "constellation",
         ),
+        // QAM needs equalize none.
+        (
+            "ofdm_demod",
+            json!({ "fft_size": 64, "constellation": "qam16" }),
+            InvalidValue,
+            "constellation",
+        ),
         (
             "ofdm_demod",
             json!({ "fft_size": 64, "soft_scale": 0 }),

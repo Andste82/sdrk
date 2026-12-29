@@ -1,6 +1,6 @@
 //! `moving_sum` against the scalar, bit for bit (a NaN is a NaN) at every level, `f32` and `C32`:
 //! every call length up to 67 and 4096 from every kind of position in a segment, the lengths of
-//! the window around the eight partial sums and those of DAB, calls over many segments, decimation
+//! the window around the eight partial sums, the short ones and those of DAB, calls over many segments, decimation
 //! and mean, special values, the state after every call, chunk plans and a full output.
 #![allow(
     clippy::indexing_slicing,
@@ -22,7 +22,7 @@ const SEED: u64 = 934;
 /// The seed of the chunk plans.
 const SEED_PLANS: u64 = 937;
 
-const LENGTHS: [usize; 6] = [1, 7, 8, 9, 504, 2656];
+const LENGTHS: [usize; 14] = [1, 2, 3, 7, 8, 9, 16, 23, 43, 44, 87, 88, 504, 2656];
 const SUM: MovingSumOutput = MovingSumOutput::Sum;
 const MEAN: MovingSumOutput = MovingSumOutput::Mean;
 
@@ -158,9 +158,8 @@ where
     Simd: MovingSum<T>,
 {
     let mut rng = Rng::new(SEED + 1);
-    for length in [
-        1, 2, 7, 8, 9, 15, 16, 17, 23, 24, 25, 63, 64, 65, 66, 130, 504,
-    ] {
+    // Every length of a short window (K-moving_sum-9), and longer ones.
+    for length in (1..=90).chain([130, 504]) {
         let x: Vec<T> = noise(&mut rng, 21 * length + 1);
         for position in [0, 1, 2, length / 2, length - 1] {
             for segments in [0, 1, 2, 3, 4, 5, 8, 9, 10, 17, 19] {
@@ -283,6 +282,10 @@ where
         (7, 1),
         (8, 3),
         (9, 1),
+        (16, 1),
+        (43, 1),
+        (43, 7),
+        (87, 2),
         (504, 1),
         (504, 5),
         (2656, 1),

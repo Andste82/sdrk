@@ -24,3 +24,4 @@
 ## Forms tried
 
 - AVX-512 on interleaved samples in 512-bit vectors, the alternating sum as a masked subtraction, as an addition after an exclusive or, or as `vfmaddsub` with a factor of 1: behind the split form on both models.
+- x86-64 with a pointer per stream in the pass of K-differential_encode-5, the loop form of SIMD128: a comparison per stream and group, which fills the front end of `znver2` and `alderlake`. The zipped groups run on one index.

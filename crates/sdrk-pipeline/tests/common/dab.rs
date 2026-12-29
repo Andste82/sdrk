@@ -2,7 +2,7 @@
 //! of `sdrk_proto::dab`, as a flow writes them.
 #![allow(dead_code, reason = "not every test takes every kind")]
 
-use sdrk_proto::dab::MODE_I;
+use sdrk_proto::dab::{MODE_I, PRS};
 use serde_json::{Value, json};
 
 /// `params` with the values of `other`, which win.
@@ -43,4 +43,42 @@ pub fn symbol_demap() -> Value {
 pub fn ofdm_demod() -> Value {
     let all = with(with(to_lanes(), subcarrier_demap()), symbol_demap());
     with(all, json!({ "equalize": "differential" }))
+}
+
+/// The transmit side of [`to_lanes`], without a window on the edges.
+pub fn from_lanes() -> Value {
+    to_lanes()
+}
+
+/// The transmit side of [`subcarrier_demap`], without the frame.
+fn carriers() -> Value {
+    with(subcarrier_demap(), json!({ "fft_size": MODE_I.fft_size }))
+}
+
+/// The transmit side of [`subcarrier_demap`]; the frame counts the symbols with data.
+pub fn subcarrier_map() -> Value {
+    with(
+        carriers(),
+        json!({ "frame_len": MODE_I.symbols_per_frame - 1 }),
+    )
+}
+
+/// The transmit side of [`symbol_demap`], for hard bits too.
+pub fn symbol_map() -> Value {
+    symbol_demap()
+}
+
+/// Every frame begins with the phase reference symbol.
+pub fn differential_mod() -> Value {
+    let reference: Vec<[f32; 2]> = (0..MODE_I.fft_size).map(|lane| PRS.lane(lane)).collect();
+    json!({ "start": "reference", "reference": reference })
+}
+
+/// The transmitter of [`ofdm_demod`], without a window on the edges.
+pub fn ofdm_mod() -> Value {
+    let all = with(with(from_lanes(), carriers()), symbol_map());
+    with(
+        with(all, differential_mod()),
+        json!({ "modulation": "differential" }),
+    )
 }

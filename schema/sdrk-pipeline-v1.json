@@ -2791,6 +2791,62 @@
           },
           {
             "additionalProperties": false,
+            "description": "Multiplies every step of a lane stream by the output step before it, lane by lane: the data become phase steps.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "differential_mod"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "reference": {
+                    "default": [],
+                    "description": "The step that start reference begins every frame with, one value per lane in the order of the lanes. Empty with start ones. Typical: empty by default; the reference symbol of the transmission, one value per lane. Build-time.",
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "start": {
+                    "default": "ones",
+                    "description": "The step before the first one of a frame: ones (1 in every lane, not sent) or reference (the values of the parameter reference, sent as the first step of the frame). Typical: ones; reference for a transmission whose frames begin with a reference symbol. Build-time.",
+                    "enum": [
+                      "ones",
+                      "reference"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Interpolates a signal, removes the images and shifts it up to a carrier frequency.",
             "properties": {
               "align": {
@@ -3514,6 +3570,97 @@
           },
           {
             "additionalProperties": false,
+            "description": "Writes the steps of a lane stream as a stream of symbols with their guard intervals.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "from_lanes"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "fft_size": {
+                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Unit: samples. Typical: 2048. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 16,
+                    "type": "integer"
+                  },
+                  "frame": {
+                    "default": [],
+                    "description": "The frame as a list of segments {len, keep} that repeats: a kept segment is one symbol (len = guard_len + fft_size), a dropped one is written as silence. Empty: symbol follows symbol and there is no frame. Typical: empty by default; a dropped null symbol, then the kept symbols. Build-time.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "keep": {
+                          "type": "boolean"
+                        },
+                        "len": {
+                          "maximum": 2147483647,
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "len",
+                        "keep"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "guard": {
+                    "default": "cp",
+                    "description": "The guard interval in front of every symbol: cp (a cyclic prefix), zp (silence) or none (then guard_len is 0). Typical: cp. Build-time.",
+                    "enum": [
+                      "cp",
+                      "zp",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "guard_len": {
+                    "default": 0,
+                    "description": "Length of the guard interval, 0 to fft_size. Unit: samples. Typical: fft_size / 4. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "window_len": {
+                    "default": 0,
+                    "description": "Length of the raised-cosine edges of every symbol, 0 to guard_len (needs guard cp): neighbouring symbols overlap by it. 0: the plain cyclic prefix. Unit: samples. Typical: 0; guard_len / 16 for less power beside the channel. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "fft_size"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Demodulates 2-FSK or 4-FSK (also GFSK and GMSK) to soft bits without a carrier lock.",
             "properties": {
               "align": {
@@ -3790,6 +3937,55 @@
                     "maximum": 64,
                     "minimum": 1,
                     "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Inverse fast Fourier transform (ifft) of every step of a lane stream: N carriers in, N samples out.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "ifft"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "scale": {
+                    "default": "inverse",
+                    "description": "The factor of the plain sum: none (1), unitary (1 / sqrt(N)) or inverse (1 / N). Typical: inverse. Build-time.",
+                    "enum": [
+                      "none",
+                      "unitary",
+                      "inverse"
+                    ],
+                    "type": "string"
+                  },
+                  "shift": {
+                    "default": false,
+                    "description": "Reads carrier 0 from the middle: lane k holds the carrier k - N / 2. Typical: false; true for carriers from the lowest to the highest frequency. Build-time.",
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -4647,6 +4843,276 @@
                     "description": "Start of the window relative to the end of the guard interval, -guard_len to 0; applies from the next symbol that starts. Unit: samples. Typical: 0; -guard_len / 2 with a cyclic prefix and echoes. Runtime.",
                     "maximum": 0,
                     "minimum": -65536,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "fft_size"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "OFDM modulator: soft bits on the active carriers to the samples of the transmission.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "ofdm_mod"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "default": [],
+                    "description": "The active carriers as a list of ranges [first, last] of signed carrier numbers, both ends included, within -N / 2 to N / 2 - 1 and without overlap. Typical: empty by default, all carriers; [[-26, 26]]. Build-time.",
+                    "items": {
+                      "items": {
+                        "maximum": 32767,
+                        "minimum": -32768,
+                        "type": "integer"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "bit_order": {
+                    "default": "interleaved",
+                    "description": "interleaved (the bits of a symbol follow each other) or planar (per block of planar_block symbols first the bits of the real parts, then those of the imaginary parts; qpsk, and bpsk without effect). Typical: interleaved; planar for DAB. Build-time.",
+                    "enum": [
+                      "interleaved",
+                      "planar"
+                    ],
+                    "type": "string"
+                  },
+                  "constellation": {
+                    "default": "bpsk",
+                    "description": "The symbol alphabet of the carriers: bpsk (1 bit), qpsk (2 bits), 8psk (3 bits) or the square QAM qam16 to qam1024 (4 to 10 bits), as in symbol_map. Typical: qpsk with modulation differential. Build-time.",
+                    "enum": [
+                      "bpsk",
+                      "qpsk",
+                      "8psk",
+                      "qam16",
+                      "qam64",
+                      "qam256",
+                      "qam1024"
+                    ],
+                    "type": "string"
+                  },
+                  "fft_size": {
+                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Unit: samples. Typical: 2048. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 16,
+                    "type": "integer"
+                  },
+                  "frame": {
+                    "default": [],
+                    "description": "The frame as a list of segments {len, keep} that repeats: a kept segment is one symbol (len = guard_len + fft_size), a dropped one is written as silence. Empty: symbol follows symbol and there is no frame. Typical: empty by default; a dropped null symbol, then the kept symbols. Build-time.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "keep": {
+                          "type": "boolean"
+                        },
+                        "len": {
+                          "maximum": 2147483647,
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "len",
+                        "keep"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "guard": {
+                    "default": "cp",
+                    "description": "The guard interval in front of every symbol: cp (a cyclic prefix), zp (silence) or none (then guard_len is 0). Typical: cp. Build-time.",
+                    "enum": [
+                      "cp",
+                      "zp",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "guard_len": {
+                    "default": 0,
+                    "description": "Length of the guard interval, 0 to fft_size. Unit: samples. Typical: fft_size / 4. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "invert": {
+                    "default": false,
+                    "description": "Swaps the bits 0 and 1 of the constellation, the counterpart of invert of symbol_demap. Typical: false; true for a mapping whose bit 0 is the positive level. Build-time.",
+                    "type": "boolean"
+                  },
+                  "modulation": {
+                    "default": "differential",
+                    "description": "How a carrier carries its symbols: differential (each one is the phase step from the OFDM symbol before it) or coherent (the carrier has the value of the symbol). Typical: differential. Build-time.",
+                    "enum": [
+                      "differential",
+                      "coherent"
+                    ],
+                    "type": "string"
+                  },
+                  "permutation": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "none",
+                          "bit_reverse"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "table": {
+                            "items": {
+                              "maximum": 65535,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "table"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "lcg": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "a": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "c": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "keep_max": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "keep_min": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "modulus": {
+                                "maximum": 65536,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "skip": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "a",
+                              "c",
+                              "modulus",
+                              "keep_min",
+                              "keep_max",
+                              "skip"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "lcg"
+                        ],
+                        "type": "object"
+                      }
+                    ],
+                    "default": "none",
+                    "description": "The order of the carriers: none, bit_reverse, a table of K numbers or the recursion lcg. It names every active carrier once. Typical: none by default; the frequency interleaver of the transmission. Build-time."
+                  },
+                  "planar_block": {
+                    "default": 0,
+                    "description": "Symbols of a planar block; planar with qpsk needs at least 1. Typical: 0; the active carriers of an OFDM symbol with planar. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "reference": {
+                    "default": [],
+                    "description": "The step that start reference begins every frame with, one value per lane in the order of the lanes. Empty with start ones. Typical: empty by default; the reference symbol of the transmission, one value per lane. Build-time.",
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "scale": {
+                    "default": "inverse",
+                    "description": "The factor of the plain sum: none (1), unitary (1 / sqrt(N)) or inverse (1 / N). Typical: inverse. Build-time.",
+                    "enum": [
+                      "none",
+                      "unitary",
+                      "inverse"
+                    ],
+                    "type": "string"
+                  },
+                  "skip_dc": {
+                    "default": true,
+                    "description": "Leaves carrier 0 out of active. Typical: true. Build-time.",
+                    "type": "boolean"
+                  },
+                  "start": {
+                    "default": "ones",
+                    "description": "The step before the first one of a frame: ones (1 in every lane, not sent) or reference (the values of the parameter reference, sent as the first step of the frame). Typical: ones; reference for a transmission whose frames begin with a reference symbol. Build-time.",
+                    "enum": [
+                      "ones",
+                      "reference"
+                    ],
+                    "type": "string"
+                  },
+                  "window_len": {
+                    "default": 0,
+                    "description": "Length of the raised-cosine edges of every symbol, 0 to guard_len (needs guard cp): neighbouring symbols overlap by it. 0: the plain cyclic prefix. Unit: samples. Typical: 0; guard_len / 16 for less power beside the channel. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
                     "type": "integer"
                   }
                 },
@@ -7119,6 +7585,160 @@
             },
             "required": [
               "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Puts symbols on the active carriers of an ifft in the order of a frequency interleaver.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "subcarrier_map"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "default": [],
+                    "description": "The active carriers as a list of ranges [first, last] of signed carrier numbers, both ends included, within -N / 2 to N / 2 - 1 and without overlap. Typical: empty by default, all carriers; [[-26, 26]]. Build-time.",
+                    "items": {
+                      "items": {
+                        "maximum": 32767,
+                        "minimum": -32768,
+                        "type": "integer"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "fft_size": {
+                    "description": "Width of the lane stream and size of the transform behind it, a power of two. Unit: samples. Typical: 2048. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 16,
+                    "type": "integer"
+                  },
+                  "frame_len": {
+                    "default": 0,
+                    "description": "Steps of a frame, counted by the tags: the first one has the frame-start bit. 0: there is no frame and every tag is 0. Typical: 0; the symbols with data of a transmission frame. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "permutation": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "none",
+                          "bit_reverse"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "table": {
+                            "items": {
+                              "maximum": 65535,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "table"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "lcg": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "a": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "c": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "keep_max": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "keep_min": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "modulus": {
+                                "maximum": 65536,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "skip": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "a",
+                              "c",
+                              "modulus",
+                              "keep_min",
+                              "keep_max",
+                              "skip"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "lcg"
+                        ],
+                        "type": "object"
+                      }
+                    ],
+                    "default": "none",
+                    "description": "The order of the carriers: none, bit_reverse, a table of K numbers or the recursion lcg. It names every active carrier once. Typical: none by default; the frequency interleaver of the transmission. Build-time."
+                  },
+                  "skip_dc": {
+                    "default": true,
+                    "description": "Leaves carrier 0 out of active. Typical: true. Build-time.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "fft_size"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
             ],
             "type": "object"
           },

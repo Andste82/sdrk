@@ -23,35 +23,37 @@ use sdrk_blocks::{
     DcBlockRealBlock, DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock,
     DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
     DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
-    DifferentialDemodConfig, DifferentialDemodLanesBlock, DucBlock, DucConfig, EqualizeBlock,
-    EqualizeConfig, FftBlock, FftConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig,
-    FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock,
-    FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig, FrameDecodeBlock,
-    FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FrameSegment,
-    FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig, HalfbandDecimateBlock,
-    HalfbandDecimateConfig, HalfbandDecimateRealBlock, HdlcDecodeBlock, HdlcDecodeConfig,
-    HdlcEncodeBlock, HdlcEncodeConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig,
-    InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock,
-    MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig, MovingSumBlock,
-    MovingSumConfig, MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
-    NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig,
-    OfdmEqualize, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamValue,
-    PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
-    PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig,
-    PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock,
-    QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig,
-    QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
-    QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
-    RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
-    ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
-    ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
+    DifferentialDemodConfig, DifferentialDemodLanesBlock, DifferentialModBlock,
+    DifferentialModConfig, DifferentialStart, DucBlock, DucConfig, EqualizeBlock, EqualizeConfig,
+    FftBlock, FftConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig,
+    FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig,
+    FmStereoRdsModBlock, FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig,
+    FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FrameSegment, FromLanesBlock,
+    FromLanesConfig, FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig,
+    HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock, HdlcDecodeBlock,
+    HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, IfftBlock, IfftConfig, ImagPartBlock,
+    InterpolateBlock, InterpolateConfig, InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig,
+    MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
+    MorseEncodeConfig, MovingSumBlock, MovingSumConfig, MulBlock, MulRealBlock, NcoBlock,
+    NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
+    NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, OfdmModBlock, OfdmModConfig,
+    OfdmModulation, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind,
+    ParamValue, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig,
+    PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock,
+    PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig,
+    QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock,
+    QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig,
+    QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig,
+    RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock,
+    ResampleBlock, ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock,
+    ScaleConfig, ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
     SensorEncodeBlock, SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock,
     SpectrumConfig, SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock,
     SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
-    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SymbolDemapBlock, SymbolDemapConfig,
-    SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
-    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock,
-    ViterbiConfig,
+    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock, SubcarrierMapConfig,
+    SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig,
+    SymbolMapConstellation, SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock,
+    ToLanesConfig, ViterbiBlock, ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -5417,6 +5419,12 @@ fn width_mismatch(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
     }
 }
 
+/// The cost of one transform of `n` values, with one product per value for a scale.
+fn transform_cost(n: usize) -> f64 {
+    let n = n as f64;
+    2.5 * n * n.log2() + n
+}
+
 // ----------------------------------------------------------------------- fft
 
 /// The configuration of `fft` with the width and the frame of its input.
@@ -5457,13 +5465,10 @@ impl Kind for FftKind {
         if !input.is_lanes() {
             return Err(mismatch("fft needs a lane stream"));
         }
-        let memory_bytes = FftBlock::<VecStorage>::storage_bytes(cfg.width)?;
-        let n = cfg.width as f64;
         Ok(Figures {
             rate_out: rate,
-            memory_bytes,
-            // The transform, and one product per value for a scale.
-            cost: 2.5 * n * n.log2() + n,
+            memory_bytes: FftBlock::<VecStorage>::storage_bytes(cfg.width)?,
+            cost: transform_cost(cfg.width),
             taps: 0,
             delay: Delay::ZERO,
             min_input: 1,
@@ -5490,6 +5495,194 @@ impl Kind for FftKind {
             st,
         )?)))
     }
+}
+
+// ---------------------------------------------------------------------- ifft
+
+/// The configuration of `ifft` with the width and the frame of its input.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct IfftCfg {
+    config: IfftConfig,
+    width: usize,
+    frame: Option<usize>,
+}
+
+pub(crate) struct IfftKind;
+
+impl Kind for IfftKind {
+    type Cfg = IfftCfg;
+
+    const KIND: &'static str = "ifft";
+    fn kernels() -> &'static [&'static str] {
+        &["fft"]
+    }
+    fn default_cfg() -> IfftCfg {
+        IfftCfg {
+            config: IfftConfig::default(),
+            width: 0,
+            frame: None,
+        }
+    }
+    fn set(cfg: &mut IfftCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn input_width(cfg: &mut IfftCfg, width: usize) -> BlockResult<()> {
+        cfg.width = width;
+        Ok(())
+    }
+    fn input_frame(cfg: &mut IfftCfg, frame: Option<usize>) {
+        cfg.frame = frame;
+    }
+    fn plan(cfg: &IfftCfg, input: PortType, rate: Rate, _p: Precision) -> BlockResult<Figures> {
+        if !input.is_lanes() {
+            return Err(mismatch("ifft needs a lane stream"));
+        }
+        Ok(Figures {
+            rate_out: rate,
+            memory_bytes: IfftBlock::<VecStorage>::storage_bytes(cfg.width)?,
+            cost: transform_cost(cfg.width),
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: PortKind::Lanes {
+                elem: PortType::C32,
+                width: cfg.width,
+                frame: cfg.frame,
+            },
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        width_mismatch(e, d);
+    }
+    fn build(
+        cfg: &IfftCfg,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(LanesNode::new(IfftBlock::new(
+            &cfg.config,
+            cfg.width,
+            st,
+        )?)))
+    }
+}
+
+// --------------------------------------------------------------- from_lanes
+
+/// The configuration of `from_lanes` with a frame of its own and the width of its input.
+#[derive(Debug, Clone)]
+pub(crate) struct FromLanesCfg {
+    config: FromLanesConfig<'static>,
+    frame: Vec<FrameSegment>,
+    width: usize,
+}
+
+impl FromLanesCfg {
+    fn view(&self) -> FromLanesConfig<'_> {
+        FromLanesConfig {
+            frame: &self.frame,
+            ..self.config
+        }
+    }
+}
+
+/// Whether raw params give the symbols edges.
+fn has_window(params: &Map<String, Value>) -> bool {
+    params
+        .get("window_len")
+        .and_then(Value::as_f64)
+        .is_some_and(|w| w > 0.0)
+}
+
+pub(crate) struct FromLanesKind;
+
+impl Kind for FromLanesKind {
+    type Cfg = FromLanesCfg;
+
+    const KIND: &'static str = "from_lanes";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    /// The edges of `window_len` take `window` and `add`; a symbol without them is a copy.
+    fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
+        if has_window(params) {
+            &["window", "add"]
+        } else {
+            Self::kernels()
+        }
+    }
+    fn default_cfg() -> FromLanesCfg {
+        FromLanesCfg {
+            config: FromLanesConfig::default(),
+            frame: Vec::new(),
+            width: 0,
+        }
+    }
+    fn set(cfg: &mut FromLanesCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(cfg: &mut FromLanesCfg, name: &str, value: Structured) -> BlockResult<()> {
+        match (name, value) {
+            ("frame", Structured::Segments(v)) => cfg.frame = v,
+            _ => return Err(sdrk_blocks::Error::WrongParamType),
+        }
+        Ok(())
+    }
+    fn input_width(cfg: &mut FromLanesCfg, width: usize) -> BlockResult<()> {
+        cfg.width = width;
+        Ok(())
+    }
+    fn plan(
+        cfg: &FromLanesCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !input.is_lanes() {
+            return Err(mismatch("from_lanes needs a lane stream"));
+        }
+        let config = cfg.view();
+        config.validate()?;
+        if cfg.width != config.fft_size {
+            return Err(sdrk_blocks::Error::InvalidParameter {
+                name: "width",
+                reason: "from_lanes reads a lane stream of width fft_size",
+            });
+        }
+        Ok(Figures {
+            rate_out: FromLanesBlock::<VecStorage>::rate_out(&config, rate)?,
+            memory_bytes: FromLanesBlock::<VecStorage>::storage_bytes(&config)?,
+            cost: symbol_cost(&config),
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::C32),
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        width_mismatch(e, d);
+        ToLanesKind::adjust(e, d);
+    }
+    fn build(
+        cfg: &FromLanesCfg,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(LanesNode::new(FromLanesBlock::new(
+            &cfg.view(),
+            st,
+        )?)))
+    }
+}
+
+/// The cost of a symbol of `from_lanes`: one copy per sample, and for each sample of the edges two
+/// products of two components and one sum of two.
+fn symbol_cost(config: &FromLanesConfig<'_>) -> f64 {
+    config.symbol_len() as f64 + 6.0 * config.window_len as f64
 }
 
 // ------------------------------------------------------- differential_demod
@@ -5592,6 +5785,111 @@ impl Kind for DifferentialDemodKind {
                 st,
             )?))
         })
+    }
+}
+
+// --------------------------------------------------------- differential_mod
+
+/// The configuration of `differential_mod` with a reference of its own and the width and the
+/// frame of its input.
+#[derive(Debug, Clone)]
+pub(crate) struct DifferentialModCfg {
+    config: DifferentialModConfig<'static>,
+    reference: Vec<C32>,
+    width: usize,
+    frame: Option<usize>,
+}
+
+impl DifferentialModCfg {
+    fn view(&self) -> DifferentialModConfig<'_> {
+        DifferentialModConfig {
+            reference: &self.reference,
+            ..self.config
+        }
+    }
+}
+
+pub(crate) struct DifferentialModKind;
+
+impl Kind for DifferentialModKind {
+    type Cfg = DifferentialModCfg;
+
+    const KIND: &'static str = "differential_mod";
+    fn kernels() -> &'static [&'static str] {
+        &["differential_encode"]
+    }
+    fn default_cfg() -> DifferentialModCfg {
+        DifferentialModCfg {
+            config: DifferentialModConfig::default(),
+            reference: Vec::new(),
+            width: 0,
+            frame: None,
+        }
+    }
+    fn set(cfg: &mut DifferentialModCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(
+        cfg: &mut DifferentialModCfg,
+        name: &str,
+        value: Structured,
+    ) -> BlockResult<()> {
+        match (name, value) {
+            ("reference", Structured::Complex(v)) => cfg.reference = v,
+            _ => return Err(sdrk_blocks::Error::WrongParamType),
+        }
+        Ok(())
+    }
+    fn input_width(cfg: &mut DifferentialModCfg, width: usize) -> BlockResult<()> {
+        cfg.width = width;
+        Ok(())
+    }
+    fn input_frame(cfg: &mut DifferentialModCfg, frame: Option<usize>) {
+        cfg.frame = frame;
+    }
+    fn plan(
+        cfg: &DifferentialModCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !input.is_lanes() {
+            return Err(mismatch("differential_mod needs a lane stream"));
+        }
+        let config = cfg.view();
+        let memory_bytes = DifferentialModBlock::<VecStorage>::storage_bytes(&config, cfg.width)?;
+        let reference = usize::from(config.start == DifferentialStart::Reference);
+        Ok(Figures {
+            rate_out: DifferentialModBlock::<VecStorage>::rate_out(&config, cfg.frame, rate)?,
+            memory_bytes,
+            // Four products and two sums per value.
+            cost: 4.0 * cfg.width as f64,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: PortKind::Lanes {
+                elem: PortType::C32,
+                width: cfg.width,
+                // With the reference step.
+                frame: cfg.frame.map(|n| n.saturating_add(reference)),
+            },
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        width_mismatch(e, d);
+    }
+    fn build(
+        cfg: &DifferentialModCfg,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        let block = DifferentialModBlock::new(&cfg.view(), cfg.width, st)?;
+        Ok(Box::new(LanesNode::new(match cfg.frame {
+            Some(steps) => block.with_frame(steps)?,
+            None => block,
+        })))
     }
 }
 
@@ -5730,6 +6028,102 @@ impl Kind for SubcarrierDemapKind {
     }
 }
 
+// ----------------------------------------------------------- subcarrier_map
+
+/// The configuration of `subcarrier_map` with lists of its own.
+#[derive(Debug, Clone)]
+pub(crate) struct SubcarrierMapCfg {
+    config: SubcarrierMapConfig<'static>,
+    active: Vec<CarrierRange>,
+    permutation: PermutationSpec,
+}
+
+impl SubcarrierMapCfg {
+    fn view(&self) -> SubcarrierMapConfig<'_> {
+        SubcarrierMapConfig {
+            active: &self.active,
+            permutation: self.permutation.view(),
+            ..self.config
+        }
+    }
+}
+
+pub(crate) struct SubcarrierMapKind;
+
+impl Kind for SubcarrierMapKind {
+    type Cfg = SubcarrierMapCfg;
+
+    const KIND: &'static str = "subcarrier_map";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> SubcarrierMapCfg {
+        SubcarrierMapCfg {
+            config: SubcarrierMapConfig::default(),
+            active: Vec::new(),
+            permutation: PermutationSpec::None,
+        }
+    }
+    fn set(cfg: &mut SubcarrierMapCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(
+        cfg: &mut SubcarrierMapCfg,
+        name: &str,
+        value: Structured,
+    ) -> BlockResult<()> {
+        match (name, value) {
+            ("active", Structured::Ranges(v)) => cfg.active = v,
+            ("permutation", Structured::Permutation(v)) => cfg.permutation = v,
+            _ => return Err(sdrk_blocks::Error::WrongParamType),
+        }
+        Ok(())
+    }
+    fn plan(
+        cfg: &SubcarrierMapCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::C32 {
+            return Err(mismatch("subcarrier_map needs c32 samples"));
+        }
+        let config = cfg.view();
+        // The constructor checks the permutation on the table it computes.
+        let block = SubcarrierMapBlock::new(&config, &mut VecStorage)?;
+        let carriers = block.carriers();
+        Ok(Figures {
+            rate_out: SubcarrierMapBlock::<VecStorage>::rate_out(&config, rate)?,
+            memory_bytes: SubcarrierMapBlock::<VecStorage>::storage_bytes(&config)?,
+            // One table lookup and copy per value, and the zeros of the step.
+            cost: 1.0 + block.width() as f64 / carriers as f64,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: carriers,
+            output: PortKind::Lanes {
+                elem: PortType::C32,
+                width: block.width(),
+                frame: Some(config.frame_len).filter(|&n| n > 0),
+            },
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        ToLanesKind::adjust(e, d);
+    }
+    fn build(
+        cfg: &SubcarrierMapCfg,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(LanesNode::new(SubcarrierMapBlock::new(
+            &cfg.view(),
+            st,
+        )?)))
+    }
+}
+
 // --------------------------------------------------------------- ofdm_demod
 
 /// The configuration of `ofdm_demod` with lists of its own.
@@ -5821,13 +6215,13 @@ impl Kind for OfdmDemodKind {
         let config = cfg.view();
         // The constructor checks the permutation on the table it computes.
         let block = OfdmDemodBlock::new(&config, rate, &mut VecStorage)?;
-        let n = config.to_lanes.fft_size as f64;
+        let n = config.to_lanes.fft_size;
         // The transform, the products of the differential, and the active carriers.
-        let mut symbol = 2.5 * n * n.log2() + n;
+        let mut symbol = transform_cost(n);
         if config.equalize == OfdmEqualize::Differential {
-            symbol += 4.0 * n;
+            symbol += 4.0 * n as f64;
         }
-        let carriers = config.subcarrier_demap.carriers(config.to_lanes.fft_size)? as f64;
+        let carriers = config.subcarrier_demap.carriers(n)? as f64;
         symbol += carriers * (1.0 + demap_cost(config.symbol_demap.constellation));
         Ok(Figures {
             rate_out: OfdmDemodBlock::<VecStorage>::rate_out(&config, rate)?,
@@ -5851,6 +6245,133 @@ impl Kind for OfdmDemodKind {
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
         Ok(Box::new(StreamPacketsNode::new(OfdmDemodBlock::new(
+            &cfg.view(),
+            rate,
+            st,
+        )?)))
+    }
+}
+
+// ----------------------------------------------------------------- ofdm_mod
+
+/// The configuration of `ofdm_mod` with lists of its own.
+#[derive(Debug, Clone)]
+pub(crate) struct OfdmModCfg {
+    config: OfdmModConfig<'static>,
+    frame: Vec<FrameSegment>,
+    reference: Vec<C32>,
+    active: Vec<CarrierRange>,
+    permutation: PermutationSpec,
+}
+
+impl OfdmModCfg {
+    fn view(&self) -> OfdmModConfig<'_> {
+        let OfdmModConfig {
+            subcarrier_map,
+            differential_mod,
+            from_lanes,
+            ..
+        } = self.config;
+        OfdmModConfig {
+            subcarrier_map: SubcarrierMapConfig {
+                active: &self.active,
+                permutation: self.permutation.view(),
+                ..subcarrier_map
+            },
+            differential_mod: DifferentialModConfig {
+                reference: &self.reference,
+                ..differential_mod
+            },
+            from_lanes: FromLanesConfig {
+                frame: &self.frame,
+                ..from_lanes
+            },
+            ..self.config
+        }
+    }
+}
+
+pub(crate) struct OfdmModKind;
+
+impl Kind for OfdmModKind {
+    type Cfg = OfdmModCfg;
+
+    const KIND: &'static str = "ofdm_mod";
+    fn kernels() -> &'static [&'static str] {
+        &["fft"]
+    }
+    /// `differential_encode` with `modulation` `differential`, and the kernels of the edges of
+    /// `from_lanes`.
+    fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
+        let differential = params.get("modulation").and_then(Value::as_str) != Some("coherent");
+        match (differential, has_window(params)) {
+            (true, true) => &["fft", "differential_encode", "window", "add"],
+            (true, false) => &["fft", "differential_encode"],
+            (false, true) => &["fft", "window", "add"],
+            (false, false) => Self::kernels(),
+        }
+    }
+    fn default_cfg() -> OfdmModCfg {
+        OfdmModCfg {
+            config: OfdmModConfig::default(),
+            frame: Vec::new(),
+            reference: Vec::new(),
+            active: Vec::new(),
+            permutation: PermutationSpec::None,
+        }
+    }
+    fn set(cfg: &mut OfdmModCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(cfg: &mut OfdmModCfg, name: &str, value: Structured) -> BlockResult<()> {
+        match (name, value) {
+            ("frame", Structured::Segments(v)) => cfg.frame = v,
+            ("reference", Structured::Complex(v)) => cfg.reference = v,
+            ("active", Structured::Ranges(v)) => cfg.active = v,
+            ("permutation", Structured::Permutation(v)) => cfg.permutation = v,
+            _ => return Err(sdrk_blocks::Error::WrongParamType),
+        }
+        Ok(())
+    }
+    fn plan(cfg: &OfdmModCfg, input: PortType, rate: Rate, _p: Precision) -> BlockResult<Figures> {
+        if input != PortType::F32 {
+            return Err(mismatch("ofdm_mod needs real f32 soft bits"));
+        }
+        let config = cfg.view();
+        // The constructor checks the permutation on the table it computes.
+        let block = OfdmModBlock::new(&config, rate, &mut VecStorage)?;
+        let bits = block.min_input();
+        let n = config.from_lanes.fft_size;
+        // The points on their carriers and the zeros of the step, the products of the
+        // differential, the transform and the symbol.
+        let points = bits as f64 / config.symbol_map.bits_per_symbol() as f64;
+        let mut symbol = 2.0 * points + n as f64;
+        if config.modulation == OfdmModulation::Differential {
+            symbol += 4.0 * n as f64;
+        }
+        symbol += transform_cost(n) + symbol_cost(&config.from_lanes);
+        Ok(Figures {
+            rate_out: OfdmModBlock::<VecStorage>::rate_out(&config, rate)?,
+            memory_bytes: OfdmModBlock::<VecStorage>::storage_bytes(&config)?,
+            // The work of a symbol over its soft bits.
+            cost: symbol / bits as f64,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: bits,
+            output: stream(PortType::C32),
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        ToLanesKind::adjust(e, d);
+    }
+    fn build(
+        cfg: &OfdmModCfg,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(StreamNode::new(OfdmModBlock::new(
             &cfg.view(),
             rate,
             st,

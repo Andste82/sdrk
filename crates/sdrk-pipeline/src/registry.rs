@@ -14,19 +14,20 @@ use crate::kinds::{
     AgcKind, AmDemodKind, AmModKind, AutoNotchKind, BandPulseDetectKind, BiquadKind,
     BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, ChannelSelectKind,
     ChannelizeKind, ConvertKind, ConvertOutKind, CorrelateKind, CostasKind, DcBlockKind, DdcKind,
-    DecimateKind, DeemphasisKind, DelayKind, DepunctureKind, DifferentialDemodKind, DucKind,
-    EqualizeKind, Factory, FftKind, FirKind, FmDemodKind, FmModKind, FmStereoDemodKind,
-    FmStereoModKind, FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind, FskDemodKind,
-    FskModKind, HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind, ImagPartKind,
-    InterpolateKind, IqOffsetKind, Kind, MagKind, MakeComplexKind, MorseDecodeKind,
-    MorseEncodeKind, MovingSumKind, MulKind, NcoKind, NoiseBlankKind, NoiseKind, OfdmDemodKind,
-    OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
-    PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
-    QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind,
-    RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind, ScrambleKind,
-    SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumKind, SquelchKind, SsbDemodKind,
-    SsbModKind, StereoMatrixKind, StereoPllKind, SubcarrierDemapKind, SymbolDemapKind,
-    SymbolMapKind, SymbolSyncKind, ToComplexKind, ToLanesKind, ViterbiKind,
+    DecimateKind, DeemphasisKind, DelayKind, DepunctureKind, DifferentialDemodKind,
+    DifferentialModKind, DucKind, EqualizeKind, Factory, FftKind, FirKind, FmDemodKind, FmModKind,
+    FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind,
+    FromLanesKind, FskDemodKind, FskModKind, HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind,
+    IfftKind, ImagPartKind, InterpolateKind, IqOffsetKind, Kind, MagKind, MakeComplexKind,
+    MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind, NoiseBlankKind, NoiseKind,
+    OfdmDemodKind, OfdmModKind, OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind,
+    PskModKind, PulseKeyKind, PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind,
+    QamDemodKind, QamFrameDecodeKind, QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind,
+    RdsDemodKind, RdsEncodeKind, RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind,
+    ScrambleKind, SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumKind, SquelchKind,
+    SsbDemodKind, SsbModKind, StereoMatrixKind, StereoPllKind, SubcarrierDemapKind,
+    SubcarrierMapKind, SymbolDemapKind, SymbolMapKind, SymbolSyncKind, ToComplexKind, ToLanesKind,
+    ViterbiKind,
 };
 use crate::model::{PipelineSpec, PortName, Precision};
 use crate::node::Node;
@@ -267,7 +268,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 98);
+/// assert_eq!(registry.descriptions().count(), 103);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -293,6 +294,7 @@ fn register<K: Kind>(factories: &mut BTreeMap<&'static str, Box<dyn BlockFactory
 
 impl Registry {
     /// A registry with every block of `sdrk-blocks`.
+    #[allow(clippy::too_many_lines, reason = "one line per kind")]
     pub fn standard() -> Self {
         let mut factories: BTreeMap<&'static str, Box<dyn BlockFactory>> = BTreeMap::new();
         register::<ConvertKind>(&mut factories);
@@ -368,6 +370,11 @@ impl Registry {
         register::<SubcarrierDemapKind>(&mut factories);
         register::<OfdmDemodKind>(&mut factories);
         register::<MovingSumKind>(&mut factories);
+        register::<SubcarrierMapKind>(&mut factories);
+        register::<DifferentialModKind>(&mut factories);
+        register::<IfftKind>(&mut factories);
+        register::<FromLanesKind>(&mut factories);
+        register::<OfdmModKind>(&mut factories);
         register::<BandPulseDetectKind>(&mut factories);
         register::<AdsbParseKind>(&mut factories);
         register::<SensorDecodeKind>(&mut factories);

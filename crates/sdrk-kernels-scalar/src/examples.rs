@@ -389,6 +389,30 @@
 //! # Ok::<(), sdrk_core::Error>(())
 //! ```
 //!
+//! # `differential_encode`
+//!
+//! `sdrk_core::kernels::differential_encode::DifferentialEncode`:
+//!
+//! ```
+//! use sdrk_core::kernels::differential_encode::{
+//!     DifferentialEncode, DifferentialEncodeState, FRAME_START,
+//! };
+//! use sdrk_core::C32;
+//! use sdrk_kernels_scalar::Scalar;
+//! let (one, j) = (C32::new(1.0, 0.0), C32::new(0.0, 1.0));
+//! // Two lanes, both from 1 at the start of a frame.
+//! let mut state = DifferentialEncodeState::new(2, [C32::default(); 2])?;
+//! // Lane 0 turns by a quarter turn per step, lane 1 by a half turn; the third step starts a
+//! // frame.
+//! let mut output = [C32::default(); 6];
+//! Scalar.differential_encode(&mut state, &[0, 1, FRAME_START], &[j, -one, j, -one, j, -one], &mut output)?;
+//! assert_eq!(output, [j, -one, -one, one, j, -one]);
+//! assert_eq!(state.last(), [j, -one]);
+//! // One tag per step, or none.
+//! assert!(Scalar.differential_encode(&mut state, &[0, 1], &[j, j], &mut output[..2]).is_err());
+//! # Ok::<(), sdrk_core::Error>(())
+//! ```
+//!
 //! # `dot`
 //!
 //! `sdrk_core::kernels::dot::Dot`:

@@ -113,6 +113,9 @@
   "differential_detect C32": {
     "expect": "vectorise"
   },
+  "differential_encode C32": {
+    "expect": "vectorise"
+  },
   "dot C32": {
     "expect": "vectorise",
     "decided": {

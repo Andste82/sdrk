@@ -63,6 +63,7 @@ pub(crate) mod costas;
 mod decim;
 mod demod;
 mod differential;
+mod differential_encode;
 pub(crate) mod dot;
 mod equalize;
 mod examples;

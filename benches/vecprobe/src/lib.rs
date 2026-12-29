@@ -20,6 +20,7 @@ use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
 use sdrk_core::kernels::differential::{DifferentialDetect, DifferentialState};
+use sdrk_core::kernels::differential_encode::{DifferentialEncode, DifferentialEncodeState};
 use sdrk_core::kernels::equalize::{Equalize, EqualizeState};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
 use sdrk_core::kernels::filter::{Fir, FirState};
@@ -103,6 +104,17 @@ probe!(
     C32,
     ()
 );
+
+/// `Scalar::differential_encode`.
+#[inline(never)]
+pub fn differential_encode__C32(
+    s: &mut DifferentialEncodeState<Vec<C32>>,
+    tags: &[u32],
+    input: &[C32],
+    output: &mut [C32],
+) -> Result<()> {
+    Scalar.differential_encode(s, tags, input, output)
+}
 
 /// `Scalar::fft` `C32`.
 #[inline(never)]

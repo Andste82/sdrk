@@ -5837,25 +5837,25 @@
         "differential_detect": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 0.2544403076171875,
-              "mispredictions_per_sample": 0.0006256103515625
+              "branches_per_sample": 0.2563934326171875,
+              "mispredictions_per_sample": 0.000762939453125
             },
             "ours": {
               "branches_per_sample": 0.0410614013671875,
               "mispredictions_per_sample": 0.00067138671875
             }
           },
-          "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_u_avx without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off)",
+          "compared_with": "volk_32fc_x2_multiply_conjugate_32fc",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 0.6419669518103966,
+              "comparison": 0.5646463730102717,
               "cpu": "alderlake",
               "ours": 0.599532580891992,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 0.5783003586989182,
+              "comparison": 0.5476266515769755,
               "cpu": "znver3",
               "ours": 0.547580128809449,
               "penalty": 13.0
@@ -5863,9 +5863,9 @@
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9909370056760026,
-              "cycles_per_sample": 0.6294547447791466,
-              "efficiency": 0.8817635270541082
+              "coverage": 0.9916848357266371,
+              "cycles_per_sample": 0.5493875839477717,
+              "efficiency": 0.9238297529104939
             },
             "cpu": "alderlake",
             "ours": {
@@ -5873,14 +5873,14 @@
               "cycles_per_sample": 0.586104846516992,
               "efficiency": 0.9353439406728059
             },
-            "ratio": 0.9311310326568997
+            "ratio": 1.0668330767604515
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9909370056760026,
-              "cycles_per_sample": 0.5701674241286057,
-              "efficiency": 0.9734513274336285
+              "coverage": 0.9916848357266371,
+              "cycles_per_sample": 0.5377084386863505,
+              "efficiency": 0.9436208301665643
             },
             "cpu": "znver3",
             "ours": {
@@ -5888,11 +5888,11 @@
               "cycles_per_sample": 0.538852101465699,
               "efficiency": 0.9584448565347269
             },
-            "ratio": 0.945076969785206
+            "ratio": 1.0021269199013176
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 148.55,
+            "comparison": 150.2,
             "ours": 148.55
           }
         },
@@ -32012,7 +32012,7 @@
           },
           "cycle_mode": "whole-loop",
           "judged_against": {
-            "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_u_avx without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off)",
+            "compared_with": "volk_32fc_x2_multiply_conjugate_32fc",
             "comparison_kind": "library"
           },
           "reference_model": {

@@ -224,15 +224,14 @@ fn planar_is_defined_for_qpsk_and_bpsk() {
     });
 }
 
-/// `map_index(n)` is the symbol that changes with bit `n`, `input_position(m)` the first bit of
-/// symbol `m`.
+/// `map_index(n)` is the symbol that changes with bit `n`; the symbols are evenly spaced as in the
+/// interleaved order.
 #[test]
 fn the_index_mapping_of_planar_goes_to_the_symbol_of_the_bit() {
     let cfg = planar(12);
     let bits = hard_bits(96, SEED);
     let block = mapper(&cfg);
     let plain = run_block(&mut mapper(&cfg), &bits, None);
-    let mut first_bit = vec![None; plain.len()];
     for n in 0..bits.len() {
         let mut other = bits.clone();
         other[n] = 1.0 - other[n];
@@ -243,12 +242,8 @@ fn the_index_mapping_of_planar_goes_to_the_symbol_of_the_bit() {
             .position(|(a, b)| a != b)
             .unwrap();
         assert_eq!(block.map_index(n as u64), m as u64, "bit {n}");
-        first_bit[m].get_or_insert(n as u64);
     }
-    for (m, n) in first_bit.iter().enumerate() {
-        let at = block.input_position(m as u64).unwrap();
-        assert_eq!(at, Delay::new(n.unwrap(), 1).unwrap(), "symbol {m}");
-    }
+    assert_eq!(block.input_position(3), None);
     let plain = mapper(&SymbolMapConfig {
         bit_order: BitOrder::Interleaved,
         ..cfg

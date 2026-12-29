@@ -5,6 +5,7 @@
 - Per lane `l` of steps of `W` lanes `y[n][l] = y[n - 1][l] x[n][l]`, only `C32`: in `f32` the four products first, then `re = pr xr - pi xi` and `im = pr xi + pi xr` (`p = y[n - 1][l]`), no FMA. Bit-exact: the `Reference`, the scalar and every level give the same bits; a NaN result is NaN, its sign and payload are not part of the contract.
 - The input and the output have the same length, a multiple of `W` (1 to 65 536); the tags are one per step or none. Otherwise `LengthMismatch`, and neither the output nor the state is written.
 - `DifferentialEncodeState` keeps the last output step in storage of exactly `W` samples. The start step is `1 + 0j` in every lane (`new`) or a table of `W` samples (`with_start`); it takes the place of the last output step after the construction, after `reset` and before every step whose tag has bit 31. The other bits of a tag mean nothing. `load` takes one step as the last output step.
+- The inputs have magnitude 1, or 0 in a lane that sends nothing; a gain belongs behind the kernel. Other inputs are computed by the same formula, but the magnitude of the output is then the product of all magnitudes since the start step.
 - The start step itself is no output of the kernel. The ratio is 1, the declared group delay 0.
 - A NaN or an infinity stays in its lane until the next start step.
 
@@ -19,7 +20,7 @@
 - **K-differential_encode-7 AVX-512 splits two vectors of 512 bits.** There is no `addsubps` of 512 bits. The interleaved form in 256-bit vectors is faster on `znver4` and slower on `sapphirerapids`; the split form does well on both, as in K-differential_detect-3.
 - **K-differential_encode-8 NEON loads and stores with `ld4` and `st4`.** As in K-differential_detect-4.
 - **K-differential_encode-9 The frame starts are the tags of the steps.** The call takes the tags of a lane stream as they are, so a block hands over all its steps at once and cuts no call at a frame; the kernel looks at one bit per step, not per value. An empty slice stands for steps without a start.
-- **K-differential_encode-10 Small values are not flushed.** The feedback is the output itself: a flush (R077) would change the formula, and inputs of magnitude 1, which differential modulation has, do not decay. With smaller inputs and no frames the output decays into the subnormal numbers.
+- **K-differential_encode-10 Small values are not flushed, an exception from R077 and R089 that the maintainer approved.** The inputs have magnitude 1, as the points of BPSK, QPSK and 8PSK have, and then the output does not decay, with or without frames. Inputs of another magnitude (QAM, a gain in front of the kernel) make the output decay or grow without a bound, and it is useless long before it reaches the subnormal numbers. A flush would not save it: a lane at 0 stays at 0 until the next start step. It would cost an operation on every value and change the formula.
 
 ## Forms tried
 

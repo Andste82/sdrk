@@ -224,7 +224,7 @@ pub enum Family {
     /// fuses there as well (K-mul-4); `differential_encode` (K-differential_encode-2) and
     /// `differential_detect` (K-differential_detect-1, against
     /// `volk_32fc_x2_multiply_conjugate_32fc`, whose AVX code the compiler fuses) do not and carry
-    /// an `accuracy_waiver`.
+    /// an `accuracy_unfused` (R026).
     VolkNoFma,
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
     /// dispatcher picks a fused implementation (`volk_32fc_x2_dot_prod_32fc`: `a_avx_fma`,

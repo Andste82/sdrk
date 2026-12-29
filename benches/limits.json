@@ -10339,18 +10339,18 @@
     },
     "avx2": {
       "status": "release",
-      "accuracy_waiver": "VOLK's dispatch takes the protokernel `a_avx` at `avx2`, whose products the compiler fuses, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_detect-1): more than 1 dB below it, #447"
+      "accuracy_unfused": "VOLK's dispatch takes the protokernel `a_avx` at `avx2`, whose products the compiler fuses, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_detect-1)"
     },
     "avx2-runtime": {
       "status": "release",
-      "accuracy_waiver": "as at `avx2`, whose code this level runs: VOLK's dispatch takes the protokernel `a_avx`, whose products the compiler fuses, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_detect-1): more than 1 dB below it, #447"
+      "accuracy_unfused": "as at `avx2`, whose code this level runs: VOLK's dispatch takes the protokernel `a_avx`, whose products the compiler fuses, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_detect-1)"
     },
     "avx512": {
       "status": "release"
     },
     "neon": {
       "status": "release",
-      "accuracy_waiver": "VOLK's dispatch takes the fused protokernel `neonv8` at `neon`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_detect-1): more than 1 dB below it, #447"
+      "accuracy_unfused": "VOLK's dispatch takes the fused protokernel `neonv8` at `neon`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_detect-1)"
     },
     "simd128": {
       "status": "release"
@@ -10620,18 +10620,18 @@
     },
     "avx2": {
       "status": "release",
-      "accuracy_waiver": "VOLK's dispatch takes the fused protokernel `a_avx2_fma` at `avx2`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2): more than 1 dB below it, #447"
+      "accuracy_unfused": "VOLK's dispatch takes the fused protokernel `a_avx2_fma` at `avx2`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2)"
     },
     "avx2-runtime": {
       "status": "release",
-      "accuracy_waiver": "as at `avx2`, whose code this level runs: VOLK's dispatch takes the fused protokernel `a_avx2_fma`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2): more than 1 dB below it, #447"
+      "accuracy_unfused": "as at `avx2`, whose code this level runs: VOLK's dispatch takes the fused protokernel `a_avx2_fma`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2)"
     },
     "avx512": {
       "status": "release"
     },
     "neon": {
       "status": "release",
-      "accuracy_waiver": "VOLK's dispatch takes the fused protokernel `neonv8` at `neon`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2): more than 1 dB below it, #447"
+      "accuracy_unfused": "VOLK's dispatch takes the fused protokernel `neonv8` at `neon`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2)"
     },
     "simd128": {
       "status": "release"

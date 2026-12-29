@@ -41,7 +41,9 @@
 //! comparison against the f64 reference of the measurement binary, on the workload of the
 //! cycles (`snr_db`, `cargo measure`). Ours must be at least the comparison's minus
 //! [`SNR_MARGIN_DB`]; below that it passes only with an `accuracy_waiver` of the same form,
-//! as the count judges it. A judged record without `snr_db` fails.
+//! as the count judges it. A judged record without `snr_db` fails. Where the contract forbids
+//! fused operations and the comparison fuses, an `accuracy_unfused` that names the decision admits
+//! up to [`UNFUSED_MARGIN_DB`] while ours is at least [`UNFUSED_FLOOR_DB`] (R026).
 //!
 //! **The accuracy regression guard (R025).** Every entry and level whose SNR of ours lies more
 //! than [`SNR_DROP_DB`] below the committed records of `main` (`--main`, default `origin/main`)
@@ -84,7 +86,8 @@
 //! SIMD code ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
 //! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
 //! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason`
-//! and without an `accuracy`, `accuracy_waiver` or `accuracy_trade` ([`check_scalar_information`]):
+//! and without an `accuracy`, `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade`
+//! ([`check_scalar_information`]):
 //! its accuracy is judged on the proxy. The scalar code serves as the gate of the SIMD paths there
 //! (R013, [`judge_scalars`], unchanged).
 //!
@@ -100,7 +103,7 @@
 //! of 2026-12-16).** Accuracy does not depend on the machine: only the speed of a scalar entry is
 //! reported. On the proxy, against its opponent built as plain scalar C, an `info` scalar entry
 //! whose opponent is a foreign library states `"accuracy": "judged"`, and its SNR is judged as for
-//! a judged entry (`judge_accuracy_only`, R026, with its `accuracy_waiver`; an
+//! a judged entry (`judge_accuracy_only`, R026, with its `accuracy_waiver` or `accuracy_unfused`; an
 //! `accuracy_trade` held to its accuracy part), or `"accuracy": "reported"` where the opponent
 //! does other work ([`check_scalar_information`]).
 //!
@@ -145,6 +148,11 @@ const NOT_MEASURED: &str = "not simulated: not measured at";
 
 /// How far the SNR of ours may lie below the comparison's, in dB (R025).
 pub use crate::count::SNR_MARGIN_DB;
+/// How far the SNR of ours may lie below that of a comparison that fuses, in dB, where the
+/// contract of ours forbids fused operations (`accuracy_unfused`, R026).
+pub const UNFUSED_MARGIN_DB: f64 = 2.0;
+/// The least SNR of ours, in dB, with an `accuracy_unfused` (R026).
+pub const UNFUSED_FLOOR_DB: f64 = 140.0;
 /// The SNR advantage over the comparison, in dB, that lets a `release` entry above the release
 /// limit stay `release` with an `accuracy_trade` (R023, the maintainer's decision).
 pub const TRADE_DB: f64 = 3.0;
@@ -191,10 +199,10 @@ fn foreign_opponent(entry: &str, level: &str) -> Option<bool> {
 /// The static check of the rule [`SCALAR_INFORMATION_RULE`] on `benches/limits.json`: every such scalar entry is `info`.
 /// Its accuracy (R026, [`PROXY_ACCURACY_RULE`]) is judged on the proxy, where its opponent
 /// is plain scalar C: there a scalar entry against a foreign library states `"accuracy":
-/// "judged"` (its `accuracy_waiver` or `accuracy_trade` beside it) or `"accuracy": "reported"`
+/// "judged"` (its `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade` beside it) or `"accuracy": "reported"`
 /// (the opponent does other work, the `info_reason` says why), and one against our own code
 /// states none. At the SIMD levels its accuracy is not judged again: no `accuracy`,
-/// `accuracy_waiver` or `accuracy_trade`. No other entry states `accuracy`.
+/// `accuracy_waiver`, `accuracy_unfused` or `accuracy_trade`. No other entry states `accuracy`.
 #[must_use]
 pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
     let path = PathBuf::from("benches/limits.json");
@@ -224,6 +232,7 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
                 for (field, set) in [
                     ("accuracy", limit.accuracy.is_some()),
                     ("accuracy_waiver", limit.accuracy_waiver.is_some()),
+                    ("accuracy_unfused", limit.accuracy_unfused.is_some()),
                     ("accuracy_trade", limit.accuracy_trade.is_some()),
                 ] {
                     if set {
@@ -1181,8 +1190,24 @@ fn valid_contract_trade(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The accuracy part of a judgement (R025): ours at most [`SNR_MARGIN_DB`] below the
-/// comparison, else a valid `accuracy_waiver` ([`valid_waiver`]).
+/// Whether an `accuracy_unfused` admits the accuracy `snr` (R026): ours is at least
+/// [`UNFUSED_FLOOR_DB`] and at most [`UNFUSED_MARGIN_DB`] below the comparison. `Err` says what does
+/// not hold. That its text names the decision of the kernel is checked by [`Limits::parse`].
+fn valid_unfused(snr: &Snr) -> Result<(), String> {
+    if snr.ours < UNFUSED_FLOOR_DB {
+        return Err(format!("ours is below {UNFUSED_FLOOR_DB:.0} dB"));
+    }
+    if -snr.advantage() > UNFUSED_MARGIN_DB {
+        return Err(format!(
+            "ours is more than {UNFUSED_MARGIN_DB:.0} dB below the comparison"
+        ));
+    }
+    Ok(())
+}
+
+/// The accuracy part of a judgement (R025, R026): ours at most [`SNR_MARGIN_DB`] below the
+/// comparison, else a valid `accuracy_unfused` ([`valid_unfused`]) or a valid `accuracy_waiver`
+/// ([`valid_waiver`]).
 fn judge_accuracy(
     limit: &crate::count::Limit,
     r: &Record,
@@ -1202,6 +1227,18 @@ fn judge_accuracy(
             "the accuracy is more than {SNR_MARGIN_DB:.0} dB below the comparison: {} (R025)",
             snr.describe()
         );
+        let text = match &limit.accuracy_unfused {
+            None => text,
+            Some(u) => match valid_unfused(&snr) {
+                Ok(()) => {
+                    notes.push(format!(
+                        "{text}, admitted because the contract forbids fused operations (R026; accuracy unfused: {u})"
+                    ));
+                    return;
+                }
+                Err(why) => format!("{text}; the `accuracy_unfused` does not hold: {why} (R026)"),
+            },
+        };
         match &limit.accuracy_waiver {
             None => failing.push(text),
             Some(w) => match valid_waiver(w) {
@@ -1211,7 +1248,15 @@ fn judge_accuracy(
                 }
             },
         }
-    } else if let Some(w) = &limit.accuracy_waiver {
+        return;
+    }
+    if let Some(u) = &limit.accuracy_unfused {
+        notes.push(format!(
+            "the accuracy is within {SNR_MARGIN_DB:.0} dB of the comparison ({}): the `accuracy_unfused` is no longer needed ({u})",
+            snr.describe()
+        ));
+    }
+    if let Some(w) = &limit.accuracy_waiver {
         notes.push(format!(
             "the accuracy is within {SNR_MARGIN_DB:.0} dB of the comparison ({}): the accuracy waiver is no longer needed ({w})",
             snr.describe()
@@ -4347,6 +4392,69 @@ mod tests {
         let g = gate(&ok, &w("see #9"));
         assert_eq!(g.findings.len(), 0);
         assert!(g.warnings[0].contains("accuracy waiver is no longer needed"));
+    }
+
+    #[test]
+    fn an_unfused_contract_admits_two_db_above_the_floor_and_names_its_decision() {
+        let judge_at = |cycles: f64, fields: &str, ours: f64, comparison: f64| {
+            let limits = limits_with(&format!(
+                r#""k": {{"sse2": {{"status": "release"{fields}}}}}"#
+            ));
+            let r = with_snr(
+                results(&[("k", cycles, 1.0, 1.0, 1.0, "volk")], "sse2"),
+                "sse2",
+                "k",
+                Some((ours, comparison)),
+            );
+            gate(&r, &limits)
+        };
+        let judge = |fields: &str, ours, comparison| judge_at(1.0, fields, ours, comparison);
+        let unfused = r#", "accuracy_unfused": "equal bits on every level (K-k-1)""#;
+        let g = judge(unfused, 150.0, 151.7);
+        assert_eq!((g.findings.len(), g.waived.len()), (0, 0));
+        assert!(g.warnings[0].contains("forbids fused operations"));
+        // Without the field, below the floor or beyond 2 dB it fails.
+        assert_eq!(judge("", 150.0, 151.7).findings.len(), 1);
+        for (fields, ours, comparison, why) in [
+            (unfused, 139.9, 141.5, "below 140 dB"),
+            (unfused, 150.0, 152.1, "more than 2 dB"),
+        ] {
+            let g = judge(fields, ours, comparison);
+            assert_eq!(g.findings.len(), 1, "{why}");
+            assert!(g.findings[0].message.contains(why), "{why}");
+        }
+        // It does not cover the cycles.
+        let g = judge_at(1.3, unfused, 150.0, 151.7);
+        assert_eq!(g.findings.len(), 1);
+        assert!(g.findings[0].message.contains("release limit"));
+        // Its text names a decision of the kernel of the entry.
+        for (entry, text, valid) in [
+            ("mul", "K-mul-4", true),
+            ("mul_scalar", "(K-mul-4)", true),
+            ("mul", "K-add-1", false),
+            ("mul", "K-mu-1", false),
+            ("mul", "K-mul-x", false),
+            ("mul", "see #9", false),
+        ] {
+            let l = Limits::parse(&format!(
+                r#"{{"{entry}": {{"neon": {{"status": "release", "accuracy_unfused": "{text}"}}}}}}"#
+            ));
+            assert_eq!(l.is_ok(), valid, "{entry}: {text}");
+        }
+        // At a SIMD level a scalar entry has none.
+        let scalar = Limits::parse(
+            r#"{"mul_scalar": {"neon": {"status": "info", "info_reason": "x", "accuracy": "judged", "accuracy_unfused": "K-mul-4"}}}"#,
+        )
+        .unwrap();
+        assert!(
+            check_scalar_information(&scalar)
+                .iter()
+                .any(|f| f.message.contains("has an `accuracy_unfused`"))
+        );
+        // Within 1 dB it is a remark.
+        let g = judge(unfused, 150.0, 150.5);
+        assert_eq!(g.findings.len(), 0);
+        assert!(g.warnings[0].contains("no longer needed"));
     }
 
     #[test]

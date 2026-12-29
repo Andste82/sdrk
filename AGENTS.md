@@ -1,5 +1,13 @@
 # Working on SDRk
 
+## The rules bind
+
+Every change follows [docs/rules.md](docs/rules.md); reading it once is not enough.
+
+- Read the rules that apply again before you edit a kind of file for the first time, and whenever the context was summarised. For the documents these are R103 to R109.
+- Before every commit, check the diff against them, texts as well as code.
+- If a rule and the task conflict, stop and ask.
+
 ## Reading order
 
 1. [docs/rules.md](docs/rules.md): every rule.

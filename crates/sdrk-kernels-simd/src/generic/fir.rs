@@ -44,7 +44,8 @@ use fearless_simd::{
     Simd as SimdToken, f32x4, f32x8, f32x16, f64x2, prelude::*, u64x2, u64x4, u64x8,
 };
 use sdrk_core::kernels::decim::{
-    FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
+    FirDecimState, FirDecimate, POLYPHASE_PREPARED_MAX, Resample, ResampleReal, ResampleRealState,
+    ResampleState,
 };
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{
@@ -62,8 +63,10 @@ use crate::util::{check_len, internal};
 /// The longest `CQ15` contiguous filter (`fir`, `fir_decimate`) of this backend.
 const PREP_TAPS: usize = 256;
 /// Complex samples (window positions, whole chunks) in the prepared storage of one call (twice
-/// as many real samples); the prepared branches of a polyphase filter must fit.
-const CAPACITY: usize = 384;
+/// as many real samples); the prepared branches of a polyphase filter must fit. Half the
+/// `i16` lanes of [`POLYPHASE_PREPARED_MAX`], the bound that `work_len` of the polyphase states
+/// applies, so that the two do not drift apart.
+const CAPACITY: usize = POLYPHASE_PREPARED_MAX / 2;
 
 /// The virtual stream `history ++ input`, both as interleaved component slices of `C`
 /// components per sample (2 for complex samples, 1 for real ones).

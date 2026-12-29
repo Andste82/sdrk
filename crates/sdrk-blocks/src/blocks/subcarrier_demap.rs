@@ -61,8 +61,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         interleaver.",
     details: "Reads a lane stream of width N in the order of fft without shift (lane k mod N \
         holds the carrier k, -N / 2 to N / 2 - 1) and writes the K active carriers of each step \
-        in the order of the permutation: output none of the values is changed, the rest of the \
-        lanes (guard carriers, the centre) is dropped. active lists the carriers as ranges, \
+        in the order of the permutation; no value is changed, and the rest of the lanes (guard \
+        carriers, the centre) is dropped. active lists the carriers as ranges, \
         skip_dc leaves carrier 0 out. permutation is none (the order of active), bit_reverse \
         (output i is the active carrier with the bits of i reversed, K a power of two), table \
         (output i is the active carrier number table[i]) or lcg, the recursion P(0) = 0, P(i) = \

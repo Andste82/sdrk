@@ -187,6 +187,8 @@
 //! | `extremes_xcorr_fft` | full | about 49 KiB |
 //! | `differential_detect_c32` | quick | 44 KiB |
 //! | `extremes_differential_detect` | full | about 7 KiB |
+//! | `differential_encode_c32` | quick | about 54 KiB |
+//! | `extremes_differential_encode` | full | about 8 KiB |
 //! | `moving_sum_f32` | quick | about 29 KiB |
 //! | `moving_sum_c32` | quick | about 57 KiB |
 //! | `extremes_moving_sum` | full | about 10 KiB |
@@ -205,6 +207,7 @@
 //! | `backend_vs_scalar_biquad` | quick | up to 62 KiB |
 //! | `backend_vs_scalar_halfband` | quick | up to 62 KiB |
 //! | `backend_vs_scalar_real_to_complex` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_differential_encode` | quick | up to 62 KiB |
 //!
 //! The `backend_vs_scalar_*` cases take the lengths of the matrix (0 to 4096 samples) that
 //! fit the arena they get, so the quick tier runs the shorter ones and the full tier all.
@@ -242,6 +245,7 @@ mod channelize;
 mod convert_rotate_fir;
 mod costas;
 mod differential_detect;
+mod differential_encode;
 mod dot_blocks;
 mod dot_complex_equalize;
 mod fft;
@@ -270,7 +274,7 @@ pub use chain::{
     chain_fm_receiver_digest, digest_q15,
 };
 
-pub(crate) static CASES: [TestCase; 207] = [
+pub(crate) static CASES: [TestCase; 210] = [
     TestCase {
         name: "rng_known_answer",
         tier: Tier::Quick,
@@ -730,6 +734,21 @@ pub(crate) static CASES: [TestCase; 207] = [
         name: "extremes_differential_detect",
         tier: Tier::Full,
         run: differential_detect::extremes_differential_detect,
+    },
+    TestCase {
+        name: "differential_encode_c32",
+        tier: Tier::Quick,
+        run: differential_encode::differential_encode_c32,
+    },
+    TestCase {
+        name: "extremes_differential_encode",
+        tier: Tier::Full,
+        run: differential_encode::extremes_differential_encode,
+    },
+    TestCase {
+        name: "backend_vs_scalar_differential_encode",
+        tier: Tier::Quick,
+        run: differential_encode::backend_vs_scalar_differential_encode,
     },
     TestCase {
         name: "moving_sum_f32",

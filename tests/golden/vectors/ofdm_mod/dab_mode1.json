@@ -1,0 +1,44 @@
+{
+  "arrays": {
+    "bits": {
+      "dtype": "u8",
+      "file": "dab_mode1.bits.bin",
+      "len": 57600
+    },
+    "expected": {
+      "dtype": "cf64",
+      "file": "dab_mode1.expected.bin",
+      "len": 10628
+    }
+  },
+  "case": "dab_mode1",
+  "format_version": 1,
+  "kernel": "ofdm_mod",
+  "notes": "two DAB mode I frames (EN 300 401 clause 14) of the bits, packed MSB first, per symbol the 1536 bits of the real and the 1536 of the imaginary parts, bit 0 the positive level: per frame 2656 zeros, the phase reference symbol and 75 symbols with the last 504 of their 2048 samples in front; carriers of magnitude 1, inverse transform with 1/2048; expected: every 37th of the 393216 samples in float64",
+  "params": {
+    "carriers": 1536,
+    "fft_size": 2048,
+    "frames": 2,
+    "guard_len": 504,
+    "null_len": 2656,
+    "sample_offset": 0,
+    "sample_stride": 37,
+    "samples": 393216,
+    "scale": "inverse",
+    "soft_bits": 460800,
+    "symbols_per_frame": 76,
+    "window_len": 0
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 993,
+  "tolerance": {
+    "class": "tolerance",
+    "skip": 0,
+    "snr_db_min": 109.0
+  }
+}

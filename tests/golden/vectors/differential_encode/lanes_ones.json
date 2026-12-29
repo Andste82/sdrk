@@ -1,0 +1,35 @@
+{
+  "arrays": {
+    "expected": {
+      "dtype": "cf32",
+      "file": "lanes_ones.expected.bin",
+      "len": 23040
+    },
+    "input": {
+      "dtype": "cf32",
+      "file": "lanes_ones.input.bin",
+      "len": 23040
+    }
+  },
+  "case": "lanes_ones",
+  "format_version": 1,
+  "kernel": "differential_encode",
+  "model": "float32",
+  "notes": "y[t] = p x[t] per lane, p = y[t - 1], at t = 0, 5, 10 the start step (1 + j0 in every lane): (pr xr - pi xi, pr xi + pi xr), the products first, no FMA; expected holds the products alone, without the start steps; input complex normal 0.7 per component",
+  "params": {
+    "frames": 3,
+    "start": "ones",
+    "steps_per_frame": 5,
+    "width": 1536
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 990,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

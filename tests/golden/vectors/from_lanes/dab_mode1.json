@@ -1,0 +1,55 @@
+{
+  "arrays": {
+    "expected": {
+      "dtype": "cf32",
+      "file": "dab_mode1.expected.bin",
+      "len": 28528
+    },
+    "order": {
+      "dtype": "u8",
+      "file": "dab_mode1.order.bin",
+      "len": 78
+    },
+    "section_len": {
+      "dtype": "i32",
+      "file": "dab_mode1.section_len.bin",
+      "len": 72
+    },
+    "section_start": {
+      "dtype": "i32",
+      "file": "dab_mode1.section_start.bin",
+      "len": 72
+    },
+    "symbols": {
+      "dtype": "cf32",
+      "file": "dab_mode1.symbols.bin",
+      "len": 16384
+    }
+  },
+  "case": "dab_mode1",
+  "format_version": 1,
+  "kernel": "from_lanes",
+  "model": "float32",
+  "notes": "step t is the symbol order[t] of the pool; per frame 2656 zeros, then per symbol its last 504 and all 2048 samples; expected: the output samples section_start .. section_start + section_len of every section, one after the other",
+  "params": {
+    "fft_size": 2048,
+    "guard": "cp",
+    "guard_len": 504,
+    "null_len": 2656,
+    "pool_symbols": 8,
+    "samples": 204368,
+    "steps": 78,
+    "symbols_per_frame": 76,
+    "window_len": 0
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 992,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

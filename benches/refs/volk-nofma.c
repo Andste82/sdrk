@@ -28,9 +28,9 @@
  *   accumulating `fadd` per four samples). VOLK's `neonv8` machine takes `neonv8`, which fuses
  *   (`fmla`, `fmls`).
  *
- * The product with the conjugate (`a[i] conj(b[i])`) is the gate of `differential_detect` at
- * `avx2` and `neon` and information at `avx512`, whose bit-exact contract forbids fused operations
- * as well:
+ * The product with the conjugate (`a[i] conj(b[i])`) is information for `differential_detect` at the
+ * same levels, as the plain product is for `differential_encode`. Their bit-exact contracts forbid
+ * fused operations as well, but VOLK's dispatched kernel is the opponent at `avx2` and `neon`:
  *
  * - x86-64: `volk_32fc_x2_multiply_conjugate_32fc_u_avx`. VOLK's dispatcher takes `a_avx`, the
  *   same code, which the default contraction of GCC fuses in VOLK's own build.

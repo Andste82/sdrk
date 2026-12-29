@@ -3,8 +3,8 @@
 //! `volk_32fc_x2_multiply_32fc`, `volk_32fc_x2_multiply_conjugate_32fc` and
 //! `volk_32fc_x2_dot_prod_32fc` that multiply and add in separate operations (`u_avx` on x86-64, `neon` on AArch64), compiled with
 //! `-ffp-contract=off` for the levels `avx2`, `avx512` and `neon` (`libvolknofma-<level>.a`).
-//! Information for `mul` `C32` at these levels, the gate of `dot_complex`,
-//! `differential_detect` and `differential_encode` there.
+//! Information for `mul` `C32`, `differential_detect` and `differential_encode` at these levels,
+//! the gate of `dot_complex` at `avx2` and `neon`.
 
 #[cfg(has_volknofma)]
 mod ffi {

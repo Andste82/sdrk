@@ -49,6 +49,11 @@ impl Turn<Avx2, 8, 4> for InLane {
         let [(a, e), (b, f), (c, g), (d, h)] = transpose(t, steps).map(SimdSplit::split);
         [a, b, c, d, e, f, g, h]
     }
+
+    #[inline(always)]
+    fn next_lane(self, before: f32x8<Avx2>, now: f32x8<Avx2>) -> f32x8<Avx2> {
+        before.slide::<7>(now)
+    }
 }
 
 impl Turn<Avx2, 4, 2> for InLane {
@@ -75,6 +80,11 @@ impl Turn<Avx2, 4, 2> for InLane {
         let ((a, c), (b, d)) = (ac.split(), bd.split());
         [a, b, c, d]
     }
+
+    #[inline(always)]
+    fn next_lane(self, before: f32x8<Avx2>, now: f32x8<Avx2>) -> f32x8<Avx2> {
+        before.slide::<6>(now)
+    }
 }
 
 fearless_simd::kernel!(
@@ -82,9 +92,9 @@ fearless_simd::kernel!(
     #[inline]
     pub(crate) fn call_f32(t: Avx2, call: Call<'_, 1>) {
         if call.segments() > 4 {
-            whole_call::<_, _, 1, 8, 4, 4>(t, InLane, call);
+            whole_call::<_, _, 1, 8, 4, 4, false>(t, InLane, call);
         } else {
-            whole_call::<_, _, 1, 4, 4, 4>(t, Zips, call);
+            whole_call::<_, _, 1, 4, 4, 4, false>(t, Zips, call);
         }
     }
 );
@@ -93,6 +103,22 @@ fearless_simd::kernel!(
     /// `C32`: four segments in the lanes.
     #[inline]
     pub(crate) fn call_c32(t: Avx2, call: Call<'_, 2>) {
-        whole_call::<_, _, 2, 4, 2, 2>(t, InLane, call);
+        whole_call::<_, _, 2, 4, 2, 2, false>(t, InLane, call);
+    }
+);
+
+fearless_simd::kernel!(
+    /// `f32` with a short window: eight segments in the lanes.
+    #[inline]
+    pub(crate) fn call_short_f32(t: Avx2, call: Call<'_, 1>) {
+        whole_call::<_, _, 1, 8, 4, 4, true>(t, InLane, call);
+    }
+);
+
+fearless_simd::kernel!(
+    /// `C32` with a short window: four segments in the lanes.
+    #[inline]
+    pub(crate) fn call_short_c32(t: Avx2, call: Call<'_, 2>) {
+        whole_call::<_, _, 2, 4, 2, 2, true>(t, InLane, call);
     }
 );

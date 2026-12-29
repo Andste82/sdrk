@@ -4,12 +4,13 @@
 //! A segment inside a call is a *piece*: its first sum is formed from its window (or is the last
 //! sum of the call before), every other one is `(s + x) - x[L before]`. The `W` lanes of
 //! [`bundle`] each run one piece; a lane whose piece ends takes the next one (K-moving_sum-4). One
-//! round moves all lanes forward by the same number of steps, at most what [`SCRATCH`] holds, in [`steps`]: the
-//! samples of four floats per lane are loaded as rows and turned into one vector per step, and the
-//! sums are turned back. A lane without a piece runs along on the inputs of another one and writes
-//! to the scratch, and so do the lanes of a call with decimation, from whose rows the outputs are
-//! picked. The last piece alone runs the recursion sample by sample, and so does a call without
-//! a segment start after its first input, whose sums are one recursion.
+//! round moves all lanes forward by the same number of steps, at most what [`SCRATCH`] holds, in
+//! [`steps`]: the samples of four floats per lane are loaded as rows and turned into one vector
+//! per step, and the sums are turned back. A lane without a piece runs along on the inputs of
+//! another one and writes to the scratch, and so do the lanes of a call with decimation, from whose
+//! rows the outputs are picked. The last piece alone runs the recursion sample by sample, and so
+//! does a call without a segment start after its first input, whose sums are one recursion. Windows
+//! below [`shortest_window`] run in [`blocks`], whole segments in every lane.
 //!
 //! The data movement is a [`Turn`]: on 128-bit vectors four segments, of `f32` in one vector and of
 //! `C32` in two; on AVX2 (also at AVX-512, K-moving_sum-5) eight segments of `f32` and four of
@@ -28,9 +29,21 @@ use crate::level::dispatch_fn;
 const SCRATCH: usize = 384;
 /// The steps of a round are a multiple of this: whole rows of four floats, two of them.
 const STEP: usize = 8;
-/// The shortest call and the shortest window that take the lanes (K-moving_sum-6).
+/// The shortest call that [`bundle`] takes (K-moving_sum-6).
 const SHORTEST_CALL: usize = 256;
-const SHORTEST_WINDOW: usize = 24;
+/// The floats of each of the two buffers of [`blocks`] (R061).
+const BLOCK: usize = 352;
+
+/// The shortest window of samples of `parts` floats that [`bundle`] takes; those below it run in
+/// [`blocks`] (K-moving_sum-9), whose buffers hold a segment of every lane. The lanes of AVX2 have
+/// eight floats together, those of `f32` elsewhere four.
+const fn shortest_window(parts: usize) -> usize {
+    if parts == 1 && !cfg!(target_arch = "x86_64") {
+        BLOCK / 4
+    } else {
+        BLOCK / 8
+    }
+}
 
 /// One sample: one `f32`, or the two parts of a `C32`.
 type Sample<const C: usize> = [f32; C];
@@ -49,6 +62,8 @@ pub(crate) trait Turn<S: SimdToken, const W: usize, const R: usize>: Copy {
     fn steps(self, simd: S, rows: [&Row; W]) -> [Self::V; R];
     /// The vectors of the steps as the rows of the lanes.
     fn rows(self, simd: S, steps: [Self::V; R]) -> [f32x4<S>; W];
+    /// The last lane of `before`, then all but the last one of `now`.
+    fn next_lane(self, before: Self::V, now: Self::V) -> Self::V;
 }
 
 /// The [`Turn`]s of 128-bit vectors, with the zips of the token.
@@ -97,6 +112,11 @@ impl<S: SimdToken> Turn<S, 4, 4> for Zips {
     fn rows(self, _: S, steps: [f32x4<S>; 4]) -> [f32x4<S>; 4] {
         transpose(steps)
     }
+
+    #[inline(always)]
+    fn next_lane(self, before: f32x4<S>, now: f32x4<S>) -> f32x4<S> {
+        before.slide::<3>(now)
+    }
 }
 
 impl<S: SimdToken> Turn<S, 4, 2> for Zips {
@@ -125,6 +145,11 @@ impl<S: SimdToken> Turn<S, 4, 2> for Zips {
         let ((a, c), (b, d)) = (first.split(), second.split());
         let ((a, b), (c, d)) = (exchange(a, b), exchange(c, d));
         [a, b, c, d]
+    }
+
+    #[inline(always)]
+    fn next_lane(self, before: f32x8<S>, now: f32x8<S>) -> f32x8<S> {
+        before.slide::<6>(now)
     }
 }
 
@@ -400,6 +425,29 @@ fn recursion<const C: usize>(
     sum
 }
 
+/// The sums of a window of one sample: every one is a segment start, the input added to `+0.0`.
+/// Returns the last sum, `sum` without inputs.
+#[inline(always)]
+fn single<const C: usize>(
+    input: &[Sample<C>],
+    sum: Sample<C>,
+    out: &mut Outputs<'_, C>,
+) -> Sample<C> {
+    let start = |x: &Sample<C>| x.map(|x| 0.0 + x);
+    let run = out.take(input.len());
+    if run.decimation == 1 {
+        for (o, x) in run.to.iter_mut().zip(input) {
+            *o = start(x);
+        }
+    } else {
+        let picked = input.iter().skip(run.countdown).step_by(run.decimation);
+        for (o, x) in run.to.iter_mut().zip(picked) {
+            *o = start(x);
+        }
+    }
+    input.last().map_or(sum, start)
+}
+
 /// A lane: the rest of its piece.
 struct Lane<'a, const C: usize> {
     /// The next input.
@@ -612,8 +660,150 @@ fn bundle<
     sums.get(last).copied().unwrap_or(sum)
 }
 
+/// The rows of `W` segments of `length` samples, the first one at `from`; the last row of a segment
+/// may go past its end.
+#[inline(always)]
+fn segment_rows<const C: usize, const W: usize>(
+    input: &[Sample<C>],
+    from: usize,
+    length: usize,
+    rows: usize,
+) -> [&[Row]; W] {
+    core::array::from_fn(|j| {
+        let v = input.get(from + j * length..).unwrap_or_default();
+        v.as_flattened().as_chunks::<4>().0.split_at(rows).0
+    })
+}
+
+/// The first sums of the segments in the lanes: `newest`, then the steps `older` of their windows
+/// (oldest first, `W C` floats each) from the end, in the order of [`begin`] and [`finish`].
+#[inline(always)]
+fn starts_in_lanes<S: SimdToken, T: Turn<S, W, R>, const W: usize, const R: usize>(
+    simd: S,
+    turn: T,
+    newest: T::V,
+    older: &[f32],
+    floats: usize,
+) -> T::V {
+    let zero = turn.load(simd, [0.0; 8].split_at(floats).0);
+    let mut acc = [zero; 8];
+    let [first, ..] = &mut acc;
+    *first = zero + newest;
+    let blocks = older.rchunks_exact(8 * floats);
+    let oldest = blocks.remainder();
+    for block in blocks {
+        for (a, x) in acc.iter_mut().zip(block.chunks_exact(floats)) {
+            *a = *a + turn.load(simd, x);
+        }
+    }
+    let rest = acc.iter_mut().rev().zip(oldest.rchunks_exact(floats));
+    for (a, x) in rest {
+        *a = *a + turn.load(simd, x);
+    }
+    let [a0, a7, a6, a5, a4, a3, a2, a1] = acc;
+    ((a0 + a4) + (a2 + a6)) + ((a1 + a5) + (a3 + a7))
+}
+
+/// Whole segments shorter than [`shortest_window`] from input `at` on, `W` of them at a time, whose
+/// starts are formed in the lanes too (K-moving_sum-9). `at` is a segment start whose window lies in
+/// the call. Returns the input behind the last block and `sum` or the last sum of the block.
+///
+/// Where `L` is no multiple of the steps of a row, the last row of a segment goes past its end: what
+/// it reads there is not used, and what it writes there is written over by the next segment, since
+/// the rows are written from the last to the first. The last segment writes past the block, so the
+/// block needs as many inputs behind it.
+#[inline(always)]
+fn blocks<S: SimdToken, T: Turn<S, W, R>, const C: usize, const W: usize, const R: usize>(
+    simd: S,
+    turn: T,
+    samples: Samples<'_, C>,
+    mut at: usize,
+    out: &mut Outputs<'_, C>,
+    mut sum: Sample<C>,
+) -> (usize, Sample<C>) {
+    let (input, length) = (samples.input, samples.hist.len());
+    let rows = length.div_ceil(R);
+    let (size, span) = (W * length, (W - 1) * length + rows * R);
+    // The floats of a step, of a row of the lanes and of a segment in the lanes.
+    let (step, row, segment) = (W * C, W * C * R, W * C * length);
+    if at + span > input.len() {
+        return (at, sum);
+    }
+    // Step `t`: the samples `t` of the segments of the last block, of which the last lane is the
+    // segment before the next one, and those one window before the segments in the lanes, whose
+    // sums take their places.
+    let (mut x, mut sums) = ([0.0f32; BLOCK], [0.0f32; BLOCK]);
+    let direct = out.decimation == 1;
+    let mut filled = false;
+    while at + span <= input.len() {
+        if !filled {
+            let [before] = segment_rows::<C, 1>(input, at - length, length, rows);
+            for (x, before) in x.chunks_exact_mut(row).zip(before) {
+                let steps = turn.steps(simd, [before; W]);
+                for (x, v) in x.chunks_exact_mut(step).zip(steps) {
+                    turn.store(v, x);
+                }
+            }
+        }
+        let now = segment_rows::<C, W>(input, at, length, rows);
+        let (x_rows, _) = x.split_at_mut(rows * row);
+        let (sums_rows, _) = sums.split_at_mut(rows * row);
+        let to = x_rows
+            .chunks_exact_mut(row)
+            .zip(sums_rows.chunks_exact_mut(row));
+        for (i, (x, old)) in to.enumerate() {
+            let now = turn.steps(simd, now.map(|v| v.get(i).unwrap_or(&[0.0; 4])));
+            let old = old.chunks_exact_mut(step);
+            for ((x, old), now) in x.chunks_exact_mut(step).zip(old).zip(now) {
+                turn.store(turn.next_lane(turn.load(simd, x), now), old);
+                turn.store(now, x);
+            }
+        }
+        let (newest, older) = x.split_at(segment).0.split_at(step);
+        let (first, old) = sums.split_at_mut(segment).0.split_at_mut(step);
+        let mut s = starts_in_lanes(simd, turn, turn.load(simd, newest), old, step);
+        turn.store(s, first);
+        for (x, old) in older.chunks_exact(step).zip(old.chunks_exact_mut(step)) {
+            s = (s + turn.load(simd, x)) - turn.load(simd, old);
+            turn.store(s, old);
+        }
+        let mut last = [[0.0f32; C]; W];
+        turn.store(s, last.as_flattened_mut());
+        sum = last.last().copied().unwrap_or(sum);
+        let to = if direct {
+            &mut *out.to
+        } else {
+            x.as_chunks_mut::<C>().0
+        };
+        let (sums, _) = sums.split_at(rows * row);
+        for (i, sums) in sums.chunks_exact(row).enumerate().rev() {
+            let mut to = to.get_mut(i * R..).unwrap_or_default();
+            let sums = core::array::from_fn(|t| {
+                turn.load(simd, sums.split_at(t * step).1.split_at(step).0)
+            });
+            for (j, row) in turn.rows(simd, sums).iter().enumerate() {
+                if j > 0 {
+                    to = to.split_at_mut(length).1;
+                }
+                if let Some(to) = to.as_flattened_mut().first_chunk_mut::<4>() {
+                    row.store_slice(to);
+                }
+            }
+        }
+        if direct {
+            out.take(size);
+        } else {
+            out.write(x.as_chunks::<C>().0.split_at(size).0);
+        }
+        filled = direct;
+        at += size;
+    }
+    (at, sum)
+}
+
 /// A call: the sums of `input` to `out`, one per `decimation` inputs, divided by `divisor` for the
-/// mean. Returns the last sum.
+/// mean. Returns the last sum. `SHORT`: the window is shorter than [`shortest_window`]; the two
+/// cases are functions of their own, since the stack of both together is beyond R061.
 #[inline(always)]
 pub(crate) fn whole_call<
     S: SimdToken,
@@ -622,6 +812,7 @@ pub(crate) fn whole_call<
     const W: usize,
     const R: usize,
     const K: usize,
+    const SHORT: bool,
 >(
     simd: S,
     turn: T,
@@ -649,6 +840,8 @@ pub(crate) fn whole_call<
     *sum = if position > 0 && input.len() <= hist.len() - position {
         let old = hist.get(position..).unwrap_or_default();
         recursion(*sum, input, old, &mut out)
+    } else if SHORT && hist.len() == 1 {
+        single(input, *sum, &mut out)
     } else {
         let mut pieces = Pieces::<C, K> {
             samples,
@@ -657,10 +850,18 @@ pub(crate) fn whole_call<
             starts: [[0.0; C]; K],
             ready: 0,
         };
-        if one || input.len() < SHORTEST_CALL || hist.len() < SHORTEST_WINDOW {
+        if one || SHORT || input.len() < SHORTEST_CALL {
             let mut last = *sum;
             while let Some(mut piece) = pieces.next(simd, &mut last) {
                 last = piece.rest(samples, last);
+                if SHORT && pieces.at >= hist.len() {
+                    let at = pieces.at;
+                    (pieces.at, last) = blocks(simd, turn, samples, at, &mut pieces.out, last);
+                    if pieces.at > at {
+                        // Those of segments that are done.
+                        pieces.ready = 0;
+                    }
+                }
             }
             last
         } else {
@@ -715,29 +916,39 @@ const fn starts_at_once(most: usize) -> usize {
 
 /// `f32` at the level of `simd`.
 #[inline(always)]
-fn call_f32<S: SimdToken>(simd: S, call: Call<'_, 1>) {
+fn call_f32<S: SimdToken, const SHORT: bool>(simd: S, call: Call<'_, 1>) {
     #[cfg(target_arch = "x86_64")]
     if let Some(t) = simd.level().as_avx2() {
-        return crate::x86::moving_sum::call_f32(t, call);
+        return if SHORT {
+            crate::x86::moving_sum::call_short_f32(t, call)
+        } else {
+            crate::x86::moving_sum::call_f32(t, call)
+        };
     }
-    whole_call::<_, _, 1, 4, 4, { starts_at_once(4) }>(simd, Zips, call);
+    whole_call::<_, _, 1, 4, 4, { starts_at_once(4) }, SHORT>(simd, Zips, call);
 }
 
 /// `C32` at the level of `simd`.
 #[inline(always)]
-fn call_c32<S: SimdToken>(simd: S, call: Call<'_, 2>) {
+fn call_c32<S: SimdToken, const SHORT: bool>(simd: S, call: Call<'_, 2>) {
     #[cfg(target_arch = "x86_64")]
     if let Some(t) = simd.level().as_avx2() {
-        return crate::x86::moving_sum::call_c32(t, call);
+        return if SHORT {
+            crate::x86::moving_sum::call_short_c32(t, call)
+        } else {
+            crate::x86::moving_sum::call_c32(t, call)
+        };
     }
-    whole_call::<_, _, 2, 4, 2, { starts_at_once(2) }>(simd, Zips, call);
+    whole_call::<_, _, 2, 4, 2, { starts_at_once(2) }, SHORT>(simd, Zips, call);
 }
 
-dispatch_fn!(fn run_f32(call: Call<'_, 1>) => call_f32);
-dispatch_fn!(fn run_c32(call: Call<'_, 2>) => call_c32);
+dispatch_fn!(fn run_f32(call: Call<'_, 1>) => call_f32::<_, false>);
+dispatch_fn!(fn run_short_f32(call: Call<'_, 1>) => call_f32::<_, true>);
+dispatch_fn!(fn run_c32(call: Call<'_, 2>) => call_c32::<_, false>);
+dispatch_fn!(fn run_short_c32(call: Call<'_, 2>) => call_c32::<_, true>);
 
 macro_rules! impl_moving_sum {
-    ($t:ty, $run:ident) => {
+    ($t:ty, $parts:literal, $run:ident, $short:ident) => {
         impl MovingSum<$t> for Simd {
             fn moving_sum<S: AsRef<[$t]> + AsMut<[$t]>>(
                 &self,
@@ -756,7 +967,12 @@ macro_rules! impl_moving_sum {
                 let p = state.parts_mut();
                 let length = p.hist.len();
                 let position = *p.position;
-                $run(Call {
+                let run = if length < shortest_window($parts) {
+                    $short
+                } else {
+                    $run
+                };
+                run(Call {
                     samples: Samples {
                         hist: bytemuck::cast_slice(p.hist),
                         position,
@@ -795,5 +1011,5 @@ macro_rules! impl_moving_sum {
         }
     };
 }
-impl_moving_sum!(f32, run_f32);
-impl_moving_sum!(C32, run_c32);
+impl_moving_sum!(f32, 1, run_f32, run_short_f32);
+impl_moving_sum!(C32, 2, run_c32, run_short_c32);

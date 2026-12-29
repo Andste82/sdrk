@@ -790,7 +790,8 @@ impl<S: Storage> Block for SymbolMapBlock<S> {
         self.config.min_input()
     }
 
-    /// With `planar` the symbol of the bit.
+    /// With `planar` the symbol of the bit; the symbols stay evenly spaced over the bits of their
+    /// block (B-symbol_map-7).
     fn map_index(&self, rel_in: u64) -> u64 {
         match self.config.planar() {
             Some(block) => {
@@ -799,12 +800,5 @@ impl<S: Storage> Block for SymbolMapBlock<S> {
             }
             None => rel_in.div_ceil((self.bits as u64).max(1)),
         }
-    }
-
-    /// With `planar` the first bit of the symbol, that of its real part.
-    fn input_position(&self, rel_out: u64) -> Option<Delay> {
-        let block = self.config.planar()? as u64;
-        let first = rel_out.checked_div(block)?.checked_mul(2 * block)?;
-        Delay::new(first.checked_add(rel_out % block)?, 1).ok()
     }
 }

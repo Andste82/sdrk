@@ -39,6 +39,7 @@ use cref_sys::cmsis_dsp::{
     CmsisFirInterpolateQ15, CmsisFirQ15,
 };
 use sdrk_core::Reference;
+use sdrk_kernels::kernels::decim::work_len;
 use sdrk_kernels::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -240,14 +241,14 @@ pub(crate) trait FamSample: Copy + Default + 'static {
 pub(crate) enum CxState<T: sdrk_kernels::ComplexSample> {
     Fir(FirState<T, Vec<T::Real>, Vec<T>>),
     Decimate(FirDecimState<T, Vec<T::Real>, Vec<T>>),
-    Interpolate(FirInterpState<T, Vec<T::Real>, Vec<T>>),
-    Resample(ResampleState<T, Vec<T::Real>, Vec<T>>),
+    Interpolate(FirInterpState<T, Vec<T::Real>, Vec<T>, Vec<T::Real>>),
+    Resample(ResampleState<T, Vec<T::Real>, Vec<T>, Vec<T::Real>>),
 }
 
 /// Our real states (the real kernels have no `fir` and `fir_decimate`).
 pub(crate) enum RealState<T: sdrk_core::RealSample> {
-    Interpolate(FirInterpRealState<T, Vec<T>, Vec<T>>),
-    Resample(ResampleRealState<T, Vec<T>, Vec<T>>),
+    Interpolate(FirInterpRealState<T, Vec<T>, Vec<T>, Vec<T>>),
+    Resample(ResampleRealState<T, Vec<T>, Vec<T>, Vec<T>>),
 }
 
 macro_rules! complex_sample {
@@ -276,16 +277,19 @@ macro_rules! complex_sample {
                 let n = taps.len();
                 let t = taps.to_vec();
                 let z = <$t>::default();
+                let work_1 = vec![<$tap>::default(); work_len::<$t>(t.len(), up)];
+                let work = vec![<$tap>::default(); work_len::<$t>(t.len(), up)];
                 match mode {
                     Mode::Fir => CxState::Fir(FirState::new(t, vec![z; n - 1]).expect("taps")),
                     Mode::Decimate => CxState::Decimate(
                         FirDecimState::new(t, vec![z; n - 1], down).expect("taps"),
                     ),
                     Mode::Interpolate | Mode::InterpolateShort => CxState::Interpolate(
-                        FirInterpState::new(t, vec![z; n.div_ceil(up)], up).expect("taps"),
+                        FirInterpState::new(t, vec![z; n.div_ceil(up)], work, up).expect("taps"),
                     ),
                     Mode::Resample => CxState::Resample(
-                        ResampleState::new(t, vec![z; n.div_ceil(up)], up, down).expect("taps"),
+                        ResampleState::new(t, vec![z; n.div_ceil(up)], work_1, up, down)
+                            .expect("taps"),
                     ),
                 }
             }
@@ -313,7 +317,14 @@ macro_rules! complex_sample {
 
             fn reference(taps: &[$tap], up: usize, down: usize, input: &[$t], n: usize) -> Vec<$t> {
                 let hist = vec![<$t>::default(); taps.len().div_ceil(up)];
-                let mut s = ResampleState::new(taps.to_vec(), hist, up, down).expect("taps");
+                let mut s = ResampleState::new(
+                    taps.to_vec(),
+                    hist,
+                    vec![<$tap>::default(); work_len::<$t>(taps.len(), up)],
+                    up,
+                    down,
+                )
+                .expect("taps");
                 let mut want = vec![<$t>::default(); n];
                 let p = Reference
                     .resample(&mut s, input, &mut want)
@@ -401,10 +412,23 @@ macro_rules! real_sample {
                 let hist = vec![<$t>::default(); taps.len().div_ceil(up)];
                 match mode {
                     Mode::Interpolate | Mode::InterpolateShort => RealState::Interpolate(
-                        FirInterpRealState::new(taps.to_vec(), hist, up).expect("taps"),
+                        FirInterpRealState::new(
+                            taps.to_vec(),
+                            hist,
+                            vec![<$t>::default(); work_len::<$t>(taps.len(), up)],
+                            up,
+                        )
+                        .expect("taps"),
                     ),
                     Mode::Resample => RealState::Resample(
-                        ResampleRealState::new(taps.to_vec(), hist, up, down).expect("taps"),
+                        ResampleRealState::new(
+                            taps.to_vec(),
+                            hist,
+                            vec![<$t>::default(); work_len::<$t>(taps.len(), up)],
+                            up,
+                            down,
+                        )
+                        .expect("taps"),
                     ),
                     other => unreachable!("no real {other:?}"),
                 }
@@ -429,7 +453,14 @@ macro_rules! real_sample {
 
             fn reference(taps: &[$t], up: usize, down: usize, input: &[$t], n: usize) -> Vec<$t> {
                 let hist = vec![<$t>::default(); taps.len().div_ceil(up)];
-                let mut s = ResampleRealState::new(taps.to_vec(), hist, up, down).expect("taps");
+                let mut s = ResampleRealState::new(
+                    taps.to_vec(),
+                    hist,
+                    vec![<$t>::default(); work_len::<$t>(taps.len(), up)],
+                    up,
+                    down,
+                )
+                .expect("taps");
                 let mut want = vec![<$t>::default(); n];
                 let p = Reference
                     .resample_real(&mut s, input, &mut want)
@@ -1053,8 +1084,8 @@ pub(crate) struct PolyK {
 
 /// The state of a [`PolyK`]: the interpolator for `down = 1`, else the resampler.
 enum PolyState {
-    Interpolate(FirInterpState<C32, Vec<f32>, Vec<C32>>),
-    Resample(ResampleState<C32, Vec<f32>, Vec<C32>>),
+    Interpolate(FirInterpState<C32, Vec<f32>, Vec<C32>, Vec<f32>>),
+    Resample(ResampleState<C32, Vec<f32>, Vec<C32>, Vec<f32>>),
 }
 
 impl PolyK {
@@ -1088,15 +1119,20 @@ impl PolyK {
 
     fn state(taps: &[f32], up: usize, down: usize) -> PolyState {
         if down == 1 {
-            let state = FirInterpState::new(taps.to_vec(), Self::history(taps, up), up);
+            let state = FirInterpState::new(taps.to_vec(), Self::history(taps, up), Vec::new(), up);
             PolyState::Interpolate(state.expect("taps"))
         } else {
             PolyState::Resample(Self::resampler(taps, up, down))
         }
     }
 
-    fn resampler(taps: &[f32], up: usize, down: usize) -> ResampleState<C32, Vec<f32>, Vec<C32>> {
-        ResampleState::new(taps.to_vec(), Self::history(taps, up), up, down).expect("taps")
+    fn resampler(
+        taps: &[f32],
+        up: usize,
+        down: usize,
+    ) -> ResampleState<C32, Vec<f32>, Vec<C32>, Vec<f32>> {
+        ResampleState::new(taps.to_vec(), Self::history(taps, up), Vec::new(), up, down)
+            .expect("taps")
     }
 
     /// The empty history of a polyphase filter: one sample per tap of the longest branch.
@@ -1112,7 +1148,7 @@ impl PolyK {
 #[inline(never)]
 fn resample<T: ComplexSample, B: Resample<T>>(
     backend: &B,
-    state: &mut ResampleState<T, Vec<T::Real>, Vec<T>>,
+    state: &mut ResampleState<T, Vec<T::Real>, Vec<T>, Vec<T::Real>>,
     input: &[T],
     out: &mut [T],
 ) {
@@ -1122,7 +1158,7 @@ fn resample<T: ComplexSample, B: Resample<T>>(
 #[inline(never)]
 fn fir_interpolate<T: ComplexSample, B: FirInterpolate<T>>(
     backend: &B,
-    state: &mut FirInterpState<T, Vec<T::Real>, Vec<T>>,
+    state: &mut FirInterpState<T, Vec<T::Real>, Vec<T>, Vec<T::Real>>,
     input: &[T],
     out: &mut [T],
 ) {
@@ -1320,8 +1356,8 @@ pub(crate) struct PolyRealK<T: RealNoise> {
 
 /// The state of a [`PolyRealK`]: the interpolator for `down = 1`, else the resampler.
 enum PolyRealState<T: RealNoise> {
-    Interpolate(FirInterpRealState<T, Vec<T>, Vec<T>>),
-    Resample(ResampleRealState<T, Vec<T>, Vec<T>>),
+    Interpolate(FirInterpRealState<T, Vec<T>, Vec<T>, Vec<T>>),
+    Resample(ResampleRealState<T, Vec<T>, Vec<T>, Vec<T>>),
 }
 
 impl<T: RealNoise> PolyRealK<T> {
@@ -1358,16 +1394,32 @@ impl<T: RealNoise> PolyRealK<T> {
     fn state(taps: &[T], up: usize, down: usize) -> PolyRealState<T> {
         let hist = vec![T::default(); taps.len().div_ceil(up)];
         if down == 1 {
-            let state = FirInterpRealState::new(taps.to_vec(), hist, up);
+            let state = FirInterpRealState::new(
+                taps.to_vec(),
+                hist,
+                vec![T::default(); work_len::<T>(taps.len(), up)],
+                up,
+            );
             PolyRealState::Interpolate(state.expect("taps"))
         } else {
             PolyRealState::Resample(Self::resampler(taps, up, down))
         }
     }
 
-    fn resampler(taps: &[T], up: usize, down: usize) -> ResampleRealState<T, Vec<T>, Vec<T>> {
+    fn resampler(
+        taps: &[T],
+        up: usize,
+        down: usize,
+    ) -> ResampleRealState<T, Vec<T>, Vec<T>, Vec<T>> {
         let hist = vec![T::default(); taps.len().div_ceil(up)];
-        ResampleRealState::new(taps.to_vec(), hist, up, down).expect("taps")
+        ResampleRealState::new(
+            taps.to_vec(),
+            hist,
+            vec![T::default(); work_len::<T>(taps.len(), up)],
+            up,
+            down,
+        )
+        .expect("taps")
     }
 
     fn branch(&self) -> usize {
@@ -1378,7 +1430,7 @@ impl<T: RealNoise> PolyRealK<T> {
 #[inline(never)]
 fn resample_real<T: sdrk_core::RealSample, B: ResampleReal<T>>(
     backend: &B,
-    state: &mut ResampleRealState<T, Vec<T>, Vec<T>>,
+    state: &mut ResampleRealState<T, Vec<T>, Vec<T>, Vec<T>>,
     input: &[T],
     out: &mut [T],
 ) {
@@ -1388,7 +1440,7 @@ fn resample_real<T: sdrk_core::RealSample, B: ResampleReal<T>>(
 #[inline(never)]
 fn fir_interpolate_real<T: sdrk_core::RealSample, B: FirInterpolateReal<T>>(
     backend: &B,
-    state: &mut FirInterpRealState<T, Vec<T>, Vec<T>>,
+    state: &mut FirInterpRealState<T, Vec<T>, Vec<T>, Vec<T>>,
     input: &[T],
     out: &mut [T],
 ) {

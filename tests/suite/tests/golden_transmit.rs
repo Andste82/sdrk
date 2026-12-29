@@ -16,6 +16,7 @@
 )]
 
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::interp::{
     FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
 };
@@ -319,17 +320,19 @@ fn fir_interpolate_golden() {
         match (case.array("input").unwrap(), case.array("taps").unwrap()) {
             (Array::CF32(x), Array::F32(h)) => {
                 let new = || {
-                    FirInterpState::<C32, _, _>::new(
+                    FirInterpState::<C32, _, _, _>::new(
                         h.clone(),
                         vec![C32::ZERO; h.len().div_ceil(l)],
+                        [0.0f32; 0],
                         l,
                     )
                     .unwrap()
                 };
-                let mut step =
-                    |s: &mut FirInterpState<C32, Vec<f32>, Vec<C32>>, i: &[C32], o: &mut [C32]| {
-                        FirInterpolate::<C32>::fir_interpolate(&Sdrk, s, i, o).unwrap()
-                    };
+                let mut step = |s: &mut FirInterpState<C32, Vec<f32>, Vec<C32>, [f32; 0]>,
+                                i: &[C32],
+                                o: &mut [C32]| {
+                    FirInterpolate::<C32>::fir_interpolate(&Sdrk, s, i, o).unwrap()
+                };
                 let whole = run_whole(&mut new(), x, want.len() + 3, &mut step);
                 let chunked = run_chunked(&mut new(), x, plan, &mut step);
                 check_both(&case, want, &whole, &chunked);
@@ -337,14 +340,15 @@ fn fir_interpolate_golden() {
             (Array::CI16(x), Array::I16(_)) => {
                 let h = case.array("taps").unwrap().as_q15().unwrap();
                 let new = || {
-                    FirInterpState::<CQ15, _, _>::new(
+                    FirInterpState::<CQ15, _, _, _>::new(
                         h.clone(),
                         vec![CQ15::ZERO; h.len().div_ceil(l)],
+                        vec![Q15(0); work_len::<CQ15>(h.len(), l)],
                         l,
                     )
                     .unwrap()
                 };
-                let mut step = |s: &mut FirInterpState<CQ15, Vec<Q15>, Vec<CQ15>>,
+                let mut step = |s: &mut FirInterpState<CQ15, Vec<Q15>, Vec<CQ15>, Vec<Q15>>,
                                 i: &[CQ15],
                                 o: &mut [CQ15]| {
                     FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, s, i, o).unwrap()
@@ -373,14 +377,15 @@ fn fir_interpolate_real_golden() {
         match (case.array("input").unwrap(), case.array("taps").unwrap()) {
             (Array::F32(x), Array::F32(h)) => {
                 let new = || {
-                    FirInterpRealState::<f32, _, _>::new(
+                    FirInterpRealState::<f32, _, _, _>::new(
                         h.clone(),
                         vec![0f32; h.len().div_ceil(l)],
+                        [0.0f32; 0],
                         l,
                     )
                     .unwrap()
                 };
-                let mut step = |s: &mut FirInterpRealState<f32, Vec<f32>, Vec<f32>>,
+                let mut step = |s: &mut FirInterpRealState<f32, Vec<f32>, Vec<f32>, [f32; 0]>,
                                 i: &[f32],
                                 o: &mut [f32]| {
                     FirInterpolateReal::<f32>::fir_interpolate_real(&Sdrk, s, i, o).unwrap()
@@ -393,14 +398,15 @@ fn fir_interpolate_real_golden() {
                 let x: Vec<Q15> = x.iter().map(|&r| Q15(r)).collect();
                 let h = case.array("taps").unwrap().as_q15().unwrap();
                 let new = || {
-                    FirInterpRealState::<Q15, _, _>::new(
+                    FirInterpRealState::<Q15, _, _, _>::new(
                         h.clone(),
                         vec![Q15(0); h.len().div_ceil(l)],
+                        vec![Q15(0); work_len::<Q15>(h.len(), l)],
                         l,
                     )
                     .unwrap()
                 };
-                let mut step = |s: &mut FirInterpRealState<Q15, Vec<Q15>, Vec<Q15>>,
+                let mut step = |s: &mut FirInterpRealState<Q15, Vec<Q15>, Vec<Q15>, Vec<Q15>>,
                                 i: &[Q15],
                                 o: &mut [Q15]| {
                     FirInterpolateReal::<Q15>::fir_interpolate_real(&Sdrk, s, i, o).unwrap()

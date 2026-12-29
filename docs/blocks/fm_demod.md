@@ -4,7 +4,7 @@
 
 - The fused kernel `fm_demod` (`quad_demod`, then `deemphasis` with `DeemphasisState::new(deemphasis_us * 1e-6, fs)`), then `resample_real` with L = 1 and M = `audio_decimation`. `deemphasis_us = 0` calls `quad_demod` alone; with `audio_decimation` 1 there is no audio filter and `audio_cutoff_hz` is ignored.
 - The discriminator gain is `fs / (2 pi deviation_hz)` for `C32` and raw 32767 for `CQ15`.
-- The audio low-pass is designed at the input rate: cutoff `audio_cutoff_hz`, transition `audio_cutoff_hz / 4`, 60 dB, at most 1023 taps.
+- The audio low-pass is designed at the input rate: cutoff `audio_cutoff_hz`, transition `audio_cutoff_hz / 4`, 60 dB, at most 1023 taps. The storage plan holds the work storage of `resample_real` too (`work_len(taps, 1)` taps, K-resample-8; none for `f32`).
 
 ## Decisions
 

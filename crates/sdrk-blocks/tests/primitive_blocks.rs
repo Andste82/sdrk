@@ -34,6 +34,7 @@ use sdrk_blocks::{
     InterpolateRealBlock, MagBlock, MagConfig, ParamValue, QuadDemodBlock, QuadDemodConfig,
     RotateBlock, RotateConfig,
 };
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{Deemphasis, DeemphasisState, QuadDemod, QuadDemodState};
 use sdrk_core::kernels::interp::{
@@ -302,7 +303,8 @@ where
     let input = real_signal::<R>(4000, seed, 0.01);
     let taps = taps_for::<R>(&cfg.design_spec(r), 240_000.0, 1.0);
     let hist = vec![R::ZERO; taps.len()];
-    let mut state = ResampleRealState::<R, _, _>::new(taps, hist, 1, 5).unwrap();
+    let work = vec![R::default(); work_len::<R>(taps.len(), 1)];
+    let mut state = ResampleRealState::<R, _, _, _>::new(taps, hist, work, 1, 5).unwrap();
     let mut want = vec![R::ZERO; input.len() / 5 + 2];
     let p = <Sdrk as ResampleReal<R>>::resample_real(&Sdrk, &mut state, &input, &mut want).unwrap();
     want.truncate(p.produced);
@@ -338,7 +340,8 @@ where
     let input = signal::<T>(1000, seed, 0.02);
     let taps = taps_for::<T>(&cfg.design_spec(r), 96_000.0, 4.0);
     let hist = vec![T::ZERO; taps.len().div_ceil(4)];
-    let mut state = FirInterpState::<T, _, _>::new(taps, hist, 4).unwrap();
+    let work = vec![T::Real::default(); work_len::<T>(taps.len(), 4)];
+    let mut state = FirInterpState::<T, _, _, _>::new(taps, hist, work, 4).unwrap();
     let mut want = vec![T::ZERO; input.len() * 4];
     let p =
         <Sdrk as FirInterpolate<T>>::fir_interpolate(&Sdrk, &mut state, &input, &mut want).unwrap();
@@ -366,7 +369,8 @@ where
     let input = real_signal::<R>(1000, seed, 0.02);
     let taps = taps_for::<R>(&cfg.design_spec(r), 96_000.0, 4.0);
     let hist = vec![R::ZERO; taps.len().div_ceil(4)];
-    let mut state = FirInterpRealState::<R, _, _>::new(taps, hist, 4).unwrap();
+    let work = vec![R::default(); work_len::<R>(taps.len(), 4)];
+    let mut state = FirInterpRealState::<R, _, _, _>::new(taps, hist, work, 4).unwrap();
     let mut want = vec![R::ZERO; input.len() * 4];
     let p =
         <Sdrk as FirInterpolateReal<R>>::fir_interpolate_real(&Sdrk, &mut state, &input, &mut want)

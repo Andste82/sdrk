@@ -21,6 +21,8 @@
 
 use core::f32::consts::PI as PI32;
 
+use sdrk_core::kernels::decim::work_len;
+
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -298,7 +300,8 @@ fn fir_decimate_progress_stops_at_the_right_sample_and_resubmission_matches() {
 #[test]
 fn resample_state_validation_and_timing() {
     // History length is ceil(N / L).
-    let st = ResampleState::<C32, _, _>::new([0.1f32; 10], [C32::ZERO; 4], 3, 2).unwrap();
+    let st = ResampleState::<C32, _, _, _>::new([0.1f32; 10], [C32::ZERO; 4], [0.0f32; 0], 3, 2)
+        .unwrap();
     assert_eq!((st.up(), st.down()), (3, 2));
     assert_eq!(st.history().len(), 4);
     assert_eq!(st.taps().len(), 10);
@@ -306,21 +309,33 @@ fn resample_state_validation_and_timing() {
     assert_eq!(st.ratio(), Ratio::new(3, 2).unwrap());
     assert_eq!(st.group_delay(), Delay::new(9, 6).unwrap());
     assert_eq!(
-        ResampleState::<C32, _, _>::new([0.1f32; 10], [C32::ZERO; 3], 3, 2).unwrap_err(),
+        ResampleState::<C32, _, _, _>::new([0.1f32; 10], [C32::ZERO; 3], [0.0f32; 0], 3, 2)
+            .unwrap_err(),
         Error::LengthMismatch {
             expected: 4,
             got: 3
         }
     );
     for bad in [
-        ResampleState::<C32, _, _>::new([0.1f32; 10], [C32::ZERO; 4], 0, 2).map(|_| ()),
-        ResampleState::<C32, _, _>::new([0.1f32; 10], [C32::ZERO; 4], 3, 0).map(|_| ()),
-        ResampleState::<C32, _, _>::new([0.1f32; 0], [C32::ZERO; 0], 1, 1).map(|_| ()),
-        ResampleState::<C32, _, _>::new([0.1f32; 1], [C32::ZERO; 1], usize::MAX, 1).map(|_| ()),
+        ResampleState::<C32, _, _, _>::new([0.1f32; 10], [C32::ZERO; 4], [0.0f32; 0], 0, 2)
+            .map(|_| ()),
+        ResampleState::<C32, _, _, _>::new([0.1f32; 10], [C32::ZERO; 4], [0.0f32; 0], 3, 0)
+            .map(|_| ()),
+        ResampleState::<C32, _, _, _>::new([0.1f32; 0], [C32::ZERO; 0], [0.0f32; 0], 1, 1)
+            .map(|_| ()),
+        ResampleState::<C32, _, _, _>::new([0.1f32; 1], [C32::ZERO; 1], [0.0f32; 0], usize::MAX, 1)
+            .map(|_| ()),
     ] {
         assert!(matches!(bad.unwrap_err(), Error::InvalidParameter(_)));
     }
-    let real = ResampleRealState::<Q15, _, _>::new([Q15(1); 7], [Q15(0); 4], 2, 5).unwrap();
+    let real = ResampleRealState::<Q15, _, _, _>::new(
+        [Q15(1); 7],
+        [Q15(0); 4],
+        vec![Q15(0); work_len::<Q15>(7, 2)],
+        2,
+        5,
+    )
+    .unwrap();
     assert_eq!(real.ratio(), Ratio::new(2, 5).unwrap());
     assert_eq!(real.group_delay(), Delay::new(6, 4).unwrap());
     assert_eq!(real.ratio_kind(), RatioKind::Constant);
@@ -339,9 +354,10 @@ fn resample_output_count_follows_the_formula() {
     ] {
         for n in [1usize, 2, 7, 50, 161] {
             let taps = vec![0.01f32; 12];
-            let mut st = ResampleState::<C32, _, _>::new(
+            let mut st = ResampleState::<C32, _, _, _>::new(
                 taps,
                 vec![C32::ZERO; 12usize.div_ceil(up)],
+                [0.0f32; 0],
                 up,
                 down,
             )
@@ -354,7 +370,8 @@ fn resample_output_count_follows_the_formula() {
         }
     }
     // The worked example of the specification: L = 3, M = 2, one input sample gives two outputs.
-    let mut st = ResampleState::<C32, _, _>::new([1.0f32; 3], [C32::ZERO; 1], 3, 2).unwrap();
+    let mut st =
+        ResampleState::<C32, _, _, _>::new([1.0f32; 3], [C32::ZERO; 1], [0.0f32; 0], 3, 2).unwrap();
     let mut y = [C32::ZERO; 4];
     let p = Scalar
         .resample(&mut st, &[C32::new(1.0, 0.0)], &mut y)
@@ -365,7 +382,14 @@ fn resample_output_count_follows_the_formula() {
 #[test]
 fn resample_zero_order_hold_and_decimation_by_value() {
     // Upsampling by 3 with three taps of 1 repeats every sample three times.
-    let mut st = ResampleState::<CQ15, _, _>::new([Q15(32767); 3], [CQ15::ZERO; 1], 3, 1).unwrap();
+    let mut st = ResampleState::<CQ15, _, _, _>::new(
+        [Q15(32767); 3],
+        [CQ15::ZERO; 1],
+        vec![Q15(0); work_len::<CQ15>(3, 3)],
+        3,
+        1,
+    )
+    .unwrap();
     let x = [q(1000, -1000), q(2000, -2000)];
     let mut y = [CQ15::ZERO; 8];
     let p = Scalar.resample(&mut st, &x, &mut y).unwrap();
@@ -387,7 +411,8 @@ fn resample_zero_order_hold_and_decimation_by_value() {
         ]
     );
     // A single unit tap with M = 3 keeps every third sample.
-    let mut st = ResampleRealState::<f32, _, _>::new([1.0f32], [0.0f32; 1], 1, 3).unwrap();
+    let mut st =
+        ResampleRealState::<f32, _, _, _>::new([1.0f32], [0.0f32; 1], [0.0f32; 0], 1, 3).unwrap();
     let x: Vec<f32> = (0..10).map(|v| v as f32).collect();
     let mut y = [0.0f32; 10];
     let p = Scalar.resample_real(&mut st, &x, &mut y).unwrap();
@@ -400,7 +425,8 @@ fn resample_with_l_and_m_one_equals_fir() {
     let x = random_c32(200, 9);
     let taps = taps_f32(17, 10);
     let mut fir = FirState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; 16]).unwrap();
-    let mut rs = ResampleState::<C32, _, _>::new(taps, vec![C32::ZERO; 17], 1, 1).unwrap();
+    let mut rs =
+        ResampleState::<C32, _, _, _>::new(taps, vec![C32::ZERO; 17], [0.0f32; 0], 1, 1).unwrap();
     let (mut a, mut b) = (vec![C32::ZERO; 200], vec![C32::ZERO; 200]);
     Scalar.fir(&mut fir, &x, &mut a).unwrap();
     let p = Scalar.resample(&mut rs, &x, &mut b).unwrap();
@@ -413,7 +439,9 @@ fn resample_with_l_and_m_one_equals_fir() {
     let x = random_cq15(200, 11);
     let taps = taps_q15(17, 12);
     let mut fir = FirState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::ZERO; 16]).unwrap();
-    let mut rs = ResampleState::<CQ15, _, _>::new(taps, vec![CQ15::ZERO; 17], 1, 1).unwrap();
+    let work = vec![Q15(0); work_len::<CQ15>(taps.len(), 1)];
+    let mut rs =
+        ResampleState::<CQ15, _, _, _>::new(taps, vec![CQ15::ZERO; 17], work, 1, 1).unwrap();
     let (mut a, mut b) = (vec![CQ15::ZERO; 200], vec![CQ15::ZERO; 200]);
     Scalar.fir(&mut fir, &x, &mut a).unwrap();
     Scalar.resample(&mut rs, &x, &mut b).unwrap();
@@ -422,7 +450,9 @@ fn resample_with_l_and_m_one_equals_fir() {
     // The real variant is the same filter on the real axis.
     let x = random_f32(100, 13);
     let taps = taps_f32(9, 14);
-    let mut rs = ResampleRealState::<f32, _, _>::new(taps.clone(), vec![0.0f32; 9], 1, 1).unwrap();
+    let mut rs =
+        ResampleRealState::<f32, _, _, _>::new(taps.clone(), vec![0.0f32; 9], [0.0f32; 0], 1, 1)
+            .unwrap();
     let mut y = vec![0.0f32; 100];
     Scalar.resample_real(&mut rs, &x, &mut y).unwrap();
     let cx: Vec<C32> = x.iter().map(|&v| C32::new(v, 0.0)).collect();
@@ -442,7 +472,14 @@ fn resample_progress_stops_at_the_right_sample_and_resubmission_matches() {
         let taps = taps_f32(24, 15);
         let hist = taps.len().div_ceil(up);
         let new = || {
-            ResampleState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; hist], up, down).unwrap()
+            ResampleState::<C32, _, _, _>::new(
+                taps.clone(),
+                vec![C32::ZERO; hist],
+                [0.0f32; 0],
+                up,
+                down,
+            )
+            .unwrap()
         };
         let x = random_c32(97, 16);
         let mut whole = vec![C32::ZERO; 97 * up + 4];
@@ -473,7 +510,8 @@ fn resample_progress_stops_at_the_right_sample_and_resubmission_matches() {
     }
     // One output of room for the 3/2 resampler: input 0 gives outputs 0 and 1, so the
     // second output stays pending until the next call.
-    let mut st = ResampleState::<C32, _, _>::new([1.0f32; 3], [C32::ZERO; 1], 3, 2).unwrap();
+    let mut st =
+        ResampleState::<C32, _, _, _>::new([1.0f32; 3], [C32::ZERO; 1], [0.0f32; 0], 3, 2).unwrap();
     let x = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
     let mut one = [C32::ZERO; 1];
     let p = Scalar.resample(&mut st, &x, &mut one).unwrap();
@@ -489,7 +527,9 @@ fn resample_progress_stops_at_the_right_sample_and_resubmission_matches() {
 #[test]
 fn resample_reset_restarts_everything() {
     let taps = taps_q15(10, 17);
-    let mut st = ResampleState::<CQ15, _, _>::new(taps, vec![CQ15::ZERO; 4], 3, 2).unwrap();
+    let work = vec![Q15(0); work_len::<CQ15>(taps.len(), 3)];
+    let mut st =
+        ResampleState::<CQ15, _, _, _>::new(taps, vec![CQ15::ZERO; 4], work, 3, 2).unwrap();
     let x = random_cq15(40, 18);
     let mut y = vec![CQ15::ZERO; 130];
     let a = Scalar.resample(&mut st, &x, &mut y).unwrap();
@@ -1047,10 +1087,10 @@ fn public_types_are_send_and_sync() {
     assert_send::<FirDecimState<C32, Vec<f32>, Vec<C32>>>();
     assert_sync::<FirDecimState<CQ15, [Q15; 4], [CQ15; 3]>>();
     assert_send::<FirDecimState<CQ15, &'static [Q15], &'static mut [CQ15]>>();
-    assert_send::<ResampleState<C32, Vec<f32>, Vec<C32>>>();
-    assert_sync::<ResampleState<CQ15, [Q15; 4], [CQ15; 2]>>();
-    assert_send::<ResampleRealState<f32, Vec<f32>, Vec<f32>>>();
-    assert_sync::<ResampleRealState<Q15, [Q15; 4], [Q15; 2]>>();
+    assert_send::<ResampleState<C32, Vec<f32>, Vec<C32>, [f32; 0]>>();
+    assert_sync::<ResampleState<CQ15, [Q15; 4], [CQ15; 2], Vec<Q15>>>();
+    assert_send::<ResampleRealState<f32, Vec<f32>, Vec<f32>, [f32; 0]>>();
+    assert_sync::<ResampleRealState<Q15, [Q15; 4], [Q15; 2], Vec<Q15>>>();
     assert_send::<QuadDemodState<C32>>();
     assert_sync::<QuadDemodState<CQ15>>();
     assert_send::<DeemphasisState<f32>>();
@@ -1087,9 +1127,14 @@ mod against_the_reference {
             let taps = taps_q15(30, 30);
             let x = random_cq15(150, 31);
             let hist = 30usize.div_ceil(up);
-            let mut a =
-                ResampleState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::ZERO; hist], up, down)
-                    .unwrap();
+            let mut a = ResampleState::<CQ15, _, _, _>::new(
+                taps.clone(),
+                vec![CQ15::ZERO; hist],
+                vec![Q15(0); work_len::<CQ15>(taps.len(), up)],
+                up,
+                down,
+            )
+            .unwrap();
             let mut b = a.clone();
             let (mut ya, mut yb) = (
                 vec![CQ15::ZERO; 150 * up + 2],
@@ -1116,7 +1161,9 @@ mod against_the_reference {
         // Real Q15 resampling.
         let taps = taps_q15(20, 34);
         let x = random_q15(120, 35);
-        let mut a = ResampleRealState::<Q15, _, _>::new(taps, vec![Q15(0); 7], 3, 4).unwrap();
+        let work = vec![Q15(0); work_len::<Q15>(taps.len(), 3)];
+        let mut a =
+            ResampleRealState::<Q15, _, _, _>::new(taps, vec![Q15(0); 7], work, 3, 4).unwrap();
         let mut b = a.clone();
         let (mut ya, mut yb) = (vec![Q15(0); 130], vec![Q15(0); 130]);
         let pa = Scalar.resample_real(&mut a, &x, &mut ya).unwrap();
@@ -1134,7 +1181,9 @@ mod against_the_reference {
         Scalar.fir_decimate(&mut a, &x, &mut ya).unwrap();
         Reference.fir_decimate(&mut b, &x, &mut yb).unwrap();
         assert!(snr_db(&flat(&yb), &flat(&ya)) > 110.0);
-        let mut a = ResampleState::<C32, _, _>::new(taps, vec![C32::ZERO; 21], 3, 2).unwrap();
+        let mut a =
+            ResampleState::<C32, _, _, _>::new(taps, vec![C32::ZERO; 21], [0.0f32; 0], 3, 2)
+                .unwrap();
         let mut b = a.clone();
         let (mut ya, mut yb) = (vec![C32::ZERO; 3001], vec![C32::ZERO; 3001]);
         let pa = Scalar.resample(&mut a, &x, &mut ya).unwrap();

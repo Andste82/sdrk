@@ -12,6 +12,7 @@
 )]
 
 use proptest::prelude::*;
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -138,7 +139,15 @@ fn resample_is_block_size_invariant() {
             &mut a,
             &mut b,
             plan(seed, 37),
-            || ResampleState::<C32, _, _>::new(taps32.clone(), vec![C32::ZERO; hist], up, down),
+            || {
+                ResampleState::<C32, _, _, _>::new(
+                    taps32.clone(),
+                    vec![C32::ZERO; hist],
+                    [0.0f32; 0],
+                    up,
+                    down,
+                )
+            },
             |st, i, o| {
                 let st = st.as_mut().map_err(|e| e.clone())?;
                 Resample::<C32>::resample(&Sdrk, st, i, o)
@@ -152,7 +161,15 @@ fn resample_is_block_size_invariant() {
             &mut a,
             &mut b,
             plan(seed + 100, 23),
-            || ResampleState::<CQ15, _, _>::new(tapsq.clone(), vec![CQ15::ZERO; hist], up, down),
+            || {
+                ResampleState::<CQ15, _, _, _>::new(
+                    tapsq.clone(),
+                    vec![CQ15::ZERO; hist],
+                    vec![Q15(0); work_len::<CQ15>(tapsq.len(), up)],
+                    up,
+                    down,
+                )
+            },
             |st, i, o| {
                 let st = st.as_mut().map_err(|e| e.clone())?;
                 Resample::<CQ15>::resample(&Sdrk, st, i, o)
@@ -168,7 +185,15 @@ fn resample_is_block_size_invariant() {
             &mut a,
             &mut b,
             plan(seed + 200, 19),
-            || ResampleRealState::<f32, _, _>::new(taps32.clone(), vec![0f32; hist], up, down),
+            || {
+                ResampleRealState::<f32, _, _, _>::new(
+                    taps32.clone(),
+                    vec![0f32; hist],
+                    [0.0f32; 0],
+                    up,
+                    down,
+                )
+            },
             |st, i, o| {
                 let st = st.as_mut().map_err(|e| e.clone())?;
                 ResampleReal::<f32>::resample_real(&Sdrk, st, i, o)
@@ -181,7 +206,15 @@ fn resample_is_block_size_invariant() {
             &mut a,
             &mut b,
             plan(seed + 300, 17),
-            || ResampleRealState::<Q15, _, _>::new(tapsq.clone(), vec![Q15(0); hist], up, down),
+            || {
+                ResampleRealState::<Q15, _, _, _>::new(
+                    tapsq.clone(),
+                    vec![Q15(0); hist],
+                    vec![Q15(0); work_len::<Q15>(tapsq.len(), up)],
+                    up,
+                    down,
+                )
+            },
             |st, i, o| {
                 let st = st.as_mut().map_err(|e| e.clone())?;
                 ResampleReal::<Q15>::resample_real(&Sdrk, st, i, o)
@@ -299,7 +332,7 @@ proptest! {
             .map(|_| CQ15 { re: Q15((rng.next_u32() >> 16) as i16), im: Q15((rng.next_u32() >> 16) as i16) })
             .collect();
         let hist = taps_n.div_ceil(up);
-        let mut a = ResampleState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::ZERO; hist], up, down).unwrap();
+        let mut a = ResampleState::<CQ15, _, _, _>::new(taps.clone(), vec![CQ15::ZERO; hist], vec![Q15(0); work_len::<CQ15>(taps.len(), up)], up, down).unwrap();
         let mut b = a.clone();
         let mut out_a = Vec::new();
         let mut out_b = Vec::new();

@@ -1,5 +1,6 @@
 //! `duc`: digital up-converter (interpolation, low-pass and mixer in one block).
 
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::fused::Duc;
 use sdrk_core::kernels::interp::FirInterpState;
 use sdrk_core::kernels::mix::Nco;
@@ -16,6 +17,14 @@ use crate::design::DesignSpec;
 use crate::error::{Error, Result};
 use crate::sample::{BlockSample, TunedElem};
 use crate::storage::{Plan, Storage};
+
+/// The polyphase state of the block on the buffers of `S`: taps, history, work.
+type Interp<T, S> = FirInterpState<
+    T,
+    <S as Storage>::Buf<<T as sdrk_core::ComplexSample>::Real>,
+    <S as Storage>::Buf<T>,
+    <S as Storage>::Buf<<T as sdrk_core::ComplexSample>::Real>,
+>;
 
 /// Largest `max_chunk`.
 const MAX_CHUNK_LIMIT: i64 = 1 << 20;
@@ -273,7 +282,7 @@ pub struct DucBlock<T: BlockSample, S: Storage> {
     config: DucConfig,
     rate_out: Rate,
     nco: Nco,
-    fir: FirInterpState<T, S::Buf<T::Real>, S::Buf<T>>,
+    fir: Interp<T, S>,
     scratch: S::Buf<T>,
 }
 
@@ -288,7 +297,8 @@ impl<T: BlockSample, S: Storage> core::fmt::Debug for DucBlock<T, S> {
 }
 
 impl<T: BlockSample, S: Storage> DucBlock<T, S> {
-    /// Designs the filter and creates the block; taps, history and scratch come from `storage`.
+    /// Designs the filter and creates the block; taps, history, work and scratch come from
+    /// `storage`.
     pub fn new(config: &DucConfig, rate_in: Rate, storage: &mut S) -> Result<Self> {
         config.validate(rate_in)?;
         let l = config.interpolation;
@@ -301,6 +311,7 @@ impl<T: BlockSample, S: Storage> DucBlock<T, S> {
             *t = <T as TunedElem>::tap(lp.tap(i) * l as f64)?;
         }
         let hist = storage.alloc::<T>(n.div_ceil(l))?;
+        let work = storage.alloc::<T::Real>(work_len::<T>(n, l))?;
         let scratch = storage.alloc::<T>(config.max_chunk)?;
         let mut resolved = *config;
         resolved.cutoff_hz = Some(spec.cutoff_hz);
@@ -309,7 +320,7 @@ impl<T: BlockSample, S: Storage> DucBlock<T, S> {
             config: resolved,
             rate_out,
             nco: Nco::new(config.frequency_hz, rate_out)?,
-            fir: FirInterpState::new(taps, hist, l)?,
+            fir: FirInterpState::new(taps, hist, work, l)?,
             scratch,
         })
     }
@@ -321,6 +332,7 @@ impl<T: BlockSample, S: Storage> DucBlock<T, S> {
         let mut plan = Plan::default();
         plan.add::<T::Real>(n)?;
         plan.add::<T>(n.div_ceil(config.interpolation))?;
+        plan.add::<T::Real>(work_len::<T>(n, config.interpolation))?;
         plan.add::<T>(config.max_chunk)?;
         Ok(plan.bytes())
     }

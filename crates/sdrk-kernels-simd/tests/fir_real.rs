@@ -14,6 +14,7 @@
 mod common;
 
 use common::{LENGTHS, Rng, chunks, db, taps_f32};
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::interp::{FirInterpRealState, FirInterpolateReal};
 use sdrk_core::{Progress, Q15};
@@ -77,9 +78,16 @@ fn state<T: sdrk_core::RealSample + Default>(
     taps: &[T],
     up: usize,
     down: usize,
-) -> ResampleRealState<T, Vec<T>, Vec<T>> {
+) -> ResampleRealState<T, Vec<T>, Vec<T>, Vec<T>> {
     let hist = vec![T::default(); taps.len().div_ceil(up)];
-    ResampleRealState::new(taps.to_vec(), hist, up, down).unwrap()
+    ResampleRealState::new(
+        taps.to_vec(),
+        hist,
+        vec![T::default(); work_len::<T>(taps.len(), up)],
+        up,
+        down,
+    )
+    .unwrap()
 }
 
 /// The output room of a call: none, a few samples, or enough for all.
@@ -147,7 +155,7 @@ fn resample_real_f32_covers_every_input_length() {
 /// progress of every call.
 fn run_chunks<T: sdrk_core::RealSample + Default, K: ResampleReal<T>>(
     k: &K,
-    s: &mut ResampleRealState<T, Vec<T>, Vec<T>>,
+    s: &mut ResampleRealState<T, Vec<T>, Vec<T>, Vec<T>>,
     x: &[T],
     sizes: &[usize],
 ) -> Vec<T> {
@@ -268,8 +276,13 @@ fn fir_interpolate_real_matches_the_scalar() {
             let hist = n.div_ceil(up);
             let taps = taps_f32(&mut rng, n);
             let x = f32_noise(&mut rng, len);
-            let mut a =
-                FirInterpRealState::<f32, _, _>::new(taps.clone(), vec![0.0; hist], up).unwrap();
+            let mut a = FirInterpRealState::<f32, _, _, _>::new(
+                taps.clone(),
+                vec![0.0; hist],
+                [0.0f32; 0],
+                up,
+            )
+            .unwrap();
             let mut b = a.clone();
             let (mut want, mut got) = (vec![0f32; len * up], vec![0f32; len * up]);
             let pw = Scalar.fir_interpolate_real(&mut a, &x, &mut want).unwrap();
@@ -280,8 +293,13 @@ fn fir_interpolate_real_matches_the_scalar() {
 
             let taps = taps_q15(&mut rng, n, up % 2 == 0);
             let x = q15_noise(&mut rng, len, up % 2 == 1);
-            let mut a =
-                FirInterpRealState::<Q15, _, _>::new(taps.clone(), vec![Q15(0); hist], up).unwrap();
+            let mut a = FirInterpRealState::<Q15, _, _, _>::new(
+                taps.clone(),
+                vec![Q15(0); hist],
+                vec![Q15(0); work_len::<Q15>(taps.len(), up)],
+                up,
+            )
+            .unwrap();
             let mut b = a.clone();
             let (mut want, mut got) = (vec![Q15(0); len * up], vec![Q15(0); len * up]);
             let pw = Scalar.fir_interpolate_real(&mut a, &x, &mut want).unwrap();
@@ -343,7 +361,13 @@ fn resample_real_q15_is_bit_exact_in_blocks_at_full_scale() {
             }
             if down == 1 {
                 let new = || {
-                    FirInterpRealState::new(taps.clone(), vec![Q15(0); n.div_ceil(up)], up).unwrap()
+                    FirInterpRealState::new(
+                        taps.clone(),
+                        vec![Q15(0); n.div_ceil(up)],
+                        vec![Q15(0); work_len::<Q15>(taps.len(), up)],
+                        up,
+                    )
+                    .unwrap()
                 };
                 let (mut a, mut b) = (new(), new());
                 let mut at = 0;

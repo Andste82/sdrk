@@ -276,7 +276,7 @@
 //! use sdrk_core::{kernels::decim::{Resample, ResampleState}, C32};
 //! use sdrk_kernels_scalar::Scalar;
 //! // Zero-order hold by 2: two taps of 1.
-//! let mut state = ResampleState::<C32, _, _>::new([1.0f32, 1.0], [C32::default(); 1], 2, 1)?;
+//! let mut state = ResampleState::<C32, _, _, _>::new([1.0f32, 1.0], [C32::default(); 1], [0.0f32; 0], 2, 1)?;
 //! let input = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
 //! let mut output = [C32::default(); 4];
 //! let p = Scalar.resample(&mut state, &input, &mut output)?;
@@ -290,7 +290,7 @@
 //! ```
 //! use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 //! use sdrk_kernels_scalar::Scalar;
-//! let mut state = ResampleRealState::<f32, _, _>::new([1.0f32], [0.0f32; 1], 1, 2)?;
+//! let mut state = ResampleRealState::<f32, _, _, _>::new([1.0f32], [0.0f32; 1], [0.0f32; 0], 1, 2)?;
 //! let mut output = [0.0f32; 2];
 //! let p = Scalar.resample_real(&mut state, &[1.0, 2.0, 3.0, 4.0], &mut output)?;
 //! assert_eq!((p.consumed, p.produced), (4, 2));
@@ -575,7 +575,7 @@
 //! use sdrk_core::{fused::duc_chained, kernels::{interp::FirInterpState, mix::Nco}, C32};
 //! use sdrk_kernels_scalar::Scalar;
 //! let mut nco = Nco::from_increment(0);
-//! let mut fir = FirInterpState::<C32, _, _>::new([1.0f32; 4], [C32::default(); 1], 4)?;
+//! let mut fir = FirInterpState::<C32, _, _, _>::new([1.0f32; 4], [C32::default(); 1], [0.0f32; 0], 4)?;
 //! let input = [C32::new(1.0, 0.0); 5];
 //! let (mut output, mut scratch) = ([C32::default(); 10], [C32::default(); 20]);
 //! // The output holds 10 samples, which is 2 whole input samples.
@@ -623,7 +623,7 @@
 //! use sdrk_kernels_scalar::Scalar;
 //! // Zero-order hold by 2, then mix up by fs/4.
 //! let mut nco = Nco::from_increment(1 << 30);
-//! let mut fir = FirInterpState::<C32, _, _>::new([1.0f32, 1.0], [C32::default(); 1], 2)?;
+//! let mut fir = FirInterpState::<C32, _, _, _>::new([1.0f32, 1.0], [C32::default(); 1], [0.0f32; 0], 2)?;
 //! let input = [C32::new(1.0, 0.0); 4];
 //! let (mut output, mut scratch) = ([C32::default(); 8], [C32::default(); 8]);
 //! let p = Scalar.duc(&mut fir, &mut nco, &input, &mut output, &mut scratch)?;
@@ -701,7 +701,7 @@
 //! use sdrk_core::{kernels::interp::{FirInterpolate, FirInterpState}, C32};
 //! use sdrk_kernels_scalar::Scalar;
 //! // Zero-order hold by 3: three taps of 1.
-//! let mut state = FirInterpState::<C32, _, _>::new([1.0f32; 3], [C32::default(); 1], 3)?;
+//! let mut state = FirInterpState::<C32, _, _, _>::new([1.0f32; 3], [C32::default(); 1], [0.0f32; 0], 3)?;
 //! let input = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
 //! let mut output = [C32::default(); 6];
 //! let p = Scalar.fir_interpolate(&mut state, &input, &mut output)?;
@@ -716,7 +716,7 @@
 //! ```
 //! use sdrk_core::kernels::interp::{FirInterpolateReal, FirInterpRealState};
 //! use sdrk_kernels_scalar::Scalar;
-//! let mut state = FirInterpRealState::<f32, _, _>::new([1.0f32, 1.0], [0.0f32; 1], 2)?;
+//! let mut state = FirInterpRealState::<f32, _, _, _>::new([1.0f32, 1.0], [0.0f32; 1], [0.0f32; 0], 2)?;
 //! let mut output = [0.0f32; 4];
 //! let p = Scalar.fir_interpolate_real(&mut state, &[3.0, 4.0], &mut output)?;
 //! assert_eq!((p.consumed, p.produced), (2, 4));

@@ -26,6 +26,7 @@ use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, ArenaStorage, Block, BlockSample, DesignSpec, Error, ParamValue,
     TunedElem,
 };
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::spectrum::Mag;
@@ -89,7 +90,8 @@ where
         .map(|v| <T as TunedElem>::tap(*v).unwrap())
         .collect();
     let hist = vec![T::Real::ZERO; taps.len()];
-    let mut state = ResampleRealState::new(taps, hist, 1, cfg.audio_decimation).unwrap();
+    let work = vec![T::Real::ZERO; work_len::<T::Real>(taps.len(), 1)];
+    let mut state = ResampleRealState::new(taps, hist, work, 1, cfg.audio_decimation).unwrap();
     let mut out = vec![T::Real::ZERO; env.len() / cfg.audio_decimation + 2];
     let p =
         <Sdrk as ResampleReal<T::Real>>::resample_real(&Sdrk, &mut state, &env, &mut out).unwrap();

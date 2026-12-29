@@ -109,6 +109,7 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 │   ├── test_x64_linux_scalar      --cfg sdrk_scalar_only                                                     [pr]
 │   ├── test_x64_linux_fixed_arch  sse2 | sse4.2 | avx2 fixed at compile time; without the tables at sse2, avx2 [pr]
 │   ├── test_x64_linux_sde_runtime sse2 | sse4.2 CPUIDs under SDE: the arms of the run-time dispatch          [pr]
+│   ├── small_stack                every kernel case and block kind on a 64 KiB stack (R061), emulated | release [pr]
 │   ├── fuzz                       pipeline_json, five minutes                                                [full]
 │   └── soak                       the ten-minute long_run_no_drift                                           [full]
 ├── build_x64_linux_sde_avx512     target-cpu=sapphirerapids, profile emulated, nextest archive

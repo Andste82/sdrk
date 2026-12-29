@@ -59,14 +59,14 @@ probe!(biquad_real__f32, biquad_real, BiquadRealState<f32, Vec<[f32; 5]>, Vec<f3
 probe!(biquad_real__Q15, biquad_real, BiquadRealState<Q15, Vec<[i16; 5]>, Vec<Q15>>, Q15, Q15, ());
 probe!(fir_decimate__C32, fir_decimate, FirDecimState<C32, Vec<f32>, Vec<C32>>, C32, C32, Progress);
 probe!(fir_decimate__CQ15, fir_decimate, FirDecimState<CQ15, Vec<Q15>, Vec<CQ15>>, CQ15, CQ15, Progress);
-probe!(resample__C32, resample, ResampleState<C32, Vec<f32>, Vec<C32>>, C32, C32, Progress);
-probe!(resample__CQ15, resample, ResampleState<CQ15, Vec<Q15>, Vec<CQ15>>, CQ15, CQ15, Progress);
-probe!(resample_real__f32, resample_real, ResampleRealState<f32, Vec<f32>, Vec<f32>>, f32, f32, Progress);
-probe!(resample_real__Q15, resample_real, ResampleRealState<Q15, Vec<Q15>, Vec<Q15>>, Q15, Q15, Progress);
-probe!(fir_interpolate__C32, fir_interpolate, FirInterpState<C32, Vec<f32>, Vec<C32>>, C32, C32, Progress);
-probe!(fir_interpolate__CQ15, fir_interpolate, FirInterpState<CQ15, Vec<Q15>, Vec<CQ15>>, CQ15, CQ15, Progress);
-probe!(fir_interpolate_real__f32, fir_interpolate_real, FirInterpRealState<f32, Vec<f32>, Vec<f32>>, f32, f32, Progress);
-probe!(fir_interpolate_real__Q15, fir_interpolate_real, FirInterpRealState<Q15, Vec<Q15>, Vec<Q15>>, Q15, Q15, Progress);
+probe!(resample__C32, resample, ResampleState<C32, Vec<f32>, Vec<C32>, [f32; 0]>, C32, C32, Progress);
+probe!(resample__CQ15, resample, ResampleState<CQ15, Vec<Q15>, Vec<CQ15>, Vec<Q15>>, CQ15, CQ15, Progress);
+probe!(resample_real__f32, resample_real, ResampleRealState<f32, Vec<f32>, Vec<f32>, [f32; 0]>, f32, f32, Progress);
+probe!(resample_real__Q15, resample_real, ResampleRealState<Q15, Vec<Q15>, Vec<Q15>, Vec<Q15>>, Q15, Q15, Progress);
+probe!(fir_interpolate__C32, fir_interpolate, FirInterpState<C32, Vec<f32>, Vec<C32>, [f32; 0]>, C32, C32, Progress);
+probe!(fir_interpolate__CQ15, fir_interpolate, FirInterpState<CQ15, Vec<Q15>, Vec<CQ15>, Vec<Q15>>, CQ15, CQ15, Progress);
+probe!(fir_interpolate_real__f32, fir_interpolate_real, FirInterpRealState<f32, Vec<f32>, Vec<f32>, [f32; 0]>, f32, f32, Progress);
+probe!(fir_interpolate_real__Q15, fir_interpolate_real, FirInterpRealState<Q15, Vec<Q15>, Vec<Q15>, Vec<Q15>>, Q15, Q15, Progress);
 probe!(halfband_decimate__C32, halfband_decimate, HalfbandState<C32, Vec<f32>, Vec<C32>>, C32, C32, Progress);
 probe!(halfband_decimate__CQ15, halfband_decimate, HalfbandState<CQ15, Vec<Q15>, Vec<CQ15>>, CQ15, CQ15, Progress);
 probe!(halfband_decimate_real__f32, halfband_decimate_real, HalfbandRealState<f32, Vec<f32>, Vec<f32>>, f32, f32, Progress);
@@ -177,7 +177,7 @@ macro_rules! fused {
         #[doc = "`Scalar::duc` (see the crate documentation)."]
         #[inline(never)]
         pub fn $duc(
-            fir: &mut FirInterpState<$t, Vec<$tap>, Vec<$t>>,
+            fir: &mut FirInterpState<$t, Vec<$tap>, Vec<$t>, Vec<$tap>>,
             nco: &mut Nco,
             input: &[$t],
             output: &mut [$t],

@@ -686,6 +686,7 @@ fn the_noise_reduction_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 #[test]
 fn the_receive_kernels_agree_with_the_scalar() -> Result<()> {
     use sdrk_kernels::Rate;
+    use sdrk_kernels::kernels::decim::work_len;
     use sdrk_kernels::kernels::decim::{
         FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
     };
@@ -736,8 +737,8 @@ fn the_receive_kernels_agree_with_the_scalar() -> Result<()> {
     assert_eq!((pa, a), (pb, b));
 
     let (mut sa, mut sb) = (
-        ResampleState::<C32, _, _>::new(taps, [C32::default(); 2], 3, 2)?,
-        ResampleState::<C32, _, _>::new(taps, [C32::default(); 2], 3, 2)?,
+        ResampleState::<C32, _, _, _>::new(taps, [C32::default(); 2], [0.0f32; 0], 3, 2)?,
+        ResampleState::<C32, _, _, _>::new(taps, [C32::default(); 2], [0.0f32; 0], 3, 2)?,
     );
     let (mut a, mut b) = (vec![C32::default(); 400], vec![C32::default(); 400]);
     let (pa, pb) = (
@@ -747,9 +748,11 @@ fn the_receive_kernels_agree_with_the_scalar() -> Result<()> {
     assert_eq!(pa, pb);
     assert_close(&flat(&b[..pb.produced]), &flat(&a[..pa.produced]));
     assert_eq!(sa.phase(), sb.phase());
+    let work_1 = vec![Q15(0); work_len::<CQ15>(tapsq.len(), 3)];
+    let work = vec![Q15(0); work_len::<CQ15>(tapsq.len(), 3)];
     let (mut sa, mut sb) = (
-        ResampleState::<CQ15, _, _>::new(tapsq, [CQ15::default(); 1], 3, 2)?,
-        ResampleState::<CQ15, _, _>::new(tapsq, [CQ15::default(); 1], 3, 2)?,
+        ResampleState::<CQ15, _, _, _>::new(tapsq, [CQ15::default(); 1], work, 3, 2)?,
+        ResampleState::<CQ15, _, _, _>::new(tapsq, [CQ15::default(); 1], work_1, 3, 2)?,
     );
     let (mut a, mut b) = (vec![CQ15::default(); 400], vec![CQ15::default(); 400]);
     let (pa, pb) = (
@@ -759,8 +762,8 @@ fn the_receive_kernels_agree_with_the_scalar() -> Result<()> {
     assert_eq!((pa, a), (pb, b));
     let xr: Vec<f32> = c32.iter().map(|v| v.re).collect();
     let (mut sa, mut sb) = (
-        ResampleRealState::<f32, _, _>::new(taps, [0f32; 5], 1, 2)?,
-        ResampleRealState::<f32, _, _>::new(taps, [0f32; 5], 1, 2)?,
+        ResampleRealState::<f32, _, _, _>::new(taps, [0f32; 5], [0.0f32; 0], 1, 2)?,
+        ResampleRealState::<f32, _, _, _>::new(taps, [0f32; 5], [0.0f32; 0], 1, 2)?,
     );
     let (mut a, mut b) = (vec![0f32; 200], vec![0f32; 200]);
     let (pa, pb) = (
@@ -771,9 +774,11 @@ fn the_receive_kernels_agree_with_the_scalar() -> Result<()> {
     assert_close(&b[..pb.produced], &a[..pa.produced]);
     assert_eq!(sa.phase(), sb.phase());
     let xq: Vec<Q15> = cq.iter().map(|v| v.re).collect();
+    let work_3 = vec![Q15(0); work_len::<Q15>(tapsq.len(), 1)];
+    let work = vec![Q15(0); work_len::<Q15>(tapsq.len(), 1)];
     let (mut sa, mut sb) = (
-        ResampleRealState::<Q15, _, _>::new(tapsq, [Q15(0); 3], 1, 2)?,
-        ResampleRealState::<Q15, _, _>::new(tapsq, [Q15(0); 3], 1, 2)?,
+        ResampleRealState::<Q15, _, _, _>::new(tapsq, [Q15(0); 3], work, 1, 2)?,
+        ResampleRealState::<Q15, _, _, _>::new(tapsq, [Q15(0); 3], work_3, 1, 2)?,
     );
     let (mut a, mut b) = (vec![Q15(0); 200], vec![Q15(0); 200]);
     let (pa, pb) = (

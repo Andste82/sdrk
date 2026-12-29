@@ -2,7 +2,7 @@
 
 ## Contract
 
-- The fused kernel `duc`: `fir_interpolate` by `interpolation`, then `rotate` with `Nco::new(frequency_hz, fs_out)` at the output rate `fs_out = interpolation * fs`. The taps are designed at the *output* rate and multiplied by `L` (the interpolation) before the quantization; the history holds `ceil(N / L)` samples.
+- The fused kernel `duc`: `fir_interpolate` by `interpolation`, then `rotate` with `Nco::new(frequency_hz, fs_out)` at the output rate `fs_out = interpolation * fs`. The taps are designed at the *output* rate and multiplied by `L` (the interpolation) before the quantization; the history holds `ceil(N / L)` samples, and the storage plan adds the `work_len(N, L)` taps of the kernel's work storage (K-resample-8; none for `C32`).
 
 ## Decisions
 

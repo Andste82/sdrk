@@ -85,7 +85,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         the constellation as soft bits. With start reference the first kept symbol of every frame \
         is the reference and takes no bits, the symbol that ofdm_demod with equalize differential \
         reads as such; with start ones it carries bits, which that receiver does not give. \
-        Without a frame there is one start step, at the first symbol. The samples of a symbol, \
+        Without a frame there is one start step, at the first symbol, and that receiver knows no \
+        reference: its soft bits of the first symbol say nothing. Modulation differential needs \
+        bpsk, qpsk or 8psk, because the magnitudes of a QAM multiply up from symbol to symbol. \
+        The samples of a symbol, \
         with the silence and the reference symbol in front of it, come out once its last soft bit \
         is there. Delay 0. resample, rotate or duc bring the signal to the rate and the frequency \
         of the transmitter.",
@@ -122,7 +125,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             typical: "qpsk with modulation differential",
             mutability: Mutability::Build,
             description: "The symbol alphabet of the carriers: bpsk (1 bit), qpsk (2 bits), 8psk \
-                (3 bits) or the square QAM qam16 to qam1024 (4 to 10 bits), as in symbol_map.",
+                (3 bits) or, with modulation coherent, the square QAM qam16 to qam1024 (4 to 10 \
+                bits), as in symbol_map.",
         },
         BIT_ORDER_PARAM,
         PLANAR_BLOCK_PARAM,
@@ -260,8 +264,9 @@ impl<'a> OfdmModConfig<'a> {
     /// As [`FromLanesConfig::validate`], [`DifferentialModConfig::validate`],
     /// [`SubcarrierMapConfig::validate`] and [`SymbolMapConfig::validate`]; `InvalidParameter` for
     /// `start` `reference` beside `modulation` `coherent` (`start`), for a reference without one
-    /// value per lane (`reference`), for a frame whose one kept symbol is the reference (`frame`)
-    /// and for a `planar_block` that does not divide the active carriers (`planar_block`).
+    /// value per lane (`reference`), for a frame whose one kept symbol is the reference (`frame`),
+    /// for a QAM beside `modulation` `differential` (`constellation`) and for a `planar_block` that
+    /// does not divide the active carriers (`planar_block`).
     pub fn validate(&self) -> Result<()> {
         let invalid = |name, reason| Err(Error::InvalidParameter { name, reason });
         self.from_lanes.validate()?;
@@ -282,6 +287,14 @@ impl<'a> OfdmModConfig<'a> {
         }
         self.carriers().validate()?;
         self.symbols().validate()?;
+        if self.modulation == OfdmModulation::Differential
+            && !self.symbol_map.constellation.is_psk()
+        {
+            return invalid(
+                "constellation",
+                "modulation differential needs bpsk, qpsk or 8psk",
+            );
+        }
         if self.symbol_map.bit_order == BitOrder::Planar
             && self.symbol_map.constellation == SymbolMapConstellation::Qpsk
             && !self

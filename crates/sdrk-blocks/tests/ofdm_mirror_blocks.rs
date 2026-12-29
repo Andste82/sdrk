@@ -403,7 +403,9 @@ fn differential_demod_reads_the_steps_of_differential_mod() {
 
 /// `ofdm_demod` with the parameters of `ofdm_mod` gives the bits back: both modulations, with and
 /// without a frame, a window and a reference symbol. The first symbol of a frame that starts at
-/// ones is the reference of the receiver, so its bits are lost.
+/// ones is the reference of the receiver, so its bits are lost. Without a frame the receiver knows
+/// no reference: the soft bits of the first symbol, the reference or the bits from ones, say
+/// nothing, and the others follow.
 #[test]
 fn ofdm_demod_reads_the_bits_of_ofdm_mod() {
     let symbol = FrameSegment {
@@ -441,14 +443,17 @@ fn ofdm_demod_reads_the_bits_of_ofdm_mod() {
         constellation: SymbolMapConstellation::Psk8,
         ..SymbolMapConfig::default()
     };
-    // The symbols of a frame whose bits come back, of those that have bits.
-    for (modulation, differential_mod, symbol_map, frame, (back, sent)) in [
-        (differential, start, qpsk, &frame[..], (3, 3)),
-        (differential, start, psk8, &frame, (3, 3)),
-        (differential, ones, qpsk, &frame, (3, 4)),
-        (coherent, ones, qpsk, &frame, (4, 4)),
-        (coherent, ones, qam64, &frame, (4, 4)),
-        (coherent, ones, qam64, &[], (1, 1)),
+    // The symbols of a frame (without one, of the whole input) whose bits come back, of those
+    // that have bits, and the symbols of soft bits in front of them all that say nothing.
+    for (modulation, differential_mod, symbol_map, frame, (back, sent), lead) in [
+        (differential, start, qpsk, &frame[..], (3, 3), 0),
+        (differential, start, psk8, &frame, (3, 3), 0),
+        (differential, ones, qpsk, &frame, (3, 4), 0),
+        (differential, start, qpsk, &[], (12, 12), 1),
+        (differential, ones, qpsk, &[], (11, 12), 1),
+        (coherent, ones, qpsk, &frame, (4, 4), 0),
+        (coherent, ones, qam64, &frame, (4, 4), 0),
+        (coherent, ones, qam64, &[], (12, 12), 0),
     ] {
         for window_len in [0, 8] {
             let tx = OfdmModConfig {
@@ -497,7 +502,7 @@ fn ofdm_demod_reads_the_bits_of_ofdm_mod() {
             let bits: Vec<f32> = (0..12 * step).map(|_| rng.below(2) as f32).collect();
             let mut modulator = OfdmModBlock::new(&tx, rate(1000), &mut VecStorage).unwrap();
             let y = run_block(&mut modulator, &bits, None);
-            let mut soft = vec![0.0; bits.len()];
+            let mut soft = vec![0.0; bits.len() + step];
             let mut demodulator = OfdmDemodBlock::new(&rx, rate(1000), &mut VecStorage).unwrap();
             let p = demodulator
                 .process(&y, (&mut soft, &mut vec![Packet::default(); 16]))
@@ -508,7 +513,7 @@ fn ofdm_demod_reads_the_bits_of_ofdm_mod() {
                 .chunks(sent * step)
                 .flat_map(|f| f[(sent - back) * step..].iter().copied())
                 .collect();
-            let hard: Vec<f32> = soft[..p.produced]
+            let hard: Vec<f32> = soft[lead * step..p.produced]
                 .iter()
                 .map(|&s| f32::from(u8::from(s > 0.0)))
                 .collect();

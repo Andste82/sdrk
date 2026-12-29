@@ -4909,7 +4909,7 @@
                   },
                   "constellation": {
                     "default": "bpsk",
-                    "description": "The symbol alphabet of the carriers: bpsk (1 bit), qpsk (2 bits), 8psk (3 bits) or the square QAM qam16 to qam1024 (4 to 10 bits), as in symbol_map. Typical: qpsk with modulation differential. Build-time.",
+                    "description": "The symbol alphabet of the carriers: bpsk (1 bit), qpsk (2 bits), 8psk (3 bits) or, with modulation coherent, the square QAM qam16 to qam1024 (4 to 10 bits), as in symbol_map. Typical: qpsk with modulation differential. Build-time.",
                     "enum": [
                       "bpsk",
                       "qpsk",

@@ -2386,9 +2386,12 @@ mod prog {
     #[cfg(target_arch = "wasm32")]
     wasm!(wasm_c2, 2);
 
-    /// Samples of each plane of [`planar!`]: a multiple of 32, the widest chunk.
+    /// Samples of each plane of [`planar!`]: a multiple of 32, the widest chunk, and the largest
+    /// that keeps the frame of the planar progression within the 4 KiB of R061 (K-fir-7). With
+    /// 896 samples, two planes of 1792 bytes, `avx2_planar` keeps 3848 bytes at `x86-64-v3`; with
+    /// 1024 samples it kept 4360 bytes, 264 bytes besides the planes.
     #[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
-    pub(super) const PLANE: usize = 1024;
+    pub(super) const PLANE: usize = 896;
 
     /// One progression of `CQ15` outputs on full taps (K-fir-7): output `j < n` has the
     /// window that begins at sample `first + j stride` of `hist ++ input` and goes to the output
@@ -2500,8 +2503,9 @@ mod prog {
             fearless_simd::kernel!(
                 #[allow(
                     clippy::large_stack_frames,
-                    reason = "the two planes of 1792 bytes each; the lint also counts the \
-                              vector temporaries of the inlined steps before optimization"
+                    reason = "the two planes of 1792 bytes each (896 samples, within the 4 KiB \
+                              of R061 with the other locals, see `PLANE`); the lint also counts \
+                              the vector temporaries of the inlined steps before optimization"
                 )]
                 #[inline(always)]
                 fn $name(t: $token, p: Planar<'_>) {

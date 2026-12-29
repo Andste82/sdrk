@@ -1,4 +1,6 @@
-//! Golden tests of the OFDM receiver (`tests/golden/sdrk_golden/cases/ofdm.py`).
+//! Golden tests of the OFDM receiver and transmitter (`tests/golden/sdrk_golden/cases/ofdm.py`).
+//!
+//! The receiver:
 //!
 //! - The kernels `differential_detect` and `moving_sum` through the facade `Sdrk` (the SIMD level
 //!   of the build), `Scalar` and `Reference`, bit for bit, whole and in 20 chunk plans (seed 937).
@@ -8,6 +10,17 @@
 //!   `differential_detect` of `Sdrk` and `Scalar`: the soft bits within the tolerance of the case,
 //!   the hard decisions exact. `Reference` runs the first four symbols, since its transform is the
 //!   plain sum.
+//!
+//! The transmitter:
+//!
+//! - The kernel `differential_encode` through `Sdrk`, `Scalar` and `Reference`, bit for bit, whole
+//!   and in 20 chunk plans (seed 998), with the tags of the frames.
+//! - `subcarrier_map/dab_mode1` through its block, `from_lanes/dab_mode1` and
+//!   `/dab_mode1_window32` through the block and through the kernels `window` and `add` of the
+//!   three implementations, bit for bit.
+//! - `ofdm_mod/dab_mode1` through the block and through the kernels `differential_encode` and `fft`
+//!   of `Sdrk` and `Scalar` within the tolerance of the case; `Reference` runs the first four
+//!   symbols.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -22,12 +35,18 @@
 mod dab;
 
 use sdrk_blocks::{
-    BitOrder, Block, LanesRef, OfdmDemodBlock, Packet, SubcarrierDemapBlock, SymbolDemapBlock,
+    BitOrder, Block, FromLanesBlock, FromLanesConfig, LanesMut, LanesRef, OfdmDemodBlock,
+    OfdmModBlock, Packet, SubcarrierDemapBlock, SubcarrierMapBlock, SymbolDemapBlock,
     SymbolDemapConfig, SymbolDemapConstellation,
 };
 use sdrk_core::kernels::differential::{DifferentialDetect, DifferentialState};
+use sdrk_core::kernels::differential_encode::{
+    DifferentialEncode, DifferentialEncodeState, FRAME_START,
+};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
+use sdrk_core::kernels::math::Add;
 use sdrk_core::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
+use sdrk_core::kernels::spectrum::Window;
 use sdrk_core::{Reference, Sample};
 use sdrk_kernels::{C32, Rate, Sdrk};
 use sdrk_kernels_scalar::Scalar;
@@ -36,6 +55,8 @@ use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
 const SEED: u64 = 937;
+/// The seed of the chunk plans of the transmitter.
+const TRANSMIT_SEED: u64 = 998;
 
 fn cf32<'a>(c: &'a GoldenCase, name: &str) -> &'a [C32] {
     match c.array(name).unwrap() {
@@ -353,14 +374,12 @@ impl Dab {
     }
 }
 
-/// The kernel `fft` of `K` out of place.
-fn fft<K: Fft<C32>>(kernel: &K) -> impl Fn(&[C32], &mut [C32]) {
+/// The kernel `fft` of `K` out of place, the inverse with the factor 1/N.
+fn fft<K: Fft<C32>>(kernel: &K, direction: Direction) -> impl Fn(&[C32], &mut [C32]) {
     let plan = FftPlan::<C32, _>::new(2048, vec![C32::default(); 1024]).unwrap();
     move |x, y| {
         y.copy_from_slice(x);
-        kernel
-            .fft(&plan, y, Direction::Forward, Scaling::Default)
-            .unwrap();
+        kernel.fft(&plan, y, direction, Scaling::Default).unwrap();
     }
 }
 
@@ -388,8 +407,14 @@ fn ofdm_demod_matches_the_model_of_dab_mode_1() {
     dab.check(&soft, "block");
 
     for (label, soft) in [
-        ("sdrk", dab.kernels(&Sdrk, fft(&Sdrk), 2, 76)),
-        ("scalar", dab.kernels(&Scalar, fft(&Scalar), 2, 76)),
+        (
+            "sdrk",
+            dab.kernels(&Sdrk, fft(&Sdrk, Direction::Forward), 2, 76),
+        ),
+        (
+            "scalar",
+            dab.kernels(&Scalar, fft(&Scalar, Direction::Forward), 2, 76),
+        ),
     ] {
         assert_eq!(soft.len(), n);
         dab.check(&soft, label);
@@ -402,4 +427,306 @@ fn ofdm_demod_matches_the_model_of_dab_mode_1() {
     let soft = dab.kernels(&Reference, dft, 1, 4);
     assert_eq!(soft.len(), 3 * 3072);
     dab.check(&soft, "reference");
+}
+
+/// The tags of `steps` steps in frames of `frame`.
+fn frame_tags(steps: usize, frame: usize) -> Vec<u32> {
+    (0..steps)
+        .map(|n| match n % frame {
+            0 => FRAME_START,
+            i => i as u32,
+        })
+        .collect()
+}
+
+fn check_encode<K: DifferentialEncode<C32>>(kernel: &K, label: &str) {
+    let names = golden::list("differential_encode").unwrap();
+    assert_eq!(names, ["lanes_ones", "lanes_reference"]);
+    for name in names {
+        let c = golden::load("differential_encode", &name).unwrap();
+        assert_eq!(c.tolerance, Tolerance::BitExact);
+        let (x, want) = (cf32(&c, "input"), cf32(&c, "expected"));
+        let (width, frame) = (size(&c, "width"), size(&c, "steps_per_frame"));
+        let steps = frame * size(&c, "frames");
+        assert_eq!(x.len(), width * steps);
+        let tags = frame_tags(steps, frame);
+        let state = || {
+            let last = vec![C32::default(); width];
+            if name == "lanes_ones" {
+                DifferentialEncodeState::new(width, last).unwrap()
+            } else {
+                let start = cf32(&c, "reference").to_vec();
+                DifferentialEncodeState::with_start(width, start, last).unwrap()
+            }
+        };
+        for k in 0..21 {
+            // The first run is whole.
+            let max = if k == 0 { steps } else { 1 + k % 7 };
+            let plan = ChunkPlan::new(TRANSMIT_SEED + k as u64, max);
+            let chunks = if k == 0 {
+                core::iter::once(0..steps).collect()
+            } else {
+                ranges(&plan, steps)
+            };
+            let mut st = state();
+            let mut out = vec![C32::default(); x.len()];
+            for r in chunks {
+                let values = r.start * width..r.end * width;
+                kernel
+                    .differential_encode(&mut st, &tags[r], &x[values.clone()], &mut out[values])
+                    .unwrap();
+            }
+            assert_eq!(bit_exact(&out, want), None, "{label} {name} {plan:?}");
+            assert_eq!(bit_exact(st.last(), &want[x.len() - width..]), None);
+        }
+    }
+}
+
+#[test]
+fn differential_encode_matches_the_model() {
+    check_encode(&Sdrk, "sdrk");
+    check_encode(&Scalar, "scalar");
+    check_encode(&Reference, "reference");
+}
+
+#[test]
+fn subcarrier_map_matches_the_table_of_dab_mode_1() {
+    let c = golden::load("subcarrier_map", "dab_mode1").unwrap();
+    assert_eq!(c.tolerance, Tolerance::BitExact);
+    // The scatter and the gather have one table.
+    let demap = golden::load("subcarrier_demap", "dab_mode1").unwrap();
+    assert_eq!(i32s(&c, "lane"), i32s(&demap, "lane"));
+    let (x, want) = (cf32(&c, "input"), cf32(&c, "expected"));
+    let (n, steps) = (size(&c, "fft_size"), size(&c, "steps"));
+    let mut block = SubcarrierMapBlock::new(&dab::subcarrier_map(), &mut VecStorage).unwrap();
+    let (mut out, mut tags) = (vec![C32::default(); want.len()], vec![0; steps]);
+    let p = block
+        .process(x, LanesMut::new(&mut out, &mut tags, n).unwrap())
+        .unwrap();
+    assert_eq!((p.consumed, p.produced), (x.len(), steps));
+    assert_eq!(bit_exact(&out, want), None);
+    assert_eq!(tags, [FRAME_START, 1]);
+}
+
+/// The symbols of a `from_lanes` case.
+struct Symbols {
+    case: GoldenCase,
+    steps: Vec<C32>,
+    count: usize,
+}
+
+impl Symbols {
+    fn load(name: &str) -> Self {
+        let case = golden::load("from_lanes", name).unwrap();
+        assert_eq!(case.tolerance, Tolerance::BitExact);
+        let pool = cf32(&case, "symbols");
+        let order = u8s(&case, "order");
+        let steps = order
+            .iter()
+            .flat_map(|s| &pool[usize::from(*s) * 2048..][..2048])
+            .copied()
+            .collect();
+        let count = order.len();
+        assert_eq!(count, size(&case, "steps"));
+        Self { case, steps, count }
+    }
+
+    /// Checks the stored sections of the output.
+    fn check(&self, y: &[C32], label: &str) {
+        assert_eq!(y.len(), size(&self.case, "samples"), "{label}");
+        let mut want = cf32(&self.case, "expected");
+        let sections = i32s(&self.case, "section_start")
+            .iter()
+            .zip(i32s(&self.case, "section_len"));
+        for (start, len) in sections {
+            let (section, rest) = want.split_at(*len as usize);
+            let got = &y[*start as usize..][..section.len()];
+            assert_eq!(bit_exact(got, section), None, "{label}: section {start}");
+            want = rest;
+        }
+        assert_eq!(want.len(), 0);
+    }
+
+    /// The symbols with the edges of `window` and `add` of `K`.
+    fn kernels<K: Window<C32> + Add<C32>>(&self, kernel: &K) -> Vec<C32> {
+        let c = &self.case;
+        let (guard, null) = (size(c, "guard_len"), size(c, "null_len"));
+        let taper = match size(c, "window_len") {
+            0 => &[],
+            _ => f32s(c, "taper"),
+        };
+        let w = taper.len();
+        assert_eq!(w, size(c, "window_len"));
+        let reverse: Vec<f32> = taper.iter().rev().copied().collect();
+        let zero = vec![C32::default(); w];
+        // The falling edge of the symbol before, or silence.
+        let mut tail = zero.clone();
+        let mut y = Vec::with_capacity(size(c, "samples"));
+        for (n, step) in self.steps.chunks(2048).enumerate() {
+            if n.is_multiple_of(size(c, "symbols_per_frame")) {
+                y.extend_from_slice(&tail);
+                y.resize(y.len() + null - w, C32::default());
+                tail.clone_from(&zero);
+            }
+            let prefix = &step[2048 - guard..];
+            let mut rise = zero.clone();
+            kernel.window(&prefix[..w], &mut rise, taper).unwrap();
+            let mut edge = rise.clone();
+            // Behind silence the rising edge stands alone.
+            if n % size(c, "symbols_per_frame") > 0 {
+                kernel.add(&tail, &rise, &mut edge).unwrap();
+            }
+            y.extend_from_slice(&edge);
+            y.extend_from_slice(&prefix[w..]);
+            y.extend_from_slice(step);
+            kernel.window(&step[..w], &mut tail, &reverse).unwrap();
+        }
+        y
+    }
+}
+
+#[test]
+fn from_lanes_matches_the_model_with_and_without_a_window() {
+    let names = golden::list("from_lanes").unwrap();
+    assert_eq!(names, ["dab_mode1", "dab_mode1_window32"]);
+    for name in names {
+        let symbols = Symbols::load(&name);
+        let cfg = FromLanesConfig {
+            window_len: size(&symbols.case, "window_len"),
+            ..dab::from_lanes()
+        };
+        let mut block = FromLanesBlock::new(&cfg, &mut VecStorage).unwrap();
+        let mut y = vec![C32::default(); size(&symbols.case, "samples")];
+        let tags = frame_tags(symbols.count, 76);
+        let p = block
+            .process(LanesRef::new(&symbols.steps, &tags, 2048).unwrap(), &mut y)
+            .unwrap();
+        assert_eq!((p.consumed, p.produced), (symbols.count, y.len()));
+        symbols.check(&y, &format!("{name} block"));
+        symbols.check(&symbols.kernels(&Sdrk), &format!("{name} sdrk"));
+        symbols.check(&symbols.kernels(&Scalar), &format!("{name} scalar"));
+        symbols.check(&symbols.kernels(&Reference), &format!("{name} reference"));
+    }
+}
+
+/// The model of a whole transmitter.
+struct Transmitter {
+    case: GoldenCase,
+    /// 1.0 for bit 1.
+    bits: Vec<f32>,
+}
+
+impl Transmitter {
+    fn load() -> Self {
+        let case = golden::load("ofdm_mod", "dab_mode1").unwrap();
+        let bits: Vec<f32> = u8s(&case, "bits")
+            .iter()
+            .flat_map(|b| (0..8).rev().map(move |i| f32::from(b >> i & 1)))
+            .collect();
+        assert_eq!(bits.len(), size(&case, "soft_bits"));
+        Self { case, bits }
+    }
+
+    /// Checks the first samples against the stored ones.
+    fn check(&self, y: &[C32], label: &str) {
+        let Array::CF64(want) = self.case.array("expected").unwrap() else {
+            panic!("expected must be cf64");
+        };
+        let Tolerance::Snr { min_db, .. } = self.case.tolerance else {
+            panic!("a tolerance case");
+        };
+        assert_eq!(size(&self.case, "sample_offset"), 0);
+        let (mut signal, mut error) = (0.0, 0.0);
+        for (y, w) in y
+            .iter()
+            .step_by(size(&self.case, "sample_stride"))
+            .zip(want)
+        {
+            signal += w.norm_sqr();
+            error += (f64::from(y.re) - w.re).powi(2) + (f64::from(y.im) - w.im).powi(2);
+        }
+        let snr = 10.0 * (signal / error).log10();
+        assert!(snr >= min_db, "{label}: {snr} dB");
+    }
+
+    /// The first `symbols` symbols of the first `frames` frames through the kernels of `K`, the
+    /// null symbol in front of each.
+    fn kernels<K: DifferentialEncode<C32>>(
+        &self,
+        kernel: &K,
+        inverse: impl Fn(&[C32], &mut [C32]),
+        frames: usize,
+        symbols: usize,
+    ) -> Vec<C32> {
+        let c = &self.case;
+        let table = golden::load("subcarrier_map", "dab_mode1").unwrap();
+        let lanes: Vec<usize> = i32s(&table, "lane").iter().map(|l| *l as usize).collect();
+        let k = lanes.len();
+        let guard = size(c, "guard_len");
+        let level = |bit: f32| {
+            let r = core::f32::consts::FRAC_1_SQRT_2;
+            if bit > 0.0 { -r } else { r }
+        };
+        let start = dab::differential_mod().reference;
+        let mut st =
+            DifferentialEncodeState::with_start(2048, start.to_vec(), start.to_vec()).unwrap();
+        let mut y = Vec::new();
+        let write = |step: &[C32], y: &mut Vec<C32>| {
+            let mut u = vec![C32::default(); 2048];
+            inverse(step, &mut u);
+            y.extend_from_slice(&u[2048 - guard..]);
+            y.extend_from_slice(&u);
+        };
+        for frame in self.bits.chunks(75 * 2 * k).take(frames) {
+            y.resize(y.len() + size(c, "null_len"), C32::default());
+            write(start, &mut y);
+            for (l, bits) in frame.chunks(2 * k).take(symbols - 1).enumerate() {
+                let mut step = vec![C32::default(); 2048];
+                for (n, lane) in lanes.iter().enumerate() {
+                    step[*lane] = C32::new(level(bits[n]), level(bits[k + n]));
+                }
+                let tag = [if l == 0 { FRAME_START } else { l as u32 }];
+                let mut out = vec![C32::default(); 2048];
+                kernel
+                    .differential_encode(&mut st, &tag, &step, &mut out)
+                    .unwrap();
+                write(&out, &mut y);
+            }
+        }
+        y
+    }
+}
+
+#[test]
+fn ofdm_mod_matches_the_model_of_dab_mode_1() {
+    let tx = Transmitter::load();
+    let samples = size(&tx.case, "samples");
+    let rate = Rate::hz(2_400_000).unwrap();
+    let mut block = OfdmModBlock::new(&dab::ofdm_mod(), rate, &mut VecStorage).unwrap();
+    let mut y = vec![C32::default(); samples];
+    let p = block.process(&tx.bits, &mut y).unwrap();
+    assert_eq!((p.consumed, p.produced), (tx.bits.len(), samples));
+    tx.check(&y, "block");
+
+    for (label, y) in [
+        (
+            "sdrk",
+            tx.kernels(&Sdrk, fft(&Sdrk, Direction::Inverse), 2, 76),
+        ),
+        (
+            "scalar",
+            tx.kernels(&Scalar, fft(&Scalar, Direction::Inverse), 2, 76),
+        ),
+    ] {
+        assert_eq!(y.len(), samples);
+        tx.check(&y, label);
+    }
+    let dft = |x: &[C32], y: &mut [C32]| {
+        Reference
+            .dft(x, y, Direction::Inverse, Scaling::Default)
+            .unwrap();
+    };
+    let y = tx.kernels(&Reference, dft, 1, 4);
+    assert_eq!(y.len(), 2656 + 4 * 2552);
+    tx.check(&y, "reference");
 }

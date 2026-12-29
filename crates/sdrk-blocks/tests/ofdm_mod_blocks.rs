@@ -1000,6 +1000,42 @@ fn ofdm_mod_rejects_parts_that_do_not_fit() {
         let got = OfdmModBlock::new(&cfg, rate(1000), &mut VecStorage);
         assert_eq!(name_of(got), want);
     }
+    // A phase step has no levels: QAM is coherent only, with either start step.
+    for constellation in [
+        SymbolMapConstellation::Bpsk,
+        SymbolMapConstellation::Qpsk,
+        SymbolMapConstellation::Psk8,
+        SymbolMapConstellation::Qam16,
+        SymbolMapConstellation::Qam64,
+        SymbolMapConstellation::Qam256,
+        SymbolMapConstellation::Qam1024,
+    ] {
+        let symbol_map = SymbolMapConfig {
+            constellation,
+            ..SymbolMapConfig::default()
+        };
+        for start in [good.differential_mod, DifferentialModConfig::default()] {
+            let cfg = OfdmModConfig {
+                symbol_map,
+                differential_mod: start,
+                ..good
+            };
+            if constellation.is_psk() {
+                assert_eq!(cfg.validate(), Ok(()));
+            } else {
+                let got = OfdmModBlock::new(&cfg, rate(1000), &mut VecStorage);
+                assert_eq!(name_of(got), "constellation");
+                assert!(OfdmModBlock::<VecStorage>::storage_bytes(&cfg).is_err());
+            }
+        }
+        let coherent = OfdmModConfig {
+            symbol_map,
+            modulation: OfdmModulation::Coherent,
+            differential_mod: DifferentialModConfig::default(),
+            ..good
+        };
+        assert_eq!(coherent.validate(), Ok(()));
+    }
     // With start ones the one symbol of a frame has bits.
     let single = OfdmModConfig {
         differential_mod: DifferentialModConfig::default(),

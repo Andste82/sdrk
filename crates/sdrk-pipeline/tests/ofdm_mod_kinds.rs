@@ -190,11 +190,9 @@ fn the_composite_the_flow_and_the_block_agree_in_every_chunk() {
                 (&bits[..], &want)
             };
             let plan = ChunkPlan::new(SEED + k as u64, max.min(4096));
-            let got = run(&mut build(&one), x, &mut plan.sizes());
-            assert!(same(&got, want), "composite {plan:?}");
-            if k < 5 {
-                let got = run(&mut build(&chain), x, &mut plan.sizes());
-                assert!(same(&got, want), "chain {plan:?}");
+            for (spec, what) in [(&one, "composite"), (&chain, "chain")] {
+                let got = run(&mut build(spec), x, &mut plan.sizes());
+                assert!(same(&got, want), "{what} {plan:?}");
             }
         }
     }
@@ -701,6 +699,13 @@ fn parameters_are_checked_with_their_paths() {
             InvalidValue,
             "start",
         ),
+        // QAM needs modulation coherent.
+        (
+            "ofdm_mod",
+            one(json!({ "constellation": "qam16" })),
+            InvalidValue,
+            "constellation",
+        ),
         // Nothing but the reference symbol.
         (
             "ofdm_mod",
@@ -1025,6 +1030,87 @@ fn a_gap_starts_a_frame_and_keeps_the_index_of_the_bits() {
     }
     let (one, chain) = received.split_at(2 * bits.len());
     assert!(one == chain);
+}
+
+/// The missing bits of a gap move the composite to the OFDM symbol of the bit behind them. In the
+/// building blocks `symbol_map` counts the interleaved bits of a point that is not complete as a
+/// whole point, so a gap that ends within the last point of an OFDM symbol moves them to the
+/// symbol behind it. The samples and the times of the anchors are exact in both.
+#[test]
+fn a_gap_that_ends_within_a_point_counts_it_whole_behind_symbol_map() {
+    // 40 samples of silence and three symbols, with modulation differential the first of them the
+    // reference: samples in front of the first bit, symbols with bits.
+    let planar = json!({ "constellation": "qpsk", "bit_order": "planar", "planar_block": 26 });
+    for (map, point, modulation, (lead, symbols)) in [
+        (json!({}), 1u64, "differential", (120, 2)),
+        (
+            json!({ "constellation": "qpsk" }),
+            2,
+            "differential",
+            (120, 2),
+        ),
+        (planar, 2, "differential", (120, 2)),
+        (
+            json!({ "constellation": "8psk" }),
+            3,
+            "differential",
+            (120, 2),
+        ),
+        (json!({ "constellation": "qam64" }), 6, "coherent", (40, 3)),
+    ] {
+        let step = 52 * point;
+        let interleaved = map.get("bit_order").is_none();
+        let sample = |s: u64| s / symbols * 280 + lead + s % symbols * 80;
+        let bits = hard_bits((2 * symbols * step) as usize, SEED + 9);
+        let [mut one, mut chain] = small_flows();
+        let params = one["nodes"]["ofdm"]["params"].take();
+        one["nodes"]["ofdm"]["params"] = dab_params::with(params, map.clone());
+        chain["nodes"]["map"]["params"] = map.clone();
+        if modulation == "coherent" {
+            let params = one["nodes"]["ofdm"]["params"].as_object_mut().unwrap();
+            params.insert("modulation".into(), json!(modulation));
+            params.remove("start");
+            params.remove("reference");
+            chain["nodes"]["carriers"]["params"]["frame_len"] = json!(symbols);
+            chain["nodes"].as_object_mut().unwrap().remove("diff");
+            chain["edges"].as_array_mut().unwrap().remove(2);
+            chain["edges"][2]["from"] = json!("carriers");
+        }
+        let fresh = run(&mut build(&one), &bits, &mut std::iter::repeat(4096));
+        assert_eq!(fresh.len(), 2 * 280);
+        let mut apart = 0;
+        for missing in [
+            1,
+            step - point,
+            step - point + 1,
+            step - 1,
+            step,
+            step + 1,
+            2 * step - 1,
+            5 * step - 1,
+        ] {
+            for (spec, by_points) in [(&one, false), (&chain, interleaved)] {
+                let mut p = build(spec);
+                let start = bits.len() as u64;
+                assert_eq!(anchored(&mut p, &bits, 0)[0].0.index.0, lead);
+                let anchors = anchored(&mut p, &bits, start + missing);
+                let symbol = if by_points {
+                    missing.div_ceil(point) / 52
+                } else {
+                    missing / step
+                };
+                apart += u32::from(symbol != missing / step);
+                // The frame behind the gap begins at the first sample of that symbol.
+                let origin = 2 * 280 + sample(symbol);
+                let what = format!("{map} {missing} {by_points}");
+                assert_eq!(anchors[0].0.index.0, origin + lead, "{what}");
+                let error = anchors[0].0.unix_ns as f64 - time_of_bit((start + missing) as f64);
+                assert!(error.abs() <= 5.0, "{what}: {error}");
+            }
+        }
+        // The gaps of `step - point + 1`, `step - 1`, `2 step - 1` and `5 step - 1` bits.
+        assert_eq!(apart, if interleaved && point > 1 { 4 } else { 0 }, "{map}");
+    }
 }
 
 /// Flows written before `bit_order` and `planar_block` give the same symbols, and the new order

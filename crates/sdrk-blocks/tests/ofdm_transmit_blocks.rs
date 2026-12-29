@@ -596,6 +596,50 @@ fn ifft_is_the_kernel_step_by_step() {
     }
 }
 
+#[test]
+fn ifft_does_not_depend_on_the_chunks_nor_on_the_room() {
+    for (n, steps, shift, scale) in [
+        (16usize, 300usize, false, FftScaling::Inverse),
+        (64, 90, true, FftScaling::Unitary),
+        (2048, 9, false, FftScaling::Inverse),
+        (2048, 9, true, FftScaling::None),
+    ] {
+        let cfg = IfftConfig { shift, scale };
+        let x = noise(n * steps, SEED + 4);
+        let tags: Vec<u32> = (0..steps as u32).map(|i| START ^ i).collect();
+        let want = ifft_steps(cfg, n, &x, &tags, steps);
+        for (i, plan) in twenty_plans(SEED).into_iter().enumerate() {
+            let mut rng = Pcg32::new(SEED + 5, i as u64);
+            let mut sizes = plan.sizes();
+            let mut block = IfftBlock::new(&cfg, n, &mut VecStorage).unwrap();
+            let (mut data, mut out_tags) = (Vec::new(), Vec::new());
+            let (mut at, mut end) = (0, 0);
+            while end < steps {
+                end = (end + sizes.next().unwrap()).min(steps);
+                while at < end {
+                    let room = rng.below(5) as usize;
+                    // What the block does not write must not come out as zeros by chance.
+                    let mut y = vec![C32::new(f32::NAN, f32::NAN); room * n];
+                    let mut u = vec![7; room];
+                    let p = block
+                        .process(
+                            LanesRef::new(&x[at * n..end * n], &tags[at..end], n).unwrap(),
+                            LanesMut::new(&mut y, &mut u, n).unwrap(),
+                        )
+                        .unwrap();
+                    let done = room.min(end - at);
+                    assert_eq!((p.consumed, p.produced), (done, done), "{plan:?}");
+                    data.extend_from_slice(&y[..done * n]);
+                    out_tags.extend_from_slice(&u[..done]);
+                    at += done;
+                }
+            }
+            assert_eq!(bits_of(&data), bits_of(&want.0), "{n} {cfg:?} {plan:?}");
+            assert_eq!(out_tags, want.1, "{n} {cfg:?} {plan:?}");
+        }
+    }
+}
+
 /// One carrier is a complex exponential, by the formula of the description.
 #[test]
 fn ifft_turns_a_carrier_into_its_tone() {

@@ -2,7 +2,7 @@
 //! storage.
 
 use sdrk_core::timing::ceil_div;
-use sdrk_kernels::{Progress, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
 
 use crate::block::{Block, BlockTiming, ParamValue};
 use crate::describe::BlockDescription;
@@ -442,6 +442,25 @@ where
 
     fn map_index(&self, rel_in: u64) -> u64 {
         self.b.map_index(self.a.map_index(rel_in))
+    }
+
+    /// The position of the output in `b`, carried on through `a`: at the output of `a` it lies
+    /// in, and the part of a sample behind it at the nominal ratio of `a`.
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        let position = |at: Option<Delay>, ratio: Ratio, out: u64| match at {
+            Some(at) => Some(at),
+            None => Delay::new(out, 1).ok()?.div_ratio(ratio).ok(),
+        };
+        let between = self.b.input_position(rel_out);
+        if between.is_none() && self.a.input_position(0).is_none() {
+            return None;
+        }
+        let between = position(between, self.b.timing().ratio, rel_out)?;
+        let (whole, part) = (between.num() / between.den(), between.num() % between.den());
+        let ratio = self.a.timing().ratio;
+        let start = position(self.a.input_position(whole), ratio, whole)?;
+        let part = Delay::new(part, between.den()).ok()?.div_ratio(ratio);
+        start.add(part.ok()?).ok()
     }
 
     fn frame_len(&self) -> usize {

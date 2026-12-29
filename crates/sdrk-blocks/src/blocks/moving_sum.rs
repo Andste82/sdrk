@@ -3,7 +3,7 @@
 use sdrk_core::Sample;
 use sdrk_core::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
 use sdrk_core::timing::Timing;
-use sdrk_kernels::{Progress, Rate, Sdrk};
+use sdrk_kernels::{Delay, Progress, Rate, Sdrk};
 
 use super::{check_count, divide_rate, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -277,5 +277,13 @@ where
     /// sample of its `decimation` inputs.
     fn map_index(&self, rel_in: u64) -> u64 {
         rel_in / (self.state.decimation() as u64).max(1)
+    }
+
+    /// The last of the `decimation` inputs of the sum; the delay counts from it to the center of
+    /// the window.
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        let d = self.state.decimation() as u64;
+        let last = rel_out.checked_mul(d)?.checked_add(d.checked_sub(1)?)?;
+        Delay::new(last, 1).ok()
     }
 }

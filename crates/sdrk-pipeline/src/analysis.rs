@@ -89,6 +89,8 @@ pub(crate) struct PlanStream {
     pub ty: PortType,
     /// Number of lanes of a lane stream; `None` for every other stream.
     pub lanes: Option<usize>,
+    /// The time steps of a frame of a lane stream, if they are known.
+    pub frame: Option<usize>,
     pub rate: Rate,
     pub origin: usize,
     /// Elements per sample: bytes per sample for raw streams, 1 otherwise (`num`, `den`).
@@ -156,6 +158,7 @@ impl PlanStream {
             (Some(width), PortType::Lanes { elem, .. }) => PortKind::Lanes {
                 elem: elem.port_type(),
                 width,
+                frame: self.frame,
             },
             _ => PortKind::Stream(self.ty),
         }
@@ -1261,6 +1264,7 @@ impl<'a> Stage2<'a> {
         self.streams.push(PlanStream {
             ty,
             lanes: None,
+            frame: None,
             rate,
             origin,
             elems,
@@ -1366,7 +1370,7 @@ impl<'a> Stage2<'a> {
                 Some(Produced::Stream(s))
             }
             PortKind::Frames { len } => Some(Produced::Frames { len, node: idx }),
-            PortKind::Lanes { width, .. } => {
+            PortKind::Lanes { width, frame, .. } => {
                 // A lane stream has the clock domain of its source, like a stream; its rate is
                 // the step rate.
                 let ty = input_port_type(output)?;
@@ -1374,6 +1378,7 @@ impl<'a> Stage2<'a> {
                 if let Some(stream) = self.streams.get_mut(s) {
                     stream.delay_s = delay_s;
                     stream.lanes = Some(width);
+                    stream.frame = frame;
                 }
                 self.nodes.get_mut(idx)?.dst = PlanDst::Stream(s);
                 Some(Produced::Stream(s))

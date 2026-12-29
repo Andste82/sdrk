@@ -218,6 +218,34 @@ pub trait Block: Send {
         u64::try_from(v).unwrap_or(u64::MAX)
     }
 
+    /// The position of output sample `rel_out` in input samples, both counted since the last
+    /// origin, before the group delay: the pipeline takes the time of an output sample from it
+    /// ([`Block::timing`] has the delay). `None`, the default: the outputs are evenly spaced,
+    /// output `m` at `m * M / L` of the nominal ratio `L/M`.
+    ///
+    /// A block whose outputs are not evenly spaced (it leaves out a part of its input or changes
+    /// the order), or do not begin with the first input sample, overrides it together with
+    /// [`Block::map_index`]. It is exact for the outputs that `map_index` gives for the input that
+    /// the block has not read yet.
+    ///
+    /// ```
+    /// use sdrk_blocks::{ArenaStorage, Block, FrameSegment, ToLanesBlock, ToLanesConfig};
+    /// use sdrk_kernels::Delay;
+    /// // 100 dropped samples, then two symbols of 80.
+    /// let symbol = FrameSegment { len: 80, keep: true };
+    /// let frame = [FrameSegment { len: 100, keep: false }, symbol, symbol];
+    /// let cfg = ToLanesConfig { fft_size: 64, guard_len: 16, frame: &frame, ..ToLanesConfig::default() };
+    /// let mut mem = [0u8; 1024];
+    /// let block = ToLanesBlock::new(&cfg, &mut ArenaStorage::new(&mut mem))?;
+    /// // Step 3 is the second symbol of the second frame.
+    /// assert_eq!(block.input_position(3), Some(Delay::new(260 + 100 + 80, 1)?));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        let _ = rel_out;
+        None
+    }
+
     /// Number of `f32` values of one frame for `Out = Frame`; 0 for every other block.
     fn frame_len(&self) -> usize {
         0

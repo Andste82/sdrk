@@ -564,6 +564,11 @@ struct Planar<S: Storage> {
 }
 
 impl<S: Storage> Planar<S> {
+    /// The symbols of a block, at least one.
+    fn block(&self) -> u64 {
+        (self.held.as_ref().len() as u64).max(1)
+    }
+
     /// QPSK symbols to soft bits with the factor `s`, the values of `qam_soft_bits` in the
     /// planar order.
     fn process<T: SymbolDemapElem>(&mut self, s: f32, input: &[T], output: &mut [f32]) -> Progress {
@@ -750,6 +755,26 @@ impl<T: SymbolDemapElem, S: Storage> Block for SymbolDemapBlock<T, S> {
 
     fn min_input(&self) -> usize {
         1
+    }
+
+    /// With `planar` the first soft bit of a symbol is that of its real part, at the place of
+    /// the symbol in its block.
+    fn map_index(&self, rel_in: u64) -> u64 {
+        let Some(planar) = &self.planar else {
+            let bits = self.config.constellation.bits_per_symbol() as u64;
+            return rel_in.saturating_mul(bits);
+        };
+        let block = planar.block();
+        (rel_in / block)
+            .saturating_mul(2 * block)
+            .saturating_add(rel_in % block)
+    }
+
+    /// With `planar` the symbol of the soft bit.
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        let block = self.planar.as_ref()?.block();
+        let symbol = rel_out / (2 * block) * block + rel_out % block;
+        Delay::new(symbol, 1).ok()
     }
 }
 

@@ -41,7 +41,7 @@ use crate::validate::{Diagnostic, Report};
 /// use sdrk_blocks::PortType;
 /// use sdrk_pipeline::PortKind;
 /// assert_ne!(PortKind::Stream(PortType::C32), PortKind::Frames { len: 1024 });
-/// let lanes = PortKind::Lanes { elem: PortType::C32, width: 16 };
+/// let lanes = PortKind::Lanes { elem: PortType::C32, width: 16, frame: None };
 /// assert_ne!(lanes, PortKind::Stream(PortType::C32));
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +60,10 @@ pub enum PortKind {
         elem: PortType,
         /// Number of lanes (values per time step).
         width: usize,
+        /// The time steps of a frame, if the producer cuts its input into frames of a fixed
+        /// length and marks the first step of each one in its tag; the first step after a
+        /// start or a reset begins a frame.
+        frame: Option<usize>,
     },
 }
 

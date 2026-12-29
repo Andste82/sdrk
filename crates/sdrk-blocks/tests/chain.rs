@@ -26,8 +26,8 @@ use common::{Aligned, rate, signal};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockDescription, BlockTiming, Chain, ChainEnd, ConvertBlock,
     ConvertConfig, DdcBlock, DdcConfig, Error, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig,
-    Frame, FrameOut, ParamValue, ResampleBlock, ResampleConfig, ScaleBlock, ScaleConfig,
-    SpectrumBlock, SpectrumConfig, StreamElem, Two, chain,
+    Frame, FrameOut, MovingSumBlock, MovingSumConfig, ParamValue, ResampleBlock, ResampleConfig,
+    ScaleBlock, ScaleConfig, SpectrumBlock, SpectrumConfig, StreamElem, Two, chain,
 };
 use sdrk_kernels::{C32, CQ15, Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_testkit::{ChunkPlan, Pcg32};
@@ -1192,5 +1192,39 @@ mod with_fork {
                 As,
             >,
         >();
+    }
+}
+
+/// The position of an output goes back through the stages: output `m` of the second sum ends with
+/// the output `2 m + 1` of the first one, which ends with the input `3 (2 m + 1) + 2`. Behind a
+/// stage without positions of its own, and before one, the nominal ratio counts.
+#[test]
+fn the_input_position_goes_back_through_the_stages() {
+    let sum = |decimation| {
+        let cfg = MovingSumConfig {
+            length: 8,
+            decimation,
+            ..MovingSumConfig::default()
+        };
+        MovingSumBlock::<C32, _>::new(&cfg, &mut VecStorage).unwrap()
+    };
+    let ddc = || {
+        let cfg = DdcConfig {
+            decimation: 5,
+            ..DdcConfig::default()
+        };
+        DdcBlock::new(&cfg, rate(1_000_000), &mut VecStorage).unwrap()
+    };
+    let at = |n: u64| Some(Delay::new(n, 1).unwrap());
+    let reduced = |d: Option<Delay>| d.map(Delay::reduced);
+    let sums = Chain::new(sum(3), sum(2), 64, &mut VecStorage).unwrap();
+    let behind = Chain::new(sum(3), ddc(), 64, &mut VecStorage).unwrap();
+    let before = Chain::new(ddc(), sum(2), 64, &mut VecStorage).unwrap();
+    let none = Chain::new(ddc(), ddc(), 64, &mut VecStorage).unwrap();
+    for m in [0u64, 1, 77] {
+        assert_eq!(reduced(sums.input_position(m)), at(3 * (2 * m + 1) + 2));
+        assert_eq!(reduced(behind.input_position(m)), at(3 * (5 * m) + 2));
+        assert_eq!(reduced(before.input_position(m)), at(5 * (2 * m + 1)));
+        assert_eq!(none.input_position(m), None);
     }
 }

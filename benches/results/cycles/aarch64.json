@@ -3753,13 +3753,13 @@
           }
         },
         "differential_encode": {
-          "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_32fc_neon without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off)",
+          "compared_with": "volk_32fc_x2_multiply_32fc",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9903472390127773,
-              "cycles_per_sample": 2.5420376821664665,
-              "efficiency": 0.8242303872889772
+              "coverage": 0.9928604607153302,
+              "cycles_per_sample": 2.293205929918239,
+              "efficiency": 0.8985289371224899
             },
             "cpu": "cortex-a76",
             "ours": {
@@ -3767,14 +3767,14 @@
               "cycles_per_sample": 1.9929546213246512,
               "efficiency": 0.9346583648478966
             },
-            "ratio": 0.7839988507275565
+            "ratio": 0.8690691905701236
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9903472390127773,
-              "cycles_per_sample": 3.3056587336613585,
-              "efficiency": 0.8400152730049637
+              "coverage": 0.9928604607153302,
+              "cycles_per_sample": 2.7975759424051487,
+              "efficiency": 0.8579193570219372
             },
             "cpu": "cortex-a72",
             "ours": {
@@ -3782,11 +3782,11 @@
               "cycles_per_sample": 2.9991673392431304,
               "efficiency": 0.7884345431140785
             },
-            "ratio": 0.907282808325844
+            "ratio": 1.0720593116999242
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 150.09,
+            "comparison": 151.7,
             "ours": 150.09
           }
         },

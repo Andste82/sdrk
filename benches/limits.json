@@ -10620,7 +10620,8 @@
       "accuracy_waiver": "VOLK's dispatch takes the fused protokernel `a_avx2_fma` at `avx2`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2): more than 1 dB below it, #447"
     },
     "avx2-runtime": {
-      "status": "release"
+      "status": "release",
+      "accuracy_waiver": "as at `avx2`, whose code this level runs: VOLK's dispatch takes the fused protokernel `a_avx2_fma`, which rounds less often; the contract forbids fused operations, so that every level gives the same bits (K-differential_encode-2): more than 1 dB below it, #447"
     },
     "avx512": {
       "status": "release"

@@ -3578,6 +3578,82 @@
             "ours": 999.0
           }
         },
+        "differential_detect": {
+          "compared_with": "KFR 7.2.0 a * cconj(b) (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9936242798106645,
+              "cycles_per_sample": 0.5315506392359811,
+              "efficiency": 0.7166662814616221
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9914451603907939,
+              "cycles_per_sample": 0.46205091600899373,
+              "efficiency": 0.849406033991164
+            },
+            "ratio": 0.8692509836374535
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9936242798106645,
+              "cycles_per_sample": 0.6542150373341986,
+              "efficiency": 0.5822923630463686
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9914451603907939,
+              "cycles_per_sample": 0.6578593263347139,
+              "efficiency": 0.5968093309476932
+            },
+            "ratio": 1.0055704757496329
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.55,
+            "ours": 148.55
+          }
+        },
+        "differential_detect_scalar": {
+          "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9987845905899118,
+              "cycles_per_sample": 3.4141495895385745,
+              "efficiency": 0.9384164222873901
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9951054935447924,
+              "cycles_per_sample": 0.773843735502489,
+              "efficiency": 0.9883486834804938
+            },
+            "ratio": 0.22665782948516755
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9987845905899118,
+              "cycles_per_sample": 3.61939905166626,
+              "efficiency": 0.9681881051175656
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9951054935447924,
+              "cycles_per_sample": 0.9042010082969143,
+              "efficiency": 0.8453715662545992
+            },
+            "ratio": 0.2498207562608074
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.55,
+            "ours": 148.55
+          }
+        },
         "dot": {
           "compared_with": "volk_32fc_32f_dot_prod_32fc",
           "comparison_kind": "library",
@@ -7416,6 +7492,158 @@
             "ours": 999.0
           }
         },
+        "moving_sum": {
+          "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9965021585778145,
+              "cycles_per_sample": 10.744710980684522,
+              "efficiency": 0.1983473561837447
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.931384556333155,
+              "cycles_per_sample": 6.082622053446166,
+              "efficiency": 0.35958771612826307
+            },
+            "ratio": 0.5661038313995354
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9965021585778145,
+              "cycles_per_sample": 8.038593800590577,
+              "efficiency": 0.2900864377123341
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.931384556333155,
+              "cycles_per_sample": 4.912373650606778,
+              "efficiency": 0.3994357534864188
+            },
+            "ratio": 0.6110986289972603
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 114.72,
+            "ours": 117.13
+          }
+        },
+        "moving_sum_c32": {
+          "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9983074751548986,
+              "cycles_per_sample": 8.886237687831759,
+              "efficiency": 0.5208960430201925
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9763677779349493,
+              "cycles_per_sample": 3.2000493719189462,
+              "efficiency": 0.4838742008004467
+            },
+            "ratio": 0.36011296167565804
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9983074751548986,
+              "cycles_per_sample": 6.827730419777378,
+              "efficiency": 0.7072769309843996
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9763677779349493,
+              "cycles_per_sample": 2.9240736616463257,
+              "efficiency": 0.5583517214158815
+            },
+            "ratio": 0.4282643692516593
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 116.29,
+            "ours": 124.48
+          }
+        },
+        "moving_sum_c32_scalar": {
+          "compared_with": "GNU Radio moving_average_cc (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call, a complex product with the scale per output",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9983074751548986,
+              "cycles_per_sample": 8.886237687831759,
+              "efficiency": 0.5208960430201925
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9936087125913979,
+              "cycles_per_sample": 6.782760053790642,
+              "efficiency": 0.26983887706845466
+            },
+            "ratio": 0.7632881644701577
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9983074751548986,
+              "cycles_per_sample": 6.827730419777378,
+              "efficiency": 0.7072769309843996
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9936087125913979,
+              "cycles_per_sample": 6.494855827183023,
+              "efficiency": 0.3766801621577502
+            },
+            "ratio": 0.9512466702507554
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 116.29,
+            "ours": 124.48
+          }
+        },
+        "moving_sum_scalar": {
+          "compared_with": "GNU Radio moving_average_ff (gr-blocks, scale 1, max_iter 4096, generic compiler flags): the sum formed anew every call",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9965021585778145,
+              "cycles_per_sample": 10.744710980684522,
+              "efficiency": 0.1983473561837447
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9915524367516283,
+              "cycles_per_sample": 8.798342729909535,
+              "efficiency": 0.1351907704527668
+            },
+            "ratio": 0.8188533638295232
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9965021585778145,
+              "cycles_per_sample": 8.038593800590577,
+              "efficiency": 0.2900864377123341
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9915524367516283,
+              "cycles_per_sample": 6.524924552939702,
+              "efficiency": 0.2537912689877125
+            },
+            "ratio": 0.8116997468463117
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 114.72,
+            "ours": 117.13
+          }
+        },
         "mul": {
           "compared_with": "KFR 7.2.0 a * b on complex<float> (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off)",
           "comparison_kind": "library",
@@ -7908,6 +8136,44 @@
           "snr_db": {
             "comparison": 999.0,
             "ours": 999.0
+          }
+        },
+        "ofdm_demod_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9900350340864934,
+              "cycles_per_sample": 4.603885023703702,
+              "efficiency": 0.8754080703836877
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9900350340864934,
+              "cycles_per_sample": 4.603885023703702,
+              "efficiency": 0.8754080703836877
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9900350340864934,
+              "cycles_per_sample": 4.508915887193335,
+              "efficiency": 0.7697736859052812
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9900350340864934,
+              "cycles_per_sample": 4.508915887193335,
+              "efficiency": 0.7697736859052812
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 134.78,
+            "ours": 134.78
           }
         },
         "oscillate": {
@@ -11713,6 +11979,44 @@
             "ours": 57.02
           }
         },
+        "subcarrier_demap_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9935930480889609,
+              "cycles_per_sample": 1.3542982617267116,
+              "efficiency": 0.8433023414884614
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9935930480889609,
+              "cycles_per_sample": 1.3542982617267116,
+              "efficiency": 0.8433023414884614
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9935930480889609,
+              "cycles_per_sample": 0.2911009093713521,
+              "efficiency": 0.9441973141106259
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9935930480889609,
+              "cycles_per_sample": 0.2911009093713521,
+              "efficiency": 0.9441973141106259
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "symbol_demap_qam16_block": {
           "compared_with": "GNU Radio constellation_soft_decoder_cf with calc_soft_dec (constellation.cc of gr-digital; the exact log-likelihood ratio over all points, npwr 1, not max-log; no vector allocation per symbol, so faster than GNU Radio's object code)",
           "comparison_kind": "library",
@@ -12318,6 +12622,44 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 61.37,
+            "ours": 999.0
+          }
+        },
+        "to_lanes_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901062741774291,
+              "cycles_per_sample": 0.1653974928911586,
+              "efficiency": 0.9353891236842516
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9901062741774291,
+              "cycles_per_sample": 0.1653974928911586,
+              "efficiency": 0.9353891236842516
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901062741774291,
+              "cycles_per_sample": 0.17318997983049356,
+              "efficiency": 0.901515538197136
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9901062741774291,
+              "cycles_per_sample": 0.17318997983049356,
+              "efficiency": 0.901515538197136
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
             "ours": 999.0
           }
         },

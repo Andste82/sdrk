@@ -1,13 +1,15 @@
-"""Cases of the OFDM receive side: the kernels ``differential_detect`` and ``moving_sum`` and the
-blocks ``subcarrier_demap``, ``ofdm_demod`` and ``symbol_demap`` (``planar``) with the numbers of DAB
-transmission mode I.
+"""Cases of OFDM with the numbers of DAB transmission mode I. The receive side: the kernels
+``differential_detect`` and ``moving_sum`` and the blocks ``subcarrier_demap``, ``ofdm_demod`` and
+``symbol_demap`` (``planar``). The transmit side: the kernel ``differential_encode``, the blocks
+``subcarrier_map``, ``from_lanes`` and ``ofdm_mod``, and the phase reference symbol of DAB.
 
 The DAB facts are written from ETSI EN 300 401 V2.1.1 alone (R126), each named by its clause:
 clause 14.2 with table 22 (the frame and symbol lengths), clause 14.3.2 with tables 23 and 24 (the
 phase reference symbol), clause 14.5 (the QPSK mapper), clause 14.6.1 with table 25 (the frequency
 interleaving) and clause 14.7 (the differential modulation).
 
-The models of ``differential_detect``, ``moving_sum`` and ``symbol_demap`` are exact float32 models
+The models of ``differential_detect``, ``moving_sum``, ``symbol_demap``, ``differential_encode`` and
+``from_lanes`` are exact float32 models
 (``"model": "float32"``, class ``bit_exact``): NumPy ``float32`` arithmetic on scalars or element by
 element on real arrays, one rounded operation at a time, nothing fused and no reduction function.
 Complex numbers are always computed by their parts, also in float64, because the complex product of
@@ -75,6 +77,55 @@ Layout of the cases. "Sample ``n``" counts from the state after ``new`` or ``res
     blocks of 2 B soft bits, bit-exact): in block ``b`` place ``i`` is ``-(scale (re q))`` and place
     ``B + i`` is ``-(scale (im q))`` of symbol ``b B + i``, ``q`` the float32 of ``sqrt(2)``. With
     ``invert: false`` the values have the other sign. No soft bit is zero.
+
+``differential_encode/lanes_ones``, ``/lanes_reference``
+    Parameters ``width`` (W = 1536), ``frames`` (3), ``steps_per_frame`` (5) and ``start`` (``ones`` or
+    ``reference``). Array ``input`` (``cf32``, 15 steps of W lanes, one after the other), array
+    ``expected`` (``cf32``, bit-exact, the same length): the products alone, as the kernel gives them.
+    Every 5th step, the first one included, begins a frame: there the state is the start step, ``1 + 0j``
+    in every lane or the W values of the array ``reference`` (``cf32``, only in ``lanes_reference``).
+    With ``p`` the state of the lane, ``expected = (pr xr - pi xi, pr xi + pi xr)``, the four products
+    first, and the result is the next state. A block that writes the start step of a frame too gives
+    ``reference`` in front of every 5 steps.
+
+``subcarrier_map/dab_mode1``
+    The mirror of ``subcarrier_demap/dab_mode1`` with its parameters and its arrays ``carrier`` and
+    ``lane``. Arrays ``input`` (``cf32``, 2 steps of K values) and ``expected`` (``cf32``, 2 steps of N
+    lanes, bit-exact): ``expected[t N + lane[n]] = input[t K + n]``, every other lane ``+0 + j0``.
+
+``from_lanes/dab_mode1``, ``/dab_mode1_window32``
+    The first ``steps`` (78) symbols of the DAB pattern: one frame and the null symbol and two symbols of
+    the next, ``samples`` (204 368) samples of output, of which sections are stored (R096). Array
+    ``symbols`` (``cf32``): the useful parts of ``pool_symbols`` (8) symbols of 2048 samples. Array
+    ``order`` (``u8``, 78 values): the pool index of every step; no two consecutive ones are equal. Arrays
+    ``section_start`` and ``section_len`` (``i32``) and ``expected`` (``cf32``, bit-exact): the output
+    samples of the sections, one section after the other: the null symbol with the first four symbols, the
+    first 40 samples of every symbol after them, and the last two symbols of the frame with all that
+    follows. Without a window the output is, per frame, ``null_len`` (2656) times ``+0 + j0`` and then per
+    step the last ``guard_len`` (504) and all 2048 samples of the useful part.
+    With ``window_len`` W = 32 a symbol is ``guard_len + 2048 + W`` long, the last W samples being the
+    first W of its useful part once more; its first W samples are multiplied by the array ``taper``
+    (``f32``, W values), its last W by ``taper`` in reverse order, and these fall on the first W samples of
+    the next segment and are added to them (at the end of the frame they lie alone at the start of the
+    null symbol). ``taper[i]`` is the float32 of ``(1 - cos(pi (2 i + 1) / (2 W))) / 2``, computed in
+    float64. So sample ``i < W`` of a symbol after a symbol is ``u[2048 - 504 + i] taper[i] + v[i]
+    taper[W - 1 - i]``, ``u`` its useful part and ``v`` that of the symbol before, one product per
+    component each and one sum. Every symbol keeps its 2552 samples of the timing.
+
+``ofdm_mod/dab_mode1``
+    Two transmission frames of 196 608 samples. Array ``bits`` (``u8``, 57 600 bytes): the 460 800 bits in
+    the layout of ``ofdm_demod/dab_mode1``; the soft bits of the input are above 0 for a 1. Array
+    ``expected`` (``cf64``): the output samples ``sample_offset + sample_stride j`` (0 + 37 j); 37 has no
+    common factor with the length of a symbol. The carriers have the magnitude 1 and the transform is the
+    inverse with the factor 1/N (``scale: inverse``). The phases of the model are whole eighths of a turn,
+    so its symbols have no error that grows along the frame. The tolerance is the 110 dB of the ``C32``
+    ``fft`` less 1 dB for the products along the 75 steps of a frame and the rounded points of ``qpsk``.
+
+``dab/prs``
+    The phase reference symbol of clause 14.3.2. Array ``carrier`` (``i32``, K values): the carriers -768 ..
+    768 without 0, ascending. Array ``quarter_turns`` (``u8``, K values): ``h_(i, k - k') + n`` modulo 4.
+    Array ``lanes`` (``cf32``, N values, bit-exact): ``exp(j pi / 2 quarter_turns)`` on the lane ``k mod N``
+    and ``+0 + j0`` elsewhere, no zero with a sign.
 """
 
 import math
@@ -147,9 +198,39 @@ TABLE_24 = (
     (0, 1, 2, 1, 0, 3, 3, 2, 2, 3, 2, 1, 2, 1, 3, 2),
 )
 
+# Clause 14.3.2, table 23 once more, row by row as it is printed: min, max, k', i, n of the negative and
+# of the positive carriers. phase_reference_check holds the two transcriptions against each other.
+TABLE_23_PRINTED = """
+-768 -737 -768 0 1    1  32   1 0 3
+-736 -705 -736 1 2   33  64  33 3 1
+-704 -673 -704 2 0   65  96  65 2 1
+-672 -641 -672 3 1   97 128  97 1 1
+-640 -609 -640 0 3  129 160 129 0 2
+-608 -577 -608 1 2  161 192 161 3 2
+-576 -545 -576 2 2  193 224 193 2 1
+-544 -513 -544 3 3  225 256 225 1 0
+-512 -481 -512 0 2  257 288 257 0 2
+-480 -449 -480 1 1  289 320 289 3 2
+-448 -417 -448 2 2  321 352 321 2 3
+-416 -385 -416 3 3  353 384 353 1 3
+-384 -353 -384 0 1  385 416 385 0 0
+-352 -321 -352 1 2  417 448 417 3 2
+-320 -289 -320 2 3  449 480 449 2 1
+-288 -257 -288 3 3  481 512 481 1 3
+-256 -225 -256 0 2  513 544 513 0 3
+-224 -193 -224 1 2  545 576 545 3 3
+-192 -161 -192 2 2  577 608 577 2 3
+-160 -129 -160 3 1  609 640 609 1 0
+-128  -97 -128 0 1  641 672 641 0 3
+ -96  -65  -96 1 3  673 704 673 3 0
+ -64  -33  -64 2 1  705 736 705 2 1
+ -32   -1  -32 3 2  737 768 737 1 1
+"""
+
 DECIMATION = 5
 MOVING_SUM_SAMPLES = 100_000
 SOFT_STRIDE = 37
+SAMPLE_STRIDE = 37
 POOL_ODD = 10
 POOL_EVEN = 10
 AMPLITUDE = 2.0**-8
@@ -517,4 +598,305 @@ def symbol_demap_qpsk_planar(rng):
         notes="per block of 1536 symbols first the 1536 soft bits -(scale (re q)), then the 1536 soft bits "
         "-(scale (im q)), q = float32(sqrt(2)): the mapping of EN 300 401 clause 14.5 (bit 0 is +1, invert); "
         "without invert the signs are swapped",
+    )
+
+
+# ------------------------------------------------------------- differential_encode
+
+
+def encode_case(rng, start):
+    width, frames, steps = CARRIERS, 3, 5
+    x = ((rng.standard_normal((frames * steps, width, 2))) * 0.7).astype(F32)
+    if start == "reference":
+        first = (rng.standard_normal((width, 2)) * 0.7).astype(F32)
+    else:
+        first = np.stack([np.ones(width, dtype=F32), np.zeros(width, dtype=F32)], axis=1)
+    y = np.empty_like(x)
+    for t in range(frames * steps):
+        if t % steps == 0:
+            pr, pi = first[:, 0], first[:, 1]
+        xr, xi = x[t, :, 0], x[t, :, 1]
+        rr, ii, ri, ir = pr * xr, pi * xi, pr * xi, pi * xr
+        pr, pi = rr - ii, ri + ir
+        assert pr.dtype == pi.dtype == F32
+        y[t, :, 0], y[t, :, 1] = pr, pi
+    arrays = {"input": Array("cf32", pairs(x)), "expected": Array("cf32", pairs(y))}
+    if start == "reference":
+        arrays["reference"] = Array("cf32", pairs(first))
+    return dict(
+        params={"width": width, "frames": frames, "steps_per_frame": steps, "start": start},
+        arrays=arrays,
+        tolerance={"class": "bit_exact"},
+        model="float32",
+        notes="y[t] = p x[t] per lane, p = y[t - 1], at t = 0, 5, 10 the start step ("
+        + ("the array reference" if start == "reference" else "1 + j0 in every lane")
+        + "): (pr xr - pi xi, pr xi + pi xr), the products first, no FMA; expected holds the products alone, "
+        "without the start steps; input complex normal 0.7 per component",
+    )
+
+
+def pairs(x):
+    """The complex64 array of the float32 pairs in the last axis of ``x``, flat."""
+    out = np.empty(x.shape[:-1], dtype=np.complex64)
+    out.real, out.imag = x[..., 0], x[..., 1]
+    return out.reshape(-1)
+
+
+@case(kernel="differential_encode", name="lanes_ones", seed=990)
+def differential_encode_lanes_ones(rng):
+    return encode_case(rng, "ones")
+
+
+@case(kernel="differential_encode", name="lanes_reference", seed=990)
+def differential_encode_lanes_reference(rng):
+    return encode_case(rng, "reference")
+
+
+# ------------------------------------------------------------------ subcarrier_map
+
+
+@case(kernel="subcarrier_map", name="dab_mode1", seed=991)
+def subcarrier_map_dab_mode1(rng):
+    steps = 2
+    carriers = interleaving()
+    lanes = carriers % FFT_SIZE
+    x = pairs(rng.standard_normal((steps * CARRIERS, 2)).astype(F32))
+    expected = np.zeros(steps * FFT_SIZE, dtype=np.complex64)
+    for t in range(steps):
+        expected[t * FFT_SIZE + lanes] = x[t * CARRIERS : (t + 1) * CARRIERS]
+    return dict(
+        params={"fft_size": FFT_SIZE, "carriers": CARRIERS, "steps": steps, **LCG},
+        arrays={
+            "carrier": Array("i32", carriers),
+            "lane": Array("i32", lanes),
+            "input": Array("cf32", x),
+            "expected": Array("cf32", expected),
+        },
+        tolerance={"class": "bit_exact"},
+        notes="the frequency interleaving of EN 300 401 clause 14.6.1 as a scatter: carrier[n] = F(n), lane[n] = "
+        "F(n) mod 2048 (the bin order of an ifft without shift), expected[2048 t + lane[n]] = "
+        "input[1536 t + n], the other lanes +0 + j0",
+    )
+
+
+# ---------------------------------------------------------------------- from_lanes
+
+
+def raised_cosine(length):
+    """The rising taper, each value rounded once from float64; its reverse is the falling one."""
+    w = np.array([(1.0 - math.cos(math.pi * (2 * i + 1) / (2 * length))) / 2.0 for i in range(length)])
+    # Complementary: at every place the two edges add up to 1.
+    assert np.abs(w + w[::-1] - 1.0).max() < 1e-15
+    # No value lies so close to the middle of two float32 values that the last bits of cos decide.
+    near = np.abs(w[:, None] * (1.0 + np.array([-1e-14, 1e-14])))
+    assert np.array_equal(near[:, 0].astype(F32), near[:, 1].astype(F32))
+    return w.astype(F32)
+
+
+def from_lanes_case(rng, window):
+    count, join = 8, 40
+    symbols = (rng.standard_normal((count, FFT_SIZE, 2)) * 0.3).astype(F32)
+    steps = SYMBOLS + 2
+    order = [int(rng.integers(count))]
+    while len(order) < steps:
+        s = int(rng.integers(count - 1))
+        order.append(s + (s >= order[-1]))
+    samples = FRAME_LEN + NULL_LEN + 2 * SYMBOL_LEN
+    out = np.zeros((samples, 2), dtype=F32)
+    rise = raised_cosine(window)[:, None] if window else None
+    starts = []
+    for t, s in enumerate(order):
+        frame, i = divmod(t, SYMBOLS)
+        at = frame * FRAME_LEN + NULL_LEN + i * SYMBOL_LEN
+        starts.append(at)
+        useful = symbols[s]
+        whole = np.concatenate([useful[-GUARD_LEN:], useful])
+        if window:
+            whole[:window] = whole[:window] * rise
+            if i > 0:
+                tail = symbols[order[t - 1]][:window] * rise[::-1]
+                whole[:window] = tail + whole[:window]
+            if i == SYMBOLS - 1:
+                # The falling edge of the last symbol of the frame, in the null symbol of the next.
+                out[at + SYMBOL_LEN : at + SYMBOL_LEN + window] = useful[:window] * rise[::-1]
+        assert whole.dtype == F32
+        out[at : at + SYMBOL_LEN] = whole
+    head = NULL_LEN + 4 * SYMBOL_LEN
+    end = FRAME_LEN - 2 * SYMBOL_LEN
+    sections = [(0, head)] + [(at, join) for at in starts if head <= at < end] + [(end, samples - end)]
+    assert window < join and len(sections) == SYMBOLS - 4
+    arrays = {
+        "symbols": Array("cf32", pairs(symbols)),
+        "order": Array("u8", np.array(order)),
+        "section_start": Array("i32", np.array([a for a, _ in sections])),
+        "section_len": Array("i32", np.array([n for _, n in sections])),
+        "expected": Array("cf32", pairs(np.concatenate([out[a : a + n] for a, n in sections]))),
+    }
+    edge = ""
+    if window:
+        arrays["taper"] = Array("f32", rise[:, 0])
+        edge = (
+            f"; with the edge window the first {window} samples of a symbol are multiplied by taper, the first "
+            f"{window} of its useful part once more by the reverse of taper and added to the first {window} "
+            "samples of the next segment, one float32 product per component and one sum"
+        )
+    return dict(
+        params={
+            "fft_size": FFT_SIZE,
+            "guard": "cp",
+            "guard_len": GUARD_LEN,
+            "null_len": NULL_LEN,
+            "symbols_per_frame": SYMBOLS,
+            "window_len": window,
+            "steps": steps,
+            "pool_symbols": count,
+            "samples": samples,
+        },
+        arrays=arrays,
+        tolerance={"class": "bit_exact"},
+        model="float32",
+        notes="step t is the symbol order[t] of the pool; per frame 2656 zeros, then per symbol its last 504 and "
+        "all 2048 samples; expected: the output samples section_start .. section_start + section_len of every "
+        "section, one after the other" + edge,
+    )
+
+
+@case(kernel="from_lanes", name="dab_mode1", seed=992)
+def from_lanes_dab_mode1(rng):
+    return from_lanes_case(rng, 0)
+
+
+@case(kernel="from_lanes", name="dab_mode1_window32", seed=992)
+def from_lanes_dab_mode1_window32(rng):
+    return from_lanes_case(rng, 32)
+
+
+# ------------------------------------------------------------------------ ofdm_mod
+
+
+def modulate(bits, carriers):
+    """The frames of ``bits`` in float64: clauses 14.5 (mapper), 14.6.1 (interleaving), 14.7
+    (differential modulation, in whole eighths of a turn) and 14.2 (the frame)."""
+    lanes = carriers % FFT_SIZE
+    reference = phase_reference()
+    frames = bits.reshape(-1, SYMBOLS - 1, 2, CARRIERS)
+    signal = np.zeros(len(frames) * FRAME_LEN, dtype=np.complex128)
+    # (p_n, p_(n + K)) = (0, 0), (0, 1), (1, 0), (1, 1) are 1, 7, 3 and 5 eighths.
+    mapper = np.array([[1, 7], [3, 5]])
+    for f, frame in enumerate(frames):
+        phases = reference.copy()
+        for i in range(SYMBOLS):
+            if i > 0:
+                first, second = frame[i - 1]
+                phases[lanes] = (phases[lanes] + mapper[first, second]) % 8
+            re, im = unit(phases)
+            useful = np.fft.ifft(re + 1j * im)
+            at = f * FRAME_LEN + NULL_LEN + i * SYMBOL_LEN
+            signal[at : at + GUARD_LEN] = useful[-GUARD_LEN:]
+            signal[at + GUARD_LEN : at + SYMBOL_LEN] = useful
+    return signal
+
+
+@case(kernel="ofdm_mod", name="dab_mode1", seed=993)
+def ofdm_mod_dab_mode1(rng):
+    frames = 2
+    carriers = interleaving()
+    bits = rng.integers(0, 2, frames * (SYMBOLS - 1) * 2 * CARRIERS).astype(np.uint8)
+    signal = modulate(bits, carriers)
+    assert len(signal) == frames * FRAME_LEN
+    # The receiver of the receive side gives the bits back, every soft bit at its ideal value +-1.
+    soft = receive(signal, carriers)
+    assert np.abs(soft - (2.0 * bits - 1.0)).max() < 1e-12
+    assert math.gcd(SAMPLE_STRIDE, SYMBOL_LEN) == 1
+    return dict(
+        params={
+            "fft_size": FFT_SIZE,
+            "guard_len": GUARD_LEN,
+            "null_len": NULL_LEN,
+            "symbols_per_frame": SYMBOLS,
+            "carriers": CARRIERS,
+            "frames": frames,
+            "samples": len(signal),
+            "soft_bits": len(bits),
+            "sample_offset": 0,
+            "sample_stride": SAMPLE_STRIDE,
+            "scale": "inverse",
+            "window_len": 0,
+        },
+        arrays={
+            "bits": Array("u8", np.packbits(bits)),
+            "expected": Array("cf64", signal[::SAMPLE_STRIDE]),
+        },
+        tolerance={"class": "tolerance", "snr_db_min": 109.0, "skip": 0},
+        notes="two DAB mode I frames (EN 300 401 clause 14) of the bits, packed MSB first, per symbol the 1536 bits of "
+        "the real and the 1536 of the imaginary parts, bit 0 the positive level: per frame 2656 zeros, the phase "
+        "reference symbol and 75 symbols with the last 504 of their 2048 samples in front; carriers of "
+        "magnitude 1, inverse transform with 1/2048; expected: every 37th of the 393216 samples in float64",
+    )
+
+
+# --------------------------------------------------------- the phase reference symbol
+
+
+def phase_reference_check():
+    """Checks of tables 23 and 24 that do not go through ``phase_reference``."""
+    rows = [[int(v) for v in line.split()] for line in TABLE_23_PRINTED.split("\n") if line]
+    assert len(rows) == 24
+    for r, row in enumerate(rows):
+        assert row[:3] == [-768 + 32 * r, -737 + 32 * r, -768 + 32 * r], r
+        assert row[5:8] == [1 + 32 * r, 32 + 32 * r, 1 + 32 * r], r
+        assert (tuple(row[3:5]), tuple(row[8:10])) == (TABLE_23_NEGATIVE[r], TABLE_23_POSITIVE[r]), r
+        # The rows of table 24 are taken in turn, upwards below the centre and downwards above it.
+        assert (row[3], row[8]) == (r % 4, -r % 4), r
+    # The rows of table 24 begin with 0 and are sequences with the correlations 16, 4, 0, 4, 0 ..
+    # (magnitudes, cyclic, period 16), and any two of them are orthogonal: a changed value breaks this.
+    turn = ((1, 0), (0, 1), (-1, 0), (0, -1))
+
+    def correlation(a, b, shift):
+        d = [turn[(a[(j + shift) % 16] - b[j]) % 4] for j in range(16)]
+        return sum(re for re, _ in d) ** 2 + sum(im for _, im in d) ** 2
+
+    for i, a in enumerate(TABLE_24):
+        assert a[0] == 0
+        assert [correlation(a, a, s) for s in range(16)] == [256] + [16, 0] * 7 + [16], i
+        assert all(correlation(a, b, 0) == 0 for b in TABLE_24[:i]), i
+
+
+@case(kernel="dab", name="prs", seed=993)
+def dab_prs(rng):
+    phase_reference_check()
+    eighths = phase_reference()
+    half = CARRIERS // 2
+    carriers = np.array([k for k in range(-half, half + 1) if k != 0])
+    turns = eighths[carriers % FFT_SIZE]
+    assert np.all((turns >= 0) & (turns % 2 == 0))
+    turns //= 2
+    # Values without a sign of a zero, on the lanes by a table of their own.
+    lanes = np.zeros(FFT_SIZE, dtype=np.complex64)
+    for k, q in zip(carriers.tolist(), turns.tolist()):
+        lanes[k if k >= 0 else FFT_SIZE + k] = (1.0, 1.0j, complex(-1.0, 0.0), complex(0.0, -1.0))[q]
+    # They are the phases of the modulator.
+    re, im = unit(eighths)
+    assert np.array_equal(lanes.real, re) and np.array_equal(lanes.imag, im)
+    # Against itself displaced by whole carriers the symbol has one peak, K, at 0: the next 15 carriers on
+    # both sides stay below a tenth of it. The turns are counted, so the sums are exact.
+    spectrum = np.where(eighths >= 0, eighths // 2, -1).tolist()
+    for shift in range(-15, 16):
+        count = [0] * 4
+        for lane, q in enumerate(spectrum):
+            p = spectrum[(lane - shift) % FFT_SIZE]
+            if q >= 0 and p >= 0:
+                count[(q - p) % 4] += 1
+        power = (count[0] - count[2]) ** 2 + (count[1] - count[3]) ** 2
+        assert power == CARRIERS**2 if shift == 0 else 100 * power < CARRIERS**2, shift
+    return dict(
+        params={"fft_size": FFT_SIZE, "carriers": CARRIERS},
+        arrays={
+            "carrier": Array("i32", carriers),
+            "quarter_turns": Array("u8", turns),
+            "lanes": Array("cf32", lanes),
+        },
+        tolerance={"class": "bit_exact"},
+        notes="the phase reference symbol of EN 300 401 clause 14.3.2, tables 23 and 24: phi_k = pi / 2 "
+        "quarter_turns; lanes: exp(j phi_k) on lane k mod 2048, +0 + j0 on the others; nothing is random",
     )

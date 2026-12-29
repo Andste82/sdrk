@@ -1,0 +1,37 @@
+{
+  "arrays": {
+    "carrier": {
+      "dtype": "i32",
+      "file": "prs.carrier.bin",
+      "len": 1536
+    },
+    "lanes": {
+      "dtype": "cf32",
+      "file": "prs.lanes.bin",
+      "len": 2048
+    },
+    "quarter_turns": {
+      "dtype": "u8",
+      "file": "prs.quarter_turns.bin",
+      "len": 1536
+    }
+  },
+  "case": "prs",
+  "format_version": 1,
+  "kernel": "dab",
+  "notes": "the phase reference symbol of EN 300 401 clause 14.3.2, tables 23 and 24: phi_k = pi / 2 quarter_turns; lanes: exp(j phi_k) on lane k mod 2048, +0 + j0 on the others; nothing is random",
+  "params": {
+    "carriers": 1536,
+    "fft_size": 2048
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 993,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

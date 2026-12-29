@@ -221,13 +221,14 @@ pub enum Family {
     /// dispatcher picks a fused implementation (`volk_32fc_x2_multiply_32fc`: `a_avx2_fma`,
     /// `neonv8`): VOLK's dispatch is the gate as in [`Family::Volk`], and VOLK's protokernel
     /// without fused operations ([`Reference::VolkNoFma`]) is information at those levels. `mul`
-    /// fuses there as well (K-mul-4); `differential_encode` does not (K-differential_encode-2) and
-    /// carries an `accuracy_waiver`.
+    /// fuses there as well (K-mul-4); `differential_encode` (K-differential_encode-2) and
+    /// `differential_detect` (K-differential_detect-1, against
+    /// `volk_32fc_x2_multiply_conjugate_32fc`, whose AVX code the compiler fuses) do not and carry
+    /// an `accuracy_waiver`.
     VolkNoFma,
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
     /// dispatcher picks a fused implementation (`volk_32fc_x2_dot_prod_32fc`: `a_avx_fma`,
-    /// `neonv8`) that the bit-exact contract of ours forbids (`dot_complex`; for
-    /// `differential_detect` the compiler fuses VOLK's AVX code): there VOLK's
+    /// `neonv8`) that the bit-exact contract of ours forbids (`dot_complex`): there VOLK's
     /// protokernel without fused operations ([`Reference::VolkNoFma`]) is the gate, and VOLK's
     /// dispatch is information; at the other levels as [`Family::Volk`].
     VolkNoFmaGate,
@@ -993,11 +994,11 @@ pub static KERNELS: [KernelSpec; 355] = [
     proto("bit_deinterleave_block", Family::Own),
     not_a_kernel(viterbi("viterbi_block", Family::Own, 2304)),
     // The OFDM receiver: `differential_detect` per output value, one step of 2048 lanes per call,
-    // against VOLK's conjugate product of the step and the one before it, without fused
-    // operations as the contract of ours (KFR's where VOLK's code is below the level);
+    // against VOLK's conjugate product of the step and the one before it as VOLK dispatches it
+    // (KFR's where VOLK's code is below the level);
     // `moving_sum` (`f32`, `L` 2656) and `moving_sum_c32` (`L` 504) per output against GNU
     // Radio's moving average; the blocks with the numbers of DAB mode I (`info`), per input value.
-    lane_step("differential_detect", Family::VolkNoFmaGate),
+    lane_step("differential_detect", Family::VolkNoFma),
     spec("moving_sum", Family::GnuRadio),
     spec("moving_sum_c32", Family::GnuRadio),
     proto("to_lanes_block", Family::Own),
@@ -4426,15 +4427,12 @@ mod tests {
                 "dot_complex at {level}"
             );
         }
-        // `differential_detect` likewise; `differential_encode` as `mul`, against VOLK's dispatch.
-        for (name, like) in [
-            ("differential_detect", "dot_complex"),
-            ("differential_encode", "mul"),
-        ] {
+        // `differential_detect` and `differential_encode` as `mul`, against VOLK's dispatch.
+        for name in ["differential_detect", "differential_encode"] {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(name)),
-                    comparisons(plan(level), kernel(like)),
+                    comparisons(plan(level), kernel("mul")),
                     "{name} at {level}"
                 );
             }

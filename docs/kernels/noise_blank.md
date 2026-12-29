@@ -27,10 +27,12 @@ An impulse at input `n` sets the outputs of the inputs `n - D` to `n + H` to zer
 - **K-noise_blank-3 An impulse sets the counter to `D + H + 1`.** With `D + H` the impulse sample itself passes when the hold is 0, and a NaN would reach the output; the lookahead covers the rising edge and the hold the time after the last impulse sample, together `D + 1 + H` samples.
 - **K-noise_blank-4 The constructor takes the delay line.** `new` takes the caller's `history` of exactly `D` samples, so the kernel allocates nothing; `alpha <= 0.5` keeps the `CQ15` average non-negative, as for `squelch`, and the threshold is a run-time parameter.
 - **K-noise_blank-5 The `CQ15` impulse test is evaluated in `i64`** by the scalar (`Reference` in `i128`): both are exact, since `q 2^16 <= 2^47`, `k_q < 2^30` and `p30 <= 2^31`, so the product is below `2^61`.
-- **K-noise_blank-6 The `C32` scalar runs a call at once, the `CQ15` scalar in sections of 128 samples.** The call or each section first copies the input delayed by `D` to the output (the old delay line, then the input), then runs the recursion of the average and the counter, which zeroes the blanked samples. CI run 52154793484: `C32` without sections is 1.4 to 5.8 % faster on every model at every level; `CQ15` without sections is at most 0.3 % slower or up to 4.6 % faster on the other models but 1.2 to 1.7 % slower on `alderlake` at `avx2` and `avx2-runtime` and on `sapphirerapids` at `avx512`, so it keeps them.
+- **K-noise_blank-6 The `C32` scalar runs a call at once, the `CQ15` scalar in sections of 128 samples.** The call or each section first copies the input delayed by `D` to the output (the old delay line, then the input), then runs the recursion of the average and the counter, which zeroes the blanked samples. `C32` is faster without sections at every level; `CQ15` without them is slower on `alderlake` and `sapphirerapids` (Forms tried), so it keeps them.
 - **K-noise_blank-7 K-noise_blank-1 to K-noise_blank-3 are part of the contract.** Without them the blanker locks after start-up and after any step of the power above the threshold.
 
 ## Forms tried
 
 - One pass that reads the delayed sample in the loop, without a copy: slower at `neon`.
 - Copying in fixed chunks of 16 samples: the compiler joins them into one `memcpy`.
+- `C32` in sections of 128 samples: slower; without them it is 1.4 to 5.8 % faster on every model at every level (CI run 52154793484).
+- `CQ15` without sections: 1.2 to 1.7 % slower on `alderlake` at `avx2` and `avx2-runtime` and on `sapphirerapids` at `avx512`, at most 0.3 % slower or up to 4.6 % faster on the other models (CI run 52154793484).

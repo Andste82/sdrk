@@ -1,5 +1,5 @@
 //! DAB (ETSI EN 300 401 V2.1.1), each number with its clause: the OFDM numbers of transmission
-//! mode I, and the choices of DAB among the generic codes: its convolutional mother code, the
+//! mode I and its phase reference symbol, and the choices of DAB among the generic codes: its convolutional mother code, the
 //! puncturing vectors and protection profiles of the FIC and the sub-channels, the time
 //! interleaving and the energy dispersal. The OFDM lengths are in samples of the elementary
 //! period `T = 1 / 2 048 000 s` (clause 14.2).
@@ -99,6 +99,172 @@ pub const MODE_I: Mode = Mode {
         keep_max: 1792,
         skip: 1024,
     },
+};
+
+/// The number of carriers of a range of table 23 (clause 14.3.2).
+const PRS_RANGE: usize = 32;
+
+/// The phase reference symbol of a transmission mode (clause 14.3.2), the first OFDM symbol after
+/// the null symbol and the reference of the differential modulation: the carrier `k` has the value
+/// `exp(j phi_k)` with `phi_k = pi / 2 (h_(i, k - k') + n)`, and the centre and the carriers beyond
+/// `-K/2` to `K/2` are 0. Every value is one of `1`, `j`, `-1`, `-j` and exact in `f32`.
+///
+/// The values are pairs `[re, im]`: this crate has no complex type. The constant is [`PRS`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhaseReference {
+    /// `(i, n)` of the ranges of 32 carriers, from the lowest carrier up, the centre left out.
+    ranges: [(u8, u8); MODE_I.carriers / PRS_RANGE],
+    /// `h_(i, j)` for `j` 0 to 15; the values for `j` 16 to 31 repeat them.
+    h: [[u8; 16]; 4],
+}
+
+impl PhaseReference {
+    /// The phase of the carrier `carrier` in quarter turns, 0 to 3, or `None` where nothing is
+    /// sent: carrier 0 and the carriers beyond `-K/2` to `K/2`.
+    ///
+    /// ```
+    /// use sdrk_proto::dab::PRS;
+    /// // k = 1 is the first carrier of its range: i = 0, n = 3, h_(0, 0) = 0.
+    /// assert_eq!(PRS.quarter_turns(1), Some(3));
+    /// assert_eq!((PRS.quarter_turns(0), PRS.quarter_turns(769)), (None, None));
+    /// ```
+    pub const fn quarter_turns(&self, carrier: i32) -> Option<u8> {
+        let half = MODE_I.carriers as i32 / 2;
+        if carrier == 0 || carrier < -half || carrier > half {
+            return None;
+        }
+        // The place among the carriers without the centre.
+        let place = (if carrier < 0 {
+            carrier + half
+        } else {
+            carrier + half - 1
+        }) as usize;
+        // `place < K`, the ranges name rows 0 to 3, and the row is read modulo its length.
+        #[allow(clippy::indexing_slicing)]
+        let phase = {
+            let (i, n) = self.ranges[place / PRS_RANGE];
+            self.h[i as usize][place % 16] + n
+        };
+        Some(phase % 4)
+    }
+
+    /// The value `[re, im]` of the carrier `carrier`, `[0.0, 0.0]` where nothing is sent.
+    ///
+    /// ```
+    /// use sdrk_proto::dab::PRS;
+    /// assert_eq!(PRS.value(-768), [0.0, 1.0]);
+    /// assert_eq!(PRS.value(0), [0.0, 0.0]);
+    /// ```
+    pub const fn value(&self, carrier: i32) -> [f32; 2] {
+        match self.quarter_turns(carrier) {
+            Some(0) => [1.0, 0.0],
+            Some(1) => [0.0, 1.0],
+            Some(2) => [-1.0, 0.0],
+            Some(_) => [0.0, -1.0],
+            None => [0.0, 0.0],
+        }
+    }
+
+    /// The value `[re, im]` of the lane `lane` of a lane step with one lane per point of the FFT,
+    /// where the lane `k mod N` holds the carrier `k` (`N` the FFT size, the order of an FFT
+    /// without a shift of its spectrum); `[0.0, 0.0]` from `N` on. The `N` values are the step
+    /// with which a differential modulator starts a frame.
+    ///
+    /// ```
+    /// use sdrk_proto::dab::{MODE_I, PRS};
+    ///
+    /// const N: usize = MODE_I.fft_size;
+    /// static START: [[f32; 2]; N] = {
+    ///     let mut step = [[0.0; 2]; N];
+    ///     let mut lane = 0;
+    ///     while lane < N {
+    ///         step[lane] = PRS.lane(lane);
+    ///         lane += 1;
+    ///     }
+    ///     step
+    /// };
+    /// assert_eq!((START[1], START[N - 768]), (PRS.value(1), PRS.value(-768)));
+    /// assert_eq!(START.iter().filter(|v| **v != [0.0, 0.0]).count(), MODE_I.carriers);
+    /// ```
+    pub const fn lane(&self, lane: usize) -> [f32; 2] {
+        let n = MODE_I.fft_size;
+        if lane >= n {
+            [0.0, 0.0]
+        } else if lane < n / 2 {
+            self.value(lane as i32)
+        } else {
+            self.value(lane as i32 - n as i32)
+        }
+    }
+}
+
+/// The phase reference symbol of transmission mode I (clause 14.3.2, tables 23 and 24).
+///
+/// ```
+/// use sdrk_proto::dab::{MODE_I, PRS};
+/// let half = MODE_I.carriers as i32 / 2;
+/// let sent = (-half..=half).filter(|k| PRS.quarter_turns(*k).is_some());
+/// assert_eq!(sent.count(), MODE_I.carriers);
+/// ```
+pub const PRS: PhaseReference = PhaseReference {
+    ranges: [
+        // k' = -768, -736, ... -32.
+        (0, 1),
+        (1, 2),
+        (2, 0),
+        (3, 1),
+        (0, 3),
+        (1, 2),
+        (2, 2),
+        (3, 3),
+        (0, 2),
+        (1, 1),
+        (2, 2),
+        (3, 3),
+        (0, 1),
+        (1, 2),
+        (2, 3),
+        (3, 3),
+        (0, 2),
+        (1, 2),
+        (2, 2),
+        (3, 1),
+        (0, 1),
+        (1, 3),
+        (2, 1),
+        (3, 2),
+        // k' = 1, 33, ... 737.
+        (0, 3),
+        (3, 1),
+        (2, 1),
+        (1, 1),
+        (0, 2),
+        (3, 2),
+        (2, 1),
+        (1, 0),
+        (0, 2),
+        (3, 2),
+        (2, 3),
+        (1, 3),
+        (0, 0),
+        (3, 2),
+        (2, 1),
+        (1, 3),
+        (0, 3),
+        (3, 3),
+        (2, 3),
+        (1, 0),
+        (0, 3),
+        (3, 0),
+        (2, 1),
+        (1, 1),
+    ],
+    h: [
+        [0, 2, 0, 0, 0, 0, 1, 1, 2, 0, 0, 0, 2, 2, 1, 1],
+        [0, 3, 2, 3, 0, 1, 3, 0, 2, 1, 2, 3, 2, 3, 3, 0],
+        [0, 0, 0, 2, 0, 2, 1, 3, 2, 2, 0, 2, 2, 0, 1, 3],
+        [0, 1, 2, 1, 0, 3, 3, 2, 2, 3, 2, 1, 2, 1, 3, 2],
+    ],
 };
 
 /// The constraint length of the mother code of rate 1/4 (EN 300 401, clause 11.1).

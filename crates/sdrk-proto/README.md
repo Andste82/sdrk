@@ -1,6 +1,6 @@
 # sdrk-proto
 
-The protocol logic of SDRk, without signal processing: digital modes end in bytes, and a decoder turns bits into `Packet`s, an encoder packets back into bits. The packet type, CRCs (table-driven per byte, and bit-serial over any number of bits with `crc_bits` and a `CrcSpec`; named by the CRC catalogue of Greg Cook, or by width and polynomial where the catalogue has none, never by a protocol), a test framing, PN9 whitening, the PRBS generators of bit error rate tests, RDS, NRZI and HDLC with the AX.25 address header, Mode S (ADS-B), Morse code, the bit helpers of forward error correction (a generic Fibonacci LFSR with the additive scrambler in `lfsr`, the multiplicative block interleaver and the index puncturing of a mother code in `fec`), the pulse trains, slicers and sensor readings of short-range devices, and the numbers of DAB. `no_std`, heap-free; depends on `sdrk-io` only. No features.
+The protocol logic of SDRk, without signal processing: digital modes end in bytes, and a decoder turns bits into `Packet`s, an encoder packets back into bits. The packet type, CRCs (table-driven per byte, and bit-serial over any number of bits with `crc_bits` and a `CrcSpec`; named by the CRC catalogue of Greg Cook, or by width and polynomial where the catalogue has none, never by a protocol), a test framing, PN9 whitening, the PRBS generators of bit error rate tests, RDS, NRZI and HDLC with the AX.25 address header, Mode S (ADS-B), Morse code, the bit helpers of forward error correction (a generic Fibonacci LFSR with the additive scrambler in `lfsr`, the multiplicative block interleaver and the index puncturing of a mother code in `fec`), the pulse trains, slicers and sensor readings of short-range devices, and the numbers and the phase reference symbol of DAB. `no_std`, heap-free; depends on `sdrk-io` only. No features.
 
 ```rust
 use sdrk_proto::{crc, frame, Packet, PacketFlags, MAX_PACKET_BYTES};
@@ -36,6 +36,16 @@ additive_scramble_bits(&mut Lfsr::new(5, 1 << 5 | 1 << 3, 1)?, &mut bits);
 ```
 
 `fec` also has the generic forms of channel coding part 2: the pattern puncturing `PatternPuncture` (segments of up to 32 bits applied `repeat` times, then padding; `PatternCursor` walks a stream block after block), the convolutional interleaver `DelayLineInterleaver` over `DelayLines` (`linear`, `bit_reverse` or a list; the deinterleaver takes `inverse`), and the block interleavers `RowColumnInterleaver` and `TableInterleaver`. The protocols choose their presets: `dab` (EN 300 401: the vectors `PI_1` to `PI_24` and `PI_X` of clause 11.1.2, the FIC profile of clause 11.2, the EEP profiles of clause 11.3.2 and the 64 UEP entries of clause 11.3.1, the time interleaving of clause 12, the energy dispersal of clause 10) and `dvb` (EN 300 744: the code rates of clause 4.3.3 on `K7_R2`, the outer interleaver of clause 4.3.2, the energy dispersal of clause 4.3.1). The generic kinds of `sdrk-blocks` take them as parameters (`PunctureConfig::set_profile`, `AdditiveScrambleConfig::set_register`) and name none of them.
+
+For the OFDM side `dab` has the numbers of transmission mode I (`MODE_I`, EN 300 401 clause 14.2 and the frequency interleaving of clause 14.6.1) and its phase reference symbol `PRS` (clause 14.3.2): the values per carrier (`value`, `quarter_turns`) and per lane of a step in the order of the FFT (`lane`), the step with which a differential modulator starts a frame.
+
+```rust
+use sdrk_proto::dab::{MODE_I, PRS};
+
+// Carrier -1 lies on the last lane; a value is `[re, im]`.
+assert_eq!(PRS.value(-1), [1.0, 0.0]);
+assert_eq!(PRS.lane(MODE_I.fft_size - 1), PRS.value(-1));
+```
 
 A payload above `MAX_PACKET_BYTES` travels as fragments (R129): `packet::fragments` cuts it into packets of the same index, every one but the last flagged `PacketFlags::CONTINUED` (bit 4), and `packet::Assembler` joins them in caller storage; a fragment lost at the end of a payload drops the payload and is counted. A lost first or middle fragment shows only in the length: with `Assembler::set_expected_len` (payloads of a fixed length, such as the frames of a sub-channel) a join of another length is dropped and counted too. `pulses` uses them (`Assembler::with_header` keeps its header once).
 

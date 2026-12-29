@@ -1,6 +1,7 @@
 //! The JSON forms of the structured parameters (`ParamKind::Structured`).
 
 use sdrk_blocks::{CarrierRange, FrameSegment, Lcg, ParamShape, Permutation};
+use sdrk_kernels::C32;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -13,6 +14,7 @@ pub(crate) enum Structured {
     Segments(Vec<FrameSegment>),
     Ranges(Vec<CarrierRange>),
     Permutation(PermutationSpec),
+    Complex(Vec<C32>),
 }
 
 /// A [`Permutation`] that owns its table.
@@ -86,7 +88,13 @@ pub(crate) fn parse(shape: ParamShape, value: &Value) -> Result<Structured, Para
                     .collect(),
             ))
         }
-        (ParamShape::FrameSegments | ParamShape::CarrierRanges, _) => {
+        (ParamShape::ComplexValues, Value::Array(_)) => {
+            let list: Vec<[f32; 2]> = read(value)?;
+            Ok(Structured::Complex(
+                list.iter().map(|&[re, im]| C32::new(re, im)).collect(),
+            ))
+        }
+        (ParamShape::FrameSegments | ParamShape::CarrierRanges | ParamShape::ComplexValues, _) => {
             Err(ParamIssue::WrongType("an array"))
         }
         (ParamShape::Permutation, Value::String(s)) => match s.as_str() {
@@ -143,6 +151,16 @@ pub(crate) fn schema(shape: ParamShape) -> Value {
                 "minItems": 2,
                 "maxItems": 2,
                 "items": { "type": "integer", "minimum": -32768, "maximum": 32767 }
+            }
+        }),
+        ParamShape::ComplexValues => json!({
+            "type": "array",
+            "default": [],
+            "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "number" }
             }
         }),
         ParamShape::Permutation => json!({
@@ -218,6 +236,10 @@ mod tests {
                 CarrierRange { first: 1, last: 3 },
             ])
         );
+        assert_eq!(
+            parse(ParamShape::ComplexValues, &json!([[1, 0], [-0.25, 0.1]])).unwrap(),
+            Structured::Complex(vec![C32::new(1.0, 0.0), C32::new(-0.25, 0.1)])
+        );
         for (form, want) in [
             (json!("none"), PermutationSpec::None),
             (json!("bit_reverse"), PermutationSpec::BitReverse),
@@ -250,6 +272,10 @@ mod tests {
             ),
             (ParamShape::CarrierRanges, json!([[1]])),
             (ParamShape::CarrierRanges, json!([1, 2])),
+            (ParamShape::ComplexValues, json!([1, 0])),
+            (ParamShape::ComplexValues, json!([[1]])),
+            (ParamShape::ComplexValues, json!([[1, 0, 0]])),
+            (ParamShape::ComplexValues, json!([{ "re": 1, "im": 0 }])),
             (ParamShape::Permutation, json!("table")),
             (ParamShape::Permutation, json!({ "table": [70_000] })),
             (ParamShape::Permutation, json!({ "table": [0], "lcg": 1 })),
@@ -263,6 +289,7 @@ mod tests {
         for shape in [
             ParamShape::FrameSegments,
             ParamShape::CarrierRanges,
+            ParamShape::ComplexValues,
             ParamShape::Permutation,
         ] {
             assert!(matches!(

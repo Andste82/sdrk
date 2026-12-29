@@ -190,6 +190,58 @@ fn a_node_with_two_outputs_does_not_allocate() {
 }
 
 #[test]
+fn the_ofdm_transmitter_does_not_allocate() {
+    let edges = json!({ "window_len": 32 });
+    let spec = json!({
+        "sdrk": 1, "name": "ofdm",
+        "settings": { "max_chunk": 4096 },
+        "inputs": { "bits": { "type": "f32", "rate_hz": 2_400_000 } },
+        "nodes": {
+            "map": { "kind": "symbol_map", "params": dab::symbol_map() },
+            "carriers": { "kind": "subcarrier_map", "params": dab::subcarrier_map() },
+            "diff": { "kind": "differential_mod", "params": dab::differential_mod() },
+            "ifft": { "kind": "ifft" },
+            "write": { "kind": "from_lanes", "params": dab::with(dab::from_lanes(), edges.clone()) },
+            "ofdm": { "kind": "ofdm_mod", "params": dab::with(dab::ofdm_mod(), edges) }
+        },
+        "edges": [
+            { "from": "bits", "to": "map" },
+            { "from": "map", "to": "carriers" },
+            { "from": "carriers", "to": "diff" },
+            { "from": "diff", "to": "ifft" },
+            { "from": "ifft", "to": "write" },
+            { "from": "write", "to": "iq" },
+            { "from": "bits", "to": "ofdm" },
+            { "from": "ofdm", "to": "same_iq" }
+        ],
+        "outputs": {
+            "iq": { "type": "stream", "capacity": 20_000 },
+            "same_iq": { "type": "stream", "capacity": 20_000 }
+        }
+    });
+    let mut pipeline = common::build(&spec.to_string());
+    let bits: Vec<f32> = (0..4096u32).map(|i| (i * i % 7 % 2) as f32).collect();
+    let mut a = vec![sdrk_kernels::C32::default(); 20_000];
+    let mut b = a.clone();
+    pipeline.push("bits", InputData::F32(&bits)).unwrap();
+    let (produced, allocations) = count_allocations(|| {
+        let mut produced = 0usize;
+        for i in 0..200usize {
+            let n = 1 + (i * 997) % 4096;
+            pipeline.push("bits", InputData::F32(&bits[..n])).unwrap();
+            let n = pipeline.read_stream("iq", &mut a).unwrap();
+            assert_eq!(pipeline.read_stream("same_iq", &mut b).unwrap(), n);
+            assert_eq!(a[..n], b[..n]);
+            produced += n;
+        }
+        produced
+    });
+    // More than one frame, with its silence and its reference symbol.
+    assert!(produced > 196_608, "{produced}");
+    assert_eq!(allocations, 0);
+}
+
+#[test]
 fn the_counter_notices_allocations() {
     // Guards the test above against a counter that never counts.
     let (_, n) = count_allocations(|| std::hint::black_box(vec![1u8; 100]));

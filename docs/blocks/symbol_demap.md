@@ -9,7 +9,7 @@
   - `fsk4` (`f32`, the levels of `fsk_mod`): `scale (-v)`, then `scale (|v| - 2/3)`.
 - `invert` negates every soft bit: the bits 0 and 1 of the constellation change places, a soft bit above 0 still means a 1.
 - `bit_order` `planar` (`qpsk`): per block of `planar_block` symbols first the soft bits of the real parts, then those of the imaginary parts, the same values as `interleaved`. `bpsk` has one bit per symbol and is unchanged; every other constellation is `InvalidParameter` of `bit_order`, `qpsk` without a `planar_block` `InvalidParameter` of `planar_block`.
-- A call takes `min(input, output / bits_per_symbol)` whole symbols; no state, no storage. `planar` with `qpsk` holds the soft bits of the imaginary parts of one block, writes single soft bits and begins a block after `reset`.
+- A call takes `min(input, output / bits_per_symbol)` whole symbols; no state, no storage. `planar` with `qpsk` holds the soft bits of the imaginary parts of one block, writes single soft bits and begins a block after `reset`; its index mapping goes to the soft bit of the real part, the first one of the symbol.
 
 ## Decisions
 

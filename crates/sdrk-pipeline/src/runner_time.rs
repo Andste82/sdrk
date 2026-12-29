@@ -54,18 +54,34 @@ fn div_ceil_signed(a: i128, b: i128) -> i128 {
 
 /// Nanoseconds that the signal of output sample `out_rel` (counted from the origin of the node)
 /// lies after the input anchor, relative to the anchored input sample `in_rel` (also from the
-/// origin): `(out_rel * M / L - in_rel - D) / rate_in`, rounded half up.
+/// origin): `(p - in_rel - D) / rate_in`, rounded half up.
 ///
-/// `L / M` is the ratio of the sample rates and `D` the group delay in input samples. The
-/// arithmetic is exact in `i128`; `None` on overflow.
-fn signal_offset_ns(node: &NodeRt, out_rel: i128, in_rel: i128) -> Option<i128> {
-    let up = i128::from(node.rate_out.num()) * i128::from(node.rate_in.den());
-    let down = i128::from(node.rate_out.den()) * i128::from(node.rate_in.num());
+/// `p` is the position of the output sample in input samples: what the block gives for it
+/// (`Block::input_position`), else `out_rel * M / L` with `L / M` the ratio of the sample rates.
+/// `D` is the group delay in input samples. The arithmetic is exact in `i128`; `None` on overflow.
+fn signal_offset_ns(
+    node: &NodeRt,
+    src: &Stream,
+    dst: &Stream,
+    out_rel: u64,
+    in_rel: i128,
+) -> Option<i128> {
+    // `p` is `down / up`.
+    let (up, down) = match node.node.input_position(elems_of(out_rel, dst.elems)) {
+        Some(p) => (
+            i128::from(p.den()) * i128::from(src.elems.0),
+            i128::from(p.num()) * i128::from(src.elems.1),
+        ),
+        None => {
+            let up = i128::from(node.rate_out.num()) * i128::from(node.rate_in.den());
+            let down = i128::from(node.rate_out.den()) * i128::from(node.rate_in.num());
+            (up, down.checked_mul(i128::from(out_rel))?)
+        }
+    };
     let delay_num = i128::from(node.delay.num());
     let delay_den = i128::from(node.delay.den());
     // The offset in input samples as a fraction over `up * delay_den`.
-    let top = out_rel
-        .checked_mul(down)?
+    let top = down
         .checked_mul(delay_den)?
         .checked_sub(delay_num.checked_mul(up)?)?
         .checked_sub(in_rel.checked_mul(up)?.checked_mul(delay_den)?)?;
@@ -105,8 +121,8 @@ pub(crate) fn anchor_along(
         let mapped =
             node.n0_out
                 .saturating_add(map_rel(node, src, dst, index.saturating_sub(node.n0_in)));
-        let out_rel = i128::from(mapped - node.n0_out);
-        time = time.checked_add(signal_offset_ns(node, out_rel, in_rel)?)?;
+        let out_rel = mapped - node.n0_out;
+        time = time.checked_add(signal_offset_ns(node, src, dst, out_rel, in_rel)?)?;
         index = mapped;
     }
     Some(TimeAnchor {

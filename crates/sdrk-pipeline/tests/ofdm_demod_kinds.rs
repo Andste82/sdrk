@@ -4,7 +4,8 @@
 //! give the same soft bits and tag packets, whole and with 20 chunk plans (seed 938); the guard
 //! interval correlation `differential_demod` -> `moving_sum` equals its blocks; every rejected
 //! parameter and input with its code and path; `frame_start` and `soft_scale` at run time; the
-//! index behind an input gap after `frame_start` was written.
+//! index behind an input gap after `frame_start` was written; anchors, rates and gaps behind the
+//! symbols without output.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -28,7 +29,7 @@ use sdrk_blocks::{
     Block, DifferentialDemodBlock, DifferentialDemodConfig, MovingSumBlock, MovingSumConfig,
     MovingSumOutput, OfdmDemodBlock, OfdmDemodConfig, Packet, PortType,
 };
-use sdrk_io::{BlockMeta, SampleIndex};
+use sdrk_io::{BlockMeta, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::{
     BuildOptions, DiagCode, EventKind, InputData, Pipeline, Registry, Report, VecStorage,
@@ -565,4 +566,212 @@ fn the_kinds_name_their_kernels_and_ports() {
     let d = registry.factory("ofdm_demod").unwrap().description();
     assert_eq!((d.outputs[0].name, d.outputs[1].name), ("out", "tags"));
     assert_eq!(d.outputs[1].types, [PortType::Packets]);
+}
+
+/// Pushes `x` in blocks of 4096, each with the exact time of its first sample, and returns every
+/// anchor that an output reports with the first index and the number of the soft bits read behind
+/// it.
+fn anchored(p: &mut Pipeline, x: &[C32], start: u64) -> Vec<(TimeAnchor, u64)> {
+    let mut buf = vec![0.0f32; 50_000];
+    let id = p.output_id("soft").unwrap();
+    let mut anchors = Vec::new();
+    let mut read = 0;
+    for (i, block) in x.chunks(4096).enumerate() {
+        let index = start + 4096 * i as u64;
+        let meta = BlockMeta {
+            start: SampleIndex(index),
+            anchor: Some(TimeAnchor {
+                index: SampleIndex(index),
+                unix_ns: time_of_input(index as f64) as i64,
+                source: TimeSource::Host,
+            }),
+            ..BlockMeta::default()
+        };
+        p.push_with_meta("iq", InputData::C32(block), &meta)
+            .unwrap();
+        let n = p.read_stream("soft", &mut buf).unwrap();
+        read += n as u64;
+        while p
+            .read_packets("frames", &mut [Packet::default(); 8])
+            .unwrap()
+            > 0
+        {}
+        while let Some(e) = p.poll_event() {
+            if let EventKind::Anchor(a) = e.kind
+                && e.output == id
+            {
+                anchors.push((a, read));
+            }
+        }
+    }
+    anchors
+}
+
+/// The time of the input samples at 2.048 MS/s, in nanoseconds: 1e9 / 2.048e6 = 15625 / 32.
+fn time_of_input(sample: f64) -> f64 {
+    1e9 + sample * 15_625.0 / 32.0
+}
+
+/// The input sample at which soft bit `i` of DAB mode I starts, for a frame at `first`.
+fn sample_of(first: u64, i: u64) -> f64 {
+    let (symbol, bit) = (i / 3072, i % 3072);
+    let (frame, k) = (symbol / 75, symbol % 75);
+    let start = first + frame * FRAME as u64 + 2656 + (k + 1) * 2552;
+    start as f64 + bit as f64 * 2552.0 / 3072.0
+}
+
+/// The anchors behind the OFDM kinds are the times of the symbols, with the null symbol and the
+/// reference symbols left out, for the composite and for the building blocks, over many frames.
+#[test]
+fn anchors_behind_ofdm_demod_are_the_times_of_the_symbols() {
+    let x = noise(6 * FRAME, SEED + 6);
+    for written in [false, true] {
+        for first in [0, FIRST as u64] {
+            let start = if written { 0 } else { first };
+            let params = |p: Value| dab_params::with(p, json!({ "frame_start": start }));
+            let mut chain = chain_flow();
+            chain["nodes"]["cut"]["params"] = params(dab_params::to_lanes());
+            let one = ofdm_flow(params(dab_params::ofdm_demod()));
+            for (spec, node) in [(one, "ofdm"), (chain, "cut")] {
+                let mut p = build(&spec);
+                if written {
+                    p.set_param(node, "frame_start", json!(first)).unwrap();
+                }
+                let anchors = anchored(&mut p, &x, 0);
+                assert!(anchors.len() > 200, "{}", anchors.len());
+                let what = format!("{node} {first} written {written}");
+                for (a, _) in &anchors {
+                    let want = time_of_input(sample_of(first, a.index.0));
+                    // Every node rounds to a nanosecond. An anchor on a reference step moves on by
+                    // one step in the chain, whose rate has the null symbol spread over the frame.
+                    let moved = node == "cut" && a.index.0 % (75 * 3072) == 0;
+                    let spread = if moved { 2656.0 / 76.0 } else { 0.0 };
+                    let error = a.unix_ns as f64 - want;
+                    let limit = 5.0 + spread * 15_625.0 / 32.0;
+                    assert!(error.abs() <= limit, "{what} {}: {error} ns", a.index.0);
+                }
+                // Between the anchors at the nominal rate: off by the symbols without bits and
+                // the difference of the rates at most, in the last frame as in the first.
+                let (_, end) = anchors.last().unwrap();
+                let last = p.time_of("soft", end - 1).unwrap().unwrap();
+                let error = last as f64 - time_of_input(sample_of(first, end - 1));
+                let limit = (2656.0 + 2552.0) * 15_625.0 / 32.0;
+                assert!(error.abs() < limit, "{what}: {error} ns");
+            }
+        }
+    }
+}
+
+/// The rate behind the reference steps is exact: 75 of 76 symbols of a frame.
+#[test]
+fn the_rate_leaves_the_reference_steps_out() {
+    let mut spec = chain_flow();
+    let rates = |spec: &Value| {
+        let report = validate(spec);
+        assert!(report.is_ok(), "{}", report.to_json());
+        ["cut", "fft", "diff", "carriers", "bits"].map(|name| {
+            let node = report.nodes.iter().find(|n| n.name == name).unwrap();
+            node.rate_out.num() as f64 / node.rate_out.den() as f64
+        })
+    };
+    let frames = 2_048_000.0 / FRAME as f64;
+    let (all, data) = (76.0 * frames, 75.0 * frames);
+    let near = |got: [f64; 5], want: [f64; 5]| {
+        for (g, w) in got.into_iter().zip(want) {
+            assert!((g / w - 1.0).abs() < 1e-12, "{got:?} {want:?}");
+        }
+    };
+    near(rates(&spec), [all, all, data, data * 1536.0, 2_400_000.0]);
+    // Lanes behind subcarrier_demap have the frame too.
+    let order = json!([
+        { "from": "iq", "to": "cut" }, { "from": "cut", "to": "fft" },
+        { "from": "fft", "to": "few" }, { "from": "few", "to": "diff" },
+        { "from": "diff", "to": "carriers" }, { "from": "carriers", "to": "bits" },
+        { "from": "carriers", "to": "frames", "from_port": "tags" },
+        { "from": "bits", "to": "soft" }
+    ]);
+    spec["nodes"]["few"] = json!({ "kind": "subcarrier_demap",
+        "params": { "active": [[-768, 768]], "output": "lanes" } });
+    spec["nodes"]["carriers"]["params"] = json!({});
+    spec["edges"] = order;
+    spec["nodes"]["bits"]["params"] = json!({});
+    let got = rates(&spec);
+    near(got, [all, all, data, data * 1535.0, data * 1535.0]);
+
+    // A frame of a reference alone has nothing left.
+    let mut spec = chain_flow();
+    spec["nodes"]["cut"]["params"] =
+        json!({ "fft_size": 2048, "frame": [{ "len": 2048, "keep": true }] });
+    let (code, path) = error_of(&spec);
+    assert_eq!(code, DiagCode::InvalidValue);
+    assert_eq!(path, "nodes.diff.params.reset_on_frame");
+}
+
+/// Behind a gap the building blocks count as the composite does: the reference symbols among the
+/// missing ones have no output.
+#[test]
+fn a_gap_moves_the_building_blocks_as_the_composite() {
+    let frame = json!([
+        { "len": 40, "keep": false }, { "len": 64, "keep": true },
+        { "len": 64, "keep": true }, { "len": 64, "keep": true }
+    ]);
+    let params = json!({ "fft_size": 64, "frame": frame });
+    let mut chain = chain_flow();
+    chain["nodes"]["cut"]["params"] = params.clone();
+    chain["nodes"]["carriers"]["params"] = json!({});
+    chain["nodes"]["bits"]["params"] = json!({});
+    let x = noise(232 * 3, SEED + 7);
+    for spec in [ofdm_flow(params), chain] {
+        let mut p = build(&spec);
+        let mut packets = [Packet::default(); 8];
+        for (start, first) in [(0, 0), (232 * 5, 10)] {
+            push_at(&mut p, &x, start);
+            let n = p.read_packets("frames", &mut packets).unwrap();
+            let got: Vec<u64> = packets[..n].iter().map(|p| p.index).collect();
+            let want = [first, first + 2, first + 4].map(|i| i * 63);
+            assert_eq!(got, want, "{spec}");
+        }
+    }
+}
+
+/// The anchor behind `moving_sum` is the time of the center of the window of the output, also with
+/// a decimation, whose output `m` ends with input `m d + d - 1`.
+#[test]
+fn anchors_behind_moving_sum_are_the_centers_of_the_windows() {
+    for decimation in [1u64, 3, 504] {
+        let spec = json!({
+            "sdrk": 1, "name": "sum",
+            "inputs": { "iq": { "type": "c32", "rate_hz": 2_048_000 } },
+            "nodes": { "n": { "kind": "moving_sum",
+                "params": { "length": 504, "decimation": decimation } } },
+            "edges": [ { "from": "iq", "to": "n" }, { "from": "n", "to": "soft" } ],
+            "outputs": { "soft": { "type": "stream" } }
+        });
+        let mut p = build(&spec);
+        let mut anchors = 0;
+        for start in [0u64, 1000, 2000, 3000] {
+            let anchor = TimeAnchor {
+                index: SampleIndex(start),
+                unix_ns: time_of_input(start as f64) as i64,
+                source: TimeSource::Host,
+            };
+            let meta = BlockMeta {
+                start: SampleIndex(start),
+                anchor: Some(anchor),
+                ..BlockMeta::default()
+            };
+            p.push_with_meta("iq", InputData::C32(&noise(1000, SEED)), &meta)
+                .unwrap();
+            while let Some(e) = p.poll_event() {
+                if let EventKind::Anchor(a) = e.kind {
+                    let end = a.index.0 * decimation + decimation - 1;
+                    let want = time_of_input(end as f64 - 251.5);
+                    // The input time is cut to a nanosecond, the output time rounded.
+                    assert!((a.unix_ns as f64 - want).abs() <= 1.5, "{decimation} {a:?}");
+                    anchors += 1;
+                }
+            }
+        }
+        assert_eq!(anchors, 4);
+    }
 }

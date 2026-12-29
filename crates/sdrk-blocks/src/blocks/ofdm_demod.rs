@@ -401,6 +401,8 @@ pub struct OfdmDemodBlock<S: Storage> {
     carriers: S::Buf<C32>,
     ratio: Ratio,
     kind: RatioKind,
+    /// Whether the first symbol of every frame is a reference without bits.
+    references: bool,
     min_input: usize,
     step: Step,
     /// The tag of the symbol in progress.
@@ -441,12 +443,11 @@ impl<S: Storage> OfdmDemodBlock<S> {
         let b = storage.alloc::<C32>(n)?;
         let carriers = storage.alloc::<C32>(config.carriers().carriers(n)?)?;
         let gather = SubcarrierDemapBlock::new(&config.carriers(), n, storage)?;
-        // The symbol behind a reference symbol may need a second run of dropped samples.
-        let symbols = 1 + usize::try_from(config.references()).unwrap_or(0);
         Ok(Self {
             ratio: config.ratio()?,
             kind: cut.timing().kind,
-            min_input: cut.min_input().saturating_mul(symbols),
+            references: config.references() > 0,
+            min_input: config.to_lanes.longest_wait(config.references() > 0),
             cut,
             fft,
             differential,
@@ -666,6 +667,20 @@ impl<S: Storage> Block for OfdmDemodBlock<S> {
         (steps.all.saturating_sub(references))
             .saturating_mul(self.gather.carriers() as u64)
             .saturating_mul(self.bits())
+    }
+
+    /// The start of the symbol of the soft bit; the bits of a symbol are spread over its length.
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        let bits = (self.gather.carriers() as u64).checked_mul(self.bits())?;
+        let (symbol, bit) = (rel_out.checked_div(bits)?, rel_out.checked_rem(bits)?);
+        let step = if self.references {
+            self.cut.step_behind_references(symbol)?
+        } else {
+            symbol
+        };
+        let start = self.cut.step_start(step)?.checked_mul(bits)?;
+        let within = bit.checked_mul(self.cut.symbol_len() as u64)?;
+        Delay::new(start.checked_add(within)?, bits).ok()
     }
 
     fn produced_packets(&self) -> usize {

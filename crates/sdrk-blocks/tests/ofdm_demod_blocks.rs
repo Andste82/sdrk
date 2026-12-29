@@ -7,6 +7,7 @@
 //! - `ofdm_demod` equals the chain of its building blocks bit for bit, with its packets, for 20
 //!   chunk plans with random room on both outputs; `frame_start` and `window_offset` while it runs;
 //!   the index mapping.
+//! - `min_input` against the longest wait, fed sample by sample.
 //! - Extremes: empty input, silence, full scale, NaN and infinity.
 #![allow(
     clippy::unwrap_used,
@@ -559,6 +560,113 @@ fn ofdm_demod_is_the_chain_of_its_building_blocks() {
     }
 }
 
+/// A reset takes back that the last step was a reference, and clears the past.
+#[test]
+fn a_reset_behind_a_reference_step_starts_no_frame() {
+    let cfg = DifferentialDemodConfig {
+        reset_on_frame: true,
+        ..DifferentialDemodConfig::default()
+    };
+    let x = noise(8, SEED + 20);
+    let mut block = DifferentialDemodLanesBlock::new(&cfg, 4, &mut VecStorage).unwrap();
+    let one = |block: &mut _, x: &[C32], tag: u32| {
+        differential(block, x, &[tag], &mut std::iter::repeat(1), &mut || 1)
+    };
+    assert_eq!(one(&mut block, &x[..4], START), (vec![], vec![]));
+    block.reset();
+    let (data, tags) = one(&mut block, &x[4..], 1);
+    assert_eq!(tags, [1]);
+    assert!(data.iter().all(|v| v.re == 0.0 && v.im == 0.0), "{data:?}");
+}
+
+/// With the length of a frame the mapping counts the reference steps to come, and the position
+/// of an output is its step, before and behind frames that are cut short.
+#[test]
+fn differential_demod_with_a_frame_maps_the_steps_to_come() {
+    let cfg = DifferentialDemodConfig {
+        reset_on_frame: true,
+        ..DifferentialDemodConfig::default()
+    };
+    let make = || {
+        DifferentialDemodLanesBlock::new(&cfg, 1, &mut VecStorage)
+            .unwrap()
+            .with_frame(5)
+            .unwrap()
+    };
+    let position = |n: usize| sdrk_kernels::Delay::new(n as u64, 1).unwrap();
+    // The third frame is cut short: its rest is not known before.
+    let tags: Vec<u32> = [5u32, 5, 3, 5, 5, 5]
+        .iter()
+        .flat_map(|&len| (0..len).map(|i| if i == 0 { START } else { i }))
+        .collect();
+    let mut block = make();
+    assert_eq!(
+        block.timing().ratio,
+        sdrk_kernels::Ratio::new(4, 5).unwrap()
+    );
+    let x = noise(tags.len(), SEED + 21);
+    let mut done = 0u64;
+    for at in 0..tags.len() {
+        // As far as no frame ends early.
+        let known = match at {
+            0..=12 => 13,
+            13 => 14,
+            _ => tags.len(),
+        };
+        let mut m = done;
+        for (n, tag) in tags.iter().enumerate().take(known).skip(at) {
+            assert_eq!(block.map_index(n as u64), m, "step {n} at {at}");
+            if tag & START == 0 {
+                assert_eq!(block.input_position(m).unwrap(), position(n), "at {at}");
+                m += 1;
+            }
+        }
+        let mut chunks = std::iter::repeat(1);
+        let step = differential(
+            &mut block,
+            &x[at..=at],
+            &tags[at..=at],
+            &mut chunks,
+            &mut || 1,
+        );
+        done += step.1.len() as u64;
+    }
+    assert_eq!(done, 22);
+    let one = DifferentialDemodLanesBlock::new(&cfg, 1, &mut VecStorage).unwrap();
+    assert_eq!(name_of(one.with_frame(1)), "reset_on_frame");
+}
+
+/// `min_input` is the longest wait between two outputs, no less and no more.
+#[test]
+fn min_input_is_the_longest_wait_for_a_symbol() {
+    let two_runs = [drop(75), keep(80), drop(30), keep(80), drop(9), keep(80)];
+    let last = [keep(80), keep(80), drop(200)];
+    let dab = dab::ofdm_demod();
+    let [a, _, no_frame, plain, _] = configs(&two_runs);
+    let [b, ..] = configs(&last);
+    for (cfg, want) in [
+        (a, 75 + 80 + 30 + 80),
+        (b, 200 + 80 + 80),
+        (no_frame, 80),
+        (plain, 75 + 80),
+        (dab, 2656 + 2 * 2552),
+    ] {
+        let mut block = OfdmDemodBlock::new(&cfg, rate(48_000), &mut VecStorage).unwrap();
+        assert_eq!(block.min_input(), want);
+        let period: u32 = cfg.to_lanes.frame.iter().map(|s| s.len).sum();
+        let x = noise(500 + 3 * period as usize, SEED + 22);
+        // From the end of the first symbol on, behind `frame_start`.
+        let (mut last, mut longest) = (None, 0);
+        for (n, v) in x.iter().enumerate() {
+            if !at_once(&mut block, std::slice::from_ref(v)).0.is_empty() {
+                longest = longest.max(last.map_or(0, |l| n - l));
+                last = Some(n);
+            }
+        }
+        assert_eq!(longest, want);
+    }
+}
+
 /// `map_index(n)` is the first soft bit that is computed from sample `n` or a later one.
 #[test]
 fn the_index_mapping_of_ofdm_demod_leaves_the_reference_symbols_out() {
@@ -567,9 +675,22 @@ fn the_index_mapping_of_ofdm_demod_leaves_the_reference_symbols_out() {
     for cfg in &configs(&frame) {
         let mut block = OfdmDemodBlock::new(cfg, rate(48_000), &mut VecStorage).unwrap();
         let mut whole = 0;
+        // The end of the window of a symbol that starts at sample 0.
+        let window_end = 80 + cfg.to_lanes.window_offset as i64;
+        // One sample: `map_index` before it, `input_position` at the first and the middle bit.
+        let mut feed = |block: &mut OfdmDemodBlock<VecStorage>, whole: &mut u64, n, v| {
+            assert_eq!(block.map_index(n), *whole, "{n}");
+            let start = block.input_position(*whole).unwrap().as_f64();
+            let written = at_once(block, std::slice::from_ref(v)).0.len() as u64;
+            if written > 0 {
+                assert_eq!(start as i64 + window_end, n as i64 + 1);
+                let middle = block.input_position(*whole + written / 2).unwrap();
+                assert_eq!(middle.as_f64(), start + 40.0);
+            }
+            *whole += written;
+        };
         for (n, v) in x.iter().enumerate() {
-            assert_eq!(block.map_index(n as u64), whole, "{n}");
-            whole += at_once(&mut block, std::slice::from_ref(v)).0.len() as u64;
+            feed(&mut block, &mut whole, n as u64, v);
         }
         assert!(whole > 0);
         // A write in the middle of a symbol: the mapping goes on from the bits before it.
@@ -578,8 +699,7 @@ fn the_index_mapping_of_ofdm_demod_leaves_the_reference_symbols_out() {
             .unwrap();
         assert_eq!(block.map_index(1000), whole);
         for (n, v) in x.iter().enumerate() {
-            assert_eq!(block.map_index(1000 + n as u64), whole, "{n}");
-            whole += at_once(&mut block, std::slice::from_ref(v)).0.len() as u64;
+            feed(&mut block, &mut whole, 1000 + n as u64, v);
         }
     }
 }

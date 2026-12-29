@@ -622,4 +622,12 @@ where
             self.b.map_index(rel_in)
         }
     }
+
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        if self.a_is_later() {
+            self.a.input_position(rel_out)
+        } else {
+            self.b.input_position(rel_out)
+        }
+    }
 }

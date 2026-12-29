@@ -4,7 +4,7 @@ use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, Clocked, Error as BlockError, Frame, FrameMeta, FrameOut,
     Lanes, LanesMut, LanesRef, Packet, Packets, ParamValue, Ports, StreamElem, Two,
 };
-use sdrk_kernels::{C32, CQ15, Progress, Q15};
+use sdrk_kernels::{C32, CQ15, Delay, Progress, Q15};
 
 /// One typed, borrowed stream: the data of one input port of a node.
 ///
@@ -219,6 +219,12 @@ pub trait Node: Send {
     /// Input samples since the last origin to output samples (see `Block::map_index`); frame
     /// nodes map every index to itself.
     fn map_index(&self, rel_in: u64) -> u64;
+    /// Position of an output sample in input samples, both since the last origin (see
+    /// `Block::input_position`); `None`, the default, where the outputs are evenly spaced.
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        let _ = rel_out;
+        None
+    }
     /// Packets of port `b` that the last `process` call of a clocked node consumed (see
     /// `Block::consumed_packets`); 0 for every other node.
     fn consumed_packets(&self) -> usize {
@@ -320,6 +326,10 @@ where
         self.block.map_index(rel_in)
     }
 
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        self.block.input_position(rel_out)
+    }
+
     fn reading(&self, index: usize) -> Option<(&'static str, f64)> {
         self.block.reading(index)
     }
@@ -407,6 +417,10 @@ where
 
     fn map_index(&self, rel_in: u64) -> u64 {
         self.block.map_index(rel_in)
+    }
+
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        self.block.input_position(rel_out)
     }
 }
 
@@ -522,6 +536,10 @@ macro_rules! forward_node {
 
         fn map_index(&self, rel_in: u64) -> u64 {
             self.block.map_index(rel_in)
+        }
+
+        fn input_position(&self, rel_out: u64) -> Option<Delay> {
+            self.block.input_position(rel_out)
         }
     };
 }

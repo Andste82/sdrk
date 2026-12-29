@@ -260,6 +260,7 @@ impl Kind for SpreadKind {
             output: PortKind::Lanes {
                 elem: PortType::C32,
                 width: *cfg,
+                frame: None,
             },
         })
     }

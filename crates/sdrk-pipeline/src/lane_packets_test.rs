@@ -333,6 +333,7 @@ impl Kind for FanKind {
             output: PortKind::Lanes {
                 elem: PortType::C32,
                 width: *cfg,
+                frame: None,
             },
         })
     }

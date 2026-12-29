@@ -117,6 +117,11 @@ pub(crate) trait Kind: Send + Sync + 'static {
         let _ = (cfg, width);
         Ok(())
     }
+    /// Takes the time steps of a frame of that lane stream, `None` if they are not known; called
+    /// with [`Kind::input_width`]. The default ignores them.
+    fn input_frame(cfg: &mut Self::Cfg, frame: Option<usize>) {
+        let _ = (cfg, frame);
+    }
     /// Validates the configuration for the input and computes the figures.
     fn plan(
         cfg: &Self::Cfg,
@@ -255,7 +260,8 @@ impl<K: Kind> BlockFactory for Factory<K> {
                 format!("`{}` does not accept {input_kind:?} input", self.desc.kind),
             )]);
         };
-        if let PortKind::Lanes { width, .. } = input_kind {
+        if let PortKind::Lanes { width, frame, .. } = input_kind {
+            K::input_frame(&mut cfg, frame);
             K::input_width(&mut cfg, width).map_err(|e| {
                 let mut d = plan_error(&e);
                 K::adjust(&e, &mut d);
@@ -5199,6 +5205,7 @@ impl Kind for ChannelizeKind {
             output: PortKind::Lanes {
                 elem: PortType::C32,
                 width: m,
+                frame: None,
             },
         })
     }
@@ -5378,6 +5385,7 @@ impl Kind for ToLanesKind {
             output: PortKind::Lanes {
                 elem: PortType::C32,
                 width: cfg.fft_size,
+                frame: cfg.steps_per_frame(),
             },
         })
     }
@@ -5411,11 +5419,12 @@ fn width_mismatch(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
 
 // ----------------------------------------------------------------------- fft
 
-/// The configuration of `fft` with the width of its input.
+/// The configuration of `fft` with the width and the frame of its input.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct FftCfg {
     config: FftConfig,
     width: usize,
+    frame: Option<usize>,
 }
 
 pub(crate) struct FftKind;
@@ -5431,6 +5440,7 @@ impl Kind for FftKind {
         FftCfg {
             config: FftConfig::default(),
             width: 0,
+            frame: None,
         }
     }
     fn set(cfg: &mut FftCfg, name: &str, value: ParamValue) -> BlockResult<()> {
@@ -5439,6 +5449,9 @@ impl Kind for FftKind {
     fn input_width(cfg: &mut FftCfg, width: usize) -> BlockResult<()> {
         cfg.width = width;
         Ok(())
+    }
+    fn input_frame(cfg: &mut FftCfg, frame: Option<usize>) {
+        cfg.frame = frame;
     }
     fn plan(cfg: &FftCfg, input: PortType, rate: Rate, _p: Precision) -> BlockResult<Figures> {
         if !input.is_lanes() {
@@ -5457,6 +5470,7 @@ impl Kind for FftKind {
             output: PortKind::Lanes {
                 elem: PortType::C32,
                 width: cfg.width,
+                frame: cfg.frame,
             },
         })
     }
@@ -5480,11 +5494,13 @@ impl Kind for FftKind {
 
 // ------------------------------------------------------- differential_demod
 
-/// The configuration of `differential_demod` with the width of a lane input (0: a stream).
+/// The configuration of `differential_demod` with the width (0: a stream) and the frame of a
+/// lane input.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct DifferentialDemodCfg {
     config: DifferentialDemodConfig,
     width: usize,
+    frame: Option<usize>,
 }
 
 pub(crate) struct DifferentialDemodKind;
@@ -5500,6 +5516,7 @@ impl Kind for DifferentialDemodKind {
         DifferentialDemodCfg {
             config: DifferentialDemodConfig::default(),
             width: 0,
+            frame: None,
         }
     }
     fn set(cfg: &mut DifferentialDemodCfg, name: &str, value: ParamValue) -> BlockResult<()> {
@@ -5509,23 +5526,31 @@ impl Kind for DifferentialDemodKind {
         cfg.width = width;
         Ok(())
     }
+    fn input_frame(cfg: &mut DifferentialDemodCfg, frame: Option<usize>) {
+        cfg.frame = frame;
+    }
     fn plan(
         cfg: &DifferentialDemodCfg,
         input: PortType,
         rate: Rate,
         _p: Precision,
     ) -> BlockResult<Figures> {
-        let (memory_bytes, output, width) = if input.is_lanes() {
+        let (rate_out, memory_bytes, output, width) = if input.is_lanes() {
+            let steps = usize::from(cfg.config.reset_on_frame);
             (
+                DifferentialDemodLanesBlock::<VecStorage>::rate_out(&cfg.config, cfg.frame, rate)?,
                 DifferentialDemodLanesBlock::<VecStorage>::storage_bytes(&cfg.config, cfg.width)?,
                 PortKind::Lanes {
                     elem: PortType::C32,
                     width: cfg.width,
+                    // Without the reference step.
+                    frame: cfg.frame.map(|n| n.saturating_sub(steps)),
                 },
                 cfg.width,
             )
         } else if input == PortType::C32 {
             (
+                rate,
                 DifferentialDemodBlock::<VecStorage>::storage_bytes(&cfg.config)?,
                 stream(PortType::C32),
                 1,
@@ -5534,7 +5559,7 @@ impl Kind for DifferentialDemodKind {
             return Err(mismatch("differential_demod needs c32 samples or lanes"));
         };
         Ok(Figures {
-            rate_out: rate,
+            rate_out,
             memory_bytes,
             // Four products and two sums per value.
             cost: 4.0 * width as f64,
@@ -5556,11 +5581,11 @@ impl Kind for DifferentialDemodKind {
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
         Ok(if input.is_lanes() {
-            Box::new(LanesNode::new(DifferentialDemodLanesBlock::new(
-                &cfg.config,
-                cfg.width,
-                st,
-            )?))
+            let block = DifferentialDemodLanesBlock::new(&cfg.config, cfg.width, st)?;
+            Box::new(LanesNode::new(match cfg.frame {
+                Some(steps) => block.with_frame(steps)?,
+                None => block,
+            }))
         } else {
             Box::new(StreamNode::new(DifferentialDemodBlock::new(
                 &cfg.config,
@@ -5572,13 +5597,15 @@ impl Kind for DifferentialDemodKind {
 
 // --------------------------------------------------------- subcarrier_demap
 
-/// The configuration of `subcarrier_demap` with lists of its own and the width of its input.
+/// The configuration of `subcarrier_demap` with lists of its own and the width and the frame of
+/// its input.
 #[derive(Debug, Clone)]
 pub(crate) struct SubcarrierDemapCfg {
     config: SubcarrierDemapConfig<'static>,
     active: Vec<CarrierRange>,
     permutation: PermutationSpec,
     width: usize,
+    frame: Option<usize>,
 }
 
 impl SubcarrierDemapCfg {
@@ -5606,6 +5633,7 @@ impl Kind for SubcarrierDemapKind {
             active: Vec::new(),
             permutation: PermutationSpec::None,
             width: 0,
+            frame: None,
         }
     }
     fn set(cfg: &mut SubcarrierDemapCfg, name: &str, value: ParamValue) -> BlockResult<()> {
@@ -5631,6 +5659,9 @@ impl Kind for SubcarrierDemapKind {
         cfg.width = width;
         Ok(())
     }
+    fn input_frame(cfg: &mut SubcarrierDemapCfg, frame: Option<usize>) {
+        cfg.frame = frame;
+    }
     fn plan(
         cfg: &SubcarrierDemapCfg,
         input: PortType,
@@ -5651,6 +5682,7 @@ impl Kind for SubcarrierDemapKind {
                     PortKind::Lanes {
                         elem: PortType::C32,
                         width: k,
+                        frame: cfg.frame,
                     },
                 )
             }

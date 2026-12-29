@@ -1243,3 +1243,80 @@ fn invert_of_the_demapper_undoes_invert_of_the_mapper() {
         same_bits(&bits, &hard, &format!("{constellation:?}"));
     }
 }
+
+/// `map_index(n)` is the first soft bit that changes with symbol `n`, and `input_position` leads
+/// back to the symbol.
+#[test]
+fn the_index_mapping_of_planar_goes_to_the_place_of_the_symbol() {
+    let block = 12;
+    let cfg = SymbolDemapConfig {
+        constellation: SymbolDemapConstellation::Qpsk,
+        bit_order: BitOrder::Planar,
+        planar_block: block,
+        ..SymbolDemapConfig::default()
+    };
+    let x = noise(4 * block, SEED + 20);
+    let plain = soft_bits(&cfg, &x);
+    let demapper = SymbolDemapBlock::<C32, _>::new(&cfg, rate(1000), &mut VecStorage).unwrap();
+    for n in 0..x.len() {
+        let mut other = x.clone();
+        other[n] = -other[n];
+        let changed = soft_bits(&cfg, &other);
+        let first = plain.iter().zip(&changed).position(|(a, b)| a != b);
+        assert_eq!(demapper.map_index(n as u64), first.unwrap() as u64, "{n}");
+        for (m, _) in (0..)
+            .zip(plain.iter().zip(&changed))
+            .filter(|(_, (a, b))| a != b)
+        {
+            let at = demapper.input_position(m).unwrap();
+            assert_eq!(at, sdrk_kernels::Delay::new(n as u64, 1).unwrap(), "{m}");
+        }
+    }
+}
+
+/// Every step comes with the sample that ends its window: `map_index` says so before the sample,
+/// and `input_position` gives the start of the symbol, also after writes of `window_offset` and
+/// `frame_start` at any place of a symbol.
+#[test]
+fn the_index_mapping_of_to_lanes_follows_the_writes() {
+    let frame = [drop(75), keep(80), keep(80), drop(9), keep(80)];
+    let x = ramp(6000);
+    for frame in [&frame[..], &[]] {
+        let mut rng = Pcg32::new(SEED + 21, 4);
+        let cfg = ToLanesConfig {
+            fft_size: 64,
+            guard_len: 16,
+            frame,
+            ..ToLanesConfig::default()
+        };
+        let mut block = ToLanesBlock::new(&cfg, &mut VecStorage).unwrap();
+        let (mut steps, mut offset) = (0u64, 0i64);
+        // The offset that is set when the sample is read.
+        let mut offsets = Vec::new();
+        for (n, v) in x.iter().enumerate() {
+            if rng.below(30) == 0 {
+                offset = -i64::from(rng.below(17));
+                block
+                    .set_param("window_offset", ParamValue::I64(offset))
+                    .unwrap();
+            }
+            if rng.below(700) == 0 {
+                let start = (n + rng.below(100) as usize) as i64;
+                block
+                    .set_param("frame_start", ParamValue::I64(start))
+                    .unwrap();
+            }
+            offsets.push(offset);
+            assert_eq!(block.map_index(n as u64), steps, "sample {n}");
+            let next = block.input_position(steps).unwrap();
+            assert_eq!(next.den(), 1);
+            let written = all_at_once(&mut block, std::slice::from_ref(v)).1.len();
+            if written == 1 {
+                let window_end = next.num() as i64 + 80 + offsets[next.num() as usize];
+                assert_eq!(window_end, n as i64 + 1, "step {steps}");
+            }
+            steps += written as u64;
+        }
+        assert!(steps > 40, "{steps}");
+    }
+}

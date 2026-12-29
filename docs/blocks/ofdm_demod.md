@@ -4,7 +4,7 @@
 
 - The chain `to_lanes` -> `fft` -> `differential_demod` -> `subcarrier_demap` -> `symbol_demap`, bit for bit, one symbol after the other. `shift` of `fft` is off, `lag` is 1, `reset_on_frame` is on and `output` of `subcarrier_demap` is `stream`; every other parameter of the building blocks is a parameter here. `equalize` `none` leaves `differential_demod` out.
 - The outputs are the soft bits and, on the port `tags`, the packets of `subcarrier_demap` with their `index` counted in soft bits: that of the first soft bit of the symbol. With a frame and `equalize` `differential` that is one packet per frame, whose tag is the frame-start bit with the index 1.
-- Timing: ratio soft bits per frame over the samples of a frame, exact, without the reference symbol of `equalize` `differential`; delay 0. Storage: that of the building blocks, two lane steps and the active carriers of one symbol.
+- Timing: ratio soft bits per frame over the samples of a frame, exact, without the reference symbol of `equalize` `differential`; delay 0. `min_input`: the most input between the ends of two symbols with soft bits. Storage: that of the building blocks, two lane steps and the active carriers of one symbol.
 
 ## Decisions
 

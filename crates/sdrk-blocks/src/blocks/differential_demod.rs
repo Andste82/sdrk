@@ -3,7 +3,7 @@
 
 use sdrk_core::C32;
 use sdrk_core::kernels::differential::{DifferentialDetect, DifferentialState};
-use sdrk_kernels::{Progress, RatioKind, Sdrk};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{check_count, head, tail, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -173,6 +173,17 @@ impl DifferentialDemodConfig {
     }
 }
 
+/// Output steps per input step for frames of `steps` steps whose first one is a reference.
+fn frame_ratio(steps: usize) -> Result<Ratio> {
+    if steps < 2 {
+        return Err(Error::InvalidParameter {
+            name: "reset_on_frame",
+            reason: "a frame of one step is only a reference",
+        });
+    }
+    Ok(Ratio::new(steps as u64 - 1, steps as u64)?)
+}
+
 fn read_only(name: &str) -> Result<()> {
     if DESCRIPTION.param(name).is_some() {
         Err(Error::ReadOnlyParameter)
@@ -281,8 +292,9 @@ impl<S: Storage> Block for DifferentialDemodBlock<S> {
 ///
 /// With `reset_on_frame` the steps with the frame-start bit are consumed without an output, and
 /// the first output after them carries that bit beside its own index (see
-/// [`LANE_TAG_FRAME_START`]). The ratio is then [`RatioKind::Variable`]; the nominal ratio stays 1,
-/// since the block does not know the length of a frame.
+/// [`LANE_TAG_FRAME_START`]). The ratio is then [`RatioKind::Variable`]; the nominal ratio leaves
+/// out one step of every frame if the block knows the length of a frame
+/// ([`with_frame`](Self::with_frame)), else it is 1.
 ///
 /// ```
 /// use sdrk_blocks::{
@@ -310,8 +322,13 @@ pub struct DifferentialDemodLanesBlock<S: Storage> {
     reset_on_frame: bool,
     /// A reference step was the last one read: the next output starts the frame.
     after_reference: bool,
-    /// Reference steps since the last reset.
+    /// The steps of a frame, if they are known.
+    frame: Option<u64>,
+    /// Steps read since the last reset, and the reference steps among them.
+    read: u64,
     references: u64,
+    /// The step at which the next frame starts, if the frame is known and is not cut short.
+    next_reference: u64,
 }
 
 impl<S: Storage> core::fmt::Debug for DifferentialDemodLanesBlock<S> {
@@ -336,8 +353,71 @@ impl<S: Storage> DifferentialDemodLanesBlock<S> {
             state: DifferentialState::new(config.lag, width, hist)?,
             reset_on_frame: config.reset_on_frame,
             after_reference: false,
+            frame: None,
+            read: 0,
             references: 0,
+            next_reference: 0,
         })
+    }
+
+    /// Tells the block that every frame has `steps` steps and that the first one after the
+    /// construction or a reset starts a frame, as [`ToLanesBlock`](crate::ToLanesBlock) with a
+    /// frame writes them. Only with `reset_on_frame` it means something: the nominal ratio and the
+    /// index mapping leave the reference steps to come out too; the output stays as it is.
+    ///
+    /// ```
+    /// use sdrk_blocks::{Block, DifferentialDemodConfig, DifferentialDemodLanesBlock, ArenaStorage};
+    /// let cfg = DifferentialDemodConfig { reset_on_frame: true, ..DifferentialDemodConfig::default() };
+    /// let mut mem = [0u8; 64];
+    /// let demod = DifferentialDemodLanesBlock::new(&cfg, 2, &mut ArenaStorage::new(&mut mem))?;
+    /// // Two frames of three steps have four steps that are no reference.
+    /// assert_eq!(demod.with_frame(3)?.map_index(6), 4);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    /// `InvalidParameter` (`reset_on_frame`) for less than two steps, which leave no output.
+    pub fn with_frame(mut self, steps: usize) -> Result<Self> {
+        if self.reset_on_frame {
+            frame_ratio(steps)?;
+            self.frame = Some(steps as u64);
+        }
+        Ok(self)
+    }
+
+    /// The rate of the outputs: `rate_in` without the reference step of every frame of `frame`
+    /// steps; `rate_in` itself without `reset_on_frame` or if the frame is not known.
+    ///
+    /// ```
+    /// use sdrk_blocks::{ArenaStorage, DifferentialDemodConfig, DifferentialDemodLanesBlock};
+    /// use sdrk_kernels::Rate;
+    /// let cfg = DifferentialDemodConfig { reset_on_frame: true, ..DifferentialDemodConfig::default() };
+    /// let rate = |frame| {
+    ///     DifferentialDemodLanesBlock::<ArenaStorage<'_>>::rate_out(&cfg, frame, Rate::hz(760)?)
+    /// };
+    /// assert_eq!(rate(Some(76))?, Rate::hz(750)?);
+    /// assert_eq!(rate(None)?, Rate::hz(760)?);
+    /// # Ok::<(), sdrk_blocks::Error>(())
+    /// ```
+    ///
+    /// # Errors
+    /// As [`DifferentialDemodLanesBlock::with_frame`]; `Core` if the rate does not fit.
+    pub fn rate_out(
+        config: &DifferentialDemodConfig,
+        frame: Option<usize>,
+        rate_in: Rate,
+    ) -> Result<Rate> {
+        match frame.filter(|_| config.reset_on_frame) {
+            Some(steps) => Ok(rate_in.scale(frame_ratio(steps)?)?),
+            None => Ok(rate_in),
+        }
+    }
+
+    /// With a known frame the next step that is a reference, if no frame is cut short, and the
+    /// steps of a frame.
+    fn expected(&self) -> Option<(u64, u64)> {
+        let next = self.next_reference.max(self.read);
+        self.frame.map(|steps| (next, steps))
     }
 
     /// Bytes of storage that [`DifferentialDemodLanesBlock::new`] takes from an arena.
@@ -387,6 +467,8 @@ impl<S: Storage> Block for DifferentialDemodLanesBlock<S> {
                 self.state.load(input.step(read).unwrap_or_default())?;
                 self.after_reference = true;
                 self.references = self.references.saturating_add(1);
+                self.next_reference = self.read.saturating_add(self.frame.unwrap_or(0));
+                self.read = self.read.saturating_add(1);
                 read += 1;
                 continue;
             }
@@ -413,6 +495,7 @@ impl<S: Storage> Block for DifferentialDemodLanesBlock<S> {
                 *first |= LANE_TAG_FRAME_START;
             }
             self.after_reference = false;
+            self.read = self.read.saturating_add(run as u64);
             read += run;
             done += run;
         }
@@ -424,6 +507,10 @@ impl<S: Storage> Block for DifferentialDemodLanesBlock<S> {
 
     fn timing(&self) -> BlockTiming {
         BlockTiming {
+            ratio: self
+                .frame
+                .and_then(|steps| Ratio::new(steps.checked_sub(1)?, steps).ok())
+                .unwrap_or(Ratio::ONE),
             kind: if self.reset_on_frame {
                 RatioKind::Variable
             } else {
@@ -436,7 +523,9 @@ impl<S: Storage> Block for DifferentialDemodLanesBlock<S> {
     fn reset(&mut self) {
         self.state.reset();
         self.after_reference = false;
+        self.read = 0;
         self.references = 0;
+        self.next_reference = 0;
     }
 
     fn set_param(&mut self, name: &str, _value: ParamValue) -> Result<()> {
@@ -455,8 +544,31 @@ impl<S: Storage> Block for DifferentialDemodLanesBlock<S> {
         1 + usize::from(self.reset_on_frame)
     }
 
-    /// The input steps without the reference steps read so far.
+    /// The input steps without the reference steps: those read so far and, with a known frame,
+    /// those to come.
     fn map_index(&self, rel_in: u64) -> u64 {
-        rel_in.saturating_sub(self.references)
+        let to_come = self.expected().map_or(0, |(next, len)| {
+            rel_in.saturating_sub(next).div_ceil(len.max(1))
+        });
+        rel_in
+            .saturating_sub(self.references)
+            .saturating_sub(to_come)
+    }
+
+    /// The step of the output.
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        if !self.reset_on_frame {
+            return None;
+        }
+        let step = rel_out.checked_add(self.references)?;
+        let step = match self.expected() {
+            Some((next, len)) if step >= next => {
+                let (n, data) = (step - next, len.saturating_sub(1).max(1));
+                next.checked_add((n / data).checked_mul(len)?)?
+                    .checked_add(1 + n % data)?
+            }
+            _ => step,
+        };
+        Delay::new(step, 1).ok()
     }
 }

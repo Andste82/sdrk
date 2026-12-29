@@ -116,12 +116,12 @@ fn stream_type(t: PortType, precision: &str) -> Option<&'static str> {
     }
 }
 
-/// The node that turns a stream of type `from` into `to` (same precision), if one is needed.
-fn conversion(from: &str, to: &str) -> Option<Option<(&'static str, Value)>> {
+/// The node that turns a stream of type `from` into `to` of the same precision; `None` when
+/// the types are equal.
+fn conversion(from: &str, to: &str) -> Option<(&'static str, Value)> {
     match (from, to) {
-        _ if from == to => Some(None),
-        ("c32", "f32") | ("cq15", "q15") => Some(Some(("real_part", json!({})))),
-        ("f32", "c32") | ("q15", "cq15") => Some(Some(("to_complex", json!({})))),
+        ("c32", "f32") | ("cq15", "q15") => Some(("real_part", json!({}))),
+        ("f32", "c32") | ("q15", "cq15") => Some(("to_complex", json!({}))),
         _ => None,
     }
 }
@@ -180,7 +180,7 @@ fn flow(desc: &BlockDescription, params: &Value, precision: &str) -> Option<Valu
                 inputs.insert("i".into(), json!({ "type": first, "rate_hz": rate }));
             }
             let mut from = "i".to_string();
-            if let Some((kind, p)) = conversion(first, ty)? {
+            if let Some((kind, p)) = conversion(first, ty) {
                 from = format!("conv_{}", port.name);
                 nodes.insert(from.clone(), json!({ "kind": kind, "params": p }));
                 edges.push(json!({ "from": "i", "to": from }));

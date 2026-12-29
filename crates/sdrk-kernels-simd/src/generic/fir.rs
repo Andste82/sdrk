@@ -3584,11 +3584,6 @@ fn short_dup<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FM
     clippy::too_many_arguments,
     reason = "the short-branch form of one call: its taps, the window and the outputs"
 )]
-#[allow(
-    clippy::large_stack_frames,
-    reason = "clippy counts the generic vectors of every instance as 64-byte values; the sums \
-              of an instance are at most 16 vectors of the level, kept in registers"
-)]
 #[inline(always)]
 fn short_dup_in<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FMA: bool>(
     simd: S,

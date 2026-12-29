@@ -32,6 +32,17 @@ pub(crate) const CONSTELLATION_OPTIONS: &[&str] = &[
 /// The names of the `variant` choice, in index order.
 const VARIANT_OPTIONS: &[&str] = &["plain", "pi4"];
 
+/// The `invert` parameter.
+pub(crate) const INVERT_PARAM: ParamDesc = ParamDesc {
+    name: "invert",
+    unit: Unit::None,
+    kind: ParamKind::Bool { default: false },
+    typical: "false; true for a mapping whose bit 0 is the positive level",
+    mutability: Mutability::Build,
+    description: "Swaps the bits 0 and 1 of the constellation, the counterpart of invert \
+        of symbol_demap.",
+};
+
 /// Description of the `symbol_map` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "symbol_map",
@@ -102,15 +113,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             mutability: Mutability::Build,
             description: "plain or pi4 (pi/4-DQPSK: needs qpsk and differential).",
         },
-        ParamDesc {
-            name: "invert",
-            unit: Unit::None,
-            kind: ParamKind::Bool { default: false },
-            typical: "false; true for a mapping whose bit 0 is the positive level",
-            mutability: Mutability::Build,
-            description: "Swaps the bits 0 and 1 of the constellation, the counterpart of invert \
-                of symbol_demap.",
-        },
+        INVERT_PARAM,
         BIT_ORDER_PARAM,
         PLANAR_BLOCK_PARAM,
     ],

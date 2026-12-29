@@ -41,8 +41,8 @@ use sdrk_blocks::{
 use sdrk_blocks::{
     CostasBlock, CostasConfig, FrameRotations, FskDemodBlock, IqOffsetBlock, IqOffsetConfig,
     IqPart, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
-    OfdmDemodBlock, OokDemodBlock, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig,
-    PskVariant, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig,
+    OfdmDemodBlock, OfdmModBlock, OokDemodBlock, PskDemodBlock, PskDemodConfig, PskModBlock,
+    PskModConfig, PskVariant, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig,
     QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock,
     QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig,
     RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, SnrEstimateBlock,
@@ -749,6 +749,7 @@ fn no_block_is_larger_than_512_bytes() {
         CorrelateBlock,
         DifferentialDemodBlock,
         DifferentialDemodLanesBlock,
+        DifferentialModBlock,
         EqualizeBlock,
         FftBlock,
         FmStereoRdsModBlock,
@@ -802,6 +803,7 @@ fn no_composite_block_is_larger_than_2048_bytes() {
         QamFrameDecodeBlock,
         FskDemodBlock,
         OfdmDemodBlock,
+        OfdmModBlock,
         OokDemodBlock
     );
 }

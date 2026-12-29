@@ -361,18 +361,21 @@ pub enum ParamShape {
     /// `{"table": [2, 0, 1]}` or `{"lcg": {"a": 13, "c": 511, "modulus": 2048, "keep_min": 256,
     /// "keep_max": 1792, "skip": 1024}}`; default `"none"`.
     Permutation,
+    /// A list of complex values, in JSON `[[1.0, 0.0], [0.0, -1.0]]` (the real part first);
+    /// default empty.
+    ComplexValues,
 }
 
 /// Every block kind of this crate, in a fixed order.
 ///
 /// ```
 /// let kinds: Vec<_> = sdrk_blocks::all_descriptions().iter().map(|d| d.kind).collect();
-/// assert_eq!(kinds.len(), 101);
+/// assert_eq!(kinds.len(), 103);
 /// assert!(kinds.contains(&"resample"));
 /// ```
 #[allow(clippy::too_many_lines, reason = "one line per kind")]
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
-    static ALL: [&BlockDescription; 101] = [
+    static ALL: [&BlockDescription; 103] = [
         &crate::blocks::convert::DESCRIPTION,
         &crate::blocks::convert_out::DESCRIPTION,
         &crate::blocks::scale::DESCRIPTION,
@@ -446,8 +449,10 @@ pub fn all_descriptions() -> &'static [&'static BlockDescription] {
         &crate::blocks::subcarrier_demap::DESCRIPTION,
         &crate::blocks::ofdm_demod::DESCRIPTION,
         &crate::blocks::subcarrier_map::DESCRIPTION,
+        &crate::blocks::differential_mod::DESCRIPTION,
         &crate::blocks::ifft::DESCRIPTION,
         &crate::blocks::from_lanes::DESCRIPTION,
+        &crate::blocks::ofdm_mod::DESCRIPTION,
         &crate::blocks::moving_sum::DESCRIPTION,
         &crate::blocks::band_pulse_detect::DESCRIPTION,
         &crate::blocks::adsb_parse::DESCRIPTION,

@@ -68,6 +68,9 @@ pub use blocks::depuncture::DepunctureBlock;
 pub use blocks::differential_demod::{
     DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
 };
+pub use blocks::differential_mod::{
+    DifferentialModBlock, DifferentialModConfig, DifferentialStart,
+};
 pub use blocks::duc::{DucBlock, DucConfig};
 pub use blocks::equalize::{EqualizeBlock, EqualizeConfig};
 pub use blocks::fft::{FftBlock, FftConfig, FftScaling};
@@ -103,6 +106,7 @@ pub use blocks::nco::{NcoBlock, NcoConfig, NcoRealBlock};
 pub use blocks::noise::{NoiseBlock, NoiseConfig, NoiseRealBlock};
 pub use blocks::noise_blank::{NoiseBlankBlock, NoiseBlankConfig};
 pub use blocks::ofdm_demod::{OFDM_DEMOD_PARAMS, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize};
+pub use blocks::ofdm_mod::{OFDM_MOD_PARAMS, OfdmModBlock, OfdmModConfig, OfdmModulation};
 pub use blocks::ook_demod::{
     OOK_DEMOD_CHUNK, OOK_LOW_RATIO, OOK_MIN_SWING, OOK_THRESHOLD, OokDemodBlock, OokDemodConfig,
     TED_GAIN_OOK,

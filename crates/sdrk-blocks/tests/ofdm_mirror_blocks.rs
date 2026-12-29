@@ -7,7 +7,8 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::many_single_char_names,
-    clippy::similar_names
+    clippy::similar_names,
+    clippy::too_many_lines
 )]
 
 mod common;
@@ -16,10 +17,13 @@ mod dab;
 
 use common::{VecStorage, rate, run_block};
 use sdrk_blocks::{
-    BitOrder, Block, CarrierRange, FftBlock, FftConfig, FftScaling, FrameSegment, FromLanesBlock,
-    FromLanesConfig, Guard, IfftBlock, IfftConfig, Lanes, LanesMut, LanesRef, Lcg, Permutation,
-    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock, SubcarrierMapConfig,
-    SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig,
+    BitOrder, Block, CarrierRange, DifferentialDemodConfig, DifferentialDemodLanesBlock,
+    DifferentialModBlock, DifferentialModConfig, DifferentialStart, FftBlock, FftConfig,
+    FftScaling, FrameSegment, FromLanesBlock, FromLanesConfig, Guard, IfftBlock, IfftConfig, Lanes,
+    LanesMut, LanesRef, Lcg, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, OfdmModBlock,
+    OfdmModConfig, OfdmModulation, Packet, Permutation, SubcarrierDemapConfig,
+    SubcarrierDemapLanesBlock, SubcarrierMapBlock, SubcarrierMapConfig, SymbolDemapBlock,
+    SymbolDemapConfig, SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig,
     SymbolMapConstellation, ToLanesBlock, ToLanesConfig,
 };
 use sdrk_kernels::C32;
@@ -313,6 +317,207 @@ fn to_lanes_cuts_what_from_lanes_writes() {
                 to.input_position(step),
                 Some(sdrk_kernels::Delay::new(start, 1).unwrap())
             );
+        }
+    }
+}
+
+/// Both start steps: the receiver reads the phase steps back behind the reference step of every
+/// frame, which the transmitter sends (`reference`) or which is known to be ones. Every product
+/// rounds, and the magnitude of the step before enters twice.
+#[test]
+fn differential_demod_reads_the_steps_of_differential_mod() {
+    let (n, k) = (MODE_I.fft_size, MODE_I.carriers);
+    let frame = MODE_I.symbols_per_frame - 1;
+    let map = dab::subcarrier_map();
+    for (cfg, frames) in [
+        (DifferentialModConfig::default(), 2),
+        (dab::differential_mod(), 2),
+    ] {
+        let steps = frames * frame;
+        // QPSK on the active carriers, zeros on the other lanes.
+        let mut rng = Pcg32::new(SEED, 6);
+        let bits: Vec<f32> = (0..steps * 2 * k).map(|_| rng.below(2) as f32).collect();
+        let mut mapper =
+            SymbolMapBlock::new(&dab::symbol_map(), rate(2000), &mut VecStorage).unwrap();
+        let symbols = run_block(&mut mapper, &bits, None);
+        let (mut x, mut tags) = (vec![C32::default(); steps * n], vec![0; steps]);
+        SubcarrierMapBlock::new(&map, &mut VecStorage)
+            .unwrap()
+            .process(&symbols, LanesMut::new(&mut x, &mut tags, n).unwrap())
+            .unwrap();
+
+        let mut encoder = DifferentialModBlock::new(&cfg, n, &mut VecStorage).unwrap();
+        let sent = steps + frames;
+        let (mut y, mut y_tags) = (vec![C32::default(); sent * n], vec![0; sent]);
+        let p = encoder
+            .process(
+                LanesRef::new(&x, &tags, n).unwrap(),
+                LanesMut::new(&mut y, &mut y_tags, n).unwrap(),
+            )
+            .unwrap();
+        assert_eq!(p.consumed, steps);
+        if cfg.start == DifferentialStart::Ones {
+            assert_eq!(p.produced, steps);
+            // The receiver knows the start step without having received it.
+            let ones = vec![C32::new(1.0, 0.0); n];
+            y = y[..steps * n]
+                .chunks(frame * n)
+                .flat_map(|f| [&ones[..], f].concat())
+                .collect();
+        } else {
+            assert_eq!(p.produced, sent);
+        }
+        let y_tags: Vec<u32> = (0..sent as u32)
+            .map(|i| match i % (frame as u32 + 1) {
+                0 => START,
+                i => i,
+            })
+            .collect();
+        let detect = DifferentialDemodConfig {
+            lag: 1,
+            reset_on_frame: true,
+        };
+        let mut decoder = DifferentialDemodLanesBlock::new(&detect, n, &mut VecStorage).unwrap();
+        let (mut back, mut back_tags) = (vec![C32::default(); steps * n], vec![0; steps]);
+        let q = decoder
+            .process(
+                LanesRef::new(&y, &y_tags, n).unwrap(),
+                LanesMut::new(&mut back, &mut back_tags, n).unwrap(),
+            )
+            .unwrap();
+        assert_eq!((q.consumed, q.produced), (sent, steps));
+        for (i, (a, b)) in back.iter().zip(&x).enumerate() {
+            let limit = 4.0 * ((i / n % frame) as f32 + 1.0) * f32::EPSILON;
+            assert!(
+                (a - b).norm_sqr().sqrt() <= limit,
+                "step {} lane {}",
+                i / n,
+                i % n
+            );
+        }
+        // The first data step of a frame starts it, with its own index.
+        assert_eq!(back_tags[..3], [START | 1, 2, 3]);
+        assert_eq!(back_tags[frame], START | 1);
+    }
+}
+
+/// `ofdm_demod` with the parameters of `ofdm_mod` gives the bits back: both modulations, with and
+/// without a frame, a window and a reference symbol. The first symbol of a frame that starts at
+/// ones is the reference of the receiver, so its bits are lost.
+#[test]
+fn ofdm_demod_reads_the_bits_of_ofdm_mod() {
+    let symbol = FrameSegment {
+        len: 80,
+        keep: true,
+    };
+    let silence = |len| FrameSegment { len, keep: false };
+    let frame = [silence(75), symbol, symbol, silence(9), symbol, symbol];
+    let active = [CarrierRange {
+        first: -24,
+        last: 24,
+    }];
+    let mut rng = Pcg32::new(SEED, 7);
+    let reference: Vec<C32> = (0..64)
+        .map(|_| C32::new(1.0 - 2.0 * rng.below(2) as f32, 0.0))
+        .collect();
+    let start = DifferentialModConfig {
+        start: DifferentialStart::Reference,
+        reference: &reference,
+    };
+    let ones = DifferentialModConfig::default();
+    let (differential, coherent) = (OfdmModulation::Differential, OfdmModulation::Coherent);
+    let qpsk = SymbolMapConfig {
+        constellation: SymbolMapConstellation::Qpsk,
+        bit_order: BitOrder::Planar,
+        planar_block: 48,
+        invert: true,
+        ..SymbolMapConfig::default()
+    };
+    let qam64 = SymbolMapConfig {
+        constellation: SymbolMapConstellation::Qam64,
+        ..SymbolMapConfig::default()
+    };
+    let psk8 = SymbolMapConfig {
+        constellation: SymbolMapConstellation::Psk8,
+        ..SymbolMapConfig::default()
+    };
+    // The symbols of a frame whose bits come back, of those that have bits.
+    for (modulation, differential_mod, symbol_map, frame, (back, sent)) in [
+        (differential, start, qpsk, &frame[..], (3, 3)),
+        (differential, start, psk8, &frame, (3, 3)),
+        (differential, ones, qpsk, &frame, (3, 4)),
+        (coherent, ones, qpsk, &frame, (4, 4)),
+        (coherent, ones, qam64, &frame, (4, 4)),
+        (coherent, ones, qam64, &[], (1, 1)),
+    ] {
+        for window_len in [0, 8] {
+            let tx = OfdmModConfig {
+                symbol_map,
+                subcarrier_map: SubcarrierMapConfig {
+                    active: &active,
+                    ..SubcarrierMapConfig::default()
+                },
+                modulation,
+                differential_mod,
+                from_lanes: FromLanesConfig {
+                    fft_size: 64,
+                    guard_len: 16,
+                    frame,
+                    window_len,
+                    ..FromLanesConfig::default()
+                },
+                ..OfdmModConfig::default()
+            };
+            let rx = OfdmDemodConfig {
+                to_lanes: ToLanesConfig {
+                    fft_size: 64,
+                    guard_len: 16,
+                    frame,
+                    ..ToLanesConfig::default()
+                },
+                equalize: if modulation == differential {
+                    OfdmEqualize::Differential
+                } else {
+                    OfdmEqualize::None
+                },
+                subcarrier_demap: SubcarrierDemapConfig {
+                    active: &active,
+                    ..SubcarrierDemapConfig::default()
+                },
+                symbol_demap: SymbolDemapConfig {
+                    constellation: symbol_map.constellation.into(),
+                    bit_order: symbol_map.bit_order,
+                    planar_block: symbol_map.planar_block,
+                    invert: symbol_map.invert,
+                    ..SymbolDemapConfig::default()
+                },
+                ..OfdmDemodConfig::default()
+            };
+            let step = 48 * symbol_map.bits_per_symbol();
+            let bits: Vec<f32> = (0..12 * step).map(|_| rng.below(2) as f32).collect();
+            let mut modulator = OfdmModBlock::new(&tx, rate(1000), &mut VecStorage).unwrap();
+            let y = run_block(&mut modulator, &bits, None);
+            let mut soft = vec![0.0; bits.len()];
+            let mut demodulator = OfdmDemodBlock::new(&rx, rate(1000), &mut VecStorage).unwrap();
+            let p = demodulator
+                .process(&y, (&mut soft, &mut vec![Packet::default(); 16]))
+                .unwrap();
+            let what = format!("{modulation:?} {symbol_map:?} {window_len}");
+            assert_eq!(p.consumed, y.len(), "{what}");
+            let want: Vec<f32> = bits
+                .chunks(sent * step)
+                .flat_map(|f| f[(sent - back) * step..].iter().copied())
+                .collect();
+            let hard: Vec<f32> = soft[..p.produced]
+                .iter()
+                .map(|&s| f32::from(u8::from(s > 0.0)))
+                .collect();
+            assert_eq!(hard, want, "{what}");
+            // Without a reference that the two sides see differently the rates are inverses.
+            if back == sent {
+                let there = tx.rate_out(rate(1000)).unwrap();
+                assert_eq!(rx.rate_out(there).unwrap(), rate(1000), "{what}");
+            }
         }
     }
 }

@@ -34,24 +34,36 @@ macro_rules! interp_state_api {
 
 /// State of the interpolating FIR for complex signals: real taps designed at the *output*
 /// rate (the interpolation gain `L` is included by the caller), the factor `L >= 1` and a
-/// history of `ceil(N / L)` input samples.
+/// history of `ceil(N / L)` input samples, and the work storage of [`work_len`](crate::kernels::decim::work_len) (empty for
+/// `C32`).
 ///
 /// The output is `scipy.signal.upfirdn(h, x, up=L, down=1)` restricted to the outputs that
 /// depend on received input: every input sample yields exactly `L` outputs. It is the
 /// [`Resample`](crate::kernels::decim::Resample) kernel with `up = L` and `down = 1`.
 #[derive(Debug, Clone)]
-pub struct FirInterpState<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> {
-    inner: ResampleState<T, Taps, Hist>,
+pub struct FirInterpState<
+    T: ComplexSample,
+    Taps: AsRef<[T::Real]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T::Real]> + AsMut<[T::Real]>,
+> {
+    inner: ResampleState<T, Taps, Hist, Work>,
 }
 
-impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>>
-    FirInterpState<T, Taps, Hist>
+impl<
+    T: ComplexSample,
+    Taps: AsRef<[T::Real]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T::Real]> + AsMut<[T::Real]>,
+> FirInterpState<T, Taps, Hist, Work>
 {
-    /// Creates a state: `taps.len() >= 1`, `factor >= 1` and
-    /// `history.len() == ceil(taps.len() / factor)`. The history is zeroed.
-    pub fn new(taps: Taps, history: Hist, factor: usize) -> Result<Self> {
+    /// Creates a state: `taps.len() >= 1`, `factor >= 1`,
+    /// `history.len() == ceil(taps.len() / factor)` and
+    /// `work.len() == work_len::<T>(taps.len(), factor)` ([`work_len`](crate::kernels::decim::work_len)). The history and the
+    /// work are zeroed.
+    pub fn new(taps: Taps, history: Hist, work: Work, factor: usize) -> Result<Self> {
         Ok(Self {
-            inner: ResampleState::new(taps, history, factor, 1)?,
+            inner: ResampleState::new(taps, history, work, factor, 1)?,
         })
     }
 
@@ -63,13 +75,17 @@ impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>>
     interp_state_api!();
 
     /// The underlying resampler state (`down = 1`), for kernel implementations in backend crates.
-    pub fn inner_mut(&mut self) -> &mut ResampleState<T, Taps, Hist> {
+    pub fn inner_mut(&mut self) -> &mut ResampleState<T, Taps, Hist, Work> {
         &mut self.inner
     }
 }
 
-impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> Timing
-    for FirInterpState<T, Taps, Hist>
+impl<
+    T: ComplexSample,
+    Taps: AsRef<[T::Real]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T::Real]> + AsMut<[T::Real]>,
+> Timing for FirInterpState<T, Taps, Hist, Work>
 {
     /// `L / 1`.
     fn ratio(&self) -> Ratio {
@@ -106,33 +122,41 @@ pub fn short_branches(n_taps: usize, factor: usize) -> bool {
 pub trait FirInterpolate<T: ComplexSample> {
     /// Interpolates by `L`, see [`FirInterpState`] for the definition. Returns the consumed
     /// and produced counts.
-    fn fir_interpolate<Taps, Hist>(
+    fn fir_interpolate<Taps, Hist, Work>(
         &self,
-        state: &mut FirInterpState<T, Taps, Hist>,
+        state: &mut FirInterpState<T, Taps, Hist, Work>,
         input: &[T],
         output: &mut [T],
     ) -> Result<Progress>
     where
         Taps: AsRef<[T::Real]>,
-        Hist: AsRef<[T]> + AsMut<[T]>;
+        Hist: AsRef<[T]> + AsMut<[T]>,
+        Work: AsRef<[T::Real]> + AsMut<[T::Real]>;
 }
 
 /// State of the interpolating FIR for real signals (`f32` or `Q15` samples and taps).
 ///
 /// The definition is the one of [`FirInterpState`].
 #[derive(Debug, Clone)]
-pub struct FirInterpRealState<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> {
-    inner: ResampleRealState<T, Taps, Hist>,
+pub struct FirInterpRealState<
+    T: RealSample,
+    Taps: AsRef<[T]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T]> + AsMut<[T]>,
+> {
+    inner: ResampleRealState<T, Taps, Hist, Work>,
 }
 
-impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>>
-    FirInterpRealState<T, Taps, Hist>
+impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>, Work: AsRef<[T]> + AsMut<[T]>>
+    FirInterpRealState<T, Taps, Hist, Work>
 {
-    /// Creates a state: `taps.len() >= 1`, `factor >= 1` and
-    /// `history.len() == ceil(taps.len() / factor)`. The history is zeroed.
-    pub fn new(taps: Taps, history: Hist, factor: usize) -> Result<Self> {
+    /// Creates a state: `taps.len() >= 1`, `factor >= 1`,
+    /// `history.len() == ceil(taps.len() / factor)` and
+    /// `work.len() == work_len::<T>(taps.len(), factor)` ([`work_len`](crate::kernels::decim::work_len)). The history and the
+    /// work are zeroed.
+    pub fn new(taps: Taps, history: Hist, work: Work, factor: usize) -> Result<Self> {
         Ok(Self {
-            inner: ResampleRealState::new(taps, history, factor, 1)?,
+            inner: ResampleRealState::new(taps, history, work, factor, 1)?,
         })
     }
 
@@ -144,13 +168,13 @@ impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>>
     interp_state_api!();
 
     /// The underlying resampler state (`down = 1`), for kernel implementations in backend crates.
-    pub fn inner_mut(&mut self) -> &mut ResampleRealState<T, Taps, Hist> {
+    pub fn inner_mut(&mut self) -> &mut ResampleRealState<T, Taps, Hist, Work> {
         &mut self.inner
     }
 }
 
-impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> Timing
-    for FirInterpRealState<T, Taps, Hist>
+impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>, Work: AsRef<[T]> + AsMut<[T]>>
+    Timing for FirInterpRealState<T, Taps, Hist, Work>
 {
     /// `L / 1`.
     fn ratio(&self) -> Ratio {
@@ -166,13 +190,14 @@ impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> Timing
 /// Interpolating FIR for real signals.
 pub trait FirInterpolateReal<T: RealSample> {
     /// Interpolates by `L` with the definition of [`FirInterpState`].
-    fn fir_interpolate_real<Taps, Hist>(
+    fn fir_interpolate_real<Taps, Hist, Work>(
         &self,
-        state: &mut FirInterpRealState<T, Taps, Hist>,
+        state: &mut FirInterpRealState<T, Taps, Hist, Work>,
         input: &[T],
         output: &mut [T],
     ) -> Result<Progress>
     where
         Taps: AsRef<[T]>,
-        Hist: AsRef<[T]> + AsMut<[T]>;
+        Hist: AsRef<[T]> + AsMut<[T]>,
+        Work: AsRef<[T]> + AsMut<[T]>;
 }

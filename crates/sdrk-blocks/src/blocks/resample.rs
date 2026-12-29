@@ -1,6 +1,8 @@
 //! `resample`: rational polyphase resampler and ppm-tunable polyphase resampler.
 
-use sdrk_core::kernels::decim::{Resample, ResampleReal, ResampleRealState, ResampleState};
+use sdrk_core::kernels::decim::{
+    Resample, ResampleReal, ResampleRealState, ResampleState, work_len,
+};
 use sdrk_core::timing::Timing;
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
@@ -14,6 +16,17 @@ use crate::design::{DesignSpec, DesignWindow, Lowpass, kaiserord};
 use crate::error::{Error, Result};
 use crate::sample::{BlockReal, BlockSample, TunedElem};
 use crate::storage::{Plan, Storage};
+
+/// The polyphase state of the block on the buffers of `S`: taps, history, work.
+type Rational<T, S> = ResampleState<
+    T,
+    <S as Storage>::Buf<<T as sdrk_core::ComplexSample>::Real>,
+    <S as Storage>::Buf<T>,
+    <S as Storage>::Buf<<T as sdrk_core::ComplexSample>::Real>,
+>;
+/// The real polyphase state of the block on the buffers of `S`: taps, history, work.
+type RationalReal<R, S> =
+    ResampleRealState<R, <S as Storage>::Buf<R>, <S as Storage>::Buf<R>, <S as Storage>::Buf<R>>;
 
 /// Number of phases of the tuned resampler's filter bank.
 pub const RESAMPLE_TUNED_PHASES: usize = 128;
@@ -353,6 +366,7 @@ impl ResampleConfig {
             PlanMode::Rational { l, taps, .. } => {
                 p.add::<E::Tap>(taps)?;
                 p.add::<E>(taps.div_ceil(l))?;
+                p.add::<E::Tap>(work_len::<E>(taps, l))?;
             }
             PlanMode::Tuned { k, .. } => {
                 p.add::<E::Tap>(RESAMPLE_TUNED_PHASES * k)?;
@@ -573,7 +587,7 @@ impl<T: BlockSample, S: Storage> core::fmt::Debug for ResampleBlock<T, S> {
 }
 
 enum Engine<T: BlockSample, S: Storage> {
-    Rational(ResampleState<T, S::Buf<T::Real>, S::Buf<T>>),
+    Rational(Rational<T, S>),
     Tuned(TunedCore<T, S>),
 }
 
@@ -597,7 +611,8 @@ impl<T: BlockSample, S: Storage> ResampleBlock<T, S> {
                     *v = <T as TunedElem>::tap(lp.tap(i) * l as f64)?;
                 }
                 let hist = storage.alloc::<T>(taps.div_ceil(l))?;
-                Engine::Rational(ResampleState::new(t, hist, l, m)?)
+                let work = storage.alloc::<T::Real>(work_len::<T>(taps, l))?;
+                Engine::Rational(ResampleState::new(t, hist, work, l, m)?)
             }
             PlanMode::Tuned { k, beta } => Engine::Tuned(TunedCore::new(
                 &plan, rate_in, config.ppm, k, beta, storage,
@@ -730,7 +745,7 @@ impl<R: BlockReal, S: Storage> core::fmt::Debug for ResampleRealBlock<R, S> {
 }
 
 enum RealEngine<R: BlockReal, S: Storage> {
-    Rational(ResampleRealState<R, S::Buf<R>, S::Buf<R>>),
+    Rational(RationalReal<R, S>),
     Tuned(TunedCore<R, S>),
 }
 
@@ -747,7 +762,8 @@ impl<R: BlockReal, S: Storage> ResampleRealBlock<R, S> {
                     *v = <R as TunedElem>::tap(lp.tap(i) * l as f64)?;
                 }
                 let hist = storage.alloc::<R>(taps.div_ceil(l))?;
-                RealEngine::Rational(ResampleRealState::new(t, hist, l, m)?)
+                let work = storage.alloc::<R>(work_len::<R>(taps, l))?;
+                RealEngine::Rational(ResampleRealState::new(t, hist, work, l, m)?)
             }
             PlanMode::Tuned { k, beta } => RealEngine::Tuned(TunedCore::new(
                 &plan, rate_in, config.ppm, k, beta, storage,

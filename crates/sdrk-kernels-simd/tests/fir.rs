@@ -14,6 +14,7 @@
 mod common;
 
 use common::{Rng, bits, c32_noise, chunks, cq, cq15_noise, snr_db, taps_f32};
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, Resample, ResampleState};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
@@ -249,9 +250,10 @@ fn resample_and_interpolate_match_the_scalar() {
                 let hist = n.div_ceil(up);
                 let taps = resampler_taps(&mut rng, n);
                 let x = c32_noise(&mut rng, len, 1.0);
-                let mut a = ResampleState::<C32, _, _>::new(
+                let mut a = ResampleState::<C32, _, _, _>::new(
                     taps.clone(),
                     vec![C32::default(); hist],
+                    [0.0f32; 0],
                     up,
                     down,
                 )
@@ -284,9 +286,10 @@ fn resample_and_interpolate_match_the_scalar() {
         let n = 40;
         let taps = resampler_taps(&mut rng, n);
         let x = c32_noise(&mut rng, 100, 1.0);
-        let mut a = FirInterpState::<C32, _, _>::new(
+        let mut a = FirInterpState::<C32, _, _, _>::new(
             taps.clone(),
             vec![C32::default(); n.div_ceil(up)],
+            [0.0f32; 0],
             up,
         )
         .unwrap();
@@ -331,7 +334,9 @@ fn fir_interpolate_c32_short_branches_match_the_scalar_and_any_split() {
         let taps = resampler_taps(&mut rng, n);
         let x = c32_noise(&mut rng, len, 1.0);
         let hist = vec![C32::default(); n.div_ceil(up)];
-        let mut a = FirInterpState::<C32, _, _>::new(taps.clone(), hist.clone(), up).unwrap();
+        let mut a =
+            FirInterpState::<C32, _, _, _>::new(taps.clone(), hist.clone(), [0.0f32; 0], up)
+                .unwrap();
         let mut b = a.clone();
         let mut c = a.clone();
         let (mut want, mut whole) = (
@@ -374,9 +379,10 @@ fn resample_and_interpolate_cq15_are_bit_exact() {
             let len = 100;
             let taps = taps_q15(&mut rng, n, false);
             let x = cq15_noise(&mut rng, len);
-            let mut a = ResampleState::<CQ15, _, _>::new(
+            let mut a = ResampleState::<CQ15, _, _, _>::new(
                 taps.clone(),
                 vec![CQ15::default(); n.div_ceil(up)],
+                vec![Q15(0); work_len::<CQ15>(taps.len(), up)],
                 up,
                 down,
             )
@@ -393,9 +399,10 @@ fn resample_and_interpolate_cq15_are_bit_exact() {
     let up = 4;
     let taps = taps_q15(&mut rng, 30, false);
     let x = cq15_noise(&mut rng, 60);
-    let mut a = FirInterpState::<CQ15, _, _>::new(
+    let mut a = FirInterpState::<CQ15, _, _, _>::new(
         taps.clone(),
         vec![CQ15::default(); 30usize.div_ceil(up)],
+        vec![Q15(0); work_len::<CQ15>(taps.len(), up)],
         up,
     )
     .unwrap();
@@ -419,9 +426,10 @@ fn fir_interpolate_cq15_is_bit_exact_in_blocks_and_with_little_room() {
                 let taps = taps_q15(&mut rng, n, extreme);
                 let x = cq15_noise(&mut rng, 600);
                 let new_state = || {
-                    FirInterpState::<CQ15, _, _>::new(
+                    FirInterpState::<CQ15, _, _, _>::new(
                         taps.clone(),
                         vec![CQ15::default(); n.div_ceil(up)],
+                        vec![Q15(0); work_len::<CQ15>(taps.len(), up)],
                         up,
                     )
                     .unwrap()
@@ -537,9 +545,10 @@ fn cq15_filters_are_bit_exact_in_blocks_at_full_scale() {
         ] {
             let taps = full_scale_taps(&mut rng, n, kind);
             let x = full_scale_cq15(&mut rng, 700, kind);
-            let mut a = ResampleState::<CQ15, _, _>::new(
+            let mut a = ResampleState::<CQ15, _, _, _>::new(
                 taps.clone(),
                 vec![cq(0, 0); n.div_ceil(up)],
+                vec![Q15(0); work_len::<CQ15>(taps.len(), up)],
                 up,
                 down,
             )
@@ -670,9 +679,10 @@ fn cq15_filters_are_bit_exact_at_the_bound_of_the_planar_form() {
                 } else {
                     cq15_noise(&mut rng, 700)
                 };
-                let mut a = ResampleState::<CQ15, _, _>::new(
+                let mut a = ResampleState::<CQ15, _, _, _>::new(
                     taps.clone(),
                     vec![cq(0, 0); n.div_ceil(up)],
+                    vec![Q15(0); work_len::<CQ15>(taps.len(), up)],
                     up,
                     down,
                 )
@@ -692,9 +702,10 @@ fn cq15_filters_are_bit_exact_at_the_bound_of_the_planar_form() {
                     at += pw.consumed;
                 }
                 if down == 1 {
-                    let mut a = FirInterpState::<CQ15, _, _>::new(
+                    let mut a = FirInterpState::<CQ15, _, _, _>::new(
                         taps.clone(),
                         vec![cq(0, 0); n.div_ceil(up)],
+                        vec![Q15(0); work_len::<CQ15>(taps.len(), up)],
                         up,
                     )
                     .unwrap();

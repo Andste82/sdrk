@@ -6,7 +6,7 @@ use sdrk_io::Ratio;
 
 use crate::error::{Error, Result};
 use crate::timing::{Delay, Progress, Timing};
-use crate::types::{ComplexSample, RealSample};
+use crate::types::{ComplexSample, RealSample, Sample, SampleType};
 
 /// Largest decimation or interpolation factor accepted by the states.
 const MAX_FACTOR: usize = i32::MAX as usize;
@@ -164,11 +164,85 @@ pub trait FirDecimate<T: ComplexSample> {
         Hist: AsRef<[T]> + AsMut<[T]>;
 }
 
+/// The most `i16` lanes of prepared taps of one polyphase filter in a backend: a filter whose
+/// branches, padded to whole vectors, need more runs on the scalar (`docs/kernels/resample.md`).
+pub const POLYPHASE_PREPARED_MAX: usize = 768;
+
+/// The `i16` lanes of the vectors of the backends whose layouts [`work_len`] covers: 8
+/// (SSE2, SSE4.2, NEON, SIMD128, the portable level), 16 (AVX2) and 32 (AVX-512).
+const POLYPHASE_LANES: [usize; 3] = [8, 16, 32];
+
+/// The length of the work storage of a polyphase state ([`ResampleState`],
+/// [`ResampleRealState`], [`FirInterpState`](crate::kernels::interp::FirInterpState),
+/// [`FirInterpRealState`](crate::kernels::interp::FirInterpRealState)) for `n_taps` taps and
+/// the interpolation factor `up`, in elements of the tap type; `T` is the sample type of the
+/// state (`CQ15`, `Q15`, `C32` or `f32`).
+///
+/// The `CQ15` and `Q15` states keep there the taps as a SIMD backend prepares them (the
+/// branches reversed, padded to whole vectors, each tap stored once per component and split
+/// into two parts where the level needs it), so that a call does not prepare them on its
+/// stack (R061). That is twice the lanes of the padded branches at the widest vector whose
+/// branches fit [`POLYPHASE_PREPARED_MAX`], at most 1536 elements (3 KiB), and 0 for a filter
+/// that fits at no width (it runs on the scalar). The `C32` and `f32` states need no work:
+/// their length is 0. A `const fn`, so that the storage can be a `static` on a
+/// microcontroller.
+///
+/// ```
+/// use sdrk_core::kernels::decim::work_len;
+/// use sdrk_core::{C32, CQ15, Q15};
+/// // 81 taps at 8 samples per symbol: 1 branch of 11 taps and 7 of 10 taps, each padded to
+/// // 32 lanes (AVX-512), times 2 for the split parts.
+/// assert_eq!(work_len::<CQ15>(81, 8), 2 * 8 * 32);
+/// assert_eq!(work_len::<Q15>(81, 8), 2 * 8 * 32);
+/// assert_eq!(work_len::<C32>(81, 8), 0);
+/// assert_eq!(work_len::<CQ15>(4096, 1), 0);
+/// ```
+#[allow(
+    clippy::many_single_char_names,
+    reason = "the letters of `Branches`: c components, g samples per vector, r long branches"
+)]
+pub const fn work_len<T: Sample>(n_taps: usize, up: usize) -> usize {
+    let c = match T::TYPE {
+        SampleType::CQ15 => 2,
+        SampleType::Q15 => 1,
+        SampleType::C32 | SampleType::F32 => return 0,
+    };
+    if n_taps == 0 || up == 0 {
+        return 0;
+    }
+    let hi = n_taps.div_ceil(up);
+    // Branches `0 .. r` have `hi` taps, the others `hi - 1`.
+    let r = n_taps - (hi - 1) * up;
+    let branches = if up < n_taps { up } else { n_taps };
+    let long = if r < branches { r } else { branches };
+    let [narrow, middle, wide] = POLYPHASE_LANES;
+    let mut most = 0;
+    let mut k = 0;
+    while k < 3 {
+        let width = match k {
+            0 => narrow,
+            1 => middle,
+            _ => wide,
+        };
+        let g = width / c;
+        let lanes = c * (long * hi.div_ceil(g) * g + (branches - long) * (hi - 1).div_ceil(g) * g);
+        if lanes <= POLYPHASE_PREPARED_MAX && 2 * lanes > most {
+            most = 2 * lanes;
+        }
+        k += 1;
+    }
+    most
+}
+
 /// Shared state of the rational resamplers.
 #[derive(Debug, Clone)]
-pub(crate) struct ResampleCore<T, P, Taps, Hist> {
+pub(crate) struct ResampleCore<T, P, Taps, Hist, Work> {
     taps: Taps,
     hist: Hist,
+    work: Work,
+    /// The layout of the prepared taps in `work`, written by the backend that prepared them;
+    /// 0 while nothing is prepared.
+    prepared: u32,
     up: usize,
     down: usize,
     /// `j * M - L * c` where `j` outputs were produced and `c` input samples consumed;
@@ -183,6 +257,12 @@ pub struct ResampleParts<'a, P, T> {
     pub taps: &'a [P],
     /// The history, oldest sample first.
     pub hist: &'a mut [T],
+    /// The work storage of [`work_len`] elements: the taps as the backend prepared them.
+    pub work: &'a mut [P],
+    /// The layout of the prepared taps in `work`, as the backend that prepared them wrote it;
+    /// 0 while nothing is prepared. The taps of a state do not change, so a backend prepares
+    /// them on its first call and checks this tag on every later one.
+    pub prepared: &'a mut u32,
     /// The interpolation factor `L`.
     pub up: usize,
     /// The decimation factor `M`.
@@ -191,10 +271,22 @@ pub struct ResampleParts<'a, P, T> {
     pub q: &'a mut i64,
 }
 
-impl<T: Copy + Default, P, Taps: AsRef<[P]>, Hist: AsRef<[T]> + AsMut<[T]>>
-    ResampleCore<T, P, Taps, Hist>
+impl<
+    T: Copy + Default,
+    P: Copy + Default,
+    Taps: AsRef<[P]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[P]> + AsMut<[P]>,
+> ResampleCore<T, P, Taps, Hist, Work>
 {
-    fn new(taps: Taps, mut history: Hist, up: usize, down: usize) -> Result<Self> {
+    fn new(
+        taps: Taps,
+        mut history: Hist,
+        mut work: Work,
+        work_len: fn(usize, usize) -> usize,
+        up: usize,
+        down: usize,
+    ) -> Result<Self> {
         let n = taps.as_ref().len();
         if n == 0 {
             return Err(Error::InvalidParameter("a filter needs at least one tap"));
@@ -209,10 +301,18 @@ impl<T: Copy + Default, P, Taps: AsRef<[P]>, Hist: AsRef<[T]> + AsMut<[T]>>
         if got != expected {
             return Err(Error::LengthMismatch { expected, got });
         }
+        let expected = work_len(n, up);
+        let got = work.as_ref().len();
+        if got != expected {
+            return Err(Error::LengthMismatch { expected, got });
+        }
         history.as_mut().fill(T::default());
+        work.as_mut().fill(P::default());
         Ok(Self {
             taps,
             hist: history,
+            work,
+            prepared: 0,
             up,
             down,
             q: 0,
@@ -229,6 +329,8 @@ impl<T: Copy + Default, P, Taps: AsRef<[P]>, Hist: AsRef<[T]> + AsMut<[T]>>
         ResampleParts {
             taps: self.taps.as_ref(),
             hist: self.hist.as_mut(),
+            work: self.work.as_mut(),
+            prepared: &mut self.prepared,
             up: self.up,
             down: self.down,
             q: &mut self.q,
@@ -284,19 +386,32 @@ macro_rules! resample_state_api {
 /// `i mod L == 0` and 0 otherwise. Output `j` is produced as soon as input sample
 /// `floor(j M / L)` has been received. For `n` input samples after a reset the kernel
 /// produces `K = floor((n L - 1) / M) + 1` outputs.
+///
+/// The work storage (`work_len::<T>(taps.len(), up)` elements, [`work_len`]) holds the taps
+/// as the backend prepares them; it is empty for `C32`.
 #[derive(Debug, Clone)]
-pub struct ResampleState<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> {
-    core: ResampleCore<T, T::Real, Taps, Hist>,
+pub struct ResampleState<
+    T: ComplexSample,
+    Taps: AsRef<[T::Real]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T::Real]> + AsMut<[T::Real]>,
+> {
+    core: ResampleCore<T, T::Real, Taps, Hist, Work>,
 }
 
-impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>>
-    ResampleState<T, Taps, Hist>
+impl<
+    T: ComplexSample,
+    Taps: AsRef<[T::Real]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T::Real]> + AsMut<[T::Real]>,
+> ResampleState<T, Taps, Hist, Work>
 {
-    /// Creates a state: `taps.len() >= 1`, `up >= 1`, `down >= 1` and
-    /// `history.len() == ceil(taps.len() / up)`. The history is zeroed.
-    pub fn new(taps: Taps, history: Hist, up: usize, down: usize) -> Result<Self> {
+    /// Creates a state: `taps.len() >= 1`, `up >= 1`, `down >= 1`,
+    /// `history.len() == ceil(taps.len() / up)` and
+    /// `work.len() == work_len::<T>(taps.len(), up)`. The history and the work are zeroed.
+    pub fn new(taps: Taps, history: Hist, work: Work, up: usize, down: usize) -> Result<Self> {
         Ok(Self {
-            core: ResampleCore::new(taps, history, up, down)?,
+            core: ResampleCore::new(taps, history, work, work_len::<T>, up, down)?,
         })
     }
 
@@ -313,8 +428,12 @@ impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>>
     }
 }
 
-impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> Timing
-    for ResampleState<T, Taps, Hist>
+impl<
+    T: ComplexSample,
+    Taps: AsRef<[T::Real]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T::Real]> + AsMut<[T::Real]>,
+> Timing for ResampleState<T, Taps, Hist, Work>
 {
     /// `L / M`.
     fn ratio(&self) -> Ratio {
@@ -333,33 +452,41 @@ impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> Ti
 pub trait Resample<T: ComplexSample> {
     /// Resamples by `L / M`, see [`ResampleState`] for the definition. Returns the
     /// consumed and produced counts; the caller resubmits unconsumed input.
-    fn resample<Taps, Hist>(
+    fn resample<Taps, Hist, Work>(
         &self,
-        state: &mut ResampleState<T, Taps, Hist>,
+        state: &mut ResampleState<T, Taps, Hist, Work>,
         input: &[T],
         output: &mut [T],
     ) -> Result<Progress>
     where
         Taps: AsRef<[T::Real]>,
-        Hist: AsRef<[T]> + AsMut<[T]>;
+        Hist: AsRef<[T]> + AsMut<[T]>,
+        Work: AsRef<[T::Real]> + AsMut<[T::Real]>;
 }
 
 /// State of the rational resampler for real signals (`f32` or `Q15` samples and taps).
 ///
-/// The definition is the one of [`ResampleState`].
+/// The definition is the one of [`ResampleState`], the work storage too (`work_len::<T>`,
+/// empty for `f32`).
 #[derive(Debug, Clone)]
-pub struct ResampleRealState<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> {
-    core: ResampleCore<T, T, Taps, Hist>,
+pub struct ResampleRealState<
+    T: RealSample,
+    Taps: AsRef<[T]>,
+    Hist: AsRef<[T]> + AsMut<[T]>,
+    Work: AsRef<[T]> + AsMut<[T]>,
+> {
+    core: ResampleCore<T, T, Taps, Hist, Work>,
 }
 
-impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>>
-    ResampleRealState<T, Taps, Hist>
+impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>, Work: AsRef<[T]> + AsMut<[T]>>
+    ResampleRealState<T, Taps, Hist, Work>
 {
-    /// Creates a state: `taps.len() >= 1`, `up >= 1`, `down >= 1` and
-    /// `history.len() == ceil(taps.len() / up)`. The history is zeroed.
-    pub fn new(taps: Taps, history: Hist, up: usize, down: usize) -> Result<Self> {
+    /// Creates a state: `taps.len() >= 1`, `up >= 1`, `down >= 1`,
+    /// `history.len() == ceil(taps.len() / up)` and
+    /// `work.len() == work_len::<T>(taps.len(), up)`. The history and the work are zeroed.
+    pub fn new(taps: Taps, history: Hist, work: Work, up: usize, down: usize) -> Result<Self> {
         Ok(Self {
-            core: ResampleCore::new(taps, history, up, down)?,
+            core: ResampleCore::new(taps, history, work, work_len::<T>, up, down)?,
         })
     }
 
@@ -376,8 +503,8 @@ impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>>
     }
 }
 
-impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> Timing
-    for ResampleRealState<T, Taps, Hist>
+impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>, Work: AsRef<[T]> + AsMut<[T]>>
+    Timing for ResampleRealState<T, Taps, Hist, Work>
 {
     /// `L / M`.
     fn ratio(&self) -> Ratio {
@@ -393,13 +520,14 @@ impl<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> Timing
 /// Rational polyphase resampler for real signals.
 pub trait ResampleReal<T: RealSample> {
     /// Resamples by `L / M` with the definition of [`ResampleState`].
-    fn resample_real<Taps, Hist>(
+    fn resample_real<Taps, Hist, Work>(
         &self,
-        state: &mut ResampleRealState<T, Taps, Hist>,
+        state: &mut ResampleRealState<T, Taps, Hist, Work>,
         input: &[T],
         output: &mut [T],
     ) -> Result<Progress>
     where
         Taps: AsRef<[T]>,
-        Hist: AsRef<[T]> + AsMut<[T]>;
+        Hist: AsRef<[T]> + AsMut<[T]>,
+        Work: AsRef<[T]> + AsMut<[T]>;
 }

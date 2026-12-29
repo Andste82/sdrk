@@ -15,6 +15,7 @@ use core::f64::consts::PI;
 
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
 use sdrk_core::kernels::convert::{Convert, ConvertOut};
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
@@ -467,8 +468,8 @@ pub(super) fn backend_vs_scalar_fir_interpolate(arena: &mut Arena<'_>) -> Result
         for t in taps.iter_mut() {
             *t *= L as f32;
         }
-        let mut a = FirInterpState::<C32, _, _>::new(&*taps, h1, L)?;
-        let mut d = FirInterpState::<C32, _, _>::new(&*taps, h2, L)?;
+        let mut a = FirInterpState::<C32, _, _, _>::new(&*taps, h1, [0.0f32; 0], L)?;
+        let mut d = FirInterpState::<C32, _, _, _>::new(&*taps, h2, [0.0f32; 0], L)?;
         let pb = FirInterpolate::<C32>::fir_interpolate(&Reference, &mut a, input, rf)?;
         let pd = FirInterpolate::<C32>::fir_interpolate(&Sdrk, &mut d, input, fac)?;
         ensure(pb == pd && pb.produced == n * L, || {
@@ -492,8 +493,18 @@ pub(super) fn backend_vs_scalar_fir_interpolate(arena: &mut Arena<'_>) -> Result
             *s = random_cq15(&mut rng, 1.0);
         }
         lowpass_q15(taps, 0.1, scratch);
-        let mut a = FirInterpState::<CQ15, _, _>::new(&*taps, h1, L)?;
-        let mut d = FirInterpState::<CQ15, _, _>::new(&*taps, h2, L)?;
+        let mut a = FirInterpState::<CQ15, _, _, _>::new(
+            &*taps,
+            h1,
+            c.take::<Q15>(work_len::<CQ15>(taps.len(), L))?,
+            L,
+        )?;
+        let mut d = FirInterpState::<CQ15, _, _, _>::new(
+            &*taps,
+            h2,
+            c.take::<Q15>(work_len::<CQ15>(taps.len(), L))?,
+            L,
+        )?;
         FirInterpolate::<CQ15>::fir_interpolate(&Scalar, &mut a, input, fb)?;
         FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, &mut d, input, fac)?;
         ensure(bit_exact(fb, fac).is_none(), || {

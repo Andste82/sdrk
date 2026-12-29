@@ -1,6 +1,8 @@
 //! `decimate`: low-pass filter and decimation by an integer factor (complex and real).
 
-use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, ResampleReal, ResampleRealState};
+use sdrk_core::kernels::decim::{
+    FirDecimState, FirDecimate, ResampleReal, ResampleRealState, work_len,
+};
 use sdrk_core::timing::Timing;
 use sdrk_kernels::{Progress, Rate, Sdrk};
 
@@ -14,6 +16,10 @@ use crate::design::DesignSpec;
 use crate::error::{Error, Result};
 use crate::sample::{BlockReal, BlockSample, TunedElem};
 use crate::storage::{Plan, Storage};
+
+/// The real polyphase state of the block on the buffers of `S`: taps, history, work.
+type AudioState<R, S> =
+    ResampleRealState<R, <S as Storage>::Buf<R>, <S as Storage>::Buf<R>, <S as Storage>::Buf<R>>;
 
 /// Description of the `decimate` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
@@ -382,7 +388,7 @@ where
 /// ```
 pub struct DecimateRealBlock<R: BlockReal, S: Storage> {
     config: DecimateConfig,
-    state: ResampleRealState<R, S::Buf<R>, S::Buf<R>>,
+    state: AudioState<R, S>,
 }
 
 impl<R: BlockReal, S: Storage> core::fmt::Debug for DecimateRealBlock<R, S> {
@@ -406,9 +412,10 @@ impl<R: BlockReal, S: Storage> DecimateRealBlock<R, S> {
             *t = <R as TunedElem>::tap(lp.tap(i))?;
         }
         let hist = storage.alloc::<R>(n)?;
+        let work = storage.alloc::<R>(work_len::<R>(n, 1))?;
         Ok(Self {
             config: config.resolved(rate_in),
-            state: ResampleRealState::new(taps, hist, 1, config.factor)?,
+            state: ResampleRealState::new(taps, hist, work, 1, config.factor)?,
         })
     }
 
@@ -419,6 +426,7 @@ impl<R: BlockReal, S: Storage> DecimateRealBlock<R, S> {
         let mut plan = Plan::default();
         plan.add::<R>(n)?;
         plan.add::<R>(n)?;
+        plan.add::<R>(work_len::<R>(n, 1))?;
         Ok(plan.bytes())
     }
 

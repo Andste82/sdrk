@@ -9,6 +9,7 @@
 
 use num_complex::Complex64;
 use sdrk_core::kernels::convert::{Convert, ConvertOut, ConvertOutReal, ConvertReal};
+use sdrk_core::kernels::decim::work_len;
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::demod::{Deemphasis, DeemphasisState, QuadDemod, QuadDemodState};
 use sdrk_core::kernels::fused::{Ddc, Duc, FmDemod};
@@ -308,9 +309,9 @@ pub(super) fn fir_interpolate_c32_vs_reference(arena: &mut Arena<'_>) -> Result<
     for s in input.iter_mut() {
         *s = random_c32(&mut rng, 0.5);
     }
-    let mut a = FirInterpState::<C32, _, _>::new(taps, h1, L)?;
-    let mut b = FirInterpState::<C32, _, _>::new(taps, h2, L)?;
-    let mut d = FirInterpState::<C32, _, _>::new(taps, h3, L)?;
+    let mut a = FirInterpState::<C32, _, _, _>::new(taps, h1, [0.0f32; 0], L)?;
+    let mut b = FirInterpState::<C32, _, _, _>::new(taps, h2, [0.0f32; 0], L)?;
+    let mut d = FirInterpState::<C32, _, _, _>::new(taps, h3, [0.0f32; 0], L)?;
     let pa = FirInterpolate::<C32>::fir_interpolate(&Scalar, &mut a, input, fb)?;
     let pb = FirInterpolate::<C32>::fir_interpolate(&Reference, &mut b, input, rf)?;
     let pd = FirInterpolate::<C32>::fir_interpolate(&Sdrk, &mut d, input, fac)?;
@@ -353,9 +354,12 @@ pub(super) fn fir_interpolate_cq15_vs_reference(arena: &mut Arena<'_>) -> Result
     for s in input.iter_mut() {
         *s = random_cq15(&mut rng, 0.9);
     }
-    let mut a = FirInterpState::<CQ15, _, _>::new(taps, h1, L)?;
-    let mut b = FirInterpState::<CQ15, _, _>::new(taps, h2, L)?;
-    let mut d = FirInterpState::<CQ15, _, _>::new(taps, h3, L)?;
+    let work = c.take::<Q15>(work_len::<CQ15>(taps.len(), L))?;
+    let mut a = FirInterpState::<CQ15, _, _, _>::new(taps, h1, work, L)?;
+    let work = c.take::<Q15>(work_len::<CQ15>(taps.len(), L))?;
+    let mut b = FirInterpState::<CQ15, _, _, _>::new(taps, h2, work, L)?;
+    let work = c.take::<Q15>(work_len::<CQ15>(taps.len(), L))?;
+    let mut d = FirInterpState::<CQ15, _, _, _>::new(taps, h3, work, L)?;
     FirInterpolate::<CQ15>::fir_interpolate(&Scalar, &mut a, input, fb)?;
     FirInterpolate::<CQ15>::fir_interpolate(&Reference, &mut b, input, rf)?;
     FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, &mut d, input, fac)?;
@@ -384,8 +388,8 @@ pub(super) fn fir_interpolate_real_vs_reference(arena: &mut Arena<'_>) -> Result
         for s in input.iter_mut() {
             *s = ((rng.next_f64() * 2.0 - 1.0) * 0.5) as f32;
         }
-        let mut a = FirInterpRealState::<f32, _, _>::new(taps, h1, L)?;
-        let mut b = FirInterpRealState::<f32, _, _>::new(taps, h2, L)?;
+        let mut a = FirInterpRealState::<f32, _, _, _>::new(taps, h1, [0.0f32; 0], L)?;
+        let mut b = FirInterpRealState::<f32, _, _, _>::new(taps, h2, [0.0f32; 0], L)?;
         FirInterpolateReal::<f32>::fir_interpolate_real(&Sdrk, &mut a, input, fb)?;
         FirInterpolateReal::<f32>::fir_interpolate_real(&Reference, &mut b, input, rf)?;
         min_snr(CASE, "f32 below 110 dB", rf, fb, 110.0)?;
@@ -399,8 +403,10 @@ pub(super) fn fir_interpolate_real_vs_reference(arena: &mut Arena<'_>) -> Result
     for s in input.iter_mut() {
         *s = q15_from_f64((rng.next_f64() * 2.0 - 1.0) * 0.9);
     }
-    let mut a = FirInterpRealState::<Q15, _, _>::new(taps, h1, L)?;
-    let mut b = FirInterpRealState::<Q15, _, _>::new(taps, h2, L)?;
+    let work = c.take::<Q15>(work_len::<Q15>(taps.len(), L))?;
+    let mut a = FirInterpRealState::<Q15, _, _, _>::new(taps, h1, work, L)?;
+    let work = c.take::<Q15>(work_len::<Q15>(taps.len(), L))?;
+    let mut b = FirInterpRealState::<Q15, _, _, _>::new(taps, h2, work, L)?;
     FirInterpolateReal::<Q15>::fir_interpolate_real(&Sdrk, &mut a, input, fb)?;
     FirInterpolateReal::<Q15>::fir_interpolate_real(&Reference, &mut b, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
@@ -431,7 +437,7 @@ pub(super) fn fir_interpolate_block_invariance(arena: &mut Arena<'_>) -> Result<
             whole,
             chunked,
             ChunkPlan::new(806, 37),
-            || FirInterpState::<C32, _, _>::new(taps, hist(), L),
+            || FirInterpState::<C32, _, _, _>::new(taps, hist(), [0.0f32; 0], L),
             |state, i, o| match state {
                 Ok(st) => FirInterpolate::<C32>::fir_interpolate(&Sdrk, st, i, o),
                 Err(e) => Err(e.clone()),
@@ -453,12 +459,16 @@ pub(super) fn fir_interpolate_block_invariance(arena: &mut Arena<'_>) -> Result<
         for s in input.iter_mut() {
             *s = random_cq15(&mut rng, 1.0);
         }
+        let mut work = hand_out(
+            c.take::<Q15>(work_len::<CQ15>(taps.len(), L))?,
+            c.take::<Q15>(work_len::<CQ15>(taps.len(), L))?,
+        );
         check_block_invariance(
             input,
             whole,
             chunked,
             ChunkPlan::new(807, 41),
-            || FirInterpState::<CQ15, _, _>::new(taps, hist(), L),
+            || FirInterpState::<CQ15, _, _, _>::new(taps, hist(), work(), L),
             |state, i, o| match state {
                 Ok(st) => FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, st, i, o),
                 Err(e) => Err(e.clone()),
@@ -481,7 +491,7 @@ pub(super) fn fir_interpolate_block_invariance(arena: &mut Arena<'_>) -> Result<
         whole,
         chunked,
         ChunkPlan::new(808, 29),
-        || FirInterpRealState::<f32, _, _>::new(taps, hist(), L),
+        || FirInterpRealState::<f32, _, _, _>::new(taps, hist(), [0.0f32; 0], L),
         |state, i, o| match state {
             Ok(st) => FirInterpolateReal::<f32>::fir_interpolate_real(&Sdrk, st, i, o),
             Err(e) => Err(e.clone()),
@@ -754,8 +764,10 @@ where
     let rate = Rate::hz(2_400_000)?;
     let mut nco_a = Nco::new(600_000.0, rate)?;
     let mut nco_b = nco_a;
-    let mut fir_a = FirInterpState::<T, _, _>::new(taps, h1, DUC_L)?;
-    let mut fir_b = FirInterpState::<T, _, _>::new(taps, h2, DUC_L)?;
+    let work = c.take::<T::Real>(work_len::<T>(taps.len(), DUC_L))?;
+    let mut fir_a = FirInterpState::<T, _, _, _>::new(taps, h1, work, DUC_L)?;
+    let work = c.take::<T::Real>(work_len::<T>(taps.len(), DUC_L))?;
+    let mut fir_b = FirInterpState::<T, _, _, _>::new(taps, h2, work, DUC_L)?;
     let pi = FirInterpolate::<T>::fir_interpolate(&Sdrk, &mut fir_a, input, upsampled)?;
     Rotate::<T>::rotate(&Sdrk, &mut nco_a, upsampled, want)?;
     let (mut produced, mut pos) = (0usize, 0usize);
@@ -1145,22 +1157,25 @@ pub(super) fn extremes_tx_kernels(arena: &mut Arena<'_>) -> Result<(), Failure> 
         );
         let (h3, h4) = (c.take::<C32>(hist_n)?, c.take::<C32>(hist_n)?);
         extreme::silence(input_q);
-        let mut a = FirInterpState::<CQ15, _, _>::new(taps_q, h1, LL)?;
+        let work = c.take::<Q15>(work_len::<CQ15>(taps_q.len(), LL))?;
+        let mut a = FirInterpState::<CQ15, _, _, _>::new(taps_q, h1, work, LL)?;
         FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, &mut a, input_q, fb_q)?;
         ensure(fb_q.iter().all(|s| *s == CQ15::default()), || {
             fail("silence in, noise out (cq15)")
         })?;
         extreme::full_scale_alternating(input_q);
-        let mut a = FirInterpState::<CQ15, _, _>::new(taps_q, h5, LL)?;
-        let mut b = FirInterpState::<CQ15, _, _>::new(taps_q, h2, LL)?;
+        let work = c.take::<Q15>(work_len::<CQ15>(taps_q.len(), LL))?;
+        let mut a = FirInterpState::<CQ15, _, _, _>::new(taps_q, h5, work, LL)?;
+        let work = c.take::<Q15>(work_len::<CQ15>(taps_q.len(), LL))?;
+        let mut b = FirInterpState::<CQ15, _, _, _>::new(taps_q, h2, work, LL)?;
         FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, &mut a, input_q, fb_q)?;
         FirInterpolate::<CQ15>::fir_interpolate(&Reference, &mut b, input_q, rf_q)?;
         ensure(bit_exact(fb_q, rf_q).is_none(), || {
             fail("full scale: scalar differs from the reference (cq15)")
         })?;
         extreme::f32_specials_complex(input_f);
-        let mut a = FirInterpState::<C32, _, _>::new(taps_f, h3, LL)?;
-        let mut b = FirInterpState::<C32, _, _>::new(taps_f, h4, LL)?;
+        let mut a = FirInterpState::<C32, _, _, _>::new(taps_f, h3, [0.0f32; 0], LL)?;
+        let mut b = FirInterpState::<C32, _, _, _>::new(taps_f, h4, [0.0f32; 0], LL)?;
         FirInterpolate::<C32>::fir_interpolate(&Scalar, &mut a, input_f, fb_f)?;
         FirInterpolate::<C32>::fir_interpolate(&Sdrk, &mut b, input_f, fac_f)?;
         // Sums of non-finite and huge values depend on the order of the additions; require the

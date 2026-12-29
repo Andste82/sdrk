@@ -12,15 +12,16 @@ use crate::types::{C32, CQ15, Q15};
 macro_rules! interpolate_impl {
     ($tr:ident, $method:ident, $inner:ident, $resample:ident, $state:ident, $t:ty, $tap:ty) => {
         impl $tr<$t> for Reference {
-            fn $method<Taps, Hist>(
+            fn $method<Taps, Hist, Work>(
                 &self,
-                state: &mut $state<$t, Taps, Hist>,
+                state: &mut $state<$t, Taps, Hist, Work>,
                 input: &[$t],
                 output: &mut [$t],
             ) -> Result<Progress>
             where
                 Taps: AsRef<[$tap]>,
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
+                Work: AsRef<[$tap]> + AsMut<[$tap]>,
             {
                 $inner::<$t>::$resample(self, state.inner_mut(), input, output)
             }

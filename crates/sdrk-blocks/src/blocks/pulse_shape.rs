@@ -198,7 +198,7 @@ impl PulseShapeConfig {
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub struct PulseShapeBlock<S: Storage> {
-    fir: FirInterpState<C32, S::Buf<f32>, S::Buf<C32>>,
+    fir: FirInterpState<C32, S::Buf<f32>, S::Buf<C32>, [f32; 0]>,
     rolloff: f64,
 }
 
@@ -228,7 +228,7 @@ impl<S: Storage> PulseShapeBlock<S> {
         }
         let hist = storage.alloc::<C32>(n.div_ceil(sps))?;
         Ok(Self {
-            fir: FirInterpState::new(taps, hist, sps)?,
+            fir: FirInterpState::new(taps, hist, [], sps)?,
             rolloff: config.rolloff,
         })
     }

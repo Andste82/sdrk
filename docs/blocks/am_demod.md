@@ -2,7 +2,7 @@
 
 ## Contract
 
-- `mag`, then `dc_block_real` with the pole `r = exp(-2 pi dc_cutoff_hz / fs)` rounded to `f32` or `Q15` (none with `dc_cutoff_hz` 0), then `resample_real` with L = 1 and M = `audio_decimation`; the audio filter is that of `fm_demod`. Pieces of 256 input samples.
+- `mag`, then `dc_block_real` with the pole `r = exp(-2 pi dc_cutoff_hz / fs)` rounded to `f32` or `Q15` (none with `dc_cutoff_hz` 0), then `resample_real` with L = 1 and M = `audio_decimation`; the audio filter is that of `fm_demod`, its work storage in the storage plan too (K-resample-8). Pieces of 256 input samples.
 - Chain order for AM: `ddc -> squelch -> agc -> am_demod`; the `agc` sets the audio level.
 
 ## Decisions

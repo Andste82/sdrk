@@ -438,6 +438,27 @@ jobs:
         # all, and the optimised code can lose the NaN order that the debug build keeps (#437).
         run: cargo test --profile emulated -p sdrk-suite --features std --test suite_two_port
 
+  small_stack:
+    # The stack guard of R061 (#444): every kernel case of the suite and every block kind on a
+    # thread with a stack of 64 KiB, optimised as on the targets (`emulated`) and as a user
+    # builds it (`release`); clippy's `large_stack_frames` sees only the unoptimised frames.
+    name: small_stack (${{ matrix.profile }})
+    needs: build_x64_linux
+    if: ${{ !inputs.skip_pr_nodes }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [emulated, release]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: x64-linux-small-stack-${{ matrix.profile }}
+      - name: Every kernel and block on a stack of 64 KiB
+        run: cargo test -p sdrk-system-tests --test small_stack --profile ${{ matrix.profile }}
+
   # Intel SDE on the x86-64 runner: AVX-512 (the runner pool mixes CPUs with and without it)
   # and CPUs below the runner's level for the run-time dispatch.
   build_x64_linux_sde_avx512:

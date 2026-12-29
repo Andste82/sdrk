@@ -26,12 +26,13 @@
 //!   `fir_interpolate_real`, run their outputs in progressions of four outputs per pass of the
 //!   taps (the module `prog`, K-fir-5 and K-fir-6): `pmaddwd` (`i32x4.dot_i16x8_s`) with taps
 //!   split into `256 hi + lo` on x86-64 and SIMD128, `smull` and `sadalp` into 64-bit lanes on
-//!   NEON. The taps are prepared once per
-//!   call (reversed, duplicated for the real and the imaginary lane); the polyphase kernels
-//!   prepare those of all branches at once, and a filter that does not fit, and every `CQ15`
-//!   filter with more than [`PREP_TAPS`] taps, runs on the scalar. The portable level (no SIMD
-//!   level) computes one output at a time in the chunk form, a window that reaches into the
-//!   history assembled chunk by chunk with the same chunk boundaries. No kernel and level runs
+//!   NEON. The taps are prepared (reversed, duplicated for the real and the imaginary lane):
+//!   `fir` and `fir_decimate` once per call on the stack; the polyphase kernels those of all
+//!   branches at once into the work storage of the state (`ResampleParts::work`, R061), on the
+//!   first call of a level and again only when the level changes. A filter that does not fit,
+//!   and every `CQ15` filter with more than [`PREP_TAPS`] taps, runs on the scalar. The portable
+//!   level (no SIMD level) computes one output at a time in the chunk form, a window that
+//!   reaches into the history assembled chunk by chunk with the same chunk boundaries. No kernel and level runs
 //!   the scalar in place of its branch (K-fir-6, K-fir_decimate-7).
 //!
 //! `C32` and `f32` results are within the contract (`docs/kernels/fir.md`) but not
@@ -1310,7 +1311,9 @@ struct Q15Engine<'a, S: SimdToken, const C: usize> {
     taps: &'a [i16],
     win: Win<'a, i16, C>,
     out: &'a mut [i16],
-    td: &'a mut TapStorageQ15,
+    /// The prepared taps: [`TapStorageQ15`] of the call for the contiguous filters, the work
+    /// storage of the state for the polyphase ones.
+    td: &'a mut [i16],
 }
 
 /// Four `i64` accumulators of the exact `i16 x i16` products.
@@ -1352,12 +1355,8 @@ fn prepare_taps<const C: usize>(taps: &[i16], td: &mut [i16]) {
 
 /// The taps of all branches of a polyphase filter `h[phase + up * i]` in `td` as
 /// [`Q15Engine::prepare_branches`] stores them (each branch at its [`Branches::offset`], padded
-/// with the zeros already in `td` to whole chunks), for [`split_in_place`].
-#[cfg(any(
-    target_arch = "x86_64",
-    target_arch = "aarch64",
-    all(target_arch = "wasm32", target_feature = "simd128")
-))]
+/// with the zeros already in `td` to whole chunks), for [`split_in_place`] and for
+/// [`drive_polyphase`] (`geom.c` lanes per tap, chunks of `geom.g` samples).
 #[inline(always)]
 fn prepare_branch_taps(taps: &[i16], geom: Branches, td: &mut [i16]) {
     let (up, c) = (geom.up, geom.c);
@@ -1380,32 +1379,6 @@ impl<S: SimdToken, const C: usize> Q15Engine<'_, S, C> {
     fn prepare(&mut self) {
         for (pair, &h) in self.td.chunks_exact_mut(C).zip(self.taps.iter().rev()) {
             pair.fill(h);
-        }
-    }
-
-    /// Prepares the taps of all branches of a polyphase filter `h[phase + up * i]`.
-    #[inline(always)]
-    fn prepare_branches(&mut self, up: usize) {
-        let n = self.taps.len();
-        let geom = Branches {
-            n,
-            up,
-            g: S::i16s::LEN / C,
-            c: C,
-        };
-        for phase in 0..up.min(n) {
-            let t = geom.len(phase);
-            let off = geom.offset(phase);
-            for m in 0..t {
-                let h = self
-                    .taps
-                    .get(phase + up * (t - 1 - m))
-                    .copied()
-                    .unwrap_or(0);
-                if let Some(lanes) = self.td.get_mut(off + C * m..off + C * m + C) {
-                    lanes.fill(h);
-                }
-            }
         }
     }
 
@@ -1496,7 +1469,7 @@ fn drive_contiguous<S: SimdToken, const C: usize>(
 
 /// The outputs of a polyphase `CQ15` filter for the bookkeeping of [`polyphase_plan`]: output `k`
 /// (of `produced`) has the phase and the window end of [`polyphase_outputs`] from the phase state
-/// `q`.
+/// `q`; the taps of the branches are prepared in `e.td` ([`prepare_branch_taps`]).
 #[inline(always)]
 fn drive_polyphase<S: SimdToken, const C: usize>(
     e: &mut Q15Engine<'_, S, C>,
@@ -1506,7 +1479,6 @@ fn drive_polyphase<S: SimdToken, const C: usize>(
     q: i64,
     produced: usize,
 ) -> Result<()> {
-    e.prepare_branches(geom.up);
     let outputs =
         polyphase_outputs(q, geom.up, down).ok_or_else(|| internal("resampler window"))?;
     for (k, (c, phase)) in outputs.take(produced).enumerate() {
@@ -1781,21 +1753,108 @@ fn contiguous_split(
     });
 }
 
-/// `resample` and `fir_interpolate` `CQ15` (`C = 2`), `resample_real` and `fir_interpolate_real`
-/// `Q15` (`C = 1`) in progressions (K-fir-5, K-fir-6): the outputs `r, r + L, r + 2 L,
-/// ...` of a call share the phase of output `r` and their windows are `M` samples apart, so each
-/// branch runs as one progression of the module `prog`. `geom` has chunks of the width of
-/// `level`.
+/// The layouts of the prepared taps of a polyphase `CQ15` or `Q15` state in its work storage
+/// (`ResampleParts::prepared`): the kind in the bits from 8 on, the `i16` lanes of the level's
+/// vector below. The taps of a state do not change, so they are prepared on the first call of a
+/// level and kept; a state that another layout prepared is prepared again.
+const PREP_ENGINE: u32 = 1 << 8;
+/// The split taps of the progressions ([`prepare_split`]).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
-#[allow(
-    clippy::large_stack_frames,
-    reason = "the lint counts the temporaries of the inlined progressions before optimization; \
-              the one array is the split taps (at most 3072 bytes)"
-)]
+const PREP_SPLIT: u32 = 2 << 8;
+/// The full taps of the planar progressions ([`prepare_planar`]).
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+const PREP_PLANAR: u32 = 3 << 8;
+
+/// The tag of the layout `kind` at a level of `lanes` `i16` lanes (at most 32).
+#[inline(always)]
+fn prep_tag(kind: u32, lanes: usize) -> u32 {
+    kind | (lanes as u32 & 0xff)
+}
+
+/// The split taps of all branches of `taps` (for [`polyphase_split`]) in `work`, zeroed by the
+/// caller: the prepared taps of [`prepare_branch_taps`] in the upper half of the first
+/// `2 need` lanes, expanded in place to the start ([`expand`]), the same taps a call
+/// prepared on its stack before. `None` if `work` is too short.
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+#[cold]
+#[inline(never)]
+fn prepare_split<const C: usize>(
+    level: prog::Split,
+    taps: &[i16],
+    geom: Branches,
+    work: &mut [i16],
+) -> Option<()> {
+    let need = geom.offset(geom.up.min(geom.n));
+    let s = work.get_mut(..2 * need)?;
+    prepare_branch_taps(taps, geom, s.get_mut(need..)?);
+    expand::<C>(level, s, need / level.lanes());
+    Some(())
+}
+
+/// The full taps of every branch of a polyphase filter of `taps` with the factor `up` (for
+/// [`polyphase_planar`], K-fir-7) in `work`, zeroed by the caller: branch `phase`
+/// (`h[phase + up i]`, the newest sample last) at its [`Branches::offset`] for chunks of `w`
+/// lanes and one lane per tap, padded with zeros to whole chunks. `false` if a branch does not
+/// fit a plane (or the 1 KiB of the full taps of a window, [`FULL_TAPS`]) or `work`, or its
+/// taps do not pass [`full_taps_fit`]; the planar progressions do not run then.
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+#[cold]
+#[inline(never)]
+fn prepare_planar(taps: &[i16], up: usize, w: usize, work: &mut [i16]) -> bool {
+    let geom = Branches {
+        n: taps.len(),
+        up,
+        g: w,
+        c: 1,
+    };
+    for phase in 0..up.min(taps.len()) {
+        let t = geom.len(phase);
+        let span = geom.padded(t);
+        let off = geom.offset(phase);
+        if span > prog::PLANE.min(FULL_TAPS) {
+            return false;
+        }
+        let Some(td) = work.get_mut(off..off + span) else {
+            return false;
+        };
+        for (m, d) in td.iter_mut().take(t).enumerate() {
+            *d = taps.get(phase + up * (t - 1 - m)).copied().unwrap_or(0);
+        }
+        if !full_taps_fit(td) {
+            return false;
+        }
+    }
+    true
+}
+
+/// `resample` and `fir_interpolate` `CQ15` (`C = 2`), `resample_real` and `fir_interpolate_real`
+/// `Q15` (`C = 1`) in progressions (K-fir-5, K-fir-6): the outputs `r, r + L, r + 2 L,
+/// ...` of a call share the phase of output `r` and their windows are `M` samples apart, so each
+/// branch runs as one progression of the module `prog`. `geom` has chunks of the width of
+/// `level`. The taps come prepared from `work` (the work storage of the state, R061): the full
+/// taps of the planar progressions where they fit ([`prepare_planar`], `CQ15` on x86-64 and
+/// SIMD128), else the split taps ([`prepare_split`]), prepared on the first call.
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+#[allow(clippy::too_many_arguments)]
 #[inline(always)]
 fn polyphase_split<const C: usize>(
     level: prog::Split,
@@ -1807,86 +1866,78 @@ fn polyphase_split<const C: usize>(
     down: usize,
     q: i64,
     produced: usize,
+    work: &mut [i16],
+    prepared: &mut u32,
 ) -> Result<()> {
     let window_err = || internal("resampler window");
     if geom.g * C != level.lanes() {
         return Err(window_err());
     }
+    let w = level.lanes();
+    let (split, planar) = (prep_tag(PREP_SPLIT, w), prep_tag(PREP_PLANAR, w));
+    if *prepared != split && *prepared != planar {
+        work.fill(0);
+        #[cfg(any(
+            target_arch = "x86_64",
+            all(target_arch = "wasm32", target_feature = "simd128")
+        ))]
+        if C == 2 && prepare_planar(taps, geom.up, w, work) {
+            *prepared = planar;
+        }
+        if *prepared != planar {
+            work.fill(0);
+            prepare_split::<C>(level, taps, geom, work).ok_or_else(window_err)?;
+            *prepared = split;
+        }
+    }
+    let work: &[i16] = work;
     let up = geom.up;
     #[cfg(any(
         target_arch = "x86_64",
         all(target_arch = "wasm32", target_feature = "simd128")
     ))]
-    if C == 2 && polyphase_planar(level, taps, hist, input, out, up, down, q, produced)? {
-        return Ok(());
+    if C == 2 && *prepared == planar {
+        return polyphase_planar(level, work, hist, input, out, geom.n, up, down, q, produced);
     }
-    let need = geom.offset(up.min(geom.n));
-    with_split(need, |s| {
-        let half = s.len() / 2;
-        if let Some(td) = s.get_mut(half..) {
-            prepare_branch_taps(taps, geom, td);
-        }
-        expand::<C>(level, s, need / level.lanes());
-        let s: &[i16] = s;
-        let l = i128::try_from(up).map_err(|_| window_err())?;
-        let hist_len = hist.len() / C;
-        for r in 0..up.min(produced) {
-            // `usize` to `i128` is lossless.
-            let (c, phase) = polyphase_output(i128::from(q) + r as i128 * down as i128, l)?;
-            let count = geom.len(phase);
-            let p = prog::Progression {
-                hist,
-                input,
-                split: s.get(prog::PARTS * geom.offset(phase)..).unwrap_or(&[]),
-                chunks: geom.padded(count) / geom.g,
-                first: (hist_len + c).checked_sub(count).ok_or_else(window_err)?,
-                stride: down,
-                n: (produced - r).div_ceil(up),
-                out: &mut *out,
-                o0: r,
-                ostride: up,
-            };
-            prog::progression::<C>(level, p);
-        }
-        Ok(())
-    })
+    let l = i128::try_from(up).map_err(|_| window_err())?;
+    let hist_len = hist.len() / C;
+    for r in 0..up.min(produced) {
+        // `usize` to `i128` is lossless.
+        let (c, phase) = polyphase_output(i128::from(q) + r as i128 * down as i128, l)?;
+        let count = geom.len(phase);
+        let p = prog::Progression {
+            hist,
+            input,
+            split: work.get(prog::PARTS * geom.offset(phase)..).unwrap_or(&[]),
+            chunks: geom.padded(count) / geom.g,
+            first: (hist_len + c).checked_sub(count).ok_or_else(window_err)?,
+            stride: down,
+            n: (produced - r).div_ceil(up),
+            out: &mut *out,
+            o0: r,
+            ostride: up,
+        };
+        prog::progression::<C>(level, p);
+    }
+    Ok(())
 }
 
-/// The full taps of the branch `phase` of a polyphase filter of `taps` with the factor `up`
-/// (`h[phase + up i]`, the newest sample last) in `full`, padded with zeros to whole chunks of
-/// `w` lanes; the number of chunks, or `None` if they do not fit `full` or a plane.
+/// [`prog::planar`] for one branch of [`polyphase_planar`], not inlined (R061): the planes of the
+/// progression (2 x 1792 bytes) stay in its own frame (3848 bytes at `avx2`, K-fir-7) and not in
+/// the frame of the kernel, which also holds the other paths; the call is one per branch and
+/// kernel call.
 #[cfg(any(
     target_arch = "x86_64",
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
-#[inline(always)]
-fn branch_full_taps(
-    taps: &[i16],
-    up: usize,
-    phase: usize,
-    w: usize,
-    full: &mut [i16; FULL_TAPS],
-) -> Option<usize> {
-    let t = if phase < taps.len() {
-        (taps.len() - phase).div_ceil(up)
-    } else {
-        0
-    };
-    let chunks = t.div_ceil(w);
-    if chunks * w > prog::PLANE {
-        return None;
-    }
-    let td = full.get_mut(..chunks * w)?;
-    td.fill(0);
-    for (m, d) in td.iter_mut().take(t).enumerate() {
-        *d = taps.get(phase + up * (t - 1 - m)).copied().unwrap_or(0);
-    }
-    Some(chunks)
+#[inline(never)]
+fn planar_branch(level: prog::Split, p: prog::Planar<'_>) {
+    prog::planar(level, p);
 }
 
-/// `resample` and `fir_interpolate` `CQ15` in planar progressions (K-fir-7), one per
-/// branch as in [`polyphase_split`]; `false` (nothing written) if a branch does not fit the
-/// storage or its taps do not pass [`full_taps_fit`].
+/// `resample` and `fir_interpolate` `CQ15` in planar progressions (K-fir-7), one per branch as
+/// in [`polyphase_split`], on the full taps that [`prepare_planar`] put into `work` for a
+/// filter of `n` taps.
 #[cfg(any(
     target_arch = "x86_64",
     all(target_arch = "wasm32", target_feature = "simd128")
@@ -1895,42 +1946,34 @@ fn branch_full_taps(
 #[inline(always)]
 fn polyphase_planar(
     level: prog::Split,
-    taps: &[i16],
+    work: &[i16],
     hist: &[i16],
     input: &[i16],
     out: &mut [i16],
+    n: usize,
     up: usize,
     down: usize,
     q: i64,
     produced: usize,
-) -> Result<bool> {
+) -> Result<()> {
     let window_err = || internal("resampler window");
     let w = level.lanes();
-    let mut full = [0i16; FULL_TAPS];
-    for phase in 0..up.min(taps.len()) {
-        match branch_full_taps(taps, up, phase, w, &mut full) {
-            Some(chunks) if full.get(..chunks * w).is_some_and(full_taps_fit) => {}
-            _ => return Ok(false),
-        }
-    }
+    let geom = Branches { n, up, g: w, c: 1 };
     let l = i128::try_from(up).map_err(|_| window_err())?;
     let hist_len = hist.len() / 2;
     for r in 0..up.min(produced) {
         // `usize` to `i128` is lossless.
         let (c, phase) = polyphase_output(i128::from(q) + r as i128 * down as i128, l)?;
-        let chunks = branch_full_taps(taps, up, phase, w, &mut full).ok_or_else(window_err)?;
-        let count = if phase < taps.len() {
-            (taps.len() - phase).div_ceil(up)
-        } else {
-            0
-        };
-        prog::planar(
+        let count = geom.len(phase);
+        let span = geom.padded(count);
+        let off = geom.offset(phase);
+        planar_branch(
             level,
             prog::Planar {
                 hist,
                 input,
-                taps: &full,
-                chunks,
+                taps: work.get(off..off + span).unwrap_or(&[]),
+                chunks: span / w,
                 first: (hist_len + c).checked_sub(count).ok_or_else(window_err)?,
                 stride: down,
                 n: (produced - r).div_ceil(up),
@@ -1940,7 +1983,7 @@ fn polyphase_planar(
             },
         );
     }
-    Ok(true)
+    Ok(())
 }
 
 #[cfg(any(
@@ -3015,9 +3058,12 @@ fn polyphase_f32<S: SimdToken, const C: usize>(
 }
 
 /// `resample` and `fir_interpolate` for `CQ15` (`C = 2`), `resample_real` and `fir_interpolate_real`
-/// for `Q15` (`C = 1`), with the bookkeeping of [`polyphase_plan`], one
-/// output at a time; `None` (with nothing touched) if the branches do not fit the prepared
-/// storage.
+/// for `Q15` (`C = 1`), with the bookkeeping of [`polyphase_plan`]; `None` (with nothing touched)
+/// if the branches do not fit [`Branches::fits`]. The taps are prepared in `work`, the work
+/// storage of the state (`ResampleParts::work`, R061), on the first call of a level, and their
+/// layout in `prepared`: the progressions of the module `prog` at the levels that have them, else
+/// one output at a time in the chunk form ([`drive_polyphase`]).
+#[allow(clippy::too_many_arguments)]
 #[inline(always)]
 fn polyphase_q15<S: SimdToken, const C: usize>(
     simd: S,
@@ -3028,6 +3074,8 @@ fn polyphase_q15<S: SimdToken, const C: usize>(
     up: usize,
     down: usize,
     q: &mut i64,
+    work: &mut [i16],
+    prepared: &mut u32,
 ) -> Result<Option<(usize, usize)>> {
     let geom = Branches {
         n: taps.len(),
@@ -3046,18 +3094,28 @@ fn polyphase_q15<S: SimdToken, const C: usize>(
         all(target_arch = "wasm32", target_feature = "simd128")
     ))]
     if let Some(level) = split_level(simd) {
-        polyphase_split::<C>(level, taps, hist, input, out, geom, down, *q, produced)?;
+        polyphase_split::<C>(
+            level, taps, hist, input, out, geom, down, *q, produced, work, prepared,
+        )?;
         *q = new_q;
         return Ok(Some((consumed, produced)));
     }
+    let tag = prep_tag(PREP_ENGINE, S::i16s::LEN);
+    if *prepared != tag {
+        let td = work
+            .get_mut(..geom.offset(up.min(geom.n)))
+            .ok_or_else(|| internal("resampler work"))?;
+        td.fill(0);
+        prepare_branch_taps(taps, geom, td);
+        *prepared = tag;
+    }
     let hist_len = hist.len() / C;
-    let mut storage: TapStorageQ15 = [0i16; 2 * CAPACITY];
     let mut e = Q15Engine {
         simd,
         taps,
         win: Win::<_, C>::new(hist, input),
         out,
-        td: &mut storage,
+        td: work,
     };
     drive_polyphase(&mut e, geom, hist_len, down, *q, produced)?;
     *q = new_q;
@@ -3155,15 +3213,16 @@ decimate_impl!(CQ15, Q15, i16, decimate_cq15, PREP_TAPS);
 macro_rules! resample_f32_impl {
     ($tr:ident, $method:ident, $state:ident, $t:ty, $c:literal) => {
         impl $tr<$t> for Simd {
-            fn $method<Tp, Hist>(
+            fn $method<Tp, Hist, Work>(
                 &self,
-                state: &mut $state<$t, Tp, Hist>,
+                state: &mut $state<$t, Tp, Hist, Work>,
                 input: &[$t],
                 output: &mut [$t],
             ) -> Result<Progress>
             where
                 Tp: AsRef<[f32]>,
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
+                Work: AsRef<[f32]> + AsMut<[f32]>,
             {
                 let p = state.parts_mut();
                 let (consumed, produced) = {
@@ -3189,29 +3248,31 @@ resample_f32_impl!(ResampleReal, resample_real, ResampleRealState, f32, 1);
 macro_rules! resample_q15_impl {
     ($tr:ident, $method:ident, $branch:ident, $state:ident, $t:ty, $c:literal) => {
         impl $tr<$t> for Simd {
-            fn $method<Tp, Hist>(
+            fn $method<Tp, Hist, Work>(
                 &self,
-                state: &mut $state<$t, Tp, Hist>,
+                state: &mut $state<$t, Tp, Hist, Work>,
                 input: &[$t],
                 output: &mut [$t],
             ) -> Result<Progress>
             where
                 Tp: AsRef<[Q15]>,
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
+                Work: AsRef<[Q15]> + AsMut<[Q15]>,
             {
                 $branch(state, input, output)
             }
         }
 
         #[inline(never)]
-        fn $branch<Tp, Hist>(
-            state: &mut $state<$t, Tp, Hist>,
+        fn $branch<Tp, Hist, Work>(
+            state: &mut $state<$t, Tp, Hist, Work>,
             input: &[$t],
             output: &mut [$t],
         ) -> Result<Progress>
         where
             Tp: AsRef<[Q15]>,
             Hist: AsRef<[$t]> + AsMut<[$t]>,
+            Work: AsRef<[Q15]> + AsMut<[Q15]>,
         {
             let p = state.parts_mut();
             let ran = {
@@ -3219,9 +3280,10 @@ macro_rules! resample_q15_impl {
                 let h: &[i16] = bytemuck::cast_slice(&*p.hist);
                 let x: &[i16] = bytemuck::cast_slice(input);
                 let y: &mut [i16] = bytemuck::cast_slice_mut(output);
+                let w: &mut [i16] = bytemuck::cast_slice_mut(&mut *p.work);
                 let (up, down) = (p.up, p.down);
                 dispatch!(simd => polyphase_q15::<_, $c>(
-                    simd, t, h, x, y, up, down, &mut *p.q
+                    simd, t, h, x, y, up, down, &mut *p.q, &mut *w, &mut *p.prepared
                 ))?
             };
             // A filter whose branches do not fit the prepared storage runs on the scalar;
@@ -3256,15 +3318,16 @@ resample_q15_impl!(
 macro_rules! interpolate_impl {
     ($tr:ident, $method:ident, $state:ident, $resample:ident, $t:ty) => {
         impl $tr<$t> for Simd {
-            fn $method<Tp, Hist>(
+            fn $method<Tp, Hist, Work>(
                 &self,
-                state: &mut $state<$t, Tp, Hist>,
+                state: &mut $state<$t, Tp, Hist, Work>,
                 input: &[$t],
                 output: &mut [$t],
             ) -> Result<Progress>
             where
                 Tp: AsRef<[f32]>,
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
+                Work: AsRef<[f32]> + AsMut<[f32]>,
             {
                 self.$resample(state.inner_mut(), input, output)
             }
@@ -3273,15 +3336,16 @@ macro_rules! interpolate_impl {
 }
 
 impl FirInterpolate<C32> for Simd {
-    fn fir_interpolate<Tp, Hist>(
+    fn fir_interpolate<Tp, Hist, Work>(
         &self,
-        state: &mut FirInterpState<C32, Tp, Hist>,
+        state: &mut FirInterpState<C32, Tp, Hist, Work>,
         input: &[C32],
         output: &mut [C32],
     ) -> Result<Progress>
     where
         Tp: AsRef<[f32]>,
         Hist: AsRef<[C32]> + AsMut<[C32]>,
+        Work: AsRef<[f32]> + AsMut<[f32]>,
     {
         let (n, l) = (state.taps().len(), state.factor());
         if !short_branches(n, l) || !short_fits(l) {
@@ -3485,6 +3549,32 @@ fn short_dup_taps<'a>(taps: &[f32], l: usize, dup: &'a mut [f32; SHORT_DUP]) -> 
     td
 }
 
+/// [`short_dup_in`] as a function of its own, one per variant (R061): not inlined, so that the
+/// frame of an unoptimised build holds one variant and not every width, column count, pass count
+/// and FMA variant of the short-branch form at once (2 MiB in one frame before, #444); inside the
+/// variant everything is inlined, so the hot loop is the same. `vectorize` runs the body with
+/// the target features of the level.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the arguments of the variant, passed on unchanged"
+)]
+#[inline(never)]
+fn short_dup<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FMA: bool>(
+    simd: S,
+    n: usize,
+    td: &[f32],
+    l: usize,
+    src: &[f32],
+    end: usize,
+    count: usize,
+    out: &mut [f32],
+) {
+    simd.vectorize(
+        #[inline(always)]
+        || short_dup_in::<S, V, D, P, FMA>(simd, n, td, l, src, end, count, out),
+    );
+}
+
 /// [`short_pass`] on interleaved outputs: the taps as duplicated pairs (`td`, prepared once per
 /// kernel call by [`short_dup_taps`]), the complex sample broadcast as a pair, so that a vector
 /// holds the real and imaginary parts of `V::LEN / 2` outputs and is stored as it is (no
@@ -3500,7 +3590,7 @@ fn short_dup_taps<'a>(taps: &[f32], l: usize, dup: &'a mut [f32; SHORT_DUP]) -> 
               of an instance are at most 16 vectors of the level, kept in registers"
 )]
 #[inline(always)]
-fn short_dup<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FMA: bool>(
+fn short_dup_in<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, const FMA: bool>(
     simd: S,
     n: usize,
     td: &[f32],
@@ -3598,6 +3688,31 @@ fn short_dup_row<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, cons
     }
 }
 
+/// [`short_pass_in`] as a function of its own, one per variant (R061): not inlined, so that the
+/// frame of an unoptimised build holds one variant and not every width, column count, pass count
+/// and FMA variant of the short-branch form at once (2 MiB in one frame before, #444); inside the
+/// variant everything is inlined, so the hot loop is the same. `vectorize` runs the body with
+/// the target features of the level.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the arguments of the variant, passed on unchanged"
+)]
+#[inline(never)]
+fn short_pass<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const FMA: bool>(
+    simd: S,
+    taps: &[f32],
+    l: usize,
+    src: &[f32],
+    end: usize,
+    count: usize,
+    out: &mut [f32],
+) {
+    simd.vectorize(
+        #[inline(always)]
+        || short_pass_in::<S, V, COLS, P, FMA>(simd, taps, l, src, end, count, out),
+    );
+}
+
 /// [`short_whole`] with `P` samples per pass.
 #[allow(
     clippy::large_stack_frames,
@@ -3605,7 +3720,7 @@ fn short_dup_row<S: SimdToken, V: Lanes<S>, const D: usize, const P: usize, cons
               of an instance are at most 16 vectors of the level, kept in registers"
 )]
 #[inline(always)]
-fn short_pass<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const FMA: bool>(
+fn short_pass_in<S: SimdToken, V: Lanes<S>, const COLS: usize, const P: usize, const FMA: bool>(
     simd: S,
     taps: &[f32],
     l: usize,
@@ -3746,6 +3861,31 @@ fn short_tail<S: SimdToken, V: Lanes<S>>(
     (V::from_slice(simd, t.get(..V::LEN).unwrap_or_default()), m)
 }
 
+/// [`short_lv_in`] as a function of its own, one per variant (R061): not inlined, so that the
+/// frame of an unoptimised build holds one variant and not every width, column count, pass count
+/// and FMA variant of the short-branch form at once (2 MiB in one frame before, #444); inside the
+/// variant everything is inlined, so the hot loop is the same. `vectorize` runs the body with
+/// the target features of the level.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the arguments of the variant, passed on unchanged"
+)]
+#[inline(never)]
+fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
+    simd: S,
+    taps: &[f32],
+    l: usize,
+    hist: &[f32],
+    q: i64,
+    xs: &[f32],
+    out: &mut [f32],
+) -> (usize, usize, i64) {
+    simd.vectorize(
+        #[inline(always)]
+        || short_lv_in::<S, V, FMA>(simd, taps, l, hist, q, xs, out),
+    )
+}
+
 /// [`short_c32`] on the vectors `V`.
 #[allow(
     clippy::large_stack_frames,
@@ -3753,7 +3893,7 @@ fn short_tail<S: SimdToken, V: Lanes<S>>(
               704-byte duplicated taps, the 256-byte window and one 512-byte buffer of outputs"
 )]
 #[inline(always)]
-fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
+fn short_lv_in<S: SimdToken, V: Lanes<S>, const FMA: bool>(
     simd: S,
     taps: &[f32],
     l: usize,
@@ -3850,10 +3990,35 @@ fn short_lv<S: SimdToken, V: Lanes<S>, const FMA: bool>(
     (whole, produced, 0)
 }
 
+/// [`short_run_in`] as a function of its own, one per variant (R061): not inlined, so that the
+/// frame of an unoptimised build holds one variant and not every width, column count, pass count
+/// and FMA variant of the short-branch form at once (2 MiB in one frame before, #444); inside the
+/// variant everything is inlined, so the hot loop is the same. `vectorize` runs the body with
+/// the target features of the level.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the arguments of the variant, passed on unchanged"
+)]
+#[inline(never)]
+fn short_run<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
+    simd: S,
+    taps: &[f32],
+    l: usize,
+    src: &[f32],
+    end: usize,
+    count: usize,
+    out: &mut [f32],
+) {
+    simd.vectorize(
+        #[inline(always)]
+        || short_run_in::<S, V, COLS, FMA>(simd, taps, l, src, end, count, out),
+    );
+}
+
 /// The `C32` short-branch form for `count` samples, `COLS` vectors of `V::LEN` outputs each
 /// (see [`short_c32`]).
 #[inline(always)]
-fn short_run<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
+fn short_run_in<S: SimdToken, V: Lanes<S>, const COLS: usize, const FMA: bool>(
     simd: S,
     taps: &[f32],
     l: usize,
@@ -3988,15 +4153,16 @@ interpolate_impl!(
 macro_rules! interpolate_q15_impl {
     ($tr:ident, $method:ident, $state:ident, $branch:ident, $t:ty) => {
         impl $tr<$t> for Simd {
-            fn $method<Tp, Hist>(
+            fn $method<Tp, Hist, Work>(
                 &self,
-                state: &mut $state<$t, Tp, Hist>,
+                state: &mut $state<$t, Tp, Hist, Work>,
                 input: &[$t],
                 output: &mut [$t],
             ) -> Result<Progress>
             where
                 Tp: AsRef<[Q15]>,
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
+                Work: AsRef<[Q15]> + AsMut<[Q15]>,
             {
                 $branch(state.inner_mut(), input, output)
             }
@@ -4032,6 +4198,7 @@ mod tests {
     use std::vec;
     use std::vec::Vec;
 
+    use sdrk_core::kernels::decim::work_len;
     use sdrk_core::kernels::filter::{Fir, FirState};
     use sdrk_core::kernels::interp::{
         FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
@@ -4067,15 +4234,30 @@ mod tests {
             let mut b =
                 FirState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::default(); n - 1]).unwrap();
             let h = n.div_ceil(l);
-            let mut ia =
-                FirInterpState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::default(); h], l)
-                    .unwrap();
-            let mut ib =
-                FirInterpState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::default(); h], l)
-                    .unwrap();
-            let mut ra =
-                FirInterpRealState::<Q15, _, _>::new(taps.clone(), vec![Q15(0); h], l).unwrap();
-            let mut rb = FirInterpRealState::<Q15, _, _>::new(taps, vec![Q15(0); h], l).unwrap();
+            let mut ia = FirInterpState::<CQ15, _, _, _>::new(
+                taps.clone(),
+                vec![CQ15::default(); h],
+                vec![Q15(0); work_len::<CQ15>(taps.len(), l)],
+                l,
+            )
+            .unwrap();
+            let mut ib = FirInterpState::<CQ15, _, _, _>::new(
+                taps.clone(),
+                vec![CQ15::default(); h],
+                vec![Q15(0); work_len::<CQ15>(taps.len(), l)],
+                l,
+            )
+            .unwrap();
+            let mut ra = FirInterpRealState::<Q15, _, _, _>::new(
+                taps.clone(),
+                vec![Q15(0); h],
+                vec![Q15(0); work_len::<Q15>(taps.len(), l)],
+                l,
+            )
+            .unwrap();
+            let work = vec![Q15(0); work_len::<Q15>(taps.len(), l)];
+            let mut rb =
+                FirInterpRealState::<Q15, _, _, _>::new(taps, vec![Q15(0); h], work, l).unwrap();
             for len in [0usize, 1, 9, 100, 333] {
                 let x = cq15(&noise(&mut s, 2 * len));
                 let (mut ya, mut yb) = (vec![CQ15::default(); len], vec![CQ15::default(); len]);

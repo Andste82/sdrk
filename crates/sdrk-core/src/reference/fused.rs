@@ -31,9 +31,9 @@ macro_rules! fused_impl {
         }
 
         impl Duc<$t> for Reference {
-            fn duc<Taps, Hist>(
+            fn duc<Taps, Hist, Work>(
                 &self,
-                fir: &mut FirInterpState<$t, Taps, Hist>,
+                fir: &mut FirInterpState<$t, Taps, Hist, Work>,
                 nco: &mut Nco,
                 input: &[$t],
                 output: &mut [$t],
@@ -42,6 +42,7 @@ macro_rules! fused_impl {
             where
                 Taps: AsRef<[<$t as ComplexSample>::Real]>,
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
+                Work: AsRef<[<$t as ComplexSample>::Real]> + AsMut<[<$t as ComplexSample>::Real]>,
             {
                 duc_chained(self, fir, nco, input, output, scratch)
             }

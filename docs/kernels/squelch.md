@@ -15,3 +15,7 @@ Per sample, in this order: update the average power, update the gate (open when 
 
 - **K-squelch-1 The `C32` model is a float32 recurrence.** The average is a recursion on its own rounded value, so an f64 model drifts from it; the golden vectors are exact.
 - **K-squelch-2 The scalar runs one loop per gate state.** The `C32` chain is `q - p`, the product with `alpha` and the sum, fixed by the contract; the flush and the gate would add a compare and a select to it. The open loop copies the input, the closed loop writes zeros, and each leaves through a predicted branch at the first sample that may change the gate, needs the flush or has a non-finite power; that sample is finished by the rule of the contract. The open loop leaves below a hoisted `max(close level, 1e-30)`, because a large hysteresis below a low threshold may put the close level below `1e-30` or at zero. `CQ15` carries `u = p + 2^30`, so `round_shift(p, 31)` is the plain shift `u >> 31`, and the update `(l + alpha q) + (2^31 - alpha) h` keeps `alpha q` off the chain; every term stays below `2^63`.
+
+## Forms tried
+
+- `CQ15` with the average in Q30, a `Q15` coefficient and every step rounded: a dead band. With 10 ms at 48 kHz the average could not follow powers below about -66 dBFS, so a low close level never closed the gate; the time constant was 18 % short at `fs tau` = 20 000 and frozen above about 65 500, and a threshold below -93 dB opened the gate on silence. The contract keeps the average in Q61.

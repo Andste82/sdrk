@@ -13,3 +13,7 @@
 - **K-auto_notch-3 Both sums start at `+0.0` and add in ascending `i`; the history is a ring of `L + delay` inputs.** The start value fixes the sign of a zero prediction, which the float32 model must reproduce; with `L + delay` elements no sample has to be moved per input.
 - **K-auto_notch-4 An overflowing update is skipped.** A finite input whose `f` is not finite leaves the weights unchanged, and a non-finite `e` gives the output `+0.0`: one huge sample (`1e35` after silence, `f32::MAX` in a tone) turned every weight and every later output into NaN until `reset`; with `mu <= 0.1` a finite `f` cannot overflow `f u[i]`.
 - **K-auto_notch-5 The prediction and the power stay scalar loops.** Each is one `f32` sum in the order of the contract, which is part of the bits (R027).
+
+## Forms tried
+
+None recorded.

@@ -20,5 +20,5 @@
 
 ## Forms tried
 
-- `CQ15` through the gathered taps of K-resample-6: slower at `avx2`, `avx512`, `neon` and `simd128`.
+- `CQ15` through the gathered taps of K-resample-6, CI run 50021949250: slower at `avx2`, `avx512`, `neon` and `simd128`.
 - `resample_real` `f32` scalar with a chain-free window read: helped `Q15`, slowed `f32` at `sse2`.

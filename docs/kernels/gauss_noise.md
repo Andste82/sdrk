@@ -44,4 +44,4 @@ White Gaussian noise of the standard deviation `sigma` per real component (a com
 - Box–Muller in `f64` (`log`, `sqrt`, `cos`, four draws per value), the SIMD path with copies of the `libm` polynomials: soft-float `f64` on the Cortex-M4F and a long SIMD path (K-gauss_noise-1).
 - AVX2 without gather: the indices by `vpextrd`, or a store of the index vector, then eight scalar loads: slower on both models.
 - NEON: one-deep pipelining; the hybrid LCG for `f32`/`C32` and the vector LCG for `Q15`/`CQ15`.
-- Scalar in blocks of 32 draws whose states are affine maps of the state at the block start (`Pcg32::map_blocks`, the same bits): vectorises, slower at `sse2`, `sse4.2`, `avx2-runtime`, `neon` and `simd128`, `Q15` and `CQ15` also at `avx2`; rejected.
+- Scalar in blocks of 32 draws whose states are affine maps of the state at the block start (`Pcg32::map_blocks`, the same bits; CI run 50011932517): vectorises, slower at `sse2`, `sse4.2`, `avx2-runtime`, `neon` and `simd128`, `Q15` and `CQ15` also at `avx2`; rejected.

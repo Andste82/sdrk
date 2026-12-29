@@ -20,5 +20,5 @@
 
 - Scalar `CQ15`, eight pairs at a time on arrays with the clamp: faster at four x86 levels, slower at `neon` and `simd128`.
 - Scalar `C32`, four pairs at a time on arrays: slower at `sse2` and `avx2`.
-- Scalar `CQ15`, one sample per step: slower on the proxy than blocks of four; the saturating chains slower still without vectors.
-- `C32` at `avx2` running the scalar in a build with AVX2: no gain over the path, which stays (K-stereo_matrix-3).
+- Scalar `CQ15`, one sample per step (CI runs 47938919874 and 47970503080): slower on the proxy than blocks of four; the saturating chains slower still without vectors.
+- `C32` at `avx2` running the scalar in a build with AVX2 (CI run 46050916654): no gain over the path, which stays (K-stereo_matrix-3).

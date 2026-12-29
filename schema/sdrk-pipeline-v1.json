@@ -7225,6 +7225,15 @@
               "params": {
                 "additionalProperties": false,
                 "properties": {
+                  "bit_order": {
+                    "default": "interleaved",
+                    "description": "interleaved (the bits of a symbol follow each other) or planar (per block of planar_block symbols first the bits of the real parts, then those of the imaginary parts; qpsk, and bpsk without effect). Typical: interleaved; planar for DAB. Build-time.",
+                    "enum": [
+                      "interleaved",
+                      "planar"
+                    ],
+                    "type": "string"
+                  },
                   "constellation": {
                     "default": "bpsk",
                     "description": "The constellation: bpsk (1 bit per symbol), qpsk (2), 8psk (3), qam16 (4), qam64 (6), qam256 (8) or qam1024 (10), the names of symbol_demap. Typical: bpsk; qpsk, 8psk or qam16 to qam1024 for more bits per symbol. Build-time.",
@@ -7248,6 +7257,13 @@
                     "default": false,
                     "description": "Swaps the bits 0 and 1 of the constellation, the counterpart of invert of symbol_demap. Typical: false; true for a mapping whose bit 0 is the positive level. Build-time.",
                     "type": "boolean"
+                  },
+                  "planar_block": {
+                    "default": 0,
+                    "description": "Symbols of a planar block; planar with qpsk needs at least 1. Typical: 0; the active carriers of an OFDM symbol with planar. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
                   },
                   "variant": {
                     "default": "plain",

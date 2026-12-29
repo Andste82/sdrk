@@ -316,7 +316,8 @@ impl SymbolDemapConstellation {
     }
 }
 
-/// The order of the soft bits of [`SymbolDemapBlock`].
+/// The order of the soft bits of [`SymbolDemapBlock`] and
+/// [`SymbolMapBlock`](crate::SymbolMapBlock).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
 pub enum BitOrder {
@@ -326,6 +327,40 @@ pub enum BitOrder {
     /// Per block of `planar_block` QPSK symbols first the bits of the real parts, then those of
     /// the imaginary parts.
     Planar,
+}
+
+impl BitOrder {
+    /// The index of the order in the choice `bit_order`.
+    pub(crate) const fn index(self) -> u16 {
+        match self {
+            Self::Interleaved => 0,
+            Self::Planar => 1,
+        }
+    }
+
+    pub(crate) const fn from_index(i: u16) -> Self {
+        match i {
+            1 => Self::Planar,
+            _ => Self::Interleaved,
+        }
+    }
+
+    /// Checks `planar_block` and that the order is defined for the constellation.
+    pub(crate) fn check(self, planar_block: usize, c: SymbolDemapConstellation) -> Result<()> {
+        check_count("planar_block", planar_block, 0, MAX_PLANAR_BLOCK)?;
+        match (self, c) {
+            (Self::Interleaved, _) | (Self::Planar, SymbolDemapConstellation::Bpsk) => Ok(()),
+            (Self::Planar, SymbolDemapConstellation::Qpsk) if planar_block > 0 => Ok(()),
+            (Self::Planar, SymbolDemapConstellation::Qpsk) => Err(Error::InvalidParameter {
+                name: "planar_block",
+                reason: "planar needs the number of symbols of a block",
+            }),
+            (Self::Planar, _) => Err(Error::InvalidParameter {
+                name: "bit_order",
+                reason: "planar is defined for qpsk and bpsk",
+            }),
+        }
+    }
 }
 
 /// Configuration of [`SymbolDemapBlock`].
@@ -385,26 +420,7 @@ impl SymbolDemapConfig {
     /// (`bit_order`) or, with `qpsk`, without a `planar_block`.
     pub fn validate(&self) -> Result<()> {
         check_scale(self.scale)?;
-        check_count("planar_block", self.planar_block, 0, MAX_PLANAR_BLOCK)?;
-        if self.bit_order == BitOrder::Planar {
-            match self.constellation {
-                SymbolDemapConstellation::Bpsk => {}
-                SymbolDemapConstellation::Qpsk if self.planar_block > 0 => {}
-                SymbolDemapConstellation::Qpsk => {
-                    return Err(Error::InvalidParameter {
-                        name: "planar_block",
-                        reason: "planar needs the number of symbols of a block",
-                    });
-                }
-                _ => {
-                    return Err(Error::InvalidParameter {
-                        name: "bit_order",
-                        reason: "planar is defined for qpsk and bpsk",
-                    });
-                }
-            }
-        }
-        Ok(())
+        self.bit_order.check(self.planar_block, self.constellation)
     }
 
     /// The symbols of a planar block, if the block reorders its bits.
@@ -425,13 +441,7 @@ impl SymbolDemapConfig {
                 self.constellation = SymbolDemapConstellation::from_index(value.as_choice()?);
             }
             "scale" => self.scale = value.as_f64()?,
-            "bit_order" => {
-                self.bit_order = if value.as_choice()? == 1 {
-                    BitOrder::Planar
-                } else {
-                    BitOrder::Interleaved
-                };
-            }
+            "bit_order" => self.bit_order = BitOrder::from_index(value.as_choice()?),
             "planar_block" => self.planar_block = value.as_usize()?,
             "invert" => self.invert = value.as_bool()?,
             _ => return unknown(),
@@ -447,10 +457,7 @@ impl SymbolDemapConfig {
         match name {
             "constellation" => Ok(ParamValue::Choice(self.constellation.index())),
             "scale" => Ok(ParamValue::F64(self.scale)),
-            "bit_order" => Ok(ParamValue::Choice(match self.bit_order {
-                BitOrder::Interleaved => 0,
-                BitOrder::Planar => 1,
-            })),
+            "bit_order" => Ok(ParamValue::Choice(self.bit_order.index())),
             "planar_block" => Ok(ParamValue::I64(
                 i64::try_from(self.planar_block).unwrap_or(i64::MAX),
             )),

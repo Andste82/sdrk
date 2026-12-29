@@ -330,7 +330,7 @@ impl PskModConfig {
             } else {
                 SymbolMapVariant::Plain
             },
-            invert: false,
+            ..SymbolMapConfig::default()
         }
     }
 

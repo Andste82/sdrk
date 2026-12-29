@@ -524,6 +524,8 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `symbol_map` | `differential` | - | build | flag, default false | false; true for a receiver without carrier recovery |
 | `symbol_map` | `variant` | - | build | choice plain / pi4, default plain | plain; pi4 for pi/4-DQPSK (TETRA) |
 | `symbol_map` | `invert` | - | build | flag, default false | false; true for a mapping whose bit 0 is the positive level |
+| `symbol_map` | `bit_order` | - | build | choice interleaved / planar, default interleaved | interleaved; planar for DAB |
+| `symbol_map` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
 | `iq_offset` | `samples_per_symbol` | - | build | integer, 2 to 1024, no default | 8 (the samples per symbol of the modulator) |
 | `iq_offset` | `part` | - | build | choice imag / real, default imag | imag in a transmitter, real in a receiver |
 | `qam_acquire` | `correct` | - | build | flag, default false | false behind a receiver that takes the estimate; true in front of a costas |

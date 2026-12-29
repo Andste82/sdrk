@@ -394,7 +394,6 @@ fn the_modulators_are_symbol_map_then_pulse_shape() {
         let input = bits(600 * cfg.bits_per_symbol(), stream);
         stream += 1;
         let map = SymbolMapConfig {
-            invert: false,
             constellation: c,
             differential,
             variant: if variant == PskVariant::Pi4 {
@@ -402,6 +401,7 @@ fn the_modulators_are_symbol_map_then_pulse_shape() {
             } else {
                 SymbolMapVariant::Plain
             },
+            ..SymbolMapConfig::default()
         };
         assert_eq!(cfg.offset().is_some(), variant == PskVariant::Offset);
         let want = building_blocks(&map, &cfg.pulse(), cfg.offset(), &input);

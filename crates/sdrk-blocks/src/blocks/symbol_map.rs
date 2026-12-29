@@ -1,8 +1,6 @@
 //! `symbol_map`: soft bits to the points of a constellation (BPSK, QPSK, 8PSK and the square
 //! QAM of 16 to 1024 points), coherent or differential, without pulse shaping; the transmit side
-//! of `symbol_demap`.
-
-use core::marker::PhantomData;
+//! of `symbol_demap`, with its bit order `planar`.
 
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::{Qam, level_of_code};
@@ -11,7 +9,9 @@ use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_core::kernels::costas::CostasConstellation;
 use sdrk_core::kernels::equalize::EqConstellation;
 
-use super::symbol_demap::{C8, PSK8_GRAY, S8, SymbolDemapConstellation};
+use super::symbol_demap::{
+    BIT_ORDER_PARAM, BitOrder, C8, PLANAR_BLOCK_PARAM, PSK8_GRAY, S8, SymbolDemapConstellation,
+};
 use super::unknown;
 use crate::block::{Block, BlockTiming, ParamValue};
 use crate::describe::{
@@ -53,7 +53,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         the mapped symbol, kept as a multiple of 22.5 degrees, start phase 0. The variant pi4 \
         (qpsk with differential only) is pi/4-DQPSK: the phase steps by +pi/4 (bits 00), +3 \
         pi/4 (01), -3 pi/4 (11) or -pi/4 (10). Any other combination is invalid. With invert the \
-        bits 0 and 1 change places before the mapping (bpsk: 1 -> (-1, 0)). The output \
+        bits 0 and 1 change places before the mapping (bpsk: 1 -> (-1, 0)). bit_order planar, \
+        for qpsk, reads blocks of 2 planar_block bits: first the bits b0 of all symbols of the \
+        block, then their bits b1, the order that symbol_demap writes with the same parameters; \
+        bpsk has one bit per symbol and is not affected. The output \
         rate is the bit rate divided by the bits per symbol; delay 0. A call takes whole \
         symbols only. Follow it with interpolate (or the pulse shaping of a modulator).",
     inputs: &[PortDesc {
@@ -108,6 +111,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             description: "Swaps the bits 0 and 1 of the constellation, the counterpart of invert \
                 of symbol_demap.",
         },
+        BIT_ORDER_PARAM,
+        PLANAR_BLOCK_PARAM,
     ],
     required: &[],
 };
@@ -277,6 +282,10 @@ pub struct SymbolMapConfig {
     pub variant: SymbolMapVariant,
     /// Swaps the bits 0 and 1 before the mapping.
     pub invert: bool,
+    /// The order of the soft bits.
+    pub bit_order: BitOrder,
+    /// Symbols of a planar block (0 to 65 536; at least 1 for `planar` with `qpsk`).
+    pub planar_block: usize,
 }
 
 impl SymbolMapConfig {
@@ -285,12 +294,28 @@ impl SymbolMapConfig {
         self.constellation.bits_per_symbol()
     }
 
+    /// The input that surely completes a symbol: its bits, with `planar` those of a half block
+    /// and one more.
+    pub fn min_input(&self) -> usize {
+        self.planar()
+            .map_or(self.bits_per_symbol(), |b| b.saturating_add(1))
+    }
+
+    /// The symbols of a planar block, if the block reorders its bits.
+    fn planar(&self) -> Option<usize> {
+        (self.bit_order == BitOrder::Planar && self.constellation == SymbolMapConstellation::Qpsk)
+            .then_some(self.planar_block)
+    }
+
     /// Checks the combination: `differential` needs `bpsk`, `qpsk` or `8psk`; `pi4` needs
-    /// `qpsk` and `differential`.
+    /// `qpsk` and `differential`; `planar` needs `bpsk` or `qpsk`, and with `qpsk` a
+    /// `planar_block`.
     ///
     /// # Errors
     /// `InvalidParameter` of `differential` for a differential QAM, of `variant` for `pi4`
-    /// without `qpsk` and `differential`.
+    /// without `qpsk` and `differential`, of `bit_order` for `planar` with another constellation
+    /// and of `planar_block` for `planar` with `qpsk` and no block; `OutOfRange` for a
+    /// `planar_block` above 65 536.
     pub fn validate(&self) -> Result<()> {
         if self.differential && !self.constellation.is_psk() {
             return Err(Error::InvalidParameter {
@@ -306,7 +331,8 @@ impl SymbolMapConfig {
                 reason: "pi4 needs qpsk and differential",
             });
         }
-        Ok(())
+        self.bit_order
+            .check(self.planar_block, self.constellation.into())
     }
 
     /// Sets a parameter by its description name; checks kind and range (the combination is
@@ -323,6 +349,8 @@ impl SymbolMapConfig {
             }
             "differential" => self.differential = value.as_bool()?,
             "invert" => self.invert = value.as_bool()?,
+            "bit_order" => self.bit_order = BitOrder::from_index(value.as_choice()?),
+            "planar_block" => self.planar_block = value.as_usize()?,
             "variant" => {
                 self.variant = if value.as_choice()? == 1 {
                     SymbolMapVariant::Pi4
@@ -344,6 +372,10 @@ impl SymbolMapConfig {
             "constellation" => Ok(ParamValue::Choice(self.constellation.index())),
             "differential" => Ok(ParamValue::Bool(self.differential)),
             "invert" => Ok(ParamValue::Bool(self.invert)),
+            "bit_order" => Ok(ParamValue::Choice(self.bit_order.index())),
+            "planar_block" => Ok(ParamValue::I64(
+                i64::try_from(self.planar_block).unwrap_or(i64::MAX),
+            )),
             "variant" => Ok(ParamValue::Choice(match self.variant {
                 SymbolMapVariant::Plain => 0,
                 SymbolMapVariant::Pi4 => 1,
@@ -379,8 +411,9 @@ pub(crate) const fn point16(k: u8) -> C32 {
     C32 { re, im }
 }
 
-/// Soft bits that `invert` swaps at a time: whole symbols of every constellation.
-const FLIPPED: usize = 120;
+/// Soft bits that `invert` swaps and `planar` orders at a time: whole symbols of every
+/// constellation.
+const PIECE: usize = 120;
 
 /// The phase index (in units of `pi / 8`) of the symbol of `bits` (1, 2 or 3 soft bits, above 0 is
 /// a 1). BPSK: 1 -> 0, 0 -> 8. QPSK (Gray, plain): (1, 1) -> 2, (0, 1) -> 6, (0, 0) -> 10, (1, 0)
@@ -496,6 +529,10 @@ fn map_dense(c: SymbolMapConstellation, bits: &[f32], out: &mut [C32]) {
 /// steps of B-psk_mod-2. A call takes `min(input.len() / bits, output.len())` whole symbols.
 /// Timing: constant ratio `1 / bits`, delay 0. The block needs no storage.
 ///
+/// `planar` with `qpsk` reads blocks of `2 planar_block` bits and holds the first half of a block,
+/// the bits of the real parts, in a storage of `planar_block` values; every bit of the second half
+/// then gives a symbol and stays in the input until the output has room for it.
+///
 /// ```
 /// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation};
@@ -517,7 +554,41 @@ pub struct SymbolMapBlock<S: Storage> {
     bits: usize,
     /// The differential phase in units of `pi / 8`.
     phase: u8,
-    _marker: PhantomData<fn() -> S>,
+    planar: Option<PlanarBits<S>>,
+}
+
+/// The bit order `planar`: the bits of the real parts of the block in progress.
+struct PlanarBits<S: Storage> {
+    held: S::Buf<f32>,
+    /// Bits of the block read so far, below two per symbol.
+    at: usize,
+}
+
+impl<S: Storage> PlanarBits<S> {
+    /// Reads bits of one half of a block: holds those of the first half, and writes those of the
+    /// second half behind their partners to `pairs`, for up to `room` symbols. Returns the bits read
+    /// and the symbols in `pairs`.
+    fn read(&mut self, x: &[f32], room: usize, pairs: &mut [f32]) -> Result<(usize, usize)> {
+        let held = self.held.as_mut();
+        let block = held.len();
+        if self.at < block {
+            let held = super::tail_mut(held, self.at)?;
+            let n = x.len().min(held.len());
+            super::head_mut(held, n)?.copy_from_slice(super::head(x, n)?);
+            self.at += n;
+            return Ok((n, 0));
+        }
+        let first = super::tail(held, self.at - block)?;
+        let n = x.len().min(first.len()).min(room).min(pairs.len() / 2);
+        for ((p, &b0), &b1) in pairs.chunks_exact_mut(2).zip(first).zip(x).take(n) {
+            p.copy_from_slice(&[b0, b1]);
+        }
+        self.at += n;
+        if self.at == 2 * block {
+            self.at = 0;
+        }
+        Ok((n, n))
+    }
 }
 
 impl<S: Storage> core::fmt::Debug for SymbolMapBlock<S> {
@@ -530,27 +601,36 @@ impl<S: Storage> core::fmt::Debug for SymbolMapBlock<S> {
 }
 
 impl<S: Storage> SymbolMapBlock<S> {
-    /// Creates the block; it needs no storage.
+    /// Creates the block.
     ///
     /// # Errors
-    /// As [`SymbolMapConfig::validate`].
-    pub fn new(config: &SymbolMapConfig, _rate_in: Rate, _storage: &mut S) -> Result<Self> {
+    /// As [`SymbolMapConfig::validate`]; `Storage` if the storage is too small.
+    pub fn new(config: &SymbolMapConfig, _rate_in: Rate, storage: &mut S) -> Result<Self> {
         config.validate()?;
+        let planar = match config.planar() {
+            Some(block) => Some(PlanarBits {
+                held: storage.alloc::<f32>(block)?,
+                at: 0,
+            }),
+            None => None,
+        };
         Ok(Self {
             config: *config,
             bits: config.bits_per_symbol(),
             phase: 0,
-            _marker: PhantomData,
+            planar,
         })
     }
 
-    /// Exact bytes of storage the block needs (zero).
+    /// Exact bytes of storage the block needs: 4 per symbol of a planar block, otherwise 0.
     ///
     /// # Errors
     /// As [`SymbolMapConfig::validate`].
     pub fn storage_bytes(config: &SymbolMapConfig, _rate_in: Rate) -> Result<usize> {
         config.validate()?;
-        Ok(Plan::default().bytes())
+        let mut plan = Plan::default();
+        plan.add::<f32>(config.planar().unwrap_or(0))?;
+        Ok(plan.bytes())
     }
 
     /// Output rate: the bit rate divided by the bits per symbol.
@@ -605,6 +685,54 @@ impl<S: Storage> SymbolMapBlock<S> {
         })
     }
 
+    /// Maps the whole symbols of `input` with the bits 0 and 1 swapped.
+    fn map_inverted(&mut self, input: &[f32], output: &mut [C32]) -> Result<Progress> {
+        let syms = (input.len() / self.bits).min(output.len());
+        let input = super::head(input, syms * self.bits)?;
+        let mut flipped = [0.0f32; PIECE];
+        for (x, y) in input
+            .chunks(PIECE)
+            .zip(output.chunks_mut(PIECE / self.bits))
+        {
+            for (o, &b) in flipped.iter_mut().zip(x) {
+                *o = if b > 0.0 { 0.0 } else { 1.0 };
+            }
+            self.map(super::head(&flipped, x.len())?, y)?;
+        }
+        Ok(Progress {
+            consumed: input.len(),
+            produced: syms,
+        })
+    }
+
+    /// Reads planar blocks: holds the first half, and puts the bits of the second half behind
+    /// their partners for the mapping of the symbols. A function of its own, as [`map_dense`].
+    #[inline(never)]
+    fn map_planar(&mut self, input: &[f32], output: &mut [C32]) -> Result<Progress> {
+        let (mut pos, mut done) = (0, 0);
+        let mut pairs = [0.0f32; PIECE];
+        while let Some(planar) = &mut self.planar {
+            let x = super::tail(input, pos)?;
+            let y = super::tail_mut(output, done)?;
+            let (read, symbols) = planar.read(x, y.len(), &mut pairs)?;
+            if read == 0 {
+                break;
+            }
+            pos += read;
+            done += symbols;
+            let bits = super::head(&pairs, 2 * symbols)?;
+            if self.config.invert {
+                self.map_inverted(bits, y)?;
+            } else {
+                self.map(bits, y)?;
+            }
+        }
+        Ok(Progress {
+            consumed: pos,
+            produced: done,
+        })
+    }
+
     /// The configuration.
     pub fn config(&self) -> &SymbolMapConfig {
         &self.config
@@ -620,25 +748,13 @@ impl<S: Storage> Block for SymbolMapBlock<S> {
     }
 
     fn process(&mut self, input: &[f32], output: &mut [C32]) -> Result<Progress> {
-        if !self.config.invert {
-            return self.map(input, output);
+        if self.planar.is_some() {
+            self.map_planar(input, output)
+        } else if self.config.invert {
+            self.map_inverted(input, output)
+        } else {
+            self.map(input, output)
         }
-        let syms = (input.len() / self.bits).min(output.len());
-        let input = super::head(input, syms * self.bits)?;
-        let mut flipped = [0.0f32; FLIPPED];
-        for (x, y) in input
-            .chunks(FLIPPED)
-            .zip(output.chunks_mut(FLIPPED / self.bits))
-        {
-            for (o, &b) in flipped.iter_mut().zip(x) {
-                *o = if b > 0.0 { 0.0 } else { 1.0 };
-            }
-            self.map(super::head(&flipped, x.len())?, y)?;
-        }
-        Ok(Progress {
-            consumed: input.len(),
-            produced: syms,
-        })
     }
 
     fn timing(&self) -> BlockTiming {
@@ -651,6 +767,9 @@ impl<S: Storage> Block for SymbolMapBlock<S> {
 
     fn reset(&mut self) {
         self.phase = 0;
+        if let Some(planar) = &mut self.planar {
+            planar.at = 0;
+        }
     }
 
     fn set_param(&mut self, name: &str, _value: ParamValue) -> Result<()> {
@@ -665,6 +784,24 @@ impl<S: Storage> Block for SymbolMapBlock<S> {
     }
 
     fn min_input(&self) -> usize {
-        self.bits
+        self.config.min_input()
+    }
+
+    /// With `planar` the symbol of the bit.
+    fn map_index(&self, rel_in: u64) -> u64 {
+        match self.config.planar() {
+            Some(block) => {
+                let block = (block as u64).max(1);
+                rel_in / (2 * block) * block + rel_in % block
+            }
+            None => rel_in.div_ceil((self.bits as u64).max(1)),
+        }
+    }
+
+    /// With `planar` the first bit of the symbol, that of its real part.
+    fn input_position(&self, rel_out: u64) -> Option<Delay> {
+        let block = self.config.planar()? as u64;
+        let first = rel_out.checked_div(block)?.checked_mul(2 * block)?;
+        Delay::new(first.checked_add(rel_out % block)?, 1).ok()
     }
 }

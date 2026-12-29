@@ -342,6 +342,35 @@ fn differential_detect_gives_the_bits_of_the_scalar() -> Result<()> {
 }
 
 #[test]
+fn backend_table_lists_differential_encode() {
+    assert_eq!(backend_for("differential_encode", SampleType::C32), ACCEL);
+    assert_eq!(backend_for("differential_encode", SampleType::CQ15), "none");
+}
+
+#[test]
+fn differential_encode_gives_the_bits_of_the_scalar() -> Result<()> {
+    use sdrk_kernels::kernels::differential_encode::{
+        DifferentialEncode, DifferentialEncodeState, FRAME_START,
+    };
+
+    let mut rng = 994u64;
+    let mut value = || lcg(&mut rng) as f32 / 2_147_483_648.0 - 1.0;
+    let x: Vec<C32> = (0..1001).map(|_| C32::new(value(), value())).collect();
+    let start: Vec<C32> = (0..77).map(|_| C32::new(value(), value())).collect();
+    let tags: Vec<u32> = (0..13)
+        .map(|k| if k == 6 { FRAME_START } else { k })
+        .collect();
+    let mut a = DifferentialEncodeState::with_start(77, &start[..], [C32::default(); 77])?;
+    let mut b = a.clone();
+    let (mut ya, mut yb) = (vec![C32::default(); 1001], vec![C32::default(); 1001]);
+    Sdrk.differential_encode(&mut a, &tags, &x, &mut ya)?;
+    Scalar.differential_encode(&mut b, &tags, &x, &mut yb)?;
+    assert_eq!(flat(&ya), flat(&yb));
+    assert_eq!(a.last(), b.last());
+    Ok(())
+}
+
+#[test]
 fn backend_table_lists_moving_sum() {
     assert_eq!(backend_for("moving_sum", SampleType::F32), ACCEL);
     assert_eq!(backend_for("moving_sum", SampleType::C32), ACCEL);

@@ -73,11 +73,13 @@ pub(crate) fn split_exchange<S: SimdToken, L: Split<S>>(
     split.store(simd, re, im, out.as_flattened_mut());
 }
 
-/// The samples `p` one lag before the inputs of a run, equally many.
+/// The samples `p` that the inputs of a run multiply, equally many: those one lag before the
+/// inputs, in `differential_encode` the output step before them.
 pub(crate) enum Before<'a> {
     /// Samples of the call.
     Read(&'a [[f32; 2]]),
-    /// Those of the history that the inputs replace.
+    /// Those of the state that the run replaces, with its inputs or, in `differential_encode`,
+    /// with its products.
     Replace(&'a mut [[f32; 2]]),
 }
 
@@ -158,7 +160,7 @@ fn whole_exchange<const L: usize, const G: usize>(
 /// `body` on the groups, in the loop form of [`groups3`](crate::util::groups3) with a second
 /// stream that is written.
 #[inline(always)]
-fn exchange_groups<const G: usize>(
+pub(crate) fn exchange_groups<const G: usize>(
     x: &[[[f32; 2]; G]],
     p: &mut [[[f32; 2]; G]],
     out: &mut [[[f32; 2]; G]],

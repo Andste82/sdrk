@@ -19,6 +19,7 @@ use sdrk_core::kernels::demod::{
     QuadDemodState,
 };
 use sdrk_core::kernels::differential::{DifferentialDetect, DifferentialState};
+use sdrk_core::kernels::differential_encode::{DifferentialEncode, DifferentialEncodeState};
 use sdrk_core::kernels::dot::{Dot, DotComplex, DotReal};
 use sdrk_core::kernels::equalize::{Equalize, EqualizeState};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
@@ -162,6 +163,7 @@ crate::delegate! {
     DotReal<f32>::dot_real(&self, x: &[f32], taps: &[f32]) -> Result<f32> => Fast;
     DotReal<Q15>::dot_real(&self, x: &[Q15], taps: &[Q15]) -> Result<Q15> => Fast;
     DifferentialDetect<C32>::differential_detect[S: AsRef<[C32]> + AsMut<[C32]>](&self, state: &mut DifferentialState<S>, input: &[C32], output: &mut [C32]) -> Result<()> => Fast;
+    DifferentialEncode<C32>::differential_encode[S: AsRef<[C32]> + AsMut<[C32]>, R: AsRef<[C32]>](&self, state: &mut DifferentialEncodeState<S, R>, tags: &[u32], input: &[C32], output: &mut [C32]) -> Result<()> => Fast;
     MovingSum<f32>::moving_sum[S: AsRef<[f32]> + AsMut<[f32]>](&self, state: &mut MovingSumState<f32, S>, input: &[f32], output: &mut [f32]) -> Result<Progress> => Fast;
     MovingSum<C32>::moving_sum[S: AsRef<[C32]> + AsMut<[C32]>](&self, state: &mut MovingSumState<C32, S>, input: &[C32], output: &mut [C32]) -> Result<Progress> => Fast;
     DotComplex<C32>::dot_complex(&self, x: &[C32], w: &[C32]) -> Result<C32> => Fast;

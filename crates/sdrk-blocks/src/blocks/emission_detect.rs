@@ -33,8 +33,7 @@ const W: usize = 14;
 /// Description of the `emission_detect` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "emission_detect",
-    summary: "Finds the emissions of spectrum frames by a CFAR against their noise floor and \
-        reports centre, widths, SNR and ripple as JSON records.",
+    summary: "Finds the emissions of spectrum frames (CFAR against the noise floor) and reports their centre, widths and SNR.",
     details: concat!(
         "Reads frames of fft_size dB values in the order of spectrum (DC at fft_size / 2) and \
         writes per frame a summary record and one record per reported emission, strongest \
@@ -947,7 +946,7 @@ mod tests {
                   \"rate_hz\":4294967296,\"averaged\":4294967295,\"no_value_bins\":65536}"
             );
             assert_eq!(j.len(), 125);
-            let row = &mut b.list.as_mut()[63 * W..64 * W];
+            let row = &mut b.list[63 * W..64 * W];
             let half = -2_147_483_648.0;
             let full = 4_294_967_296.0;
             row.copy_from_slice(&[

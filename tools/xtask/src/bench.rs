@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 358] = [
+pub static KERNELS: [KernelSpec; 360] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1022,6 +1022,10 @@ pub static KERNELS: [KernelSpec; 358] = [
     proto("spectrum_reduce_block", Family::Own),
     proto("spectrum_hold_block", Family::Own),
     proto("spectrum_smooth_block", Family::Own),
+    // The blocks that measure spectrum frames (`info`), per input bin: four frames of 1024
+    // bins per run, which no library has.
+    proto("noise_floor_block", Family::Own),
+    proto("emission_detect_block", Family::Own),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -4194,6 +4198,8 @@ mod tests {
             "spectrum_reduce_block",
             "spectrum_hold_block",
             "spectrum_smooth_block",
+            "noise_floor_block",
+            "emission_detect_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {

@@ -274,6 +274,8 @@ fn validate_schema_and_backends() {
         "spectrum_reduce",
         "spectrum_hold",
         "spectrum_smooth",
+        "noise_floor",
+        "emission_detect",
     ] {
         assert!(Engine::schema().contains(&format!("\"const\": \"{kind}\"")));
     }

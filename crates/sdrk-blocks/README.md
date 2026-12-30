@@ -30,7 +30,7 @@ Every block implements `Block`.
 - `reset()` clears all history and keeps the parameters: the output after a reset equals that of a fresh block.
 - `timing()` (ratio, kind, delay) and `map_index` define the rates, delays and index domains of [architecture.md](../../docs/architecture.md#timing).
 - `reading(index)` returns the measured values of a block with their names, numbered from 0 (`offset_hz` and `offset_ppm` of `afc`); the pipeline copies them into its node statistics after every call, without allocating.
-- A frame block (`Out = Frame`) completes at most one frame per call, writes it into `FrameOut::values` (`frame_len()` values), sets `*meta` and returns `produced: 1`. A block with a frame input takes the frame of a call whole (`consumed: 1`) and passes its meta on; a call without a frame or without room consumes nothing, and a frame of another length is `LengthMismatch`.
+- A frame block (`Out = Frame`) completes at most one frame per call, writes it into `FrameOut::values` (`frame_len()` values), sets `*meta` and returns `produced: 1`. A block with a frame input takes the frame of a call whole (`consumed: 1`) and passes its meta on; a call without a frame or without room consumes nothing, and a frame of another length is `LengthMismatch`. A block with a frame input and a packet output (`emission_detect`) may write the packets of a frame over several calls: it takes the frame (`consumed: 1`) with the call that writes the last of them, and the caller passes the same frame again until then.
 
 ## Port types
 
@@ -38,7 +38,7 @@ The input and the output of a block are port types (`Ports`), fixed at compile t
 
 - **A stream element** `T` (`StreamElem`, sealed: `C32`, `CQ15`, `f32`, `Q15`, `u8`) is its own port type, with `&[T]` and `&mut [T]`, so a stream block reads `fn process(&mut self, input: &[C32], output: &mut [C32])`.
 - **`Two<A, B>`**, two streams in lockstep: both input slices of a call have the same length and the block consumes the same number of samples from each; both output slices have the same length and get the same number of samples. `Progress` counts pairs. The block compares the lengths before it touches anything: unequal lengths are `LengthMismatch` and change nothing. A block never keeps a partial pair.
-- **`Frame`**, frames of `f32` values, each with its `FrameMeta`: on an output `FrameOut { values, meta }`, on an input `FrameIn { values, meta }`. A view holds at most one frame and `Progress` counts frames. The kinds that read spectrum frames (`spectrum_reduce`, `spectrum_hold`, `spectrum_smooth`) name the length of their input frame by the parameter `fft_size`, any integer from 1 to 65 536.
+- **`Frame`**, frames of `f32` values, each with its `FrameMeta`: on an output `FrameOut { values, meta }`, on an input `FrameIn { values, meta }`. A view holds at most one frame and `Progress` counts frames. The kinds that read spectrum frames (`spectrum_reduce`, `spectrum_hold`, `spectrum_smooth`, `noise_floor`, `emission_detect`) name the length of their input frame by the parameter `fft_size`, any integer from 1 to 65 536.
 
 ### Packet ports
 
@@ -164,6 +164,8 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `spectrum_reduce` | Reduces a spectrum frame to fewer bins, each the maximum of the input bins it covers. | `in`: frame(fft_size) | `out`: frame(bins) | `bins` |
 | `spectrum_hold` | Holds the maximum per bin of every spectrum frame since the last reset (max hold). | `in`: frame(fft_size) | `out`: frame(fft_size) | - |
 | `spectrum_smooth` | Smooths spectrum frames per bin over time with an exponential average, for the eye. | `in`: frame(fft_size) | `out`: frame(fft_size) | - |
+| `noise_floor` | Estimates a robust noise floor per bin of spectrum frames (quantile over time, segment medians over frequency). | `in`: frame(fft_size) | `floor`: frame(fft_size) | - |
+| `emission_detect` | Finds the emissions of spectrum frames (CFAR against the noise floor) and reports their centre, widths and SNR. | `in`: frame(fft_size) | `out`: packets | - |
 | `squelch` | Passes a complex signal only while its average power is above a threshold. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `agc` | Automatic gain control: scales a complex signal to a constant output amplitude. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `am_demod` | Demodulates an AM signal to audio: envelope, DC removal and decimation. | `in`: c32, cq15 | `audio`: f32, q15 | - |
@@ -311,6 +313,23 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `spectrum_hold` | `fft_size` | - | build | integer, 1 to 65536, default 1024 | the fft_size of the spectrum (or the bins of the spectrum_reduce) in front |
 | `spectrum_smooth` | `fft_size` | - | build | integer, 1 to 65536, default 1024 | the fft_size of the spectrum (or the bins of the spectrum_reduce) in front |
 | `spectrum_smooth` | `alpha` | ratio | runtime | f64, 0.000001 to 1, default 0.2 | 0.2; 0.05 for a calm display, 1 for no smoothing |
+| `noise_floor` | `fft_size` | - | build | integer, 1 to 65536, default 1024 | the fft_size of the spectrum (or the bins of the spectrum_reduce) in front |
+| `noise_floor` | `time_quantile` | ratio | runtime | f64, 0.05 to 0.5, default 0.25 | 0.25 |
+| `noise_floor` | `time_frames` | - | runtime | integer, 1 to 65536, default 64 | 64 |
+| `noise_floor` | `segment_bins` | - | build | integer, 8 to 65536, default 16 | 16 |
+| `noise_floor` | `occupied_db` | dB | runtime | f64, 0.5 to 60, default 6 | 6 |
+| `noise_floor` | `bias` | - | build | choice gamma / none, default gamma | gamma for frames of spectrum, none for smoothed, held or reduced frames |
+| `emission_detect` | `fft_size` | - | build | integer, 1 to 65536, default 1024 | the fft_size of the spectrum (or the bins of the spectrum_reduce) in front |
+| `emission_detect` | `time_quantile` | ratio | runtime | f64, 0.05 to 0.5, default 0.25 | 0.25 |
+| `emission_detect` | `time_frames` | - | runtime | integer, 1 to 65536, default 64 | 64 |
+| `emission_detect` | `segment_bins` | - | build | integer, 8 to 65536, default 16 | 16 |
+| `emission_detect` | `occupied_db` | dB | runtime | f64, 0.5 to 60, default 6 | 6 |
+| `emission_detect` | `bias` | - | build | choice gamma / none, default gamma | gamma for frames of spectrum, none for smoothed, held or reduced frames |
+| `emission_detect` | `threshold_db` | dB | runtime | f64, 0.5 to 100, default 10 | 10 |
+| `emission_detect` | `min_bins` | - | runtime | integer, 1 to 65536, default 3 | 3: a noise peak of a Hann spectrum often spans two bins |
+| `emission_detect` | `merge_bins` | - | runtime | integer, 0 to 65536, default 2 | 2 |
+| `emission_detect` | `max_emissions` | - | build | integer, 1 to 64, default 16 | 16 |
+| `emission_detect` | `level_quantile` | ratio | runtime | f64, 0 to 1, default 0.25 | 0.25 |
 | `squelch` | `threshold_db` | dB | runtime | f64, -150 to 0, default -40 | -40 for a strong local signal, -55 for weak signals |
 | `squelch` | `hysteresis_db` | dB | runtime | f64, 0 to 40, default 3 | 3 |
 | `squelch` | `tau_s` | s | build | f64, 0.000001 to 100, default 0.01 | 0.01 at 48 kHz |

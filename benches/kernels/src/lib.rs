@@ -129,8 +129,8 @@ use qam_family::{qam_of, soft_ref_of};
 use rotate_family::{RotateK, RotateQ15K};
 #[cfg(feature = "spectrum")]
 use spectrum_family::{
-    FrameBlock, FrameBlockK, MagK, MagQ15K, MagSqK, MagSqQ15K, PowerDbK, PowerDbQ15K, WindowK,
-    WindowQ15K,
+    FrameBlock, FrameBlockK, MagK, MagQ15K, MagSqK, MagSqQ15K, MeasureBlock, MeasureK, PowerDbK,
+    PowerDbQ15K, WindowK, WindowQ15K,
 };
 #[cfg(feature = "stereo")]
 use stereo_family::{MatrixCq15K as StereoMatrixCq15K, MatrixK as StereoMatrixK, PllF32K, PllQ15K};
@@ -434,7 +434,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 358] = [
+pub const KERNELS: [&str; 360] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -799,6 +799,9 @@ pub const KERNELS: [&str; 358] = [
     "spectrum_reduce_block",
     "spectrum_hold_block",
     "spectrum_smooth_block",
+    // The blocks that measure spectrum frames.
+    "noise_floor_block",
+    "emission_detect_block",
 ];
 
 /// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
@@ -999,6 +1002,8 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         "spectrum_reduce_block" => family!("spectrum", FrameBlockK::new(rng, FrameBlock::Reduce)),
         "spectrum_hold_block" => family!("spectrum", FrameBlockK::new(rng, FrameBlock::Hold)),
         "spectrum_smooth_block" => family!("spectrum", FrameBlockK::new(rng, FrameBlock::Smooth)),
+        "noise_floor_block" => family!("spectrum", MeasureK::new(rng, MeasureBlock::Floor)),
+        "emission_detect_block" => family!("spectrum", MeasureK::new(rng, MeasureBlock::Detect)),
         "halfband_decimate" | "halfband_decimate_scalar" => {
             family!("halfband", HalfbandK::<C32>::new(rng, layout, entry))
         }

@@ -134,15 +134,17 @@ fn a_single_strong_bin_survives_the_reduction_at_every_position() {
             let mut x = vec![-100.0f32; n];
             x[p] = 0.0;
             let (y, _) = call(&mut block, &x, META);
-            // Every output bin whose range holds `p` shows it, and some bin does.
-            let covering: Vec<usize> = (0..m)
-                .filter(|&i| i * n / m <= p && p < ((i + 1) * n).div_ceil(m))
-                .collect();
-            assert!(!covering.is_empty(), "{n} -> {m}: bin {p} is not covered");
-            for i in covering {
-                assert_eq!(y[i], 0.0, "{n} -> {m}: bin {p}, output {i}");
+            // Output bin `i` spans `[i n / m, (i + 1) n / m)` of the input axis: every bin
+            // whose span meets the input bin `[p, p + 1)` shows it, every other one does not
+            // (compared in integers: `i n / m < p + 1` and `(i + 1) n / m > p`).
+            let mut shown = 0;
+            for (i, &v) in y.iter().enumerate() {
+                let meets = i * n < (p + 1) * m && (i + 1) * n > p * m;
+                let want = if meets { 0.0 } else { -100.0 };
+                assert_eq!(v, want, "{n} -> {m}: bin {p}, output {i}");
+                shown += usize::from(meets);
             }
-            assert_eq!(y.iter().copied().fold(f32::MIN, f32::max), 0.0);
+            assert!(shown >= 1, "{n} -> {m}: bin {p} is not shown");
         }
     }
 }
@@ -203,19 +205,19 @@ fn the_hold_equals_the_model_on_random_frames() {
     }
 }
 
-/// The model of `spectrum_smooth` in `f32`: `y + a (x - y)` for a finite `x` (flushed below
-/// 1e-30), `x` while `y` is NaN, `y` otherwise.
-fn smooth_model(y: &mut [f32], x: &[f32], a: f32) {
+/// The model of `spectrum_smooth` in `f64`: the weighted mean `(1 - a) y + a x` for a finite
+/// `x`, `x` while `y` is NaN, `y` otherwise.
+fn smooth_model(y: &mut [f64], x: &[f32], a: f64) {
     for (s, &v) in y.iter_mut().zip(x) {
         if !v.is_finite() {
             continue;
         }
-        if s.is_nan() {
-            *s = v;
+        let v = f64::from(v);
+        *s = if s.is_nan() {
+            v
         } else {
-            let next = *s + a * (v - *s);
-            *s = if next.abs() < 1e-30 { 0.0 } else { next };
-        }
+            (1.0 - a) * *s + a * v
+        };
     }
 }
 
@@ -230,16 +232,29 @@ fn the_smoothing_equals_the_model_on_random_frames() {
         (1000, 1e-6),
     ] {
         let mut block = smooth(n, alpha);
-        let mut model = vec![f32::NAN; n];
+        let mut model = vec![f64::NAN; n];
         for k in 0..40 {
             let x = random_frame(&mut rng, n, k % 2 == 0);
-            smooth_model(&mut model, &x, alpha as f32);
+            // The block rounds `alpha` to `f32` once.
+            smooth_model(&mut model, &x, f64::from(alpha as f32));
             let (y, meta) = call(&mut block, &x, META);
-            assert_eq!(
-                bits(&y),
-                bits(&model),
-                "fft_size {n}, alpha {alpha}, frame {k}"
-            );
+            for (j, (&got, &want)) in y.iter().zip(&model).enumerate() {
+                if want.is_nan() {
+                    assert!(
+                        got.is_nan(),
+                        "fft_size {n}, alpha {alpha}, frame {k}, bin {j}"
+                    );
+                } else {
+                    // At most about four roundings of `f32` (relative 6e-8 each) on values up to
+                    // 120 dB per frame, added up over the frames.
+                    let tol = 4.0 * 6e-8 * 120.0 * f64::from(k + 1);
+                    let err = (f64::from(got) - want).abs();
+                    assert!(
+                        err <= tol,
+                        "fft_size {n}, alpha {alpha}, frame {k}, bin {j}: {err}"
+                    );
+                }
+            }
             assert_eq!(meta, Some(META));
         }
     }
@@ -300,6 +315,19 @@ fn values_that_are_not_finite_leave_the_state_finite_and_it_recovers() {
         assert!(y[1].is_nan());
         assert_eq!(&y[2..], &[-70.0, -70.0]);
     }
+}
+
+#[test]
+fn finite_values_at_the_ends_of_the_range_keep_the_smoothing_finite() {
+    let mut s = smooth(4, 0.5);
+    let big = f32::MAX;
+    call(&mut s, &[-big, big, -big, 0.0], META);
+    for _ in 0..4 {
+        let (y, _) = call(&mut s, &[big, -big, big, -big], META);
+        assert!(y.iter().all(|v| v.is_finite()), "{y:?}");
+    }
+    let (y, _) = call(&mut s, &[0.0, 0.0, 0.0, 0.0], META);
+    assert!(y.iter().all(|v| v.is_finite()), "{y:?}");
 }
 
 #[test]

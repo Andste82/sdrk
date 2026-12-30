@@ -138,6 +138,8 @@ impl SpectrumSmoothConfig {
 
 /// One step of the smoothing of one bin: `y + alpha (x - y)` for a finite `x` (flushed below
 /// 1e-30), `x` while `y` holds no value (NaN), `y` for a value of `x` that is not finite.
+/// Where `x - y` overflows (finite values of opposite sign near the range of `f32`), the step
+/// is `(1 - alpha) y + alpha x`, which stays finite.
 #[inline]
 pub(crate) fn smooth_step(y: f32, x: f32, alpha: f32) -> f32 {
     if !x.is_finite() {
@@ -145,7 +147,13 @@ pub(crate) fn smooth_step(y: f32, x: f32, alpha: f32) -> f32 {
     } else if y.is_nan() {
         x
     } else {
-        flush_denormal(y + alpha * (x - y))
+        let d = x - y;
+        let next = if d.is_finite() {
+            y + alpha * d
+        } else {
+            (1.0 - alpha) * y + alpha * x
+        };
+        flush_denormal(next)
     }
 }
 

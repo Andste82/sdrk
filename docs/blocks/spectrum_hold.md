@@ -7,7 +7,7 @@
 
 ## Decisions
 
-- **B-spectrum_hold-1 +inf is no value.** A bin of +inf would hold for ever; `spectrum` gives -inf for a bin of power zero, which as a maximum would show a bin as no lower than the floor. Both are skipped like NaN, so the state holds only finite values or NaN.
+- **B-spectrum_hold-1 +inf and -inf are no value.** A bin of +inf would hold for ever, and a bin that sees only -inf (`spectrum` gives it for a bin of power zero) would hold -inf instead of showing that it has no value. Both are skipped like NaN, so the state holds only finite values or NaN.
 
 ## Forms tried
 

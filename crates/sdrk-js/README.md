@@ -54,6 +54,9 @@ where it takes a value, a `number` that is a safe integer is accepted as well.
 an anchor). The change shows up as a `paramApplied` event. `pollEvent()` returns `null` or an
 `SdrkEvent` with `type`, `output` and `index`.
 
+`resetNode(node)` resets the state of one node, for example a `spectrum_hold` after a retune;
+the queues, the indices and the other nodes are kept. `reset()` resets the whole pipeline.
+
 ## Packets
 
 Packet inputs and outputs (`"type": "packets"`) carry no typed array: a packet is the object

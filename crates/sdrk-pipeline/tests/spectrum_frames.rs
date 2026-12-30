@@ -516,6 +516,105 @@ fn a_gap_resets_the_hold() {
     assert!(after[0].0[128] < before[0].0[128] - 40.0);
 }
 
+/// `iq` -> `fft` (`spectrum`, 256 points) -> `hold` -> `held` and `fft` -> `smooth` ->
+/// `smoothed`.
+fn hold_and_smooth_flow() -> Value {
+    json!({
+        "sdrk": 1, "name": "display", "settings": { "precision": "f32", "max_chunk": 4096 },
+        "inputs": { "iq": { "type": "c32", "rate_hz": RATE } },
+        "nodes": {
+            "fft": { "kind": "spectrum", "params": { "fft_size": 256 } },
+            "hold": { "kind": "spectrum_hold", "params": { "fft_size": 256 } },
+            "smooth": { "kind": "spectrum_smooth", "params": { "fft_size": 256, "alpha": 0.25 } }
+        },
+        "edges": [
+            { "from": "iq", "to": "fft" },
+            { "from": "fft", "to": "hold" },
+            { "from": "fft", "to": "smooth" },
+            { "from": "hold", "to": "held" },
+            { "from": "smooth", "to": "smoothed" }
+        ],
+        "outputs": {
+            "held": { "type": "frames", "queue": 8 },
+            "smoothed": { "type": "frames", "queue": 8 }
+        }
+    })
+}
+
+#[test]
+fn reset_node_clears_one_node_and_keeps_the_others_and_the_indices() {
+    let doc = hold_and_smooth_flow();
+    let mut p = build(&doc);
+    let mut twin = build(&doc);
+    let loud: Vec<C32> = (0..256).map(|_| C32::new(0.9, 0.0)).collect();
+    let quiet = vec![C32::new(1e-3, 0.0); 256];
+    for q in [&mut p, &mut twin] {
+        q.push("iq", InputData::C32(&loud)).unwrap();
+        q.push("iq", InputData::C32(&quiet)).unwrap();
+    }
+    assert_eq!(drain(&mut p, "held", 256).len(), 2);
+    assert_eq!(drain(&mut p, "smoothed", 256).len(), 2);
+    let _ = (drain(&mut twin, "held", 256), drain(&mut twin, "smoothed", 256));
+    // After a retune: the hold starts again, as a fresh one that sees the next frame alone.
+    p.reset_node("hold").unwrap();
+    for q in [&mut p, &mut twin] {
+        q.push("iq", InputData::C32(&quiet)).unwrap();
+    }
+    let held = drain(&mut p, "held", 256);
+    let mut fresh = build(&doc);
+    fresh.push("iq", InputData::C32(&quiet)).unwrap();
+    let alone = drain(&mut fresh, "held", 256);
+    assert_eq!(held.len(), 1);
+    assert_eq!(bits(&held[0].0), bits(&alone[0].0));
+    let kept = drain(&mut twin, "held", 256);
+    assert!(held[0].0[128] < kept[0].0[128] - 40.0);
+    // The indices go on: the frame starts at sample 512, not at 0 as after `reset`.
+    assert_eq!(held[0].1.first_sample, 512);
+    assert_eq!(held[0].1, kept[0].1);
+    // The smoothing kept its state: it equals the flow without the reset.
+    let smoothed = drain(&mut p, "smoothed", 256);
+    let twin_smoothed = drain(&mut twin, "smoothed", 256);
+    same_frames(&smoothed, &twin_smoothed, "smooth beside a reset hold");
+    // And the other way round.
+    p.reset_node("smooth").unwrap();
+    for q in [&mut p, &mut fresh] {
+        q.push("iq", InputData::C32(&loud)).unwrap();
+    }
+    let smoothed = drain(&mut p, "smoothed", 256);
+    let mut alone = build(&doc);
+    alone.push("iq", InputData::C32(&loud)).unwrap();
+    let want = drain(&mut alone, "smoothed", 256);
+    assert_eq!((smoothed.len(), want.len()), (1, 1));
+    assert_eq!(bits(&smoothed[0].0), bits(&want[0].0));
+    // The hold, untouched this time, holds the loud frame over the quiet one.
+    let held = drain(&mut p, "held", 256);
+    let want = drain(&mut fresh, "held", 256);
+    assert_eq!((held.len(), want.len()), (1, 1));
+    assert_eq!(bits(&held[0].0), bits(&want[0].0));
+    assert!(matches!(
+        p.reset_node("nope"),
+        Err(sdrk_pipeline::Error::UnknownNode(n)) if n == "nope"
+    ));
+}
+
+#[test]
+fn an_invalid_frame_length_is_only_a_parameter_error() {
+    for bad in [json!(0), json!(70_000), json!(1.5), json!("256")] {
+        let mut doc = chain_flow(256, 256, false);
+        doc["nodes"]["hold"]["params"]["fft_size"] = bad.clone();
+        let report = validate(&doc);
+        assert!(!report.errors.is_empty(), "{bad}");
+        assert!(
+            report
+                .errors
+                .iter()
+                .all(|e| e.code != DiagCode::TypeMismatch),
+            "{bad}: {}",
+            report.to_json()
+        );
+    }
+}
+
 #[test]
 fn two_frame_outputs_of_one_node_both_get_every_frame() {
     let doc = json!({

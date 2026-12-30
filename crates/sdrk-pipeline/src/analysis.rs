@@ -179,10 +179,7 @@ impl PlanStream {
     /// Bytes of one element (one time step of a lane stream).
     pub(crate) fn elem_bytes(&self) -> usize {
         if let Some(len) = self.frame_len {
-            // The values of a frame and its meta.
-            return len
-                .saturating_mul(4)
-                .saturating_add(core::mem::size_of::<sdrk_blocks::FrameMeta>());
+            return frame_bytes(len);
         }
         match self.lanes {
             // The values of a time step and its tag.
@@ -241,6 +238,13 @@ fn min_output(min_input: usize, rate_in: Rate, rate_out: Rate) -> usize {
             .unwrap_or(0),
         _ => 0,
     }
+}
+
+/// Bytes of one frame in a frame stream or a frame queue: its `f32` values and its
+/// `FrameMeta`. The one figure of the memory estimate and of the build.
+pub(crate) fn frame_bytes(len: usize) -> usize {
+    len.saturating_mul(4)
+        .saturating_add(core::mem::size_of::<sdrk_blocks::FrameMeta>())
 }
 
 /// Bytes of one element of a port type.
@@ -1647,24 +1651,23 @@ impl<'a> Stage2<'a> {
 
     /// The value of the integer parameter `name` of node `node` (of kind `kind`): the one of
     /// the flow, else the default of the description. `None` when it has neither (a missing
-    /// required parameter, which stage 1 reported) or is not an integer.
+    /// required parameter), and when the flow gives a value that is not an integer in the
+    /// range of the parameter: stage 1 reported both, and a length check against a value the
+    /// node does not take would only add a second error.
     fn frame_param(&self, node: &str, kind: &str, name: &str) -> Option<usize> {
-        let given = self
-            .spec
-            .nodes
-            .get(node)
-            .and_then(|n| n.params.get(name))
-            .and_then(Value::as_u64);
-        let default = || {
-            let desc = self.registry.factory(kind)?.description();
-            match desc.param(name)?.kind {
-                sdrk_blocks::ParamKind::I64 {
-                    default: Some(d), ..
-                } => u64::try_from(d).ok(),
-                _ => None,
-            }
+        let desc = self.registry.factory(kind)?.description().param(name)?;
+        let value = match self.spec.nodes.get(node).and_then(|n| n.params.get(name)) {
+            // As stage 1 reads it, its range checked.
+            Some(given) => match crate::params::to_param(desc, given) {
+                Ok(sdrk_blocks::ParamValue::I64(v)) => v,
+                _ => return None,
+            },
+            None => match desc.kind {
+                sdrk_blocks::ParamKind::I64 { default, .. } => default?,
+                _ => return None,
+            },
         };
-        given.or_else(default).and_then(|v| usize::try_from(v).ok())
+        usize::try_from(value).ok()
     }
 
     /// The frame stream that node `producer` writes, created at the first node that reads its
@@ -2195,7 +2198,7 @@ impl<'a> Stage2<'a> {
                 }
                 OutSource::Frames { len, .. } => o
                     .capacity
-                    .saturating_mul(len.saturating_mul(4).saturating_add(24))
+                    .saturating_mul(frame_bytes(len))
                     .saturating_add(len.saturating_mul(4)),
             };
             memory = memory.saturating_add(bytes);

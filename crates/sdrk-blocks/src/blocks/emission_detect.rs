@@ -514,7 +514,14 @@ impl<S: Storage> EmissionDetectBlock<S> {
             db(j, "level_db", f64::from(s.level_db))?;
             write!(j, ",\"bins\":{},", self.geo.n)?;
             // The rate is an integer unless it is a fraction of a hertz.
-            let rd = if self.rate_hz.fract() == 0.0 { 0 } else { d };
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                clippy::cast_precision_loss,
+                reason = "the rate is at most 2^32 Hz"
+            )]
+            let whole = (self.rate_hz as u64) as f64 == self.rate_hz;
+            let rd = if whole { 0 } else { d };
             hz(j, "rate_hz", self.rate_hz, rd)?;
             return write!(
                 j,

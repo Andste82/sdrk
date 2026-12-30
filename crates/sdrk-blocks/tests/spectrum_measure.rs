@@ -518,13 +518,38 @@ fn the_floor_equals_its_f64_model_on_random_frames() {
         for (i, x) in random_frames(&mut rng, 256, 40).iter().enumerate() {
             let y = floor_of(&mut b, x, meta(i as u64, k));
             let want = model.update(x, k);
-            for (a, w) in y.iter().zip(&want) {
-                assert!(
-                    (f64::from(*a) - w).abs() <= 0.001,
-                    "K {k}, frame {i}: {a} vs {w}"
-                );
-            }
+            check(&y, &want, &format!("K {k}, frame {i}"));
         }
+    }
+    // The model is computed again when K or the quantile changes: K from frame to frame, the
+    // quantile at run time.
+    let cfg = NoiseFloorConfig {
+        fft_size: 256,
+        time_frames: 8,
+        ..NoiseFloorConfig::default()
+    };
+    let mut b = floor_block(&cfg);
+    let mut model = FloorModel::new(cfg);
+    for (i, x) in random_frames(&mut rng, 256, 60).iter().enumerate() {
+        if let Some(q) = [(20, 0.1), (40, 0.5)]
+            .iter()
+            .find(|&&(at, _)| at == i)
+            .map(|&(_, q)| q)
+        {
+            b.set_param("time_quantile", ParamValue::F64(q)).unwrap();
+            model.cfg.time_quantile = q;
+        }
+        let k = [1u32, 4, 16, 4, 64][i % 5];
+        let y = floor_of(&mut b, x, meta(i as u64, k));
+        let want = model.update(x, k);
+        check(&y, &want, &format!("changing K {k}, frame {i}"));
+    }
+}
+
+/// The floor within 0.001 dB of its model.
+fn check(y: &[f32], want: &[f64], what: &str) {
+    for (a, w) in y.iter().zip(want) {
+        assert!((f64::from(*a) - w).abs() <= 0.001, "{what}: {a} vs {w}");
     }
 }
 
@@ -545,14 +570,18 @@ fn a_continuous_carrier_and_station_are_reported_in_every_frame() {
             .any(|e| fig(e, "center_hz").is_some_and(|c| (c / BIN_HZ - 150.0).abs() <= 1.0));
         assert!(hit, "carrier, frame {i}: {:?}", r.records);
     }
-    // A broadcast station: FM by six audio tones of 1.1 to 4.3 kHz, each of 22.4 kHz peak
-    // deviation (an rms deviation of 38.8 kHz: a nearly Gaussian spectrum, 200 kHz wide at its
-    // 99 % width), its peak 30 dB above the noise; 64 windows per frame for the widths of a
-    // noise-like emission.
-    let averaging = 64;
-    let len = 8 * averaging * N;
-    let sigma_hz = 22_400.0 * 3f64.sqrt();
-    let tones: Vec<sdrk_testkit::fm::Tone> = [1100.0, 1700.0, 2300.0, 3100.0, 3700.0, 4300.0]
+    // A broadcast station: FM by six audio tones of 1.1 to 4.3 kHz, each of 18.8 kHz peak
+    // deviation (an rms deviation of 32.6 kHz, a nearly Gaussian spectrum about 200 kHz wide
+    // at its 99 % width), its peak about 30 dB above the noise. `fm_multitone_baseband` is
+    // the phase of `fm_mod` (the integral of the audio times the deviation) in closed form,
+    // so the spectrum and its 99 % width are known exactly: with modulation indices of 4 to
+    // 17 the spectrum is the distribution of the instantaneous frequency to within the
+    // highest tone. 64 windows per frame for the widths of a noise-like emission.
+    let len = 2 * 1024 * N;
+    let deviation = 18_800.0;
+    let sigma_hz = deviation * 3f64.sqrt();
+    let freqs = [1100.0, 1700.0, 2300.0, 3100.0, 3700.0, 4300.0];
+    let tones: Vec<sdrk_testkit::fm::Tone> = freqs
         .iter()
         .enumerate()
         .map(|(i, &f)| sdrk_testkit::fm::Tone {
@@ -561,12 +590,28 @@ fn a_continuous_carrier_and_station_are_reported_in_every_frame() {
             phase_rad: 0.7 * i as f64,
         })
         .collect();
+    // The 99 % width of that distribution in `f64`, over one period of the audio (10 ms).
+    let period = FS as usize / 100;
+    let mut inst: Vec<f64> = (0..period)
+        .map(|n| {
+            let t = n as f64 / FS as f64;
+            deviation
+                * freqs
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| (std::f64::consts::TAU * f * t + 0.7 * i as f64).cos())
+                    .sum::<f64>()
+        })
+        .collect();
+    inst.sort_by(f64::total_cmp);
+    let bw99 = inst[period * 995 / 1000] - inst[period * 5 / 1000];
+    assert!((bw99 - 200_000.0).abs() < 2.0 * BIN_HZ, "{bw99}");
     let mut fm = vec![Complex64::new(0.0, 0.0); len];
     sdrk_testkit::fm::fm_multitone_baseband(
         &mut fm,
         FS as f64,
         -120.0 * BIN_HZ,
-        22_400.0,
+        deviation,
         &tones,
         0,
     )
@@ -579,13 +624,32 @@ fn a_continuous_carrier_and_station_are_reported_in_every_frame() {
         *v *= p.sqrt();
     }
     let x = sum(&noise(len, power, 10), &fm);
-    let mut b = detect_block(&detect_cfg(N));
-    for (i, (f, m)) in spectrum(&x, averaging, N).into_iter().enumerate() {
-        let r = detect(&mut b, &f, m);
-        let hit = r.records[1..]
-            .iter()
-            .any(|e| fig(e, "center_hz").is_some_and(|c| (c / BIN_HZ + 120.0).abs() <= 1.0));
-        assert!(hit, "station, frame {i}: {:?}", r.records);
+    // 1024 windows per frame: the centre from the -6 dB edges to within 1 bin, the 99 % width
+    // to within 3 bins. A window of 1024 samples sees 0.43 ms of the frequency trajectory, so
+    // a frame is a sample of the distribution of the instantaneous frequency at `averaging`
+    // instants: at one window per frame the station is a narrow chirp somewhere in its band.
+    for averaging in [1024, 1] {
+        let mut b = detect_block(&detect_cfg(N));
+        for (i, (f, m)) in spectrum(&x, averaging, N).into_iter().enumerate() {
+            let r = detect(&mut b, &f, m);
+            if averaging == 1 {
+                // Reported in every frame, its peak inside the band of the station.
+                let inside = r.records[1..].iter().any(|e| {
+                    fig(e, "peak_hz").is_some_and(|c| (c + 120.0 * BIN_HZ).abs() <= 0.5 * bw99)
+                });
+                assert!(inside, "station, one window, frame {i}: {:?}", r.records);
+                continue;
+            }
+            let e = r.records[1..]
+                .iter()
+                .find(|e| fig(e, "center_hz").is_some_and(|c| (c / BIN_HZ + 120.0).abs() <= 1.0))
+                .unwrap_or_else(|| panic!("station, frame {i}: {:?}", r.records));
+            let w = fig(e, "bw99_hz").expect("bw99_hz");
+            assert!(
+                (w - bw99).abs() <= 3.0 * BIN_HZ,
+                "frame {i}: bw99 {w} vs {bw99}"
+            );
+        }
     }
 }
 
@@ -785,19 +849,18 @@ fn the_widths_drop_out_as_the_snr_falls() {
     ] {
         let (frames, _) = qpsk_frames(above, 4, 64, 14);
         let mut b = detect_block(&detect_cfg(N));
-        let mut last = None;
-        for (f, m) in &frames {
-            last = Some(detect(&mut b, f, *m));
-        }
-        let r = last.unwrap();
-        assert_eq!(r.count(), 1, "{above} dB: {:?}", r.records);
-        let e = &r.records[1];
-        for key in keys {
-            assert_eq!(
-                e[key].is_null(),
-                nulls.contains(&key),
-                "{above} dB: {key} in {e}"
-            );
+        // Every frame, the first included.
+        for (i, (f, m)) in frames.iter().enumerate() {
+            let r = detect(&mut b, f, *m);
+            assert_eq!(r.count(), 1, "{above} dB, frame {i}: {:?}", r.records);
+            let e = &r.records[1];
+            for key in keys {
+                assert_eq!(
+                    e[key].is_null(),
+                    nulls.contains(&key),
+                    "{above} dB, frame {i}: {key} in {e}"
+                );
+            }
         }
     }
     let (frames, _) = qpsk_frames(8.0, 4, 64, 15);

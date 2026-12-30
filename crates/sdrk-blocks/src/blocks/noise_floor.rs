@@ -393,7 +393,7 @@ pub(crate) struct Floor<S: Storage> {
     m: S::Buf<f32>,
     c: S::Buf<u32>,
     /// The scratch of the selections; after [`Floor::update`] free for the caller.
-    pub(crate) scratch: S::Buf<f32>,
+    pub(crate) scratch: S::Buf<i32>,
     mu: S::Buf<f32>,
     model: Option<Model>,
     /// Values of the last frame that were not finite.
@@ -407,7 +407,7 @@ impl<S: Storage> Floor<S> {
         let mut m = storage.alloc::<f32>(n)?;
         m.as_mut().fill(f32::NAN);
         let c = storage.alloc::<u32>(n)?;
-        let scratch = storage.alloc::<f32>(n)?;
+        let scratch = storage.alloc::<i32>(n)?;
         let mu = storage.alloc::<f32>(config.segments())?;
         Ok(Self {
             config: *config,
@@ -424,7 +424,7 @@ impl<S: Storage> Floor<S> {
     pub(crate) fn plan(config: &NoiseFloorConfig, plan: &mut Plan) -> Result<()> {
         plan.add::<f32>(config.fft_size)?;
         plan.add::<u32>(config.fft_size)?;
-        plan.add::<f32>(config.fft_size)?;
+        plan.add::<i32>(config.fft_size)?;
         plan.add::<f32>(config.segments())
     }
 
@@ -460,35 +460,34 @@ impl<S: Storage> Floor<S> {
         self.spread(model.b32, out);
     }
 
-    /// Stage 1 over time, per bin.
+    /// Stage 1 over time, per bin, in blocks of [`TRACK_BLOCK`] bins ([`track_block`]); the
+    /// last block padded with NaN, which changes no bin.
     fn track(&mut self, x: &[f32], model: Model) {
-        let t = self.config.time_frames.min(65_536) as u32;
-        let tf = t as f32;
-        // The steps at the cap `T`: the expression of every other count, with the same bits.
-        let (up, down) = (
-            ((model.q32 - 0.0) * model.inv_f32) / tf,
-            ((model.q32 - 1.0) * model.inv_f32) / tf,
-        );
+        let t = self.config.time_frames as u32;
+        let (q32, inv) = (model.q32, model.inv_f32);
         let mut no_value = 0usize;
-        for ((&v, m), c) in x.iter().zip(self.m.as_mut()).zip(self.c.as_mut()) {
-            if !v.is_finite() {
-                no_value += 1;
+        let (m, c) = (self.m.as_mut(), self.c.as_mut());
+        let mut xs = x.chunks_exact(TRACK_BLOCK);
+        let mut ms = m.chunks_exact_mut(TRACK_BLOCK);
+        let mut cs = c.chunks_exact_mut(TRACK_BLOCK);
+        for ((xb, mb), cb) in (&mut xs).zip(&mut ms).zip(&mut cs) {
+            let (Ok(xb), Ok(mb), Ok(cb)) = (xb.try_into(), mb.try_into(), cb.try_into()) else {
                 continue;
-            }
-            *c = c.saturating_add(1);
-            if *c == 1 {
-                *m = v;
-                continue;
-            }
-            let below = v < *m;
-            let n = (*c).min(t);
-            let step = if n == t {
-                if below { down } else { up }
-            } else {
-                let ind = if below { 1.0 } else { 0.0 };
-                ((model.q32 - ind) * model.inv_f32) / n as f32
             };
-            *m += step;
+            no_value += track_block(xb, mb, cb, t, q32, inv) as usize;
+        }
+        let (xr, mr, cr) = (xs.remainder(), ms.into_remainder(), cs.into_remainder());
+        if !xr.is_empty() {
+            let mut xb = [f32::NAN; TRACK_BLOCK];
+            let mut mb = [f32::NAN; TRACK_BLOCK];
+            let mut cb = [0u32; TRACK_BLOCK];
+            xb.iter_mut().zip(xr).for_each(|(d, s)| *d = *s);
+            mb.iter_mut().zip(&*mr).for_each(|(d, s)| *d = *s);
+            cb.iter_mut().zip(&*cr).for_each(|(d, s)| *d = *s);
+            let pad = TRACK_BLOCK - xr.len();
+            no_value += track_block(&xb, &mut mb, &mut cb, t, q32, inv) as usize - pad;
+            mr.iter_mut().zip(&mb).for_each(|(d, s)| *d = *s);
+            cr.iter_mut().zip(&cb).for_each(|(d, s)| *d = *s);
         }
         self.no_value = no_value;
     }
@@ -515,27 +514,90 @@ impl<S: Storage> Floor<S> {
     }
 }
 
+/// The bins of a block of stage 1.
+const TRACK_BLOCK: usize = 16;
+
+/// Stage 1 on one block of bins, branchless so that it vectorises: at `c = 1` the value
+/// itself, else `m + ((q32 - [x < m]) inv_f32) / min(c, T)`; a value that is not finite leaves
+/// `m` and `c` as they are. The new `m` is built in a local block and stored whole (no masked
+/// stores). Returns the values that are not finite.
+#[inline]
+fn track_block(
+    x: &[f32; TRACK_BLOCK],
+    m: &mut [f32; TRACK_BLOCK],
+    c: &mut [u32; TRACK_BLOCK],
+    t: u32,
+    q32: f32,
+    inv: f32,
+) -> u32 {
+    let mut out = [0.0f32; TRACK_BLOCK];
+    let mut no_value = 0u32;
+    for (((o, &v), &mm), cc) in out.iter_mut().zip(x).zip(m.iter()).zip(c.iter_mut()) {
+        let fin = v.is_finite();
+        let c1 = if fin {
+            (*cc).min(u32::MAX - 1) + 1
+        } else {
+            *cc
+        };
+        #[allow(clippy::cast_possible_wrap, reason = "min(c, T) is at most 65 536")]
+        let cnt = c1.min(t) as i32 as f32;
+        let ind = if v < mm { 1.0 } else { 0.0 };
+        let step = ((q32 - ind) * inv) / cnt;
+        let upd = if c1 == 1 { v } else { mm + step };
+        *o = if fin { upd } else { mm };
+        *cc = c1;
+        no_value += u32::from(!fin);
+    }
+    *m = out;
+    no_value
+}
+
 /// The first bin of segment `j` of `segs` over `n` bins: `floor(j n / segs)`.
 fn seg_start(j: usize, n: usize, segs: usize) -> usize {
     ((j as u64 * n as u64) / segs.max(1) as u64) as usize
 }
 
+/// The key of `v` in the total order of `f32::total_cmp` as an `i32`; its own inverse.
+#[allow(
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    reason = "bit casts of the key"
+)]
+fn order_key(bits: u32) -> i32 {
+    (bits ^ (((bits as i32) >> 31) as u32 >> 1)) as i32
+}
+
 /// The order statistic of rank `rank(count)` of the finite values of `values` (NaN without
-/// one), selected in place in `scratch` (at least as long as `values`).
+/// one), selected in place on their total-order keys in `scratch` (at least as long as
+/// `values`): the rank names one value, so the result has the bits of a selection by
+/// `f32::total_cmp`.
+#[allow(clippy::cast_sign_loss, reason = "a bit cast of the key")]
 pub(crate) fn select_finite(
     values: &[f32],
-    scratch: &mut [f32],
+    scratch: &mut [i32],
     rank: impl FnOnce(usize) -> usize,
 ) -> f32 {
-    let mut cnt = 0;
-    for (&v, s) in values
-        .iter()
-        .filter(|v| v.is_finite())
-        .zip(scratch.iter_mut())
-    {
-        *s = v;
-        cnt += 1;
-    }
+    let all = values.iter().fold(true, |a, v| a & v.is_finite());
+    let cnt = if all {
+        let Some(dst) = scratch.get_mut(..values.len()) else {
+            return f32::NAN;
+        };
+        for (s, v) in dst.iter_mut().zip(values) {
+            *s = order_key(v.to_bits());
+        }
+        values.len()
+    } else {
+        let mut cnt = 0;
+        for (&v, s) in values
+            .iter()
+            .filter(|v| v.is_finite())
+            .zip(scratch.iter_mut())
+        {
+            *s = order_key(v.to_bits());
+            cnt += 1;
+        }
+        cnt
+    };
     let Some(finite) = scratch.get_mut(..cnt) else {
         return f32::NAN;
     };
@@ -543,8 +605,8 @@ pub(crate) fn select_finite(
         return f32::NAN;
     }
     let r = rank(cnt).min(cnt - 1);
-    let (_, v, _) = finite.select_nth_unstable_by(r, f32::total_cmp);
-    *v
+    let (_, k, _) = finite.select_nth_unstable(r);
+    f32::from_bits(order_key(*k as u32) as u32)
 }
 
 /// Linear interpolation in dB of the finite segment medians `mu` over the centres of their
@@ -699,5 +761,54 @@ impl<S: Storage> Block for NoiseFloorBlock<S> {
 
     fn param(&self, name: &str) -> Result<ParamValue> {
         self.floor.config.get(name)
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::indexing_slicing, reason = "unit tests on the host")]
+mod tests {
+    use super::*;
+
+    /// `ln Q(K, z) = ln(1 - P(K, z))` for an integer `K`, from the closed form
+    /// `Q = e^-z sum_{i < K} z^i / i!`: the largest term `z^(K-1) / (K-1)!` (`z` below `K`
+    /// here) in log space once, the others by their exact ratios to it.
+    fn ln_upper(k: u32, z: f64) -> f64 {
+        let mut sum = 0.0;
+        let mut term = 1.0;
+        for m in (1..k).rev() {
+            sum += term;
+            term *= f64::from(m) / z;
+        }
+        sum += term;
+        let km = f64::from(k - 1);
+        km * libm::log(z) - z - libm::lgamma(f64::from(k)) + libm::log(sum)
+    }
+
+    #[test]
+    fn the_noise_model_matches_its_closed_form_for_integer_k() {
+        for k in [16u32, 64, 1024] {
+            for q in [0.05, 0.25, 0.5] {
+                let kf = f64::from(k);
+                // `P(K, K x) = q`, i.e. `ln Q = ln(1 - q)`, by halving in `f64`.
+                let target = libm::log(1.0 - q);
+                let (mut lo, mut hi) = (0.0f64, 1.0f64);
+                for _ in 0..200 {
+                    let mid = f64::midpoint(lo, hi);
+                    if ln_upper(k, kf * mid) > target {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                let x = f64::midpoint(lo, hi);
+                let ln_fact: f64 = (1..k).map(|i| libm::log(f64::from(i))).sum();
+                let g =
+                    libm::exp(kf * libm::log(kf) + (kf - 1.0) * libm::log(x) - kf * x - ln_fact);
+                let f = g * x * core::f64::consts::LN_10 / 10.0;
+                let (xq, fq) = noise_model(k, q);
+                assert!(((xq - x) / x).abs() <= 1e-12, "K {k}, q {q}: x {xq} vs {x}");
+                assert!(((fq - f) / f).abs() <= 1e-9, "K {k}, q {q}: f {fq} vs {f}");
+            }
+        }
     }
 }

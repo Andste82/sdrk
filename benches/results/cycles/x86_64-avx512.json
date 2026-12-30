@@ -4262,6 +4262,44 @@
             "ours": 135.99
           }
         },
+        "emission_detect_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9259108017703598,
+              "cycles_per_sample": 98.40951524197574,
+              "efficiency": 0.6214451596032025
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9259108017703598,
+              "cycles_per_sample": 98.40951524197574,
+              "efficiency": 0.6214451596032025
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9259108017703598,
+              "cycles_per_sample": 97.3778981200813,
+              "efficiency": 0.6515851868899062
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9259108017703598,
+              "cycles_per_sample": 97.3778981200813,
+              "efficiency": 0.6515851868899062
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "equalize": {
           "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter)",
           "comparison_kind": "library",
@@ -8288,6 +8326,44 @@
           "snr_db": {
             "comparison": 999.0,
             "ours": 999.0
+          }
+        },
+        "noise_floor_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9906565806504868,
+              "cycles_per_sample": 27.757938201990456,
+              "efficiency": 0.9204821312745808
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9906565806504868,
+              "cycles_per_sample": 27.757938201990456,
+              "efficiency": 0.9204821312745808
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9906565806504868,
+              "cycles_per_sample": 28.127582055694177,
+              "efficiency": 0.957096382150481
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9906565806504868,
+              "cycles_per_sample": 28.127582055694177,
+              "efficiency": 0.957096382150481
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 25.57,
+            "ours": 25.57
           }
         },
         "ofdm_demod_block": {

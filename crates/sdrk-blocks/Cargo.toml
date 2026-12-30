@@ -29,7 +29,7 @@ heapless.workspace = true
 
 [dev-dependencies]
 num-complex.workspace = true
-serde_json = "1"
+serde_json = "1.0.154"
 sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
 # Run-time CPU detection in the SIMD backend for the tests, as for every other crate that
 # depends on the blocks with `std`.

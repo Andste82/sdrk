@@ -513,7 +513,9 @@ impl<S: Storage> EmissionDetectBlock<S> {
             write!(j, "{{\"count\":{},\"detected\":{},", s.count, s.detected)?;
             db(j, "level_db", f64::from(s.level_db))?;
             write!(j, ",\"bins\":{},", self.geo.n)?;
-            hz(j, "rate_hz", self.rate_hz, d)?;
+            // The rate is an integer unless it is a fraction of a hertz.
+            let rd = if self.rate_hz.fract() == 0.0 { 0 } else { d };
+            hz(j, "rate_hz", self.rate_hz, rd)?;
             return write!(
                 j,
                 ",\"averaged\":{},\"no_value_bins\":{}}}",

@@ -1,9 +1,8 @@
 # `emission_detect`
 
-The floor `n[k]` is the estimator of `noise_floor.md`, run inside the block with the same parameters; it equals the frame of a `noise_floor` with the same parameters bit for bit.
-
 ## Contract
 
+- **Floor.** `n[k]` is the estimator of `noise_floor.md`, run inside the block with the same parameters; it equals the frame of a `noise_floor` with the same parameters bit for bit.
 - **Input and rate.** As `noise_floor`; the rate of the frames is 1 Hz to 2^32 Hz (a build error outside). `f(b) = (b - floor(N / 2)) fs / N` Hz relative to the centre of the capture, exact for frames of `spectrum`, off by less than half an output bin for frames of `spectrum_reduce`.
 - **Detection.** `d[k]` where `x[k]` and `n[k]` are finite and `x[k] - n[k] >= threshold_db` (in `f32`). The maximal runs of detected bins are joined over gaps of at most `merge_bins` undetected bins, the gap included; a joined run `[a, b]` of at least `min_bins` bins is an emission. `detected` (`J`) counts them.
 - **Shares.** The bins between two neighbouring emissions are split in the middle: `lo_1 = 0`, `lo_i = floor((b_(i-1) + a_i) / 2) + 1`, `hi_i = floor((b_i + a_(i+1)) / 2)`, `hi_J = N - 1`. Every search of an emission stays in its share.
@@ -18,7 +17,7 @@ The floor `n[k]` is the estimator of `noise_floor.md`, run inside the block with
 - **Rank and limit.** By `P`, largest first, the lower `a` first at equal `P`; the block keeps the best `max_emissions` while it scans (a sorted list of that length, one run of lookahead for the shares).
 - **Level.** `level_db`: the order statistic of rank `floor(level_quantile (M - 1))` of the `M` finite `n[k]`.
 - **Records.** One JSON text packet per record, at most 256 bytes, `index` the `first_sample` of the frame, no flags; the keys in this order, no spaces. Hz to `max(0, ceil(log10(100 N / fs)))` decimals (fixed per block: at most 0.01 bin), dB to one decimal clamped to `[-999.9, 999.9]`, `-0` as `0`, integers as integers, an invalid figure `null`.
-  - summary, first in every frame: `count` (`min(J, max_emissions)`), `detected` (`J`), `level_db` (`null` without a floor), `bins` (`N`), `rate_hz` (`fs`), `averaged` (`K`), `no_value_bins` (the non-finite values of the frame);
+  - summary, first in every frame: `count` (`min(J, max_emissions)`), `detected` (`J`), `level_db` (`null` without a floor), `bins` (`N`), `rate_hz` (`fs`, an integer unless it has a fraction of a hertz), `averaged` (`K`), `no_value_bins` (the non-finite values of the frame);
   - emission, one per reported emission by rank: `rank`, `center_hz`, `peak_hz`, `centroid_hz`, `peak_db`, `floor_db`, `snr_db`, `bw3_hz`, `bw6_hz`, `bw10_hz`, `bw20_hz`, `bw99_hz`, `ripple_db`.
   - The longest emission record is 256 bytes (rank 64, the frequencies of `fs = 2^32` Hz, every dB value at -999.9), the longest summary 125 bytes. The centre in bins is `N / 2 + center_hz N / fs`.
 - **Output room.** The figures of a frame stay in the storage until all its packets are written; the frame is taken (`consumed: 1`) with the call that writes the last of them, so any packet buffer works and the records do not depend on its size. Timing: ratio 1, `Packets { max_per_input: 1 + max_emissions }`, delay 0. In a flow the packet stream has the nominal rate `fs (1 + max_emissions) / fft_size`.
@@ -30,12 +29,12 @@ The floor `n[k]` is the estimator of `noise_floor.md`, run inside the block with
 
 - **B-emission_detect-1 The floor inside the block.** Reading the floor from a second frame input needs two aligned frame inputs, which the pipeline does not have; one module and the same parameters give the floor of `noise_floor` bit for bit.
 - **B-emission_detect-2 Shares and the extent.** Splitting the gap between two emissions in the middle keeps every search to its own emission; the extent ends where a bin holds less than the floor, so the power sums take only the bins of the emission.
-- **B-emission_detect-3 Validity by the distance to the floor.** A level at least 10 dB above the floor moves by at most 0.4 dB with the noise, so the widths drop out from the widest down as the SNR falls (`bwL` needs a peak about `L + 10` dB above the floor); the 99 % width needs 20 dB and an extent that ended at the floor, where a floor error of 0.5 dB moves each 0.5 % tail by less than 0.1 %.
+- **B-emission_detect-3 Validity by the distance to the floor.** Where a level lies well above the floor, the noise barely moves its crossing, so the widths drop out from the widest down as the SNR falls; the 99 % width needs a high SNR and an extent that ended at the floor, where an error of the floor barely moves its tails.
 - **B-emission_detect-4 Ranked by power.** `P` is the power of the emission: a wide emission of low density can carry more than a narrow one with a higher peak.
 - **B-emission_detect-5 The record budget.** No validity flags (an invalid figure is `null`) and no centre in bins, so the longest record fits its 256 bytes; frequencies to 0.01 bin, dB to 0.1.
-- **B-emission_detect-6 `min_bins` 3 by default.** The bins of a Hann spectrum of noise are correlated (the power of neighbouring bins by 4/9), so a noise peak above the threshold often spans two bins; three keep the false alarms on white noise at one window per frame below one in 1000 frames.
-- **B-emission_detect-7 The rate from 1 Hz.** Below it a frequency to 0.01 bin needs more decimals than the record budget holds.
+- **B-emission_detect-6 `min_bins` 3 by default.** The neighbouring bins of a Hann spectrum of noise are correlated, so a noise peak above the threshold often spans two bins; a third bin removes those (see Forms tried).
+- **B-emission_detect-7 The rate from 1 Hz.** Below it a frequency to a hundredth of a bin needs more decimals than the record budget holds.
 
 ## Forms tried
 
-- **`min_bins` 2.** On white noise at one window per frame, `threshold_db` 10, 1000 frames of 1024 bins: 9 emissions of two bins, each 10 to 11 dB above the floor (the adjacent-bin correlation of the Hann window), against at most one with 3.
+- **`min_bins` 2.** On white noise at one window per frame, `threshold_db` 10, 1000 frames of 1024 bins (seed 16), the floor 0.12 dB below the noise level on average: 9 emissions of two bins with SNRs of 3.7 to 8.3 dB, against none with 3; the power of neighbouring Hann bins of noise is correlated by 4/9. A carrier centred on a bin, whose side bins lie 6 dB below it, is reported with 3 only from about 16 dB above the floor. Host test, no level or core model.

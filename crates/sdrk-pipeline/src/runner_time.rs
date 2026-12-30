@@ -29,12 +29,12 @@ pub(crate) fn map_along(nodes: &[NodeRt], streams: &[Stream], path: &[usize], id
         let Some(n) = nodes.get(*k) else {
             continue;
         };
-        if n.packets_in {
-            // Packet indices stay in the domain of the upstream node.
+        if n.packets_in || n.frames_out() {
+            // Packet indices stay in the domain of the upstream node; a frame node maps every
+            // index to itself.
             continue;
         }
         let Dst::Stream(d) = n.dst else {
-            // A frame node maps every index to itself.
             continue;
         };
         let (Some(src), Some(dst)) = (streams.get(n.src), streams.get(d)) else {
@@ -109,7 +109,7 @@ pub(crate) fn anchor_along(
     let mut time = i128::from(anchor.unix_ns);
     for k in path {
         let node = nodes.get(*k)?;
-        if node.packets_in {
+        if node.packets_in || node.frames_out() {
             continue;
         }
         let Dst::Stream(dst_stream) = node.dst else {
@@ -364,6 +364,17 @@ impl Pipeline {
     pub(crate) fn node_in_idx(&self, ni: usize) -> Result<u64> {
         let n = at(&self.nodes, ni)?;
         let s = at(&self.streams, n.src)?;
+        if n.frames_in() {
+            // The first sample of the next frame to take, else one past that of the last one.
+            let pos = *at(&s.readers, n.slot)?;
+            return Ok(if pos < s.end {
+                s.buf
+                    .frame_meta(pos)
+                    .map_or(n.next_frame, |m| m.first_sample)
+            } else {
+                n.next_frame
+            });
+        }
         Ok(n.n0_in.saturating_add(samples_of(n.consumed, s.elems)))
     }
 
@@ -744,6 +755,10 @@ impl Pipeline {
                 at_mut(&mut self.nodes, ni)?.pending.remove(0);
                 self.apply_param(ni, first.param, first.value, false)?;
                 continue;
+            }
+            if self.nodes.get(ni).is_some_and(NodeRt::frames_in) {
+                // Frames are not split: the change waits for the first frame at or after it.
+                return Ok(avail);
             }
             let elems = at(&self.streams, at(&self.nodes, ni)?.src)?.elems;
             let until = usize::try_from(elems_of(first.at - cur, elems)).unwrap_or(usize::MAX);

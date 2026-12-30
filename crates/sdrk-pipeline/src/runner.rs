@@ -207,6 +207,12 @@ pub(crate) enum Buffer {
         tags: Vec<u32>,
         width: usize,
     },
+    /// Whole frames of `len` values, one meta per frame; positions are in frames.
+    Frames {
+        data: Vec<f32>,
+        metas: Vec<FrameMeta>,
+        len: usize,
+    },
 }
 
 /// The values of the steps `r` of a lane buffer of `width` lanes.
@@ -262,7 +268,52 @@ impl Buffer {
         })
     }
 
-    /// Number of elements (time steps of a lane buffer).
+    /// A frame buffer of `frames` frames of `len` values.
+    pub(crate) fn frames(len: usize, frames: usize) -> Result<Self, sdrk_blocks::Error> {
+        let values = frames.checked_mul(len).ok_or(sdrk_blocks::Error::Storage {
+            needed: usize::MAX,
+            available: 0,
+        })?;
+        let mut metas = Vec::new();
+        metas
+            .try_reserve_exact(frames)
+            .map_err(|_| sdrk_blocks::Error::Storage {
+                needed: frames,
+                available: 0,
+            })?;
+        metas.resize(frames, sdrk_blocks::FrameIn::none().meta);
+        Ok(Self::Frames {
+            data: crate::storage::alloc_vec(values)?,
+            metas,
+            len,
+        })
+    }
+
+    /// Stores the meta of the frame at position `pos` of a frame buffer.
+    fn set_frame_meta(&mut self, pos: usize, meta: FrameMeta) -> bool {
+        match self {
+            Self::Frames { metas, .. } => metas.get_mut(pos).map(|m| *m = meta).is_some(),
+            _ => false,
+        }
+    }
+
+    /// The meta of the frame at position `pos` of a frame buffer.
+    pub(crate) fn frame_meta(&self, pos: usize) -> Option<FrameMeta> {
+        match self {
+            Self::Frames { metas, .. } => metas.get(pos).copied(),
+            _ => None,
+        }
+    }
+
+    /// The values of the frame at position `pos` of a frame buffer.
+    fn frame_values(&self, pos: usize) -> Option<&[f32]> {
+        match self {
+            Self::Frames { data, len, .. } => data.get(lane_values(pos..pos + 1, *len)?),
+            _ => None,
+        }
+    }
+
+    /// Number of elements (time steps of a lane buffer, frames of a frame buffer).
     pub(crate) fn len(&self) -> usize {
         match self {
             Self::Raw(v) => v.len(),
@@ -272,6 +323,7 @@ impl Buffer {
             Self::Q15(v) => v.len(),
             Self::Packets(v) => v.len(),
             Self::Lanes { tags, .. } => tags.len(),
+            Self::Frames { metas, .. } => metas.len(),
         }
     }
 
@@ -287,6 +339,11 @@ impl Buffer {
                 data: data.get(lane_values(r.clone(), *width)?)?,
                 tags: tags.get(r)?,
                 width: *width,
+            },
+            Self::Frames { data, metas, len } => NodeInput::Frames {
+                values: data.get(lane_values(r.clone(), *len)?)?,
+                metas: metas.get(r)?,
+                len: *len,
             },
         })
     }
@@ -307,8 +364,8 @@ impl Buffer {
             Self::CQ15(v) => NodeElem::CQ15(v.get(r)?),
             Self::F32(v) => NodeElem::F32(v.get(r)?),
             Self::Q15(v) => NodeElem::Q15(v.get(r)?),
-            // Packets and lanes are never one stream of a lockstep pair.
-            Self::Packets(_) | Self::Lanes { .. } => return None,
+            // Packets, lanes and frames are never one stream of a lockstep pair.
+            Self::Packets(_) | Self::Lanes { .. } | Self::Frames { .. } => return None,
         })
     }
 
@@ -325,6 +382,10 @@ impl Buffer {
                 tags: tags.get_mut(r)?,
                 width: *width,
             },
+            // The room for the frames of `r`; a frame node writes the first one.
+            Self::Frames { data, len, .. } => {
+                NodeOutput::Frame(data.get_mut(lane_values(r, *len)?)?)
+            }
         })
     }
 
@@ -349,6 +410,14 @@ impl Buffer {
                 {
                     within(data, values, at);
                     within(tags, r, dst);
+                }
+            }
+            Self::Frames { data, metas, len } => {
+                if let (Some(values), Some(at)) =
+                    (lane_values(r.clone(), *len), dst.checked_mul(*len))
+                {
+                    within(data, values, at);
+                    within(metas, r, dst);
                 }
             }
         }
@@ -416,8 +485,9 @@ impl Buffer {
             Self::CQ15(v) => bytes_of(v, from, n),
             Self::F32(v) => bytes_of(v, from, n),
             Self::Q15(v) => bytes_of(v, from, n),
-            // Packets are not plain bytes (see `copy_packets_to`); no output reads lanes.
-            Self::Packets(_) | Self::Lanes { .. } => None,
+            // Packets are not plain bytes (see `copy_packets_to`); no output reads lanes; a frame
+            // output reads its frames one by one (`Pipeline::drain_frames`).
+            Self::Packets(_) | Self::Lanes { .. } | Self::Frames { .. } => None,
         };
         let dst: &mut [u8] = bytemuck::cast_slice_mut(out);
         match (bytes, dst.get_mut(..n.saturating_mul(size))) {
@@ -659,6 +729,9 @@ pub(crate) struct FrameQueue {
     pub(crate) scratch: Vec<f32>,
     pub(crate) head: usize,
     pub(crate) count: usize,
+    /// The frame stream the output reads and its reader slot there; `None` when the frame node
+    /// writes into the queue itself.
+    pub(crate) src: Option<(usize, usize)>,
 }
 
 impl FrameQueue {
@@ -685,6 +758,72 @@ impl FrameQueue {
         }
         self.count += 1;
         lost
+    }
+}
+
+/// Moves the frames that the frame stream of the queue `fq` holds for it into the queue,
+/// applying the drop policy and counting the frames lost in `dropped`; returns whether
+/// anything moved. Nothing moves for a queue that its frame node writes itself.
+#[inline(never)]
+fn drain_frames(
+    fq: &mut FrameQueue,
+    streams: &mut [Stream],
+    policy: DropPolicy,
+    dropped: &mut u64,
+) -> Result<bool> {
+    let Some((sid, slot)) = fq.src else {
+        return Ok(false);
+    };
+    let s = at_mut(streams, sid)?;
+    let mut pos = *at(&s.readers, slot)?;
+    let start = pos;
+    let mut lost = 0;
+    while pos < s.end {
+        if policy == DropPolicy::Error && fq.count == fq.cap {
+            break;
+        }
+        let values = s
+            .buf
+            .frame_values(pos)
+            .ok_or_else(|| internal("frame stream"))?;
+        let meta = s
+            .buf
+            .frame_meta(pos)
+            .ok_or_else(|| internal("frame stream"))?;
+        if fq.scratch.len() != values.len() {
+            return Err(internal("frame length"));
+        }
+        fq.scratch.copy_from_slice(values);
+        lost += fq.push(meta, policy);
+        pos += 1;
+    }
+    *at_mut(&mut s.readers, slot)? = pos;
+    *dropped += lost;
+    Ok(pos > start)
+}
+
+/// The frames of a node.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FrameIo {
+    /// Samples, lanes or packets in and out.
+    None,
+    /// Samples in, frames out (into a frame stream or the queue of an output): the output has
+    /// no sample index, so every index maps to itself through the node.
+    Out,
+    /// Frames in and out: one frame per call, and the meta of a frame already carries the
+    /// index in the domain of the node that made it.
+    InOut,
+}
+
+impl NodeRt {
+    /// Whether the node reads a frame stream.
+    pub(crate) fn frames_in(&self) -> bool {
+        self.frames == FrameIo::InOut
+    }
+
+    /// Whether the node writes frames.
+    pub(crate) fn frames_out(&self) -> bool {
+        self.frames != FrameIo::None
     }
 }
 
@@ -790,6 +929,11 @@ pub(crate) struct NodeRt {
     /// carry the index of the packet it read, which is already in the index domain of the
     /// upstream node, so `n0_in` is not added to it and the index maps to itself.
     pub(crate) packets_in: bool,
+    /// Whether the node writes frames, and whether it reads them too.
+    pub(crate) frames: FrameIo,
+    /// For a node that reads frames: one past the first sample of the last frame it took, the
+    /// index of its input for timed parameter changes.
+    pub(crate) next_frame: u64,
     pub(crate) dst: Dst,
     /// The packet stream of the second output (`tags` of `subcarrier_demap`).
     pub(crate) packets: Option<usize>,
@@ -1222,7 +1366,7 @@ fn step_frames(
         return Ok(None);
     }
     let mut meta: Option<FrameMeta> = None;
-    let origin = at(streams, n.src)?.origin_idx;
+    let origin = frame_origin(n, streams)?;
     let p = if let Some((data, off)) = direct {
         let input = data
             .view(off, avail)
@@ -1254,7 +1398,104 @@ fn step_frames(
             first_sample: m.first_sample.saturating_add(origin),
             ..m
         };
+        if n.frames_in() {
+            n.next_frame = m.first_sample.saturating_add(1);
+        }
         out.dropped += fq.push(m, policy);
+    }
+    Ok(Some((
+        Progress {
+            consumed: p.consumed,
+            produced: frames,
+        },
+        frames,
+    )))
+}
+
+/// What a frame node adds to the `first_sample` of its frames: the index origin of its sample
+/// input; 0 for a node that reads frames, whose metas carry the index already.
+fn frame_origin(n: &NodeRt, streams: &[Stream]) -> Result<u64> {
+    if n.frames_in() {
+        Ok(0)
+    } else {
+        Ok(at(streams, n.src)?.origin_idx)
+    }
+}
+
+/// Runs a frame node that writes the frame stream `d` once. `None` if the stream has no room
+/// for a frame.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+)]
+fn step_to_frames(
+    n: &mut NodeRt,
+    streams: &mut [Stream],
+    d: usize,
+    avail: usize,
+    direct: Option<(&InputData<'_>, usize)>,
+) -> Result<Option<(Progress, usize)>> {
+    {
+        let ds = at_mut(streams, d)?;
+        if ds.end >= ds.cap() {
+            ds.compact();
+        }
+        if ds.end >= ds.cap() {
+            return Ok(None);
+        }
+    }
+    let origin = frame_origin(n, streams)?;
+    let mut meta: Option<FrameMeta> = None;
+    let (ds, p) = if let Some((data, off)) = direct {
+        let ds = at_mut(streams, d)?;
+        let input = data
+            .view(off, avail)
+            .ok_or_else(|| internal("input view"))?;
+        let out = ds
+            .buf
+            .view_mut(ds.end..ds.end + 1)
+            .ok_or_else(|| internal("output view"))?;
+        let p = n
+            .node
+            .process(input, out, &mut meta)
+            .map_err(|e| block_error(&n.name, e))?;
+        (ds, p)
+    } else {
+        let (ss, ds) = pair_mut(streams, n.src, d)?;
+        let pos = *at(&ss.readers, n.slot)?;
+        let input = ss
+            .buf
+            .view(pos..pos + avail)
+            .ok_or_else(|| internal("input view"))?;
+        let out = ds
+            .buf
+            .view_mut(ds.end..ds.end + 1)
+            .ok_or_else(|| internal("output view"))?;
+        let p = n
+            .node
+            .process(input, out, &mut meta)
+            .map_err(|e| block_error(&n.name, e))?;
+        *at_mut(&mut ss.readers, n.slot)? += p.consumed.min(avail);
+        (ds, p)
+    };
+    if p.consumed > avail {
+        return Err(internal("block reported impossible progress"));
+    }
+    n.consumed += p.consumed as u64;
+    let frames = usize::from(meta.is_some());
+    if let Some(m) = meta {
+        let m = FrameMeta {
+            first_sample: m.first_sample.saturating_add(origin),
+            ..m
+        };
+        if n.frames_in() {
+            n.next_frame = m.first_sample.saturating_add(1);
+        }
+        if !ds.buf.set_frame_meta(ds.end, m) {
+            return Err(internal("frame stream"));
+        }
+        ds.end += 1;
+        ds.total_el += 1;
     }
     Ok(Some((
         Progress {
@@ -1436,6 +1677,12 @@ impl Pipeline {
         if avail == 0 {
             return Ok(None);
         }
+        // A node that reads frames takes one frame per call.
+        let avail = if self.nodes.get(ni).is_some_and(NodeRt::frames_in) {
+            1
+        } else {
+            avail
+        };
         // Timed parameter changes split the call at the exact sample.
         let avail = self.apply_pending(ni, avail)?;
         let Self {
@@ -1453,6 +1700,7 @@ impl Pipeline {
             Dst::Stream(d) if n.packets.is_some() => {
                 step_with_packets(n, streams, d, avail, direct)?
             }
+            Dst::Stream(d) if n.frames_out() => step_to_frames(n, streams, d, avail, direct)?,
             Dst::Stream(d) => step_stream(n, streams, d, avail, direct)?,
             Dst::Frames(oi) => step_frames(n, streams, at_mut(outputs, oi)?, avail, direct)?,
         };
@@ -1517,11 +1765,11 @@ impl Pipeline {
         } = self;
         let out = at_mut(outputs, oi)?;
         let policy = out.policy;
-        let OutKind::Stream {
-            src, slot, queue, ..
-        } = &mut out.kind
-        else {
-            return Ok(false);
+        let (src, slot, queue) = match &mut out.kind {
+            OutKind::Stream {
+                src, slot, queue, ..
+            } => (src, slot, queue),
+            OutKind::Frames(fq) => return drain_frames(fq, streams, policy, &mut out.dropped),
         };
         let s = at_mut(streams, *src)?;
         let pos = *at(&s.readers, *slot)?;
@@ -1871,6 +2119,7 @@ impl Pipeline {
             n.consumed = 0;
             n.n0_in = 0;
             n.n0_out = 0;
+            n.next_frame = 0;
             n.pending.clear();
         }
         for s in &mut self.streams {

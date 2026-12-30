@@ -1,8 +1,8 @@
 //! Type-erased nodes: object-safe wrappers around the generic blocks.
 
 use sdrk_blocks::{
-    Block, BlockDescription, BlockTiming, Clocked, Error as BlockError, Frame, FrameMeta, FrameOut,
-    Lanes, LanesMut, LanesRef, Packet, Packets, ParamValue, Ports, StreamElem, Two,
+    Block, BlockDescription, BlockTiming, Clocked, Error as BlockError, Frame, FrameIn, FrameMeta,
+    FrameOut, Lanes, LanesMut, LanesRef, Packet, Packets, ParamValue, Ports, StreamElem, Two,
 };
 use sdrk_kernels::{C32, CQ15, Delay, Progress, Q15};
 
@@ -66,6 +66,16 @@ pub enum NodeInput<'a> {
         tags: &'a [u32],
         /// Number of lanes.
         width: usize,
+    },
+    /// Frames of `len` `f32` values one after the other, with one meta per frame. A frame node
+    /// takes the first frame (none when `metas` is empty).
+    Frames {
+        /// The values, `len` per frame.
+        values: &'a [f32],
+        /// The metadata, one per frame.
+        metas: &'a [FrameMeta],
+        /// Number of values of a frame.
+        len: usize,
     },
 }
 
@@ -194,7 +204,8 @@ fn mismatch() -> BlockError {
 
 /// Object-safe wrapper around a `Block` with stream or frame ports.
 ///
-/// Implemented by [`StreamNode`] and [`FrameNode`]; a custom block can be wrapped the same way.
+/// Implemented by [`StreamNode`], [`FrameNode`], [`FrameInNode`] and the other wrappers; a custom
+/// block can be wrapped the same way.
 pub trait Node: Send {
     /// Stream nodes return produced samples in `Progress`; frame nodes return `produced = 1`
     /// and fill `meta` when a frame completed.
@@ -471,6 +482,99 @@ where
         *meta = None;
         self.block.process(
             input,
+            FrameOut {
+                values: frame,
+                meta,
+            },
+        )
+    }
+
+    fn reset(&mut self) {
+        self.block.reset();
+    }
+
+    fn set_param(&mut self, name: &str, value: ParamValue) -> Result<(), BlockError> {
+        self.block.set_param(name, value)
+    }
+
+    fn param(&self, name: &str) -> Result<ParamValue, BlockError> {
+        self.block.param(name)
+    }
+
+    fn timing(&self) -> Option<BlockTiming> {
+        None
+    }
+
+    fn min_input(&self) -> usize {
+        1
+    }
+
+    fn description(&self) -> &'static BlockDescription {
+        self.block.description()
+    }
+
+    fn map_index(&self, rel_in: u64) -> u64 {
+        rel_in
+    }
+}
+
+/// A [`Node`] around a [`Block`] with a frame input and a frame output (`In = Frame`,
+/// `Out = Frame`): the node of `spectrum_reduce`, `spectrum_hold` and `spectrum_smooth`. It
+/// takes the first frame of [`NodeInput::Frames`] per call.
+///
+/// ```
+/// use sdrk_kernels::Rate;
+/// use sdrk_blocks::{FrameMeta, SpectrumReduceBlock, SpectrumReduceConfig};
+/// use sdrk_pipeline::{FrameInNode, Node, NodeInput, NodeOutput, VecStorage};
+/// let cfg = SpectrumReduceConfig { fft_size: 4, bins: 2 };
+/// let block = SpectrumReduceBlock::new(&cfg, Rate::hz(1000)?, &mut VecStorage)?;
+/// let mut node = FrameInNode::new(block);
+/// let values = [-90.0f32, -10.0, -70.0, -30.0];
+/// let metas = [FrameMeta { first_sample: 64, averaged: 1, exponent: 0 }];
+/// let mut frame = [0.0f32; 2];
+/// let mut meta = None;
+/// let input = NodeInput::Frames { values: &values, metas: &metas, len: 4 };
+/// let p = node.process(input, NodeOutput::Frame(&mut frame), &mut meta)?;
+/// assert_eq!((p.consumed, p.produced), (1, 1));
+/// assert_eq!(frame, [-10.0, -30.0]);
+/// assert_eq!(meta, Some(metas[0]));
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[derive(Debug)]
+pub struct FrameInNode<B: Block<In = Frame, Out = Frame>> {
+    block: B,
+}
+
+impl<B: Block<In = Frame, Out = Frame>> FrameInNode<B> {
+    /// Wraps a block with a frame input and a frame output.
+    pub fn new(block: B) -> Self {
+        Self { block }
+    }
+}
+
+impl<B: Block<In = Frame, Out = Frame>> Node for FrameInNode<B> {
+    fn process(
+        &mut self,
+        input: NodeInput<'_>,
+        output: NodeOutput<'_>,
+        meta: &mut Option<FrameMeta>,
+    ) -> Result<Progress, BlockError> {
+        let NodeInput::Frames { values, metas, len } = input else {
+            return Err(mismatch());
+        };
+        let NodeOutput::Frame(frame) = output else {
+            return Err(mismatch());
+        };
+        let frame_in = match metas.first() {
+            Some(m) => FrameIn {
+                values: values.get(..len).ok_or_else(mismatch)?,
+                meta: *m,
+            },
+            None => FrameIn::none(),
+        };
+        *meta = None;
+        self.block.process(
+            frame_in,
             FrameOut {
                 values: frame,
                 meta,

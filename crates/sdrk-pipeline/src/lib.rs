@@ -52,8 +52,8 @@ pub use model::{
     OutputType, PipelineSpec, PortName, Precision, RateHz, Settings, UnderrunPolicy, is_valid_name,
 };
 pub use node::{
-    ClockedNode, FrameNode, LanesNode, Node, NodeElem, NodeInput, NodeOutput, NodePort, NodeSlice,
-    PacketInNode, PacketOutNode, PairNode, StreamNode, StreamPacketsNode,
+    ClockedNode, FrameInNode, FrameNode, LanesNode, Node, NodeElem, NodeInput, NodeOutput,
+    NodePort, NodeSlice, PacketInNode, PacketOutNode, PairNode, StreamNode, StreamPacketsNode,
 };
 pub use pull::{PullError, PullSource};
 pub use registry::{BlockFactory, BuildOptions, Checked, Limits, PortInfo, PortKind, Registry};

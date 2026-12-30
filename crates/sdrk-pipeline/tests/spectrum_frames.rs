@@ -168,6 +168,27 @@ fn by_hand(input: &[C32], bins: usize) -> (Frames, Frames) {
     (raw, held)
 }
 
+/// One call of a frame block on `x`; the output frame, whose meta must be `meta`.
+fn once<B: Block<In = sdrk_blocks::Frame, Out = sdrk_blocks::Frame>>(
+    block: &mut B,
+    x: &[f32],
+    meta: FrameMeta,
+) -> Vec<f32> {
+    let mut out = vec![0.0f32; block.frame_len()];
+    let mut m = None;
+    block
+        .process(
+            FrameIn { values: x, meta },
+            FrameOut {
+                values: &mut out,
+                meta: &mut m,
+            },
+        )
+        .unwrap();
+    assert_eq!(m, Some(meta));
+    out
+}
+
 fn same_frames(got: &[(Vec<f32>, FrameMeta)], want: &[(Vec<f32>, FrameMeta)], what: &str) {
     assert_eq!(got.len(), want.len(), "{what}: frame count");
     for (k, (a, b)) in got.iter().zip(want).enumerate() {
@@ -364,25 +385,6 @@ fn the_frames_of_one_node_feed_several_nodes_and_an_output() {
             .map(|(v, m)| (b(v, *m), *m))
             .collect::<Vec<_>>()
     };
-    fn once<B: Block<In = sdrk_blocks::Frame, Out = sdrk_blocks::Frame>>(
-        block: &mut B,
-        x: &[f32],
-        meta: FrameMeta,
-    ) -> Vec<f32> {
-        let mut out = vec![0.0f32; block.frame_len()];
-        let mut m = None;
-        block
-            .process(
-                FrameIn { values: x, meta },
-                FrameOut {
-                    values: &mut out,
-                    meta: &mut m,
-                },
-            )
-            .unwrap();
-        assert_eq!(m, Some(meta));
-        out
-    }
     let small_want = run(&mut |x, m| once(&mut reduce, x, m), &raw);
     let held_want = run(&mut |x, m| once(&mut hold, x, m), &small_want);
     let smoothed_want = run(&mut |x, m| once(&mut smooth, x, m), &raw);
@@ -407,16 +409,52 @@ fn frames_of_one_bin_and_q15_samples() {
             { "from": "fft", "to": "reduce" },
             { "from": "reduce", "to": "hold" },
             { "from": "hold", "to": "smooth" },
-            { "from": "smooth", "to": "out" }
+            { "from": "smooth", "to": "out" },
+            { "from": "fft", "to": "raw" }
         ],
-        "outputs": { "out": { "type": "frames", "queue": 64 } }
+        "outputs": {
+            "out": { "type": "frames", "queue": 64 },
+            "raw": { "type": "frames", "queue": 64 }
+        }
     });
     let mut p = build(&doc);
     let input: Vec<CQ15> = noise_and_tone(16 * 20, 4654);
     p.push("iq", InputData::CQ15(&input)).unwrap();
     let frames = drain(&mut p, "out", 1);
+    let raw = drain(&mut p, "raw", 16);
     assert_eq!(frames.len(), 20);
     assert!(frames.iter().all(|(v, _)| v[0].is_finite()));
+    // The blocks wired by hand on the frames of `spectrum`.
+    let rate = Rate::hz(48_000).unwrap();
+    let mut reduce = SpectrumReduceBlock::new(
+        &SpectrumReduceConfig {
+            fft_size: 16,
+            bins: 1,
+        },
+        rate,
+        &mut VecStorage,
+    )
+    .unwrap();
+    let mut hold =
+        SpectrumHoldBlock::new(&SpectrumHoldConfig { fft_size: 1 }, rate, &mut VecStorage).unwrap();
+    let mut smooth = SpectrumSmoothBlock::new(
+        &SpectrumSmoothConfig {
+            fft_size: 1,
+            ..SpectrumSmoothConfig::default()
+        },
+        rate,
+        &mut VecStorage,
+    )
+    .unwrap();
+    let want: Frames = raw
+        .iter()
+        .map(|(x, m)| {
+            let r = once(&mut reduce, x, *m);
+            let h = once(&mut hold, &r, *m);
+            (once(&mut smooth, &h, *m), *m)
+        })
+        .collect();
+    same_frames(&frames, &want, "one bin");
     // The meta of the spectrum frame travels through every node.
     for (k, (_, m)) in frames.iter().enumerate() {
         assert_eq!(m.first_sample, 16 * k as u64);
@@ -476,4 +514,168 @@ fn a_gap_resets_the_hold() {
     let alone = drain(&mut fresh, "held", 256);
     assert_eq!(bits(&after[0].0), bits(&alone[0].0));
     assert!(after[0].0[128] < before[0].0[128] - 40.0);
+}
+
+#[test]
+fn two_frame_outputs_of_one_node_both_get_every_frame() {
+    let doc = json!({
+        "sdrk": 1, "name": "two", "settings": { "precision": "f32", "max_chunk": 1024 },
+        "inputs": { "iq": { "type": "c32", "rate_hz": 48000 } },
+        "nodes": { "fft": { "kind": "spectrum", "params": { "fft_size": 16 } } },
+        "edges": [
+            { "from": "iq", "to": "fft" },
+            { "from": "fft", "to": "one" },
+            { "from": "fft", "to": "two" }
+        ],
+        "outputs": {
+            "one": { "type": "frames", "queue": 64 },
+            "two": { "type": "frames", "queue": 64 }
+        }
+    });
+    let mut p = build(&doc);
+    let input: Vec<C32> = noise_and_tone(16 * 30, 4656);
+    p.push("iq", InputData::C32(&input)).unwrap();
+    let one = drain(&mut p, "one", 16);
+    let two = drain(&mut p, "two", 16);
+    assert_eq!(one.len(), 30);
+    same_frames(&two, &one, "two outputs");
+}
+
+/// `fft` (16 points) -> `smooth` -> `out` and `fft` -> `raw` with `queue` 2 and `drop`.
+fn small_queue(drop: &str) -> Value {
+    json!({
+        "sdrk": 1, "name": "q", "settings": { "precision": "f32", "max_chunk": 1024 },
+        "inputs": { "iq": { "type": "c32", "rate_hz": 48000 } },
+        "nodes": {
+            "fft": { "kind": "spectrum", "params": { "fft_size": 16 } },
+            "smooth": { "kind": "spectrum_smooth", "params": { "fft_size": 16 } }
+        },
+        "edges": [
+            { "from": "iq", "to": "fft" },
+            { "from": "fft", "to": "smooth" },
+            { "from": "smooth", "to": "out" },
+            { "from": "fft", "to": "raw" }
+        ],
+        "outputs": {
+            "out": { "type": "frames", "queue": 64 },
+            "raw": { "type": "frames", "queue": 2, "drop": drop }
+        }
+    })
+}
+
+#[test]
+fn an_output_on_a_frame_stream_applies_its_drop_policy() {
+    let input: Vec<C32> = noise_and_tone(16 * 10, 4657);
+    let mut all = build(&small_queue("drop_oldest"));
+    all.push("iq", InputData::C32(&input[..16 * 2])).unwrap();
+    let mut first = drain(&mut all, "raw", 16);
+    for k in 2..10 {
+        all.push("iq", InputData::C32(&input[16 * k..16 * (k + 1)]))
+            .unwrap();
+        first.extend(drain(&mut all, "raw", 16));
+    }
+    assert_eq!(first.len(), 10);
+    for (drop, keep) in [("drop_oldest", 8..10), ("drop_newest", 0..2)] {
+        let mut p = build(&small_queue(drop));
+        p.push("iq", InputData::C32(&input)).unwrap();
+        let raw = drain(&mut p, "raw", 16);
+        same_frames(&raw, &first[keep], drop);
+        assert_eq!(p.dropped("raw").unwrap(), 8, "{drop}");
+        // The node beside the output got every frame.
+        assert_eq!(drain(&mut p, "out", 16).len(), 10, "{drop}");
+    }
+}
+
+#[test]
+fn a_full_output_on_a_frame_stream_holds_back_the_frames_and_the_push() {
+    let input: Vec<C32> = noise_and_tone(16 * 11, 4658);
+    let mut p = build(&small_queue("error"));
+    // The queue of `raw` takes 2 frames; the frames behind them wait in the frame stream and
+    // the input (back-pressure), and nothing is lost.
+    p.push("iq", InputData::C32(&input[..16 * 10])).unwrap();
+    assert_eq!(p.available("raw").unwrap(), 2);
+    // A full `error` output refuses the next push before it consumes anything.
+    let e = p.push("iq", InputData::C32(&input[16 * 10..])).unwrap_err();
+    assert!(
+        matches!(e, sdrk_pipeline::Error::OutputFull(ref o) if o == "raw"),
+        "{e}"
+    );
+    // Reading continues the processing: every frame arrives at both outputs.
+    let mut raw = drain(&mut p, "raw", 16);
+    p.push("iq", InputData::C32(&input[16 * 10..])).unwrap();
+    raw.extend(drain(&mut p, "raw", 16));
+    let out = drain(&mut p, "out", 16);
+    assert_eq!((raw.len(), out.len()), (11, 11));
+    assert_eq!(p.dropped("raw").unwrap(), 0);
+    for (k, (_, m)) in raw.iter().enumerate() {
+        assert_eq!(m.first_sample, 16 * k as u64);
+    }
+}
+
+#[test]
+fn a_timed_change_applies_from_the_first_frame_at_or_after_its_sample() {
+    use sdrk_pipeline::{EventKind, ParamTime};
+    let input: Vec<C32> = noise_and_tone(16 * 8, 4659);
+    for (at, from_frame) in [(40u64, 3usize), (48, 3), (49, 4), (0, 0)] {
+        let doc = json!({
+            "sdrk": 1, "name": "t", "settings": { "precision": "f32", "max_chunk": 1024 },
+            "inputs": { "iq": { "type": "c32", "rate_hz": 48000 } },
+            "nodes": {
+                "fft": { "kind": "spectrum", "params": { "fft_size": 16 } },
+                "smooth": { "kind": "spectrum_smooth", "params": { "fft_size": 16, "alpha": 0.25 } }
+            },
+            "edges": [
+                { "from": "iq", "to": "fft" },
+                { "from": "fft", "to": "smooth" },
+                { "from": "smooth", "to": "out" },
+                { "from": "fft", "to": "raw" }
+            ],
+            "outputs": {
+                "out": { "type": "frames", "queue": 64 },
+                "raw": { "type": "frames", "queue": 64 }
+            }
+        });
+        let mut p = build(&doc);
+        let time = ParamTime::InputIndex {
+            input: "iq".into(),
+            index: at,
+        };
+        p.set_param_at("smooth", "alpha", json!(0.75), time)
+            .unwrap();
+        for piece in input.chunks(5) {
+            p.push("iq", InputData::C32(piece)).unwrap();
+        }
+        let out = drain(&mut p, "out", 16);
+        let raw = drain(&mut p, "raw", 16);
+        assert_eq!(raw.len(), 8);
+        let mut block = SpectrumSmoothBlock::new(
+            &SpectrumSmoothConfig {
+                fft_size: 16,
+                alpha: 0.25,
+            },
+            Rate::hz(48_000).unwrap(),
+            &mut VecStorage,
+        )
+        .unwrap();
+        let want: Frames = raw
+            .iter()
+            .enumerate()
+            .map(|(k, (x, m))| {
+                if k == from_frame {
+                    block
+                        .set_param("alpha", sdrk_blocks::ParamValue::F64(0.75))
+                        .unwrap();
+                }
+                (once(&mut block, x, *m), *m)
+            })
+            .collect();
+        same_frames(&out, &want, &format!("change at {at}"));
+        let mut applied = Vec::new();
+        while let Some(e) = p.poll_event() {
+            if let EventKind::ParamApplied { late, .. } = e.kind {
+                applied.push(late);
+            }
+        }
+        assert_eq!(applied, [false], "change at {at}");
+    }
 }

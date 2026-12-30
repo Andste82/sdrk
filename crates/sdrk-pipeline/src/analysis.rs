@@ -2057,16 +2057,27 @@ impl<'a> Stage2<'a> {
                 }
                 (OutputType::Frames, Produced::Frames { len, node }) => {
                     let idx = self.outputs.len();
-                    // A node whose frames feed other nodes writes a frame stream, which the
-                    // output reads too; otherwise the node writes into the queue of the output.
-                    let stream = match self.nodes.get_mut(node) {
-                        Some(n) => match n.dst {
-                            PlanDst::Stream(s) if s != usize::MAX => Some(s),
-                            _ => {
-                                n.dst = PlanDst::Frames { output: idx };
-                                None
+                    // A node whose frames feed other nodes or a second output writes a frame
+                    // stream, which every output reads; otherwise the node writes into the queue
+                    // of its one output.
+                    let dst = self.nodes.get(node).map(|n| n.dst);
+                    let stream = match dst {
+                        Some(PlanDst::Stream(s)) if s != usize::MAX => Some(s),
+                        Some(PlanDst::Frames { output: first }) => {
+                            let s = self.frame_stream(node, len);
+                            if let Some(OutSource::Frames { stream, .. }) =
+                                self.outputs.get_mut(first).map(|o| &mut o.source)
+                            {
+                                *stream = s;
                             }
-                        },
+                            s
+                        }
+                        Some(_) => {
+                            if let Some(n) = self.nodes.get_mut(node) {
+                                n.dst = PlanDst::Frames { output: idx };
+                            }
+                            None
+                        }
                         None => None,
                     };
                     self.outputs.push(PlanOutput {

@@ -8,7 +8,7 @@
 //! | `spectrum_smooth_block` | the block, `fft_size` 1024, `alpha` 0.2 | none (`info`) | one input bin |
 //!
 //! A call of the blocks takes one frame; an entry makes four calls on four frames of dB values
-//! from -120 to 0, 4096 input bins, the state carried across the calls. No library has the
+//! from -60 to 0, 4096 input bins, the state carried across the calls. No library has the
 //! blocks. `spectrum_reduce_block` and `spectrum_hold_block` pick values, so their accuracy is
 //! exact (999) or wrong (0); `spectrum_smooth_block` is the SNR of four frames from a cleared
 //! state against the average in `f64`.

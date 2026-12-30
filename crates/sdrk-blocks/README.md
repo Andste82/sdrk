@@ -30,7 +30,7 @@ Every block implements `Block`.
 - `reset()` clears all history and keeps the parameters: the output after a reset equals that of a fresh block.
 - `timing()` (ratio, kind, delay) and `map_index` define the rates, delays and index domains of [architecture.md](../../docs/architecture.md#timing).
 - `reading(index)` returns the measured values of a block with their names, numbered from 0 (`offset_hz` and `offset_ppm` of `afc`); the pipeline copies them into its node statistics after every call, without allocating.
-- A frame block (`Out = Frame`) completes at most one frame per call, writes it into `FrameOut::values` (`frame_len()` values), sets `*meta` and returns `produced: 1`.
+- A frame block (`Out = Frame`) completes at most one frame per call, writes it into `FrameOut::values` (`frame_len()` values), sets `*meta` and returns `produced: 1`. A block with a frame input takes the frame of a call whole (`consumed: 1`) and passes its meta on; a call without a frame or without room consumes nothing, and a frame of another length is `LengthMismatch`.
 
 ## Port types
 
@@ -38,7 +38,7 @@ The input and the output of a block are port types (`Ports`), fixed at compile t
 
 - **A stream element** `T` (`StreamElem`, sealed: `C32`, `CQ15`, `f32`, `Q15`, `u8`) is its own port type, with `&[T]` and `&mut [T]`, so a stream block reads `fn process(&mut self, input: &[C32], output: &mut [C32])`.
 - **`Two<A, B>`**, two streams in lockstep: both input slices of a call have the same length and the block consumes the same number of samples from each; both output slices have the same length and get the same number of samples. `Progress` counts pairs. The block compares the lengths before it touches anything: unequal lengths are `LengthMismatch` and change nothing. A block never keeps a partial pair.
-- **`Frame`**, frames of `f32` values (output only, `FrameOut { values, meta }`).
+- **`Frame`**, frames of `f32` values, each with its `FrameMeta`: on an output `FrameOut { values, meta }`, on an input `FrameIn { values, meta }`. A view holds at most one frame and `Progress` counts frames. The kinds that read spectrum frames (`spectrum_reduce`, `spectrum_hold`, `spectrum_smooth`) name the length of their input frame by the parameter `fft_size`, any integer from 1 to 65 536.
 
 ### Packet ports
 
@@ -161,6 +161,9 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `fm_stereo_demod` | Demodulates a broadcast FM signal to stereo audio (left in re, right in im). | `in`: c32, cq15 | `audio`: c32, cq15 | - |
 | `resample` | Changes the sample rate by a rational factor, optionally tunable in ppm. | `in`: c32, cq15, f32, q15 | `out`: c32, cq15, f32, q15 | `rate_out_hz` |
 | `spectrum` | Computes averaged power spectra in dB relative to full scale as frames. | `in`: c32, cq15 | `frame`: frame(fft_size) | - |
+| `spectrum_reduce` | Reduces a spectrum frame to fewer bins, each the maximum of the input bins it covers. | `in`: frame(fft_size) | `out`: frame(bins) | `bins` |
+| `spectrum_hold` | Holds the maximum per bin of every spectrum frame since the last reset (max hold). | `in`: frame(fft_size) | `out`: frame(fft_size) | - |
+| `spectrum_smooth` | Smooths spectrum frames per bin over time with an exponential average, for the eye. | `in`: frame(fft_size) | `out`: frame(fft_size) | - |
 | `squelch` | Passes a complex signal only while its average power is above a threshold. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `agc` | Automatic gain control: scales a complex signal to a constant output amplitude. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `am_demod` | Demodulates an AM signal to audio: envelope, DC removal and decimation. | `in`: c32, cq15 | `audio`: f32, q15 | - |
@@ -303,6 +306,11 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `spectrum` | `kaiser_beta` | - | build | f64, 0 to 50, default 8.6 | 8.6 |
 | `spectrum` | `averaging` | - | runtime | integer, 1 to 1024, default 1 | 1; 10 for a smoother display |
 | `spectrum` | `interval_samples` | samples | runtime | integer, 1 to 1073741824, no default | default fft_size; fft_size / 2 for 50 % overlap |
+| `spectrum_reduce` | `fft_size` | - | build | integer, 1 to 65536, default 1024 | the fft_size of the spectrum (or the bins of the spectrum_reduce) in front |
+| `spectrum_reduce` | `bins` | - | build | integer, 1 to 65536, no default | 1000 for a display 1000 pixels wide |
+| `spectrum_hold` | `fft_size` | - | build | integer, 1 to 65536, default 1024 | the fft_size of the spectrum (or the bins of the spectrum_reduce) in front |
+| `spectrum_smooth` | `fft_size` | - | build | integer, 1 to 65536, default 1024 | the fft_size of the spectrum (or the bins of the spectrum_reduce) in front |
+| `spectrum_smooth` | `alpha` | ratio | runtime | f64, 0.000001 to 1, default 0.2 | 0.2; 0.05 for a calm display, 1 for no smoothing |
 | `squelch` | `threshold_db` | dB | runtime | f64, -150 to 0, default -40 | -40 for a strong local signal, -55 for weak signals |
 | `squelch` | `hysteresis_db` | dB | runtime | f64, 0 to 40, default 3 | 3 |
 | `squelch` | `tau_s` | s | build | f64, 0.000001 to 100, default 0.01 | 0.01 at 48 kHz |

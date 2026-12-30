@@ -170,6 +170,9 @@ pub use blocks::snr_estimate::{
     SnrEstimateConfig,
 };
 pub use blocks::spectrum::{SpectrumBlock, SpectrumConfig, SpectrumSample, SpectrumWindow};
+pub use blocks::spectrum_hold::{SpectrumHoldBlock, SpectrumHoldConfig};
+pub use blocks::spectrum_reduce::{SpectrumReduceBlock, SpectrumReduceConfig};
+pub use blocks::spectrum_smooth::{SpectrumSmoothBlock, SpectrumSmoothConfig};
 pub use blocks::squelch::{SquelchBlock, SquelchConfig};
 pub use blocks::ssb_demod::{SSB_DEMOD_CHUNK, SsbDemodBlock, SsbDemodConfig, SsbSideband};
 pub use blocks::ssb_mod::{SSB_MOD_CHUNK, SsbModBlock, SsbModConfig};
@@ -205,8 +208,8 @@ pub use lock_watch::{
 };
 pub use param_map::{ParamMap, ParamPaths, ParamPathsMut};
 pub use ports::{
-    ChainEnd, ChainItem, Clocked, Frame, FrameOut, LANE_TAG_FRAME_START, LANE_TAG_INDEX_MASK,
-    Lanes, LanesMut, LanesRef, Packets, Ports, StreamElem, Two,
+    ChainEnd, ChainItem, Clocked, Frame, FrameIn, FrameOut, LANE_TAG_FRAME_START,
+    LANE_TAG_INDEX_MASK, Lanes, LanesMut, LanesRef, Packets, Ports, StreamElem, Two,
 };
 pub use sample::{BlockReal, BlockSample, TunedElem};
 pub use sdrk_core::kernels::costas::CostasConstellation;

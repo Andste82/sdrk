@@ -92,6 +92,9 @@ pub mod sensor_decode;
 pub mod sensor_encode;
 pub mod snr_estimate;
 pub mod spectrum;
+pub mod spectrum_hold;
+pub mod spectrum_reduce;
+pub mod spectrum_smooth;
 pub mod squelch;
 pub mod ssb_demod;
 pub mod ssb_mod;
@@ -108,8 +111,10 @@ pub mod viterbi;
 
 use sdrk_kernels::{Delay, Rate, Ratio, RatioKind};
 
-use crate::block::BlockTiming;
+use crate::block::{BlockTiming, FrameMeta};
+use crate::describe::{Mutability, ParamDesc, ParamKind, Unit};
 use crate::error::{Error, Result};
+use crate::ports::{FrameIn, FrameOut};
 
 /// Largest absolute value of a frequency, rate or width parameter (a schema limit only; the
 /// real limits follow from the sample rate).
@@ -205,6 +210,85 @@ pub(crate) fn check_count(name: &'static str, value: usize, min: usize, max: usi
             max: max as f64,
             got: value as f64,
         })
+    }
+}
+
+/// Largest input frame of the kinds that read spectrum frames (`fft_size`).
+pub(crate) const MAX_FRAME_LEN: usize = 65_536;
+
+/// The parameter `fft_size` of a kind that reads spectrum frames: the length of its input
+/// frame, any integer from 1 to [`MAX_FRAME_LEN`].
+pub(crate) const FRAME_FFT_SIZE: ParamDesc = ParamDesc {
+    name: "fft_size",
+    unit: Unit::None,
+    kind: ParamKind::I64 {
+        min: 1,
+        max: MAX_FRAME_LEN as i64,
+        default: Some(1024),
+    },
+    typical: "the fft_size of the spectrum (or the bins of the spectrum_reduce) in front",
+    mutability: Mutability::Build,
+    description: "Number of values of an input frame, any integer from 1 to 65536; it must \
+        equal the frame length of the node that feeds the input.",
+};
+
+/// The frame of one call of a block with a frame input and a frame output.
+pub(crate) struct FrameCall<'a, 'b> {
+    /// The values of the input frame.
+    pub(crate) x: &'a [f32],
+    /// The room of the output frame.
+    pub(crate) y: &'b mut [f32],
+    /// The meta slot of the output.
+    pub(crate) meta: &'b mut Option<FrameMeta>,
+}
+
+/// The frame of one call of a block with a frame input and a frame output: `None` when the
+/// call carries no frame or has no room for the result (nothing is consumed).
+///
+/// # Errors
+/// `LengthMismatch` when the input frame does not hold `in_len` values or the output room
+/// does not hold `out_len` values.
+pub(crate) fn frame_call<'a, 'b>(
+    input: FrameIn<'a>,
+    output: FrameOut<'b>,
+    in_len: usize,
+    out_len: usize,
+) -> Result<Option<FrameCall<'a, 'b>>> {
+    let FrameOut { values, meta } = output;
+    if input.values.is_empty() || values.is_empty() {
+        return Ok(None);
+    }
+    for (expected, got) in [(in_len, input.values.len()), (out_len, values.len())] {
+        if got != expected {
+            return Err(Error::Core(sdrk_core::Error::LengthMismatch {
+                expected,
+                got,
+            }));
+        }
+    }
+    Ok(Some(FrameCall {
+        x: input.values,
+        y: values,
+        meta,
+    }))
+}
+
+/// The progress of a call of a block with a frame input and a frame output: one frame in and
+/// one out, or nothing.
+pub(crate) fn frame_progress(done: bool) -> sdrk_kernels::Progress {
+    let n = usize::from(done);
+    sdrk_kernels::Progress {
+        consumed: n,
+        produced: n,
+    }
+}
+
+/// Timing of a block with a frame input and a frame output: one frame per frame, no delay.
+pub(crate) fn frame_timing() -> BlockTiming {
+    BlockTiming {
+        ratio: Ratio::ONE,
+        kind: RatioKind::Variable,
+        delay: Delay::ZERO,
     }
 }
 

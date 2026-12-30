@@ -59,3 +59,31 @@ fn the_stream_goes_on_over_many_changes() {
         {}
     }
 }
+
+#[test]
+#[ignore = "needs an RTL-SDR on the USB bus"]
+fn the_stream_starts_again_after_many_restarts() {
+    let bus = UsbDriver;
+    let info = bus
+        .list()
+        .unwrap()
+        .into_iter()
+        .next()
+        .expect("no RTL-SDR found");
+    // Small transfers: with them a cancelled one left the dongle without
+    // samples after a few restarts.
+    let options = StreamOptions {
+        buffer_bytes: 16384,
+        queue_transfers: 256,
+        ..StreamOptions::default()
+    };
+    let mut sdr = RtlSdr::open(&bus, &info, false, options).unwrap();
+    let mut buf = vec![0u8; 16384];
+    for k in 0..60 {
+        let mut rx = sdr.start_rx().unwrap();
+        for _ in 0..=k % 5 {
+            rx.read(&mut buf).unwrap();
+        }
+        sdr.stop_rx();
+    }
+}

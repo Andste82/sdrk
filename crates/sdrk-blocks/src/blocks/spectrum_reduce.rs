@@ -124,24 +124,53 @@ impl SpectrumReduceConfig {
     }
 }
 
-/// The largest finite value of `bins`, NaN if none is finite. Of equal values the first
-/// stays (`v > acc`, so `0.0` after `-0.0` keeps `-0.0`). Branch-free: a value that is not
-/// finite becomes -inf, which no finite value loses to, and -inf at the end means none.
-#[inline]
-pub(crate) fn finite_max(bins: &[f32]) -> f32 {
-    let mut acc = f32::NEG_INFINITY;
-    for &v in bins {
-        let v = if v.abs() < f32::INFINITY {
-            v
-        } else {
-            f32::NEG_INFINITY
-        };
-        acc = if v > acc { v } else { acc };
-    }
-    if acc == f32::NEG_INFINITY {
-        f32::NAN
+/// One value into the running maximum: a value that is not finite becomes -inf, which no
+/// finite value loses to; `v > acc`, so of equal values the first stays (`0.0` after `-0.0`
+/// keeps `-0.0`). Branch-free.
+#[inline(always)]
+fn take(acc: f32, v: f32) -> f32 {
+    let v = if v.abs() < f32::INFINITY {
+        v
     } else {
-        acc
+        f32::NEG_INFINITY
+    };
+    if v > acc { v } else { acc }
+}
+
+/// The reduction of the frame `x` into `y`, `n = q m + r`. An output bin covers `q`, `q + 1`
+/// or `q + 2` input bins (the floors of its bounds differ by `q` or `q + 1`, and the upper
+/// bound is one more where the division leaves a rest): the first `q` in a loop, `W` long when
+/// `W` is not 0 (the loop then fully unrolled), the two after them each only where it lies
+/// below the upper bound. The bounds by steps, without a division per bin: before bin i,
+/// `from` is floor(i n / m) and `rem` is i n mod m; one bin further, i n grows by `n`.
+#[inline(always)]
+fn reduce<const W: usize>(x: &[f32], y: &mut [f32], q: usize, r: usize) {
+    let (m, last) = (y.len(), x.len().saturating_sub(1));
+    let q = if W == 0 { q } else { W };
+    let (mut from, mut rem) = (0usize, 0usize);
+    for out in y.iter_mut() {
+        let (mut next, mut next_rem) = (from + q, rem + r);
+        if next_rem >= m {
+            next_rem -= m;
+            next += 1;
+        }
+        // ceil((i + 1) n / m): the floor, one more where the division leaves a rest.
+        let to = next + usize::from(next_rem != 0);
+        let mut acc = f32::NEG_INFINITY;
+        for &v in x.get(from..from + q).unwrap_or_default() {
+            acc = take(acc, v);
+        }
+        for k in [from + q, from + q + 1] {
+            let v = x.get(k.min(last)).copied().unwrap_or(f32::NEG_INFINITY);
+            acc = take(acc, if k < to { v } else { f32::NEG_INFINITY });
+        }
+        // -inf: no finite value in the range.
+        *out = if acc == f32::NEG_INFINITY {
+            f32::NAN
+        } else {
+            acc
+        };
+        (from, rem) = (next, next_rem);
     }
 }
 
@@ -218,20 +247,14 @@ impl<S: Storage> Block for SpectrumReduceBlock<S> {
         let Some(FrameCall { x, y, meta }) = frame_call(input, output, n, m)? else {
             return Ok(frame_progress(false));
         };
-        // The bounds by steps, without a division per bin: before bin i, `from` is
-        // floor(i n / m) and `rem` is i n mod m. One bin further, i n grows by n = q m + r.
         let (q, r) = (n / m, n % m);
-        let (mut from, mut rem) = (0usize, 0usize);
-        for out in y.iter_mut() {
-            let (mut next, mut next_rem) = (from + q, rem + r);
-            if next_rem >= m {
-                next_rem -= m;
-                next += 1;
-            }
-            // ceil((i + 1) n / m): the floor, one more where the division leaves a rest.
-            let to = next + usize::from(next_rem != 0);
-            *out = finite_max(x.get(from..to).unwrap_or_default());
-            (from, rem) = (next, next_rem);
+        // The short ranges of a display (`n` up to five times `m`) with the loop unrolled.
+        match q {
+            1 => reduce::<1>(x, y, q, r),
+            2 => reduce::<2>(x, y, q, r),
+            3 => reduce::<3>(x, y, q, r),
+            4 => reduce::<4>(x, y, q, r),
+            _ => reduce::<0>(x, y, q, r),
         }
         *meta = Some(input.meta);
         Ok(frame_progress(true))

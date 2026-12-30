@@ -179,14 +179,15 @@ impl<S: Storage> Block for SpectrumHoldBlock<S> {
         let Some(FrameCall { x, y, meta }) = frame_call(input, output, n, n)? else {
             return Ok(frame_progress(false));
         };
-        // A select and two unconditional stores: a store of `v` only where it is taken became
-        // a masked store or a branch per lane.
-        for ((h, &v), out) in self.hold.as_mut().iter_mut().zip(x).zip(y.iter_mut()) {
-            let o = *h;
+        // A select into the output, copied back into the state: a store of `v` only where it
+        // is taken became a masked store or a branch per lane, and a store into the state in
+        // the same loop a chain through its address at `neon`.
+        let hold = self.hold.as_mut();
+        for ((&o, &v), out) in hold.iter().zip(x).zip(y.iter_mut()) {
             let take = (v.abs() < f32::INFINITY) & (o.is_nan() | (v > o));
             *out = if take { v } else { o };
-            *h = *out;
         }
+        hold.copy_from_slice(y);
         *meta = Some(input.meta);
         Ok(frame_progress(true))
     }

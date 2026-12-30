@@ -7129,6 +7129,146 @@
           },
           {
             "additionalProperties": false,
+            "description": "Holds the maximum per bin of every spectrum frame since the last reset (max hold).",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "spectrum_hold"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "fft_size": {
+                    "default": 1024,
+                    "description": "Number of values of an input frame, any integer from 1 to 65536; it must equal the frame length of the node that feeds the input. Typical: the fft_size of the spectrum (or the bins of the spectrum_reduce) in front. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Reduces a spectrum frame to fewer bins, each the maximum of the input bins it covers.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "spectrum_reduce"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "bins": {
+                    "description": "Number of values of an output frame, any integer from 1 to fft_size. Typical: 1000 for a display 1000 pixels wide. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "fft_size": {
+                    "default": 1024,
+                    "description": "Number of values of an input frame, any integer from 1 to 65536; it must equal the frame length of the node that feeds the input. Typical: the fft_size of the spectrum (or the bins of the spectrum_reduce) in front. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bins"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Smooths spectrum frames per bin over time with an exponential average, for the eye.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "spectrum_smooth"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "alpha": {
+                    "default": 0.2,
+                    "description": "Weight of a new frame, above 0 (at least 1e-6) and at most 1. Unit: ratio. Typical: 0.2; 0.05 for a calm display, 1 for no smoothing. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 1e-6,
+                    "type": "number"
+                  },
+                  "fft_size": {
+                    "default": 1024,
+                    "description": "Number of values of an input frame, any integer from 1 to 65536; it must equal the frame length of the node that feeds the input. Typical: the fft_size of the spectrum (or the bins of the spectrum_reduce) in front. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Passes a complex signal only while its average power is above a threshold.",
             "properties": {
               "align": {

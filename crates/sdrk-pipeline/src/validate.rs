@@ -25,7 +25,7 @@ use serde::{Serialize, Serializer};
 /// | `MissingInput` | 2 | a node or output without an incoming edge | `nodes.<name>` (port `a`) / `nodes.<name>.ports.b` / `outputs.<name>` |
 /// | `DanglingOutput` | 2 | a node output that goes nowhere (as a warning: an input nobody reads) | `nodes.<name>` / `inputs.<name>` |
 /// | `Cycle` | 2 | a node that lies on a cycle | `nodes.<name>` |
-/// | `TypeMismatch` | 2 | the port types of source and destination do not fit: a block fed with the wrong sample type, frames into a node, a stream output on frames or the other way round, an input type that does not fit the precision, a lane stream into a stream port or an output, a stream into a lane port | `edges[i].to` (blocks), `outputs.<name>.type` (output kind), `inputs.<name>.type` (precision) |
+/// | `TypeMismatch` | 2 | the port types of source and destination do not fit: a block fed with the wrong sample type, frames into a stream port or a stream into a frame port, frames of another length than the frame port takes (its length parameter against the frames of the feeding node), a stream output on frames or the other way round, an input type that does not fit the precision, a lane stream into a stream port or an output, a stream into a lane port | `edges[i].to` (blocks), `outputs.<name>.type` (output kind), `inputs.<name>.type` (precision) |
 /// | `RateUnsupported` | 2 | the block rejects its configuration for the sample rate at its input | `nodes.<name>.params.<param>` (the named parameter) |
 /// | `LimitExceeded` | 2 | a resource limit is exceeded | `nodes.<name>` (taps), `nodes` (the global limits) |
 /// | `UnknownGroup` | 1 | a node names a group that `groups` does not declare | `nodes.<name>.group` |

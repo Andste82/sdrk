@@ -24,10 +24,10 @@ use crate::kinds::{
     PskModKind, PulseKeyKind, PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind,
     QamDemodKind, QamFrameDecodeKind, QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind,
     RdsDemodKind, RdsEncodeKind, RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind,
-    ScrambleKind, SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumKind, SquelchKind,
-    SsbDemodKind, SsbModKind, StereoMatrixKind, StereoPllKind, SubcarrierDemapKind,
-    SubcarrierMapKind, SymbolDemapKind, SymbolMapKind, SymbolSyncKind, ToComplexKind, ToLanesKind,
-    ViterbiKind,
+    ScrambleKind, SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumHoldKind,
+    SpectrumKind, SpectrumReduceKind, SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind,
+    StereoMatrixKind, StereoPllKind, SubcarrierDemapKind, SubcarrierMapKind, SymbolDemapKind,
+    SymbolMapKind, SymbolSyncKind, ToComplexKind, ToLanesKind, ViterbiKind,
 };
 use crate::model::{PipelineSpec, PortName, Precision};
 use crate::node::Node;
@@ -70,17 +70,19 @@ pub enum PortKind {
 
 /// True if a port that accepts `types` takes `input`. A lane port matches a lane stream of
 /// the same element whatever the names of their width parameters (no port requires a width
-/// in this version).
+/// in this version); a frame port matches frames whatever the name of its length parameter
+/// (the analysis checks the length itself against the feeding node).
 pub(crate) fn port_accepts(types: &[PortType], input: PortType) -> bool {
     types.iter().any(|t| match (*t, input) {
         (PortType::Lanes { elem: a, .. }, PortType::Lanes { elem: b, .. }) => a == b,
+        (PortType::Frame { .. }, PortType::Frame { .. }) => true,
         (a, b) => a == b,
     })
 }
 
 /// The port type that stands for `kind` at the input of a node: the sample type of a stream,
-/// [`PortType::Lanes`] (with no width parameter) for a lane stream; `None` for frames and for
-/// lanes of an element that has no lane type.
+/// [`PortType::Lanes`] (with no width parameter) for a lane stream, [`PortType::Frame`] (with no
+/// length parameter) for frames; `None` for lanes of an element that has no lane type.
 pub(crate) fn input_port_type(kind: PortKind) -> Option<PortType> {
     match kind {
         PortKind::Stream(t) => Some(t),
@@ -88,7 +90,7 @@ pub(crate) fn input_port_type(kind: PortKind) -> Option<PortType> {
             elem,
             width_param: "",
         }),
-        PortKind::Frames { .. } => None,
+        PortKind::Frames { .. } => Some(PortType::Frame { len_param: "" }),
     }
 }
 
@@ -268,7 +270,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 103);
+/// assert_eq!(registry.descriptions().count(), 106);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -318,6 +320,9 @@ impl Registry {
         register::<FmModKind>(&mut factories);
         register::<ResampleKind>(&mut factories);
         register::<SpectrumKind>(&mut factories);
+        register::<SpectrumReduceKind>(&mut factories);
+        register::<SpectrumHoldKind>(&mut factories);
+        register::<SpectrumSmoothKind>(&mut factories);
         register::<SquelchKind>(&mut factories);
         register::<AgcKind>(&mut factories);
         register::<AmDemodKind>(&mut factories);

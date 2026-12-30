@@ -38,6 +38,9 @@ const MAX_QUEUE: usize = 1 << 16;
 pub(crate) const PACKET_SLACK: usize = 4;
 /// Slack added to every buffer.
 pub(crate) const BUFFER_SLACK: usize = 64;
+/// Frames a frame stream between two nodes holds: the writer stops while it is full and the
+/// readers catch up in the same pass of the runner.
+pub(crate) const FRAME_SLOTS: usize = 4;
 
 /// The result of an analysis: always a report, and a plan if there are no errors.
 pub(crate) struct Analysis {
@@ -91,6 +94,10 @@ pub(crate) struct PlanStream {
     pub lanes: Option<usize>,
     /// The time steps of a frame of a lane stream, if they are known.
     pub frame: Option<usize>,
+    /// Values of a frame of a frame stream (`ty` is `PortType::Frame` without a length
+    /// parameter); `None` for every other stream. Positions, counts and the capacity of a frame
+    /// stream are in frames.
+    pub frame_len: Option<usize>,
     pub rate: Rate,
     pub origin: usize,
     /// Elements per sample: bytes per sample for raw streams, 1 otherwise (`num`, `den`).
@@ -121,8 +128,10 @@ pub(crate) struct PlanInput {
 pub(crate) enum OutSource {
     /// A stream (possibly the output of an automatic converter).
     Stream(usize),
-    /// Frames of this length from a frame node.
-    Frames { len: usize },
+    /// Frames of this length from a frame node: written into the queue of the output by the
+    /// node (`stream` `None`), or read from the frame stream of a node whose frames also feed
+    /// other nodes.
+    Frames { len: usize, stream: Option<usize> },
 }
 
 /// An output of the pipeline.
@@ -154,6 +163,9 @@ fn ceil_mul_div(a: u128, b: u128, c: u128) -> Option<u128> {
 impl PlanStream {
     /// What the stream carries, as the readers' factories see it.
     pub(crate) fn kind(&self) -> PortKind {
+        if let Some(len) = self.frame_len {
+            return PortKind::Frames { len };
+        }
         match (self.lanes, self.ty) {
             (Some(width), PortType::Lanes { elem, .. }) => PortKind::Lanes {
                 elem: elem.port_type(),
@@ -166,6 +178,12 @@ impl PlanStream {
 
     /// Bytes of one element (one time step of a lane stream).
     pub(crate) fn elem_bytes(&self) -> usize {
+        if let Some(len) = self.frame_len {
+            // The values of a frame and its meta.
+            return len
+                .saturating_mul(4)
+                .saturating_add(core::mem::size_of::<sdrk_blocks::FrameMeta>());
+        }
         match self.lanes {
             // The values of a time step and its tag.
             Some(width) => elem_size(self.ty).saturating_mul(width).saturating_add(4),
@@ -197,6 +215,9 @@ impl PlanStream {
     /// holds `ceil(max_chunk * R) + 4` packets (`R` is `max_per_input` behind a decoder, 1 for
     /// the buffer of a packet input).
     pub(crate) fn capacity(&self, max_chunk: usize, origin_rate: Rate, min_input: usize) -> usize {
+        if self.frame_len.is_some() {
+            return FRAME_SLOTS;
+        }
         if self.ty == PortType::Packets {
             return self
                 .elements_for(max_chunk, origin_rate)
@@ -714,8 +735,11 @@ fn collect_tree(nodes: &[PlanNode], sid: usize, tree: &mut BTreeSet<usize>) {
 pub(crate) fn output_tree(nodes: &[PlanNode], out: &PlanOutput, oi: usize) -> Vec<usize> {
     let mut tree = BTreeSet::new();
     match out.source {
-        OutSource::Stream(sid) => collect_tree(nodes, sid, &mut tree),
-        OutSource::Frames { .. } => {
+        OutSource::Stream(sid)
+        | OutSource::Frames {
+            stream: Some(sid), ..
+        } => collect_tree(nodes, sid, &mut tree),
+        OutSource::Frames { stream: None, .. } => {
             if let Some(k) = nodes
                 .iter()
                 .position(|n| n.dst == PlanDst::Frames { output: oi })
@@ -743,8 +767,11 @@ pub(crate) fn output_paths(
     for (oi, out) in outputs.iter().enumerate() {
         let mut chain: Vec<usize> = Vec::new();
         let mut cur = match out.source {
-            OutSource::Stream(sid) => Some(sid),
-            OutSource::Frames { .. } => {
+            OutSource::Stream(sid)
+            | OutSource::Frames {
+                stream: Some(sid), ..
+            } => Some(sid),
+            OutSource::Frames { stream: None, .. } => {
                 let k = nodes
                     .iter()
                     .position(|n| n.dst == PlanDst::Frames { output: oi });
@@ -811,7 +838,7 @@ fn latency_report(
             .nodes
             .iter()
             .filter_map(|k| nodes.get(*k))
-            .filter(|n| matches!(n.dst, PlanDst::Stream(_)))
+            .filter(|n| matches!(n.dst, PlanDst::Stream(s) if streams.get(s).is_some_and(|x| x.frame_len.is_none())))
             .map(|n| PathNode {
                 rate_in: n.rate_in,
                 delay: n.checked.delay,
@@ -1265,6 +1292,7 @@ impl<'a> Stage2<'a> {
             ty,
             lanes: None,
             frame: None,
+            frame_len: None,
             rate,
             origin,
             elems,
@@ -1542,8 +1570,10 @@ impl<'a> Stage2<'a> {
     }
 
     /// The stream that arrives at a port of a node, with the checks that belong to the edge:
-    /// the producer must not have failed or produce frames, and the type must be accepted.
-    /// `None` after reporting (or when a failure was reported earlier).
+    /// the producer must not have failed, the type must be accepted, and frames must have the
+    /// length of the port (the value of its length parameter). Frames into a node make the
+    /// producer write a frame stream. `None` after reporting (or when a failure was reported
+    /// earlier).
     fn port_stream(
         &mut self,
         node: &str,
@@ -1555,16 +1585,38 @@ impl<'a> Stage2<'a> {
         let edge = spec.edges.get(k)?;
         match self.produced_at(k) {
             Produced::Failed => None,
-            Produced::Frames { .. } => {
-                self.report.error(
-                    format!("edges[{k}].to"),
-                    DiagCode::TypeMismatch,
-                    format!(
-                        "`{}` produces frames, which only an output can take; `{node}` needs a stream",
-                        edge.from
-                    ),
-                );
-                None
+            Produced::Frames {
+                len,
+                node: producer,
+            } => {
+                let Some(len_param) = accepted.iter().find_map(|t| match t {
+                    PortType::Frame { len_param } => Some(*len_param),
+                    _ => None,
+                }) else {
+                    self.report.error(
+                        format!("edges[{k}].to"),
+                        DiagCode::TypeMismatch,
+                        format!(
+                            "`{}` produces frames; `{node}` ({kind}) takes {}",
+                            edge.from,
+                            describe_types(accepted)
+                        ),
+                    );
+                    return None;
+                };
+                let wanted = self.frame_param(node, kind, len_param);
+                if let Some(wanted) = wanted.filter(|&w| w != len) {
+                    self.report.error(
+                        format!("edges[{k}].to"),
+                        DiagCode::TypeMismatch,
+                        format!(
+                            "`{node}` ({kind}) takes frames of {len_param} = {wanted} values, but `{}` delivers frames of {len} values; set {len_param} of `{node}` to {len}",
+                            edge.from
+                        ),
+                    );
+                    return None;
+                }
+                self.frame_stream(producer, len)
             }
             Produced::Stream(s) => {
                 let stream = self.streams.get(s)?;
@@ -1590,6 +1642,53 @@ impl<'a> Stage2<'a> {
                 }
             }
         }
+    }
+
+    /// The value of the integer parameter `name` of node `node` (of kind `kind`): the one of
+    /// the flow, else the default of the description. `None` when it has neither (a missing
+    /// required parameter, which stage 1 reported) or is not an integer.
+    fn frame_param(&self, node: &str, kind: &str, name: &str) -> Option<usize> {
+        let given = self
+            .spec
+            .nodes
+            .get(node)
+            .and_then(|n| n.params.get(name))
+            .and_then(Value::as_u64);
+        let default = || {
+            let desc = self.registry.factory(kind)?.description();
+            match desc.param(name)?.kind {
+                sdrk_blocks::ParamKind::I64 {
+                    default: Some(d), ..
+                } => u64::try_from(d).ok(),
+                _ => None,
+            }
+        };
+        given.or_else(default).and_then(|v| usize::try_from(v).ok())
+    }
+
+    /// The frame stream that node `producer` writes, created at the first node that reads its
+    /// frames. It has the clock domain, rate and group delay of the producer's input.
+    fn frame_stream(&mut self, producer: usize, len: usize) -> Option<usize> {
+        let (dst, src, rate) = {
+            let n = self.nodes.get(producer)?;
+            (n.dst, n.src, n.checked.rate_out)
+        };
+        if let PlanDst::Stream(s) = dst
+            && s != usize::MAX
+        {
+            return Some(s);
+        }
+        let (origin, delay_s) = {
+            let s = self.streams.get(src)?;
+            (s.origin, s.delay_s)
+        };
+        let s = self.new_stream(PortType::Frame { len_param: "" }, rate, origin, (1, 1));
+        if let Some(stream) = self.streams.get_mut(s) {
+            stream.frame_len = Some(len);
+            stream.delay_s = delay_s;
+        }
+        self.nodes.get_mut(producer)?.dst = PlanDst::Stream(s);
+        Some(s)
     }
 
     /// The rate, clock and type checks of the two inputs of a node; true if they pass. The
@@ -1958,13 +2057,22 @@ impl<'a> Stage2<'a> {
                 }
                 (OutputType::Frames, Produced::Frames { len, node }) => {
                     let idx = self.outputs.len();
-                    if let Some(n) = self.nodes.get_mut(node) {
-                        n.dst = PlanDst::Frames { output: idx };
-                    }
+                    // A node whose frames feed other nodes writes a frame stream, which the
+                    // output reads too; otherwise the node writes into the queue of the output.
+                    let stream = match self.nodes.get_mut(node) {
+                        Some(n) => match n.dst {
+                            PlanDst::Stream(s) if s != usize::MAX => Some(s),
+                            _ => {
+                                n.dst = PlanDst::Frames { output: idx };
+                                None
+                            }
+                        },
+                        None => None,
+                    };
                     self.outputs.push(PlanOutput {
                         name: name.clone(),
                         spec: output.clone(),
-                        source: OutSource::Frames { len },
+                        source: OutSource::Frames { len, stream },
                         capacity: output.queue_frames(),
                     });
                 }
@@ -2073,7 +2181,7 @@ impl<'a> Stage2<'a> {
                     let ty = self.streams.get(s).map_or(PortType::Raw, |x| x.ty);
                     o.capacity.saturating_mul(elem_size(ty))
                 }
-                OutSource::Frames { len } => o
+                OutSource::Frames { len, .. } => o
                     .capacity
                     .saturating_mul(len.saturating_mul(4).saturating_add(24))
                     .saturating_add(len.saturating_mul(4)),

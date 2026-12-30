@@ -271,6 +271,9 @@ fn validate_schema_and_backends() {
         "ifft",
         "from_lanes",
         "ofdm_mod",
+        "spectrum_reduce",
+        "spectrum_hold",
+        "spectrum_smooth",
     ] {
         assert!(Engine::schema().contains(&format!("\"const\": \"{kind}\"")));
     }

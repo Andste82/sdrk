@@ -15,8 +15,8 @@ use crate::model::{PipelineSpec, UnderrunPolicy};
 use crate::node::{NodeInput, NodeOutput};
 use crate::registry::Registry;
 use crate::runner::{
-    Buffer, Burst, Dst, FrameQueue, InRt, NodeRt, NodeStats, OutKind, OutRt, Pipeline, QUEUE_MARKS,
-    Queue, Reach, Side, Stream,
+    Buffer, Burst, Dst, FrameIo, FrameQueue, InRt, NodeRt, NodeStats, OutKind, OutRt, Pipeline,
+    QUEUE_MARKS, Queue, Reach, Side, Stream,
 };
 use crate::storage::{VecStorage, alloc_vec};
 use crate::structure::join;
@@ -125,6 +125,18 @@ fn build_nodes(
                     .is_some_and(|s| s.ty == PortType::Packets)
                 && matches!(pn.dst, PlanDst::Stream(d)
                     if streams.get(d).is_some_and(|s| s.ty == PortType::Packets)),
+            frames: match (
+                streams.get(pn.src).is_some_and(|s| s.frame_len.is_some()),
+                match pn.dst {
+                    PlanDst::Stream(s) => streams.get(s).is_some_and(|s| s.frame_len.is_some()),
+                    PlanDst::Frames { .. } => true,
+                },
+            ) {
+                (true, _) => FrameIo::InOut,
+                (false, true) => FrameIo::Out,
+                (false, false) => FrameIo::None,
+            },
+            next_frame: 0,
             dst: match pn.dst {
                 PlanDst::Stream(s) => Dst::Stream(s),
                 PlanDst::Frames { output } => Dst::Frames(output),
@@ -158,9 +170,10 @@ fn build_streams(
     for s in streams {
         let origin_rate = inputs.get(s.origin).map_or(s.rate, |i| i.rate);
         let cap = s.capacity(max_chunk, origin_rate, s.min_input);
-        let buf = match s.lanes {
-            Some(width) => Buffer::lanes(width, cap),
-            None => Buffer::new(s.ty, cap),
+        let buf = match (s.lanes, s.frame_len) {
+            (Some(width), _) => Buffer::lanes(width, cap),
+            (None, Some(len)) => Buffer::frames(len, cap),
+            (None, None) => Buffer::new(s.ty, cap),
         }
         .map_err(|e| limit(e.to_string()))?;
         *memory = memory.saturating_add(cap.saturating_mul(s.elem_bytes()));
@@ -189,7 +202,11 @@ fn build_streams(
     Ok(rt)
 }
 
-fn frame_queue(len: usize, capacity: usize) -> Result<FrameQueue, sdrk_blocks::Error> {
+fn frame_queue(
+    len: usize,
+    capacity: usize,
+    src: Option<(usize, usize)>,
+) -> Result<FrameQueue, sdrk_blocks::Error> {
     let mut metas = Vec::new();
     metas
         .try_reserve_exact(capacity)
@@ -213,6 +230,7 @@ fn frame_queue(len: usize, capacity: usize) -> Result<FrameQueue, sdrk_blocks::E
         scratch: alloc_vec(len)?,
         head: 0,
         count: 0,
+        src,
     })
 }
 
@@ -249,8 +267,14 @@ fn build_output(
                 },
             }
         }
-        OutSource::Frames { len } => {
-            let q = frame_queue(len, po.capacity).map_err(|e| limit(e.to_string()))?;
+        OutSource::Frames { len, stream } => {
+            // An output on a frame stream reads it like a node, at a reader slot of its own.
+            let src = stream.and_then(|sid| {
+                let s = rt_streams.get_mut(sid)?;
+                s.readers.push(0);
+                Some((sid, s.readers.len() - 1))
+            });
+            let q = frame_queue(len, po.capacity, src).map_err(|e| limit(e.to_string()))?;
             let per_frame = len.saturating_mul(4).saturating_add(24);
             *memory = memory
                 .saturating_add(po.capacity.saturating_mul(per_frame))
@@ -289,27 +313,38 @@ fn build_output(
     })
 }
 
-/// The stream an output depends on, and the number of input elements per frame hop.
+/// The stream an output depends on, and the number of input elements per frame hop. For frames,
+/// that is the sample stream into the first frame node of the path (the nodes behind it turn one
+/// frame into one frame) and the `interval_samples` of that node.
 fn output_source(
     oi: usize,
     po: &PlanOutput,
     nodes: &[NodeRt],
     plan_nodes: &[PlanNode],
+    streams: &[PlanStream],
 ) -> Option<(usize, u128)> {
-    match po.source {
-        OutSource::Stream(s) => Some((s, 1)),
-        OutSource::Frames { .. } => {
-            let (n, pn) = nodes
-                .iter()
-                .zip(plan_nodes)
-                .find(|(_, pn)| pn.dst == PlanDst::Frames { output: oi })?;
-            let hop = match n.node.param("interval_samples") {
-                Ok(ParamValue::I64(h)) => u128::try_from(h.max(1)).unwrap_or(1),
-                _ => 1,
-            };
-            Some((pn.src, hop))
-        }
+    let mut k = match po.source {
+        OutSource::Stream(s) => return Some((s, 1)),
+        OutSource::Frames {
+            stream: Some(sid), ..
+        } => producer_of(plan_nodes, sid)?,
+        OutSource::Frames { stream: None, .. } => plan_nodes
+            .iter()
+            .position(|pn| pn.dst == PlanDst::Frames { output: oi })?,
+    };
+    while let Some(src) = plan_nodes
+        .get(k)
+        .map(|pn| pn.src)
+        .filter(|&src| streams.get(src).is_some_and(|s| s.frame_len.is_some()))
+    {
+        k = producer_of(plan_nodes, src)?;
     }
+    let (n, pn) = (nodes.get(k)?, plan_nodes.get(k)?);
+    let hop = match n.node.param("interval_samples") {
+        Ok(ParamValue::I64(h)) => u128::try_from(h.max(1)).unwrap_or(1),
+        _ => 1,
+    };
+    Some((pn.src, hop))
 }
 
 /// The runtime form of the inputs, with the outputs that depend on each of them.
@@ -339,7 +374,7 @@ fn build_inputs(
         let mut reach = Vec::new();
         let origin = streams.get(pi.stream);
         for (oi, po) in plan_outputs.iter().enumerate() {
-            let Some((sid, hop)) = output_source(oi, po, nodes, plan_nodes) else {
+            let Some((sid, hop)) = output_source(oi, po, nodes, plan_nodes, streams) else {
                 continue;
             };
             let Some(s) = streams.get(sid).filter(|s| s.origin == ii) else {
@@ -601,7 +636,7 @@ fn connect_paths(
             .nodes
             .iter()
             .filter_map(|k| nodes.get(*k).zip(plan_nodes.get(*k)))
-            .filter(|(n, _)| matches!(n.dst, Dst::Stream(_)))
+            .filter(|(n, _)| !n.frames_out())
             .map(|(n, pn)| PathNode {
                 rate_in: n.rate_in,
                 delay: n.delay,

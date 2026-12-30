@@ -48,12 +48,14 @@ use sdrk_blocks::{
     ResampleBlock, ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock,
     ScaleConfig, ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
     SensorEncodeBlock, SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock,
-    SpectrumConfig, SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock,
-    SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
-    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock, SubcarrierMapConfig,
-    SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig,
-    SymbolMapConstellation, SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock,
-    ToLanesConfig, ViterbiBlock, ViterbiConfig,
+    SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock,
+    SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig,
+    SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock,
+    StereoPllConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock,
+    SubcarrierMapBlock, SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig,
+    SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
+    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock,
+    ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -61,8 +63,8 @@ use serde_json::{Map, Value};
 
 use crate::model::Precision;
 use crate::node::{
-    ClockedNode, FrameNode, LanesNode, Node, PacketInNode, PacketOutNode, PairNode, StreamNode,
-    StreamPacketsNode,
+    ClockedNode, FrameInNode, FrameNode, LanesNode, Node, PacketInNode, PacketOutNode, PairNode,
+    StreamNode, StreamPacketsNode,
 };
 use crate::params::{check_params, to_param};
 use crate::registry::{BlockFactory, Checked, PortKind, input_port_type, port_accepts};
@@ -2484,6 +2486,170 @@ impl Kind for SpectrumKind {
                 cfg, rate, st
             )?)))
         )
+    }
+}
+
+/// Whether `input` is a frame port (the input of the kinds that read spectrum frames).
+fn is_frame(t: PortType) -> bool {
+    matches!(t, PortType::Frame { .. })
+}
+
+/// Figures of a kind that turns a frame into a frame of `len` values: the rate of the samples
+/// the frames came from, one frame per frame, no delay. The cost is about one operation per
+/// value of a frame, counted per input sample as for frames one frame length apart.
+fn frame_figures(rate: Rate, memory_bytes: usize, len: usize) -> Figures {
+    Figures {
+        rate_out: rate,
+        memory_bytes,
+        cost: 1.0,
+        taps: 0,
+        delay: Delay::ZERO,
+        min_input: 1,
+        output: PortKind::Frames { len },
+    }
+}
+
+// ---------------------------------------------------------------- spectrum_reduce
+
+pub(crate) struct SpectrumReduceKind;
+
+impl Kind for SpectrumReduceKind {
+    type Cfg = SpectrumReduceConfig;
+
+    const KIND: &'static str = "spectrum_reduce";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> SpectrumReduceConfig {
+        SpectrumReduceConfig::default()
+    }
+    fn set(cfg: &mut SpectrumReduceConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &SpectrumReduceConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !is_frame(input) {
+            return Err(mismatch("spectrum_reduce needs frames"));
+        }
+        Ok(Figures {
+            rate_out: SpectrumReduceBlock::<VecStorage>::rate_out(cfg, rate)?,
+            ..frame_figures(
+                rate,
+                SpectrumReduceBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+                cfg.bins,
+            )
+        })
+    }
+    fn build(
+        cfg: &SpectrumReduceConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(FrameInNode::new(SpectrumReduceBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------- spectrum_hold
+
+pub(crate) struct SpectrumHoldKind;
+
+impl Kind for SpectrumHoldKind {
+    type Cfg = SpectrumHoldConfig;
+
+    const KIND: &'static str = "spectrum_hold";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> SpectrumHoldConfig {
+        SpectrumHoldConfig::default()
+    }
+    fn set(cfg: &mut SpectrumHoldConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &SpectrumHoldConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !is_frame(input) {
+            return Err(mismatch("spectrum_hold needs frames"));
+        }
+        Ok(Figures {
+            rate_out: SpectrumHoldBlock::<VecStorage>::rate_out(cfg, rate)?,
+            ..frame_figures(
+                rate,
+                SpectrumHoldBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+                cfg.fft_size,
+            )
+        })
+    }
+    fn build(
+        cfg: &SpectrumHoldConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(FrameInNode::new(SpectrumHoldBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------- spectrum_smooth
+
+pub(crate) struct SpectrumSmoothKind;
+
+impl Kind for SpectrumSmoothKind {
+    type Cfg = SpectrumSmoothConfig;
+
+    const KIND: &'static str = "spectrum_smooth";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> SpectrumSmoothConfig {
+        SpectrumSmoothConfig::default()
+    }
+    fn set(cfg: &mut SpectrumSmoothConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &SpectrumSmoothConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !is_frame(input) {
+            return Err(mismatch("spectrum_smooth needs frames"));
+        }
+        Ok(Figures {
+            rate_out: SpectrumSmoothBlock::<VecStorage>::rate_out(cfg, rate)?,
+            ..frame_figures(
+                rate,
+                SpectrumSmoothBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+                cfg.fft_size,
+            )
+        })
+    }
+    fn build(
+        cfg: &SpectrumSmoothConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(FrameInNode::new(SpectrumSmoothBlock::new(
+            cfg, rate, st,
+        )?)))
     }
 }
 

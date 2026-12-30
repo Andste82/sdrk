@@ -2,8 +2,8 @@
 //! firmware over `nusb` (pure Rust; no libhackrf, no libusb).
 
 use crate::driver::{
-    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, TransceiverMode, TxSource,
-    UsbInfo,
+    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, RxData, TransceiverMode,
+    TxSource, UsbInfo,
 };
 use crate::protocol::{
     self, API_CLKOUT, API_M0_STATE, PRODUCT_IDS, RX_ENDPOINT, TX_ENDPOINT, VENDOR_ID, request,
@@ -132,6 +132,24 @@ impl Driver for UsbDriver {
         radio.board = radio.read_board()?;
         Ok(Arc::new(radio))
     }
+}
+
+/// How long the board may send nothing before the transfers start again.
+const SILENCE: Duration = Duration::from_millis(250);
+
+/// Failures in a row, without a whole transfer in between, that end a stream.
+const MAX_FAILURES: u32 = 5;
+
+/// Cancels the transfers in flight and returns their buffers.
+fn drain(ep: &mut nusb::Endpoint<Bulk, In>) -> Vec<nusb::transfer::Buffer> {
+    ep.cancel_all();
+    let mut buffers = Vec::new();
+    while ep.pending() > 0 {
+        if let Some(c) = ep.wait_next_complete(POLL) {
+            buffers.push(c.buffer);
+        }
+    }
+    buffers
 }
 
 /// An open board.
@@ -296,41 +314,64 @@ impl Radio for UsbRadio {
         buffers: usize,
         buffer_bytes: usize,
         cancel: &Cancel,
-        sink: &mut dyn FnMut(&[u8]),
+        sink: &mut dyn FnMut(RxData<'_>),
     ) -> Result<(), DriverError> {
         let mut ep = self
             .iface
             .endpoint::<Bulk, In>(RX_ENDPOINT)
             .map_err(|e| map_usb(&e))?;
+        // Cancelled transfers of an earlier stream can leave the data
+        // toggles of host and board different; the host then drops what the
+        // board sends.
+        ep.clear_halt().wait().map_err(|e| map_usb(&e))?;
         for _ in 0..buffers {
             let buf = ep.allocate(buffer_bytes);
             ep.submit(buf);
         }
-        let mut result = Ok(());
-        while ep.pending() > 0 {
-            if cancel.is_cancelled() {
-                ep.cancel_all();
-            }
-            let Some(c) = ep.wait_next_complete(POLL) else {
-                continue;
-            };
-            if c.actual_len > 0
-                && let Some(data) = c.buffer.get(..c.actual_len)
-            {
-                sink(data);
-            }
-            match c.status {
-                Ok(()) if !cancel.is_cancelled() => ep.submit(c.buffer),
-                Ok(()) | Err(TransferError::Cancelled) => {}
-                Err(e) => {
-                    if result.is_ok() {
-                        result = Err(map_transfer("RX transfer", e));
+        // At 2 MS/s, the slowest rate, a byte takes 0.25 us.
+        let silence = SILENCE + Duration::from_micros(buffer_bytes as u64);
+        let mut last = Instant::now();
+        let mut failures = 0;
+        while !cancel.is_cancelled() {
+            let error = match ep.wait_next_complete(POLL) {
+                Some(c) => {
+                    let data = c.buffer.get(..c.actual_len).unwrap_or_default();
+                    if !data.is_empty() {
+                        sink(RxData::Samples(data));
+                        last = Instant::now();
                     }
-                    ep.cancel_all();
+                    match c.status {
+                        Ok(()) => {
+                            failures = 0;
+                            ep.submit(c.buffer);
+                            continue;
+                        }
+                        Err(e) => map_transfer("RX transfer", e),
+                    }
                 }
+                None if last.elapsed() < silence => continue,
+                None => DriverError::new(DriverErrorKind::Timeout, "the HackRF sends no samples"),
+            };
+            failures += 1;
+            if error.kind == DriverErrorKind::Disconnected || failures > MAX_FAILURES {
+                drain(&mut ep);
+                return Err(error);
             }
+            // A single transfer failed: start the transfers again.
+            let dropped = drain(&mut ep);
+            sink(RxData::Lost(dropped.len().max(1) * buffer_bytes));
+            ep.clear_halt().wait().map_err(|e| map_usb(&e))?;
+            for buf in dropped {
+                ep.submit(buf);
+            }
+            while ep.pending() < buffers {
+                let buf = ep.allocate(buffer_bytes);
+                ep.submit(buf);
+            }
+            last = Instant::now();
         }
-        result
+        drain(&mut ep);
+        Ok(())
     }
 
     fn tx_stream(

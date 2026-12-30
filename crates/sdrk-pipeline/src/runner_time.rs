@@ -499,6 +499,7 @@ impl Pipeline {
             let ni = *at(&at(&self.inputs, ii)?.tree_nodes, k)?;
             let n = at_mut(&mut self.nodes, ni)?;
             n.consumed = 0;
+            n.next_frame = 0;
             n.n0_in = at(&self.streams, n.src)?.origin_idx;
             if let Dst::Stream(d) = n.dst {
                 n.n0_out = at(&self.streams, d)?.origin_idx;

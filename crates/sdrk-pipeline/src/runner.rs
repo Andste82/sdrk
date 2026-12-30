@@ -2108,6 +2108,25 @@ impl Pipeline {
         &self.stats
     }
 
+    /// Resets the block of one node, for example `spectrum_hold` or `spectrum_smooth` after a
+    /// retune: its state starts again as after the build. The streams, queues, indices and
+    /// pending parameter changes of the pipeline and the state of every other node are kept,
+    /// so the next output follows on without a gap. The call does not allocate when it
+    /// succeeds.
+    ///
+    /// # Errors
+    /// `UnknownNode`.
+    pub fn reset_node(&mut self, node: &str) -> Result<()> {
+        let ni = *self
+            .node_index
+            .get(node)
+            .ok_or_else(|| Error::UnknownNode(node.to_string()))?;
+        let n = at_mut(&mut self.nodes, ni)?;
+        n.node.reset();
+        update_readings(&*n.node, at_mut(&mut self.stats, ni)?);
+        Ok(())
+    }
+
     /// Resets all blocks, empties all buffers, queues and events and starts every index at 0
     /// again; the statistics are kept.
     pub fn reset(&mut self) {

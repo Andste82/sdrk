@@ -1266,6 +1266,15 @@ impl Engine {
         }
     }
 
+    /// Resets the state of one node (`spectrum_hold` or `spectrum_smooth` after a retune, for
+    /// example); the other nodes, the queued data and the events are kept.
+    ///
+    /// # Errors
+    /// `InvalidArgument` for an unknown node.
+    pub fn reset_node(&mut self, node: &str) -> Result<()> {
+        Ok(self.pipeline.reset_node(node)?)
+    }
+
     /// Number of samples the input buffer holds, for tests.
     pub fn input_capacity(&self, input: &str) -> Result<usize> {
         Ok(self.input_slot(input)?.buf.len())

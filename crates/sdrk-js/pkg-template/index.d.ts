@@ -332,6 +332,8 @@ export class Pipeline {
   stats(): NodeStats[];
   /** Resets the state of all nodes and discards queued data and events. */
   reset(): void;
+  /** Resets the state of one node (a max hold after a retune); the rest is kept. */
+  resetNode(node: string): void;
   /** Releases the memory of the pipeline. */
   free(): void;
 }

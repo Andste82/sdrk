@@ -11,6 +11,9 @@
 - **B-spectrum_smooth-1 The average of dB values, for the eye.** It lies below the average of the power and is not a measurement; the averaging parameter `averaging` of `spectrum` averages the power.
 - **B-spectrum_smooth-2 `alpha` from `1e-6` to 1.** 0 would freeze the display; 1 follows every frame up to the rounding of `y + (x - y)`.
 
+- **B-spectrum_smooth-3 One branch-free step, both stores unconditional.** The step is computed for every bin; a NaN state makes it NaN and a finite one never does, so a NaN step is the test for "no value yet, take `x`", and a value of `x` that is not finite selects the state. The result goes to the output and back into the state in every bin: the same bits as the contract.
+
 ## Forms tried
 
-None recorded.
+- The step with branches (`x` not finite, then the state NaN, then the step) and the state written from it (CI run 52814196517, simulated cycles per input bin, reference / counter model): `avx2` 1.68 / 1.27 on `znver3` / `alderlake`, `avx2-runtime` 2.09 / 2.57, `avx512` 0.54 / 0.76 on `znver4` / `sapphirerapids`, `sse2` 3.23 / 3.31 and `sse4.2` 3.23 / 2.81 on `skylake` / `znver2`, `neon` 10.33 / 7.06 on `cortex-a72` / `cortex-a76`, `simd128` 2.25 / 3.00 on `znver3` / `alderlake`.
+- The final select written into the state alone (`s = if fin { r } else { s }`): LLVM made it a masked store (`vmaskmovps`) at `avx2`.

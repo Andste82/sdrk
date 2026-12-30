@@ -336,6 +336,35 @@ fn frames_stats_latency_and_config() {
 }
 
 #[test]
+fn reset_node_clears_one_node() {
+    let flow = json!({
+        "sdrk": 1, "name": "display", "settings": { "precision": "f32", "max_chunk": 1024 },
+        "inputs": { "iq": { "type": "c32", "rate_hz": 48000 } },
+        "nodes": {
+            "fft": { "kind": "spectrum", "params": { "fft_size": 64 } },
+            "hold": { "kind": "spectrum_hold", "params": { "fft_size": 64 } }
+        },
+        "edges": [ { "from": "iq", "to": "fft" }, { "from": "fft", "to": "hold" }, { "from": "hold", "to": "held" } ],
+        "outputs": { "held": { "type": "frames", "queue": 4 } }
+    })
+    .to_string();
+    let loud = [0.9f32, 0.0].repeat(64);
+    let quiet = [1e-3f32, 0.0].repeat(64);
+    let frame = |e: &mut Engine| e.read_frame("held").unwrap().unwrap().data.to_vec();
+    let mut e = Engine::from_json(&flow).unwrap();
+    e.push_f32("iq", &loud, None).unwrap();
+    let held_loud = frame(&mut e);
+    e.reset_node("hold").unwrap();
+    e.push_f32("iq", &quiet, None).unwrap();
+    let after = frame(&mut e);
+    let mut fresh = Engine::from_json(&flow).unwrap();
+    fresh.push_f32("iq", &quiet, None).unwrap();
+    assert_eq!(after, frame(&mut fresh));
+    assert!(after[32] < held_loud[32] - 40.0);
+    assert_eq!(e.reset_node("nope").unwrap_err().kind, "InvalidArgument");
+}
+
+#[test]
 fn timed_parameters_gaps_and_anchors_become_events() {
     let mut e = Engine::from_json(FM_RECEIVER).unwrap();
     assert_eq!(e.poll_event(), None);

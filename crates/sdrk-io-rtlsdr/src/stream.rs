@@ -3,22 +3,27 @@
 //! a bounded queue; the [`RtlRx`] stream takes the
 //! samples out. When the queue is full the newest transfer is dropped; the
 //! next block then carries `OVERFLOW` and `GAP_BEFORE`, and its start index
-//! jumps by the samples that were lost. When the radio is reconfigured while
-//! the stream runs, the reading pauses; the next block carries `GAP_BEFORE`
-//! and its index jumps by the samples the pause took (at least one).
+//! jumps by the samples that were lost. When the radio is changed while the
+//! stream runs, the transfers go on, but those that may hold samples from
+//! before the change are dropped; for a few changes the stream restarts. The
+//! next block carries `GAP_BEFORE` and its index jumps by the samples that are
+//! missing (at least one).
 
-use crate::driver::{Cancel, DriverError, DriverErrorKind, Radio};
+use crate::driver::{DriverError, DriverErrorKind, Radio, Transfers};
 use sdrk_io::{
     BlockFlags, BlockMeta, Rate as SdrkRate, RxStream, SampleFormat, SampleIndex, TimeAnchor,
     TimeSource, formats,
 };
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Bytes of one `cu8` sample.
 const SAMPLE_BYTES: usize = 2;
+/// The reader thread looks this often whether it was stopped.
+const STOP_POLL: Duration = Duration::from_millis(20);
 
 fn unix_ns() -> i64 {
     SystemTime::now()
@@ -37,8 +42,20 @@ struct Chunk {
     data: Vec<u8>,
 }
 
+/// Whether transfers are dropped because the radio changes or has changed.
+#[derive(Clone, Copy, Default)]
+enum Change {
+    #[default]
+    None,
+    /// The radio is changing.
+    Running,
+    /// Transfers that complete before this time may hold older samples.
+    Settling(Instant),
+}
+
 #[derive(Default)]
 struct QueueState {
+    change: Change,
     chunks: VecDeque<Chunk>,
     /// Bytes of `chunks` not yet read.
     queued: usize,
@@ -46,8 +63,8 @@ struct QueueState {
     offset: usize,
     /// Bytes dropped since the last accepted transfer.
     lost_pending: u64,
-    /// Bytes the hardware took while the reading was paused, not yet
-    /// accounted to a transfer.
+    /// Bytes the hardware took while the reading was paused or the radio
+    /// changed, not yet accounted to a transfer.
     paused_pending: u64,
     /// Bytes dropped in total.
     lost_total: u64,
@@ -92,6 +109,18 @@ impl Queue {
         let data = data
             .get(..data.len() - data.len() % SAMPLE_BYTES)
             .unwrap_or_default();
+        match st.change {
+            Change::None => {}
+            Change::Settling(until) if Instant::now() >= until => {
+                st.change = Change::None;
+                // The samples differ even if none is missing.
+                st.paused_pending = st.paused_pending.max(SAMPLE_BYTES as u64);
+            }
+            Change::Running | Change::Settling(_) => {
+                st.paused_pending = st.paused_pending.saturating_add(data.len() as u64);
+                return;
+            }
+        }
         if st.queued + data.len() > self.capacity {
             st.lost_pending += data.len() as u64;
             st.lost_total += data.len() as u64;
@@ -118,6 +147,16 @@ impl Queue {
         st.paused_pending = st
             .paused_pending
             .saturating_add(samples.saturating_mul(SAMPLE_BYTES as u64));
+    }
+
+    /// The radio is about to change: transfers are dropped from now on.
+    pub(crate) fn change_begins(&self) {
+        self.lock().change = Change::Running;
+    }
+
+    /// The radio has changed: transfers are taken again after `settling`.
+    pub(crate) fn change_ends(&self, settling: Duration) {
+        self.lock().change = Change::Settling(Instant::now() + settling);
     }
 
     /// The reader thread ended with an error.
@@ -149,53 +188,57 @@ impl Queue {
 
 /// The reader thread of a running dongle.
 pub(crate) struct Reader {
-    cancel: Cancel,
-    join: JoinHandle<Box<dyn Radio>>,
+    stop: Arc<AtomicBool>,
+    join: JoinHandle<()>,
 }
 
 impl Reader {
-    /// Moves the radio onto a new thread that streams into `queue`.
+    /// Starts the transfers of `radio` and a thread that puts them into
+    /// `queue`.
     ///
     /// # Errors
-    /// `device_error` if the thread cannot be started; the radio is lost
-    /// then and the device has to be opened again.
+    /// The error of the driver; `Other` if the thread cannot be started.
     pub(crate) fn spawn(
         name: String,
-        mut radio: Box<dyn Radio>,
+        radio: &mut dyn Radio,
         queue: Arc<Queue>,
         buffers: usize,
         buffer_bytes: usize,
     ) -> Result<Reader, DriverError> {
-        let cancel = Cancel::new();
-        let c = cancel.clone();
+        radio.reset_buffer()?;
+        let mut transfers = radio.start_stream(buffers, buffer_bytes)?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopped = Arc::clone(&stop);
         let join = std::thread::Builder::new()
             .name(name)
-            .spawn(move || {
-                if let Err(e) = radio.reset_buffer() {
-                    queue.fail(e);
-                    return radio;
-                }
-                let result = radio.stream(buffers, buffer_bytes, &c, &mut |data| queue.push(data));
-                if let Err(e) = result
-                    && !c.is_cancelled()
-                {
-                    queue.fail(e);
-                }
-                radio
-            })
+            .spawn(move || pump(transfers.as_mut(), &queue, &stopped))
             .map_err(|e| {
                 DriverError::new(
                     DriverErrorKind::Other,
                     format!("cannot start the reader thread: {e}"),
                 )
             })?;
-        Ok(Reader { cancel, join })
+        Ok(Reader { stop, join })
     }
 
-    /// Stops streaming and returns the radio; `None` if the thread panicked.
-    pub(crate) fn stop(self) -> Option<Box<dyn Radio>> {
-        self.cancel.cancel();
-        self.join.join().ok()
+    /// Ends the transfers and waits for it.
+    pub(crate) fn stop(self) {
+        self.stop.store(true, Ordering::Release);
+        // A panic of the thread has ended the transfers too.
+        drop(self.join.join());
+    }
+}
+
+fn pump(transfers: &mut dyn Transfers, queue: &Queue, stop: &AtomicBool) {
+    while !stop.load(Ordering::Acquire) {
+        match transfers.next(STOP_POLL) {
+            Ok(Some(data)) => queue.push(data),
+            Ok(None) => {}
+            Err(e) => {
+                queue.fail(e);
+                return;
+            }
+        }
     }
 }
 

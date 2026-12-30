@@ -19,9 +19,9 @@ hw-tests = []
 
 [dependencies]
 sdrk-io = { path = "../sdrk-io" }
-# Pure-Rust RTL2832U/R82xx driver over nusb (no librtlsdr, no libusb); MPL-2.0, used
-# unmodified.
-rtl-sdr-rs = "0.4.3"
+# Pure-Rust RTL2832U/R82xx driver over nusb (no librtlsdr, no libusb); MPL-2.0. The fork
+# adds two changes that no release has yet (README.md).
+rtl-sdr-rs = { git = "https://github.com/Andste82/rtl-sdr-rs", rev = "5bda21ff3dad2e2ab5a5fad9c9ff801626cc565d" }
 nusb = "0.2"
 
 [dev-dependencies]

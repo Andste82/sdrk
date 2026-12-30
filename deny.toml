@@ -20,7 +20,7 @@ allow = [
 ]
 confidence-threshold = 0.9
 # The RTL-SDR driver of `crates/sdrk-io-rtlsdr`: MPL-2.0 is copyleft per
-# file only; SDRk uses the crate unmodified, so its own code keeps MIT OR Apache-2.0.
+# file only and its changed files are public in the fork, so SDRk's own code keeps MIT OR Apache-2.0.
 exceptions = [
     { allow = ["MPL-2.0"], crate = "rtl-sdr-rs" },
 ]

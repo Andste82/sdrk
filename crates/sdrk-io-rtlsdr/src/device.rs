@@ -79,10 +79,12 @@ fn check_rx(dir: Direction, ch: u8) -> Result<(), DriverError> {
 ///
 /// After opening it is tuned to [`DEFAULT_CENTER_HZ`] at [`DEFAULT_RATE_HZ`]
 /// with the tuner gain nearest to [`DEFAULT_GAIN_DB`], no frequency
-/// correction and the bias tee off. Every setter works while a stream runs:
-/// the reading pauses for it, and the next block of the stream carries
-/// `GAP_BEFORE` with its index advanced by the samples of the pause (at
-/// least one), so the index stays continuous.
+/// correction and the bias tee off. Every setter works while a stream runs.
+/// The samples taken during the change are dropped: the next block of the
+/// stream after it carries `GAP_BEFORE` with its index advanced by them (at
+/// least one), so the index stays continuous. The transfers go on while the
+/// frequency, the gain or the bias tee changes; the other setters restart
+/// them.
 ///
 /// ```
 /// use sdrk_io::{Direction, RxStream, Tuner};
@@ -107,9 +109,7 @@ pub struct RtlSdr {
     tuner: TunerKind,
     upconverter: bool,
     gains: Vec<i32>,
-    /// The radio while no stream runs; the reader thread holds it while one
-    /// runs. `None` if it was lost (a reader thread that panicked).
-    radio: Option<Box<dyn Radio>>,
+    radio: Box<dyn Radio>,
     reader: Option<(Reader, Arc<Queue>)>,
     center_hz: u32,
     /// The whole-hertz rate last given to the driver.
@@ -179,7 +179,7 @@ impl RtlSdr {
             tuner,
             upconverter,
             gains,
-            radio: Some(radio),
+            radio,
             reader: None,
             center_hz: DEFAULT_CENTER_HZ,
             rate_hz: DEFAULT_RATE_HZ,
@@ -238,15 +238,11 @@ impl RtlSdr {
         u64::try_from(n).unwrap_or(u64::MAX)
     }
 
-    fn spawn_reader(
-        &mut self,
-        radio: Box<dyn Radio>,
-        queue: Arc<Queue>,
-    ) -> Result<(), DriverError> {
+    fn spawn_reader(&mut self, queue: Arc<Queue>) -> Result<(), DriverError> {
         let name = format!("rtlsdr-{}", self.serial.as_deref().unwrap_or("dongle"));
         let reader = Reader::spawn(
             name,
-            radio,
+            self.radio.as_mut(),
             Arc::clone(&queue),
             self.options.buffers,
             self.options.buffer_bytes,
@@ -255,40 +251,43 @@ impl RtlSdr {
         Ok(())
     }
 
-    /// Runs `f` on the radio. A running stream is paused for it: the reader
-    /// thread gives the radio back and starts again afterwards, feeding the
-    /// same stream, whose next block carries `GAP_BEFORE` and an index
-    /// advanced by the time of the pause (at least one sample).
-    ///
-    /// # Errors
-    /// The error of `f`; `InvalidState` if the radio was lost (the reader
-    /// thread panicked; open the dongle again).
-    pub fn with_radio<R>(
+    /// Changes the radio while the transfers of a running stream go on. Those
+    /// that may hold samples from before the end of the change are dropped.
+    fn change<R>(
+        &mut self,
+        f: impl FnOnce(&mut dyn Radio) -> Result<R, DriverError>,
+    ) -> Result<R, DriverError> {
+        let settling = self.radio.settling(self.transfer_duration());
+        let queue = self.reader.as_ref().map(|(_, queue)| queue);
+        if let Some(queue) = queue {
+            queue.change_begins();
+        }
+        let result = f(self.radio.as_mut());
+        if let Some(queue) = queue {
+            queue.change_ends(settling);
+        }
+        result
+    }
+
+    /// Changes the radio while no transfers run: a running stream is paused
+    /// for it, and its index advances by the time of the pause.
+    fn restart<R>(
         &mut self,
         f: impl FnOnce(&mut dyn Radio) -> Result<R, DriverError>,
     ) -> Result<R, DriverError> {
         let paused_at = Instant::now();
-        let resume = match self.reader.take() {
-            Some((reader, queue)) => {
-                self.radio = reader.stop();
-                Some(queue).filter(|q| !q.failed())
+        let resume = self.reader.take().and_then(|(reader, queue)| {
+            reader.stop();
+            (!queue.failed()).then_some(queue)
+        });
+        let result = f(self.radio.as_mut());
+        if let Some(queue) = resume {
+            queue.paused(self.samples_in(paused_at.elapsed()).max(1));
+            // The result of `f` stands even if the reading cannot go on: the
+            // values may be in effect. The stream then fails with the error.
+            if let Err(e) = self.spawn_reader(Arc::clone(&queue)) {
+                queue.fail(e);
             }
-            None => None,
-        };
-        let mut radio = self.radio.take().ok_or_else(lost)?;
-        let result = f(radio.as_mut());
-        match resume {
-            Some(queue) => {
-                queue.paused(self.samples_in(paused_at.elapsed()).max(1));
-                // The result of `f` stands even if the reading cannot go on:
-                // the values may be in effect. The stream then fails with the
-                // error, and the radio is lost until the dongle is opened
-                // again.
-                if let Err(e) = self.spawn_reader(radio, Arc::clone(&queue)) {
-                    queue.fail(e);
-                }
-            }
-            None => self.radio = Some(radio),
         }
         result
     }
@@ -305,7 +304,7 @@ impl RtlSdr {
                 range.min, range.max
             )));
         }
-        self.with_radio(|r| r.set_center_freq(hz))?;
+        self.change(|r| r.set_center_freq(hz))?;
         self.center_hz = hz;
         Ok(())
     }
@@ -321,7 +320,7 @@ impl RtlSdr {
                 "{hz} S/s is not supported (225001 to 300000 and 900001 to 3200000)"
             ))
         })?;
-        self.with_radio(|r| r.set_sample_rate(hz))?;
+        self.restart(|r| r.set_sample_rate(hz))?;
         self.rate_hz = hz;
         Ok(rate)
     }
@@ -335,7 +334,7 @@ impl RtlSdr {
         let tenths = nearest_gain(&self.gains, db).ok_or_else(|| {
             DriverError::new(DriverErrorKind::Unsupported, "the tuner has no gain list")
         })?;
-        self.with_radio(|r| r.set_tuner_gain(Some(tenths)))?;
+        self.change(|r| r.set_tuner_gain(Some(tenths)))?;
         self.gain_tenths = tenths;
         self.agc = false;
         Ok(tenths)
@@ -348,7 +347,7 @@ impl RtlSdr {
     /// The error of the driver.
     pub fn set_agc_on(&mut self, on: bool) -> Result<(), DriverError> {
         let gain = (!on).then_some(self.gain_tenths);
-        self.with_radio(|r| r.set_tuner_gain(gain))?;
+        self.change(|r| r.set_tuner_gain(gain))?;
         self.agc = on;
         Ok(())
     }
@@ -363,7 +362,7 @@ impl RtlSdr {
                 "{ppm} ppm is outside -{PPM_LIMIT} to {PPM_LIMIT}"
             )));
         }
-        self.with_radio(|r| r.set_ppm(ppm))
+        self.restart(|r| r.set_ppm(ppm))
     }
 
     /// Switches the bias tee (power on the antenna input).
@@ -371,7 +370,7 @@ impl RtlSdr {
     /// # Errors
     /// The error of the driver.
     pub fn set_bias_tee(&mut self, on: bool) -> Result<(), DriverError> {
-        self.with_radio(|r| r.set_bias_tee(on))
+        self.change(|r| r.set_bias_tee(on))
     }
 
     /// Sets the direct sampling mode, which changes the tuning range: the
@@ -391,7 +390,7 @@ impl RtlSdr {
         let gain = (!self.agc && !self.gains.is_empty()).then_some(self.gain_tenths);
         let leaving = mode == DirectSampling::Off;
         let mut switched = false;
-        let result = self.with_radio(|r| {
+        let result = self.restart(|r| {
             r.set_direct_sampling(mode)?;
             switched = true;
             if leaving {
@@ -412,8 +411,7 @@ impl RtlSdr {
     /// Starts the RX stream at the current rate.
     ///
     /// # Errors
-    /// `InvalidState` if a stream already runs or the radio was lost; the
-    /// error of the driver.
+    /// `InvalidState` if a stream already runs; the error of the driver.
     pub fn start_rx(&mut self) -> Result<RtlRx, DriverError> {
         if let Some((_, queue)) = &self.reader {
             if !queue.failed() {
@@ -422,18 +420,17 @@ impl RtlSdr {
                     "rx0 already has a running stream",
                 ));
             }
-            // The last stream ended with an error: take the radio back.
+            // The last stream ended with an error.
             self.stop_rx();
         }
         let rate = exact_rate(self.rate_hz).ok_or_else(|| invalid("no rate set"))?;
-        let radio = self.radio.take().ok_or_else(lost)?;
         let capacity = self
             .options
             .queue_transfers
             .max(1)
             .saturating_mul(self.options.buffer_bytes);
         let queue = Arc::new(Queue::new(capacity));
-        self.spawn_reader(radio, Arc::clone(&queue))?;
+        self.spawn_reader(Arc::clone(&queue))?;
         let timeout = self
             .options
             .read_timeout
@@ -450,7 +447,7 @@ impl RtlSdr {
     /// Stops the RX stream: its reads return zero bytes from now on.
     pub fn stop_rx(&mut self) {
         if let Some((reader, queue)) = self.reader.take() {
-            self.radio = reader.stop();
+            reader.stop();
             queue.stop();
         }
     }
@@ -465,25 +462,12 @@ impl RtlSdr {
         self.reader.as_ref().map_or(0, |(_, q)| q.lost_bytes())
     }
 
-    /// Whether the radio is still there (not lost to a panicked reader
-    /// thread).
-    pub fn has_radio(&self) -> bool {
-        self.radio.is_some() || self.reader.is_some()
-    }
-
     /// The time one transfer takes at the current rate.
     pub fn transfer_duration(&self) -> Duration {
         let samples = (self.options.buffer_bytes / 2) as u64;
         let hz = u64::from(self.rate_hz.max(1));
         Duration::from_nanos(samples.saturating_mul(1_000_000_000) / hz)
     }
-}
-
-fn lost() -> DriverError {
-    DriverError::new(
-        DriverErrorKind::InvalidState,
-        "the radio was lost; open the dongle again",
-    )
 }
 
 impl Drop for RtlSdr {

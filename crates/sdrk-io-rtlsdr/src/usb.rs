@@ -2,12 +2,17 @@
 //! `nusb` (no C library, no libusb). The bus path for IDs comes from `nusb`.
 
 use crate::driver::{
-    Cancel, DirectSampling, Driver, DriverError, DriverErrorKind, Radio, TunerKind, UsbInfo,
+    DirectSampling, Driver, DriverError, DriverErrorKind, Radio, Transfers, TunerKind, UsbInfo,
 };
 use nusb::MaybeFuture;
 use rtl_sdr_rs::error::{RtlsdrError, UsbErrorKind};
-use rtl_sdr_rs::{BlogModel, DirectSampleMode, RtlSdr, TunerGain, TunerId};
+use rtl_sdr_rs::{BlogModel, DirectSampleMode, RtlSdr, SampleReader, TunerGain, TunerId};
 use std::collections::BTreeSet;
+use std::time::Duration;
+
+/// The time samples need from the dongle to the reader at most, besides the
+/// transfer that carries them.
+const USB_LATENCY: Duration = Duration::from_millis(2);
 
 /// The USB driver.
 #[derive(Debug, Default, Clone, Copy)]
@@ -248,15 +253,24 @@ impl Radio for UsbRadio {
         self.sdr.reset_buffer().map_err(|e| map_error(&e))
     }
 
-    fn stream(
+    fn settling(&self, transfer: Duration) -> Duration {
+        transfer.saturating_add(USB_LATENCY)
+    }
+
+    fn start_stream(
         &mut self,
         buffers: usize,
         buffer_bytes: usize,
-        cancel: &Cancel,
-        sink: &mut dyn FnMut(&[u8]),
-    ) -> Result<(), DriverError> {
-        self.sdr
-            .read_async(buffers, buffer_bytes, cancel, |data| sink(data))
-            .map_err(|e| map_error(&e))
+    ) -> Result<Box<dyn Transfers>, DriverError> {
+        let reader = self.sdr.sample_reader(buffers, buffer_bytes);
+        Ok(Box::new(UsbTransfers(reader.map_err(|e| map_error(&e))?)))
+    }
+}
+
+struct UsbTransfers(SampleReader);
+
+impl Transfers for UsbTransfers {
+    fn next(&mut self, timeout: Duration) -> Result<Option<&[u8]>, DriverError> {
+        self.0.read(timeout).map_err(|e| map_error(&e))
     }
 }

@@ -39,7 +39,7 @@ pub use device::{
     DEFAULT_CENTER_HZ, DEFAULT_GAIN_DB, DEFAULT_RATE_HZ, DRIVER, RtlSdr, StreamOptions,
 };
 pub use driver::{
-    Cancel, DirectSampling, Driver, DriverError, DriverErrorKind, Radio, TunerKind, UsbInfo,
+    DirectSampling, Driver, DriverError, DriverErrorKind, Radio, Transfers, TunerKind, UsbInfo,
 };
 pub use stream::RtlRx;
 pub use usb::UsbDriver;

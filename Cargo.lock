@@ -1289,9 +1289,8 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "rtl-sdr-rs"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b3da900193d22917f275bd7b3f6066067d10fc8646fa40659d022e044b28c28"
+version = "0.4.8"
+source = "git+https://github.com/Andste82/rtl-sdr-rs?rev=5bda21ff3dad2e2ab5a5fad9c9ff801626cc565d#5bda21ff3dad2e2ab5a5fad9c9ff801626cc565d"
 dependencies = [
  "byteorder",
  "log",

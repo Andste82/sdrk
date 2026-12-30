@@ -132,7 +132,8 @@ fn build_nodes(
                     PlanDst::Frames { .. } => true,
                 },
             ) {
-                (true, _) => FrameIo::InOut,
+                (true, true) => FrameIo::InOut,
+                (true, false) => FrameIo::In,
                 (false, true) => FrameIo::Out,
                 (false, false) => FrameIo::None,
             },
@@ -636,7 +637,7 @@ fn connect_paths(
             .nodes
             .iter()
             .filter_map(|k| nodes.get(*k).zip(plan_nodes.get(*k)))
-            .filter(|(n, _)| !n.frames_out())
+            .filter(|(n, _)| !n.frames_out() && !n.frames_in())
             .map(|(n, pn)| PathNode {
                 rate_in: n.rate_in,
                 delay: n.delay,

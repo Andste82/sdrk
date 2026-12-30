@@ -370,12 +370,12 @@ pub enum ParamShape {
 ///
 /// ```
 /// let kinds: Vec<_> = sdrk_blocks::all_descriptions().iter().map(|d| d.kind).collect();
-/// assert_eq!(kinds.len(), 106);
+/// assert_eq!(kinds.len(), 108);
 /// assert!(kinds.contains(&"resample"));
 /// ```
 #[allow(clippy::too_many_lines, reason = "one line per kind")]
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
-    static ALL: [&BlockDescription; 106] = [
+    static ALL: [&BlockDescription; 108] = [
         &crate::blocks::convert::DESCRIPTION,
         &crate::blocks::convert_out::DESCRIPTION,
         &crate::blocks::scale::DESCRIPTION,
@@ -392,6 +392,8 @@ pub fn all_descriptions() -> &'static [&'static BlockDescription] {
         &crate::blocks::spectrum_reduce::DESCRIPTION,
         &crate::blocks::spectrum_hold::DESCRIPTION,
         &crate::blocks::spectrum_smooth::DESCRIPTION,
+        &crate::blocks::noise_floor::DESCRIPTION,
+        &crate::blocks::emission_detect::DESCRIPTION,
         &crate::blocks::squelch::DESCRIPTION,
         &crate::blocks::agc::DESCRIPTION,
         &crate::blocks::am_demod::DESCRIPTION,

@@ -159,6 +159,27 @@ impl NodePort for Packets {
     }
 }
 
+/// A frame on an input: the first frame of [`NodeInput::Frames`] (none when it holds none).
+/// Frames leave a node through [`FrameNode`] and [`FrameInNode`], never through this trait, so
+/// the output view is always `None`.
+impl NodePort for Frame {
+    fn input(i: NodeInput<'_>) -> Option<FrameIn<'_>> {
+        match i {
+            NodeInput::Frames { values, metas, len } => Some(match metas.first() {
+                Some(m) => FrameIn {
+                    values: values.get(..len)?,
+                    meta: *m,
+                },
+                None => FrameIn::none(),
+            }),
+            _ => None,
+        }
+    }
+    fn output(_o: NodeOutput<'_>) -> Option<FrameOut<'_>> {
+        None
+    }
+}
+
 macro_rules! elem {
     ($t:ty, $v:ident) => {
         impl NodePort for $t {
@@ -705,7 +726,8 @@ where
 /// samples of a stream input or time steps of a lane input); the runner moves them into the
 /// index domain of the node's input. A block with a [`Packets`] input (`sensor_decode`) copies
 /// the index of the packet it reads, which is already in the domain of the upstream node, so
-/// the runner does not move it again (`NodeRt::packets_in`).
+/// the runner does not move it again (`NodeRt::packets_in`); nor the index of a block with a
+/// [`Frame`] input (`emission_detect`), which takes it from the meta of the frame.
 ///
 /// ```
 /// use sdrk_kernels::Rate;

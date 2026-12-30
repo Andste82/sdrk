@@ -11713,6 +11713,120 @@
             "ours": 50.06
           }
         },
+        "spectrum_hold_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9920425972489276,
+              "cycles_per_sample": 0.4134855838222359,
+              "efficiency": 0.964193886296543
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9920425972489276,
+              "cycles_per_sample": 0.4134855838222359,
+              "efficiency": 0.964193886296543
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9920425972489276,
+              "cycles_per_sample": 0.2827430645018133,
+              "efficiency": 0.9543041169814607
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9920425972489276,
+              "cycles_per_sample": 0.2827430645018133,
+              "efficiency": 0.9543041169814607
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "spectrum_reduce_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9989709507859135,
+              "cycles_per_sample": 16.793957834501622,
+              "efficiency": 0.7886227718754523
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9989709507859135,
+              "cycles_per_sample": 16.793957834501622,
+              "efficiency": 0.7886227718754523
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9989709507859135,
+              "cycles_per_sample": 31.233351593410486,
+              "efficiency": 0.8996295466296755
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9989709507859135,
+              "cycles_per_sample": 31.233351593410486,
+              "efficiency": 0.8996295466296755
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "spectrum_smooth_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9903973883249104,
+              "cycles_per_sample": 0.756251244845555,
+              "efficiency": 0.8551889590789672
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9903973883249104,
+              "cycles_per_sample": 0.756251244845555,
+              "efficiency": 0.8551889590789672
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9903973883249104,
+              "cycles_per_sample": 0.5395068466191356,
+              "efficiency": 0.9628072740564744
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9903973883249104,
+              "cycles_per_sample": 0.5395068466191356,
+              "efficiency": 0.9628072740564744
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.2,
+            "ours": 151.2
+          }
+        },
         "squelch": {
           "compared_with": "GNU Radio pwr_squelch_cc (squelch_base_cc_impl.cc of gr-analog, generic compiler flags)",
           "comparison_kind": "library",

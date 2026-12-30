@@ -3,8 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use sdrk_blocks::{
-    Block, BlockDescription, BlockTiming, Error, Frame, FrameMeta, FrameOut, ParamValue, Ports,
-    Result, StreamElem, Two,
+    Block, BlockDescription, BlockTiming, Error, Frame, FrameIn, FrameMeta, FrameOut, ParamValue,
+    Ports, Result, StreamElem, Two,
 };
 use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_kernels::{C32, CQ15, Delay, Progress, Q15, Ratio, RatioKind};
@@ -377,7 +377,17 @@ fn frame_helpers_have_capacity_one() {
         meta: &mut meta,
     };
     assert_eq!(<Frame as Ports>::mut_len(&out), 1);
-    assert_eq!(<Frame as Ports>::ref_len(&&[1.0f32, 2.0][..]), 2);
+    let meta = FrameMeta {
+        first_sample: 7,
+        averaged: 2,
+        exponent: 0,
+    };
+    let input = FrameIn {
+        values: &[1.0f32, 2.0],
+        meta,
+    };
+    assert_eq!(<Frame as Ports>::ref_len(&input), 1);
+    assert_eq!(<Frame as Ports>::ref_skip(input, 0), input);
     <Frame as Ports>::mut_reborrow(&mut out).values[0] = 3.0;
     assert_eq!(<Frame as Ports>::mut_len(&out), 1);
     let same = <Frame as Ports>::mut_skip(out, 0);
@@ -385,8 +395,11 @@ fn frame_helpers_have_capacity_one() {
     let none = <Frame as Ports>::mut_skip(same, 1);
     assert_eq!(<Frame as Ports>::mut_len(&none), 0);
     assert_eq!(none.values.len(), 0);
-    let r = <Frame as Ports>::ref_skip(&[1.0f32, 2.0, 3.0], 2);
-    assert_eq!(r, &[3.0]);
+    let r = <Frame as Ports>::ref_skip(input, 1);
+    assert_eq!(<Frame as Ports>::ref_len(&r), 0);
+    assert_eq!(r.values, &[] as &[f32]);
+    assert_eq!(r.meta, meta);
+    assert_eq!(<Frame as Ports>::ref_len(&FrameIn::none()), 0);
     assert_eq!(values[0], 3.0);
 }
 

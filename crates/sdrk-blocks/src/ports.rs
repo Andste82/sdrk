@@ -294,7 +294,7 @@ pub trait Ports: 'static {
     const COUNT: usize;
 
     /// Number of steps a read-only view holds (for [`Two`] the shorter of the two streams, for
-    /// [`Clocked`] the clock samples).
+    /// [`Clocked`] the clock samples, for [`Frame`] 1 while it holds a frame).
     fn ref_len(view: &Self::Ref<'_>) -> usize;
 
     /// Number of steps a writable view can still take (a stream: its length; [`Two`]: the
@@ -302,7 +302,7 @@ pub trait Ports: 'static {
     fn mut_len(view: &Self::Mut<'_>) -> usize;
 
     /// The read-only view without its first `n` steps (all streams of [`Two`] together). `n`
-    /// beyond the length gives an empty view.
+    /// beyond the length gives an empty view; a [`Frame`] view with `n >= 1` holds no frame.
     fn ref_skip(view: Self::Ref<'_>, n: usize) -> Self::Ref<'_>;
 
     /// The writable view without its first `n` steps (all streams of [`Two`] together). `n`
@@ -387,16 +387,52 @@ impl<A: StreamElem, B: StreamElem> Ports for Two<A, B> {
     }
 }
 
-/// Frames of `f32` values (spectra, measurements). Output only.
+/// Frames of `f32` values (spectra, measurements), on an input or an output.
 ///
-/// The writable view is a [`FrameOut`]; the read-only view is a slice of `f32` and is not used
-/// by any block yet.
+/// A frame is one vector of `f32` values with its [`FrameMeta`]; a view holds at most one frame,
+/// and `Progress` of a frame port counts frames (0 or 1 per call). The read-only view is a
+/// [`FrameIn`], the writable view a [`FrameOut`].
 ///
 /// ```
-/// use sdrk_blocks::{Frame, Ports};
+/// use sdrk_blocks::{Frame, FrameIn, FrameMeta, Ports};
 /// assert_eq!(<Frame as Ports>::COUNT, 1);
+/// let meta = FrameMeta { first_sample: 0, averaged: 1, exponent: 0 };
+/// let frame = FrameIn { values: &[1.0, 2.0], meta };
+/// assert_eq!(<Frame as Ports>::ref_len(&frame), 1);
+/// assert_eq!(<Frame as Ports>::ref_len(&<Frame as Ports>::ref_skip(frame, 1)), 0);
 /// ```
 pub struct Frame;
+
+/// The input of a [`Frame`] port in one call: one frame, or none when `values` is empty.
+///
+/// ```
+/// use sdrk_blocks::{FrameIn, FrameMeta};
+/// let meta = FrameMeta { first_sample: 4096, averaged: 4, exponent: 0 };
+/// let frame = FrameIn { values: &[-60.0, -3.0], meta };
+/// assert_eq!(frame.values.len(), 2);
+/// assert!(FrameIn::none().values.is_empty());
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameIn<'a> {
+    /// The values of the frame; empty when the call carries no frame.
+    pub values: &'a [f32],
+    /// The metadata of the frame (its first input sample, the windows averaged into it).
+    pub meta: FrameMeta,
+}
+
+impl FrameIn<'_> {
+    /// A view without a frame.
+    pub const fn none() -> Self {
+        FrameIn {
+            values: &[],
+            meta: FrameMeta {
+                first_sample: 0,
+                averaged: 0,
+                exponent: 0,
+            },
+        }
+    }
+}
 
 /// The output of a [`Frame`] port in one call.
 ///
@@ -419,18 +455,24 @@ pub struct FrameOut<'a> {
 }
 
 impl Ports for Frame {
-    type Ref<'a> = &'a [f32];
+    type Ref<'a> = FrameIn<'a>;
     type Mut<'a> = FrameOut<'a>;
     const COUNT: usize = 1;
 
     fn ref_len(view: &Self::Ref<'_>) -> usize {
-        view.len()
+        usize::from(!view.values.is_empty())
     }
     fn mut_len(view: &Self::Mut<'_>) -> usize {
         usize::from(!view.values.is_empty())
     }
     fn ref_skip(view: Self::Ref<'_>, n: usize) -> Self::Ref<'_> {
-        skip_ref(view, n)
+        if n == 0 {
+            return view;
+        }
+        FrameIn {
+            values: &[],
+            meta: view.meta,
+        }
     }
     fn mut_skip(view: Self::Mut<'_>, n: usize) -> Self::Mut<'_> {
         if n == 0 {

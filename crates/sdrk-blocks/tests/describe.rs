@@ -59,12 +59,13 @@ use sdrk_blocks::{
     RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, ResampleBlock, ResampleConfig,
     ResampleRealBlock, RotateConfig, ScaleBlock, ScaleConfig, SensorDecodeBlock,
     SensorDecodeConfig, SensorEncodeBlock, SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig,
-    SpectrumBlock, SpectrumConfig, SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig,
-    SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig,
-    SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock,
-    SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
-    SymbolMapBlock, SymbolMapConfig, SymbolSyncBlock, SymbolSyncConfig, Ted, ToComplexBlock,
-    ToLanesBlock, ToLanesConfig, all_descriptions,
+    SpectrumBlock, SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock,
+    SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig,
+    SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock,
+    StereoPllConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock,
+    SubcarrierMapBlock, SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig,
+    SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolSyncBlock, SymbolSyncConfig,
+    Ted, ToComplexBlock, ToLanesBlock, ToLanesConfig, all_descriptions,
 };
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{
@@ -93,8 +94,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 103);
-    assert_eq!(all_descriptions().len(), 103);
+    assert_eq!(kinds.len(), 106);
+    assert_eq!(all_descriptions().len(), 106);
     for kind in [
         "convert",
         "convert_out",
@@ -109,6 +110,9 @@ fn every_kind_is_described_once() {
         "fm_stereo_demod",
         "resample",
         "spectrum",
+        "spectrum_reduce",
+        "spectrum_hold",
+        "spectrum_smooth",
         "squelch",
         "agc",
         "am_demod",
@@ -373,6 +377,21 @@ fn config_defaults_match_the_descriptions() {
         |n| SpectrumConfig::default().get(n),
         &["interval_samples"],
     );
+    defaults_match(
+        "spectrum_reduce",
+        |n| SpectrumReduceConfig::default().get(n),
+        &[],
+    );
+    defaults_match(
+        "spectrum_hold",
+        |n| SpectrumHoldConfig::default().get(n),
+        &[],
+    );
+    defaults_match(
+        "spectrum_smooth",
+        |n| SpectrumSmoothConfig::default().get(n),
+        &[],
+    );
     defaults_match("convert", |n| ConvertConfig::default().get(n), &[]);
     defaults_match("squelch", |n| SquelchConfig::default().get(n), &[]);
     defaults_match("agc", |n| AgcConfig::default().get(n), &[]);
@@ -594,6 +613,9 @@ fn configs_accept_every_described_parameter() {
     round_trip!("fm_stereo_demod", FmStereoDemodConfig);
     round_trip!("resample", ResampleConfig);
     round_trip!("spectrum", SpectrumConfig);
+    round_trip!("spectrum_reduce", SpectrumReduceConfig);
+    round_trip!("spectrum_hold", SpectrumHoldConfig);
+    round_trip!("spectrum_smooth", SpectrumSmoothConfig);
     round_trip!("convert", ConvertConfig);
     round_trip!("convert_out", ConvertOutConfig);
     round_trip!("squelch", SquelchConfig);
@@ -1220,6 +1242,20 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params(
         "resample",
         &mut ResampleRealBlock::<f32, _>::new(&tuned, rate(48_000), &mut s).unwrap(),
+    );
+    check_block_params(
+        "spectrum_reduce",
+        &mut SpectrumReduceBlock::new(&SpectrumReduceConfig::default(), rate(48_000), &mut s)
+            .unwrap(),
+    );
+    check_block_params(
+        "spectrum_hold",
+        &mut SpectrumHoldBlock::new(&SpectrumHoldConfig::default(), rate(48_000), &mut s).unwrap(),
+    );
+    check_block_params(
+        "spectrum_smooth",
+        &mut SpectrumSmoothBlock::new(&SpectrumSmoothConfig::default(), rate(48_000), &mut s)
+            .unwrap(),
     );
     let sp = SpectrumConfig {
         fft_size: 64,

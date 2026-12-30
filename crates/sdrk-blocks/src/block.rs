@@ -137,6 +137,11 @@ pub(crate) fn check_runtime(p: &crate::describe::ParamDesc, value: &ParamValue) 
 /// unchanged. `values.len() != frame_len()` is `LengthMismatch`; the content of `values` is
 /// unspecified unless a frame is returned.
 ///
+/// Frame rule for `In = Frame`: a call carries at most one frame ([`FrameIn`](crate::FrameIn));
+/// `consumed` is 1 when the block took it and 0 for a call without a frame or without room
+/// for its result. A frame of another length than the block's input length is
+/// `LengthMismatch`.
+///
 /// Blocks use caller-provided storage, never allocate and never panic. `process` follows the
 /// contract of the rate-changing kernels: it consumes as much input as it can and produces at
 /// most `output.len()` samples; the caller resubmits the unconsumed input.
@@ -246,7 +251,7 @@ pub trait Block: Send {
         None
     }
 
-    /// Number of `f32` values of one frame for `Out = Frame`; 0 for every other block.
+    /// Number of `f32` values of one output frame for `Out = Frame`; 0 for every other block.
     fn frame_len(&self) -> usize {
         0
     }

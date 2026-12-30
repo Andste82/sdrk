@@ -471,7 +471,7 @@ impl<S: Storage> EmissionDetectBlock<S> {
     fn scan(&mut self, x: &[f32]) -> (usize, usize) {
         let (n, list) = (self.n.as_ref(), self.list.as_mut());
         let len = self.geo.n;
-        let thr = self.config.threshold_db as f32;
+        let thr = self.config.threshold_db;
         let (merge, min_bins) = (self.config.merge_bins, self.config.min_bins);
         let max = self.config.max_emissions;
         let mut st = Scan {
@@ -480,21 +480,31 @@ impl<S: Storage> EmissionDetectBlock<S> {
             kept: 0,
             detected: 0,
         };
+        // A detected bin, in `f64` as the specification compares.
+        let hit =
+            |v: f32, f: f32| v.is_finite() && f.is_finite() && f64::from(v) - f64::from(f) >= thr;
         let mut cur: Option<Run> = None;
-        for (k, (&v, &f)) in x.iter().zip(n).enumerate() {
-            if !(v.is_finite() && f.is_finite() && v - f >= thr) {
+        for (c, (xc, nc)) in x.chunks(SCAN_CHUNK).zip(n.chunks(SCAN_CHUNK)).enumerate() {
+            // Most chunks hold no detected bin: a fold without branches skips them.
+            if !xc.iter().zip(nc).fold(false, |a, (&v, &f)| a | hit(v, f)) {
                 continue;
             }
-            cur = match cur {
-                Some(r) if k - r.b - 1 <= merge => Some(Run { a: r.a, b: k }),
-                Some(r) => {
-                    if r.b - r.a + 1 >= min_bins {
-                        st.push(r, x, n, list, max, &self.geo);
-                    }
-                    Some(Run { a: k, b: k })
+            for (i, (&v, &f)) in xc.iter().zip(nc).enumerate() {
+                if !hit(v, f) {
+                    continue;
                 }
-                None => Some(Run { a: k, b: k }),
-            };
+                let k = c * SCAN_CHUNK + i;
+                cur = match cur {
+                    Some(r) if k - r.b - 1 <= merge => Some(Run { a: r.a, b: k }),
+                    Some(r) => {
+                        if r.b - r.a + 1 >= min_bins {
+                            st.push(r, x, n, list, max, &self.geo);
+                        }
+                        Some(Run { a: k, b: k })
+                    }
+                    None => Some(Run { a: k, b: k }),
+                };
+            }
         }
         if let Some(r) = cur.filter(|r| r.b - r.a + 1 >= min_bins) {
             st.push(r, x, n, list, max, &self.geo);
@@ -560,6 +570,9 @@ impl<S: Storage> EmissionDetectBlock<S> {
     }
 }
 
+/// The bins of a chunk of the scan.
+const SCAN_CHUNK: usize = 16;
+
 /// The state of a scan over the runs of a frame.
 struct Scan {
     /// The kept run that waits for the next one (its share ends half way to it).
@@ -597,17 +610,19 @@ impl Scan {
         geo: &Geo,
     ) {
         self.detected += 1;
-        let row = figures(x, n, r, self.lo, hi, geo);
-        let p = row[0];
+        let ext = extent(x, n, r, self.lo, hi);
+        let p = ext.p;
         // The first kept emission with less power; at equal power the earlier run stays first.
         let pos = list
             .chunks_exact(W)
             .take(self.kept)
             .position(|e| p > e.first().copied().unwrap_or(f64::NAN))
             .unwrap_or(self.kept);
+        // Not among the `max` strongest: only counted, its other figures are not needed.
         if pos >= max {
             return;
         }
+        let row = figures(x, n, r, &ext, self.lo, hi, geo);
         let end = self.kept.min(max - 1);
         list.copy_within(pos * W..end * W, (pos + 1) * W);
         if let Some(slot) = list.get_mut(pos * W..(pos + 1) * W) {
@@ -617,14 +632,27 @@ impl Scan {
     }
 }
 
-/// The figures of the emission of run `r` in the share `[lo, hi]`: `P`, `a`, then the figures of
-/// the record in their order, NaN where not valid.
+/// The peak, the extent and the power sums of an emission.
+struct Extent {
+    /// The peak bin and its value.
+    kp: usize,
+    peak: f64,
+    /// The extent `R`.
+    r_lo: usize,
+    r_hi: usize,
+    /// `P`, `Q` and `sum k s_k` over `R`.
+    p: f64,
+    q: f64,
+    moment: f64,
+}
+
+/// The peak, the extent and the power sums of the emission of run `r` in the share
+/// `[lo, hi]`: what ranks it.
 #[allow(
     clippy::many_single_char_names,
     reason = "the symbols of the specification"
 )]
-fn figures(x: &[f32], n: &[f32], r: Run, lo: usize, hi: usize, geo: &Geo) -> [f64; W] {
-    let mut row = [f64::NAN; W];
+fn extent(x: &[f32], n: &[f32], r: Run, lo: usize, hi: usize) -> Extent {
     // The peak: the largest finite value of the run, the lowest bin at a tie.
     let (mut kp, mut peak) = (r.a, f64::NAN);
     for k in r.a..=r.b {
@@ -633,16 +661,6 @@ fn figures(x: &[f32], n: &[f32], r: Run, lo: usize, hi: usize, geo: &Geo) -> [f6
             (kp, peak) = (k, v);
         }
     }
-    let (xl, xr) = (
-        kp.checked_sub(1).map_or(f64::NAN, |k| at(x, k)),
-        at(x, kp + 1),
-    );
-    let den = xl - 2.0 * peak + xr;
-    let delta = if xl.is_finite() && xr.is_finite() && den < 0.0 {
-        (0.5 * (xl - xr) / den).clamp(-0.5, 0.5)
-    } else {
-        0.0
-    };
     // The extent: grown from the run while a bin holds at least the floor.
     let holds = |k: usize| {
         let (v, f) = (at(x, k), at(n, k));
@@ -657,32 +675,78 @@ fn figures(x: &[f32], n: &[f32], r: Run, lo: usize, hi: usize, geo: &Geo) -> [f6
     }
     let (mut p, mut q, mut moment) = (0.0f64, 0.0f64, 0.0f64);
     for k in r_lo..=r_hi {
-        let (xk, nk) = (at(x, k), at(n, k));
-        let qk = if nk.is_finite() {
-            libm::exp10(nk / 10.0)
-        } else {
-            0.0
-        };
-        let sk = if xk.is_finite() {
-            (libm::exp10(xk / 10.0) - qk).max(0.0)
-        } else {
-            0.0
-        };
+        let (qk, sk) = powers(x, n, k);
         p += sk;
         q += qk;
         moment += k as f64 * sk;
     }
-    let snr = 10.0 * libm::log10(p / q);
-    row[0] = p;
+    Extent {
+        kp,
+        peak,
+        r_lo,
+        r_hi,
+        p,
+        q,
+        moment,
+    }
+}
+
+/// The floor power `10^(n/10)` and the power over it `max(10^(x/10) - 10^(n/10), 0)` of bin
+/// `k`, 0 for a bin without value.
+fn powers(x: &[f32], n: &[f32], k: usize) -> (f64, f64) {
+    let (xk, nk) = (at(x, k), at(n, k));
+    let qk = if nk.is_finite() {
+        libm::exp10(nk / 10.0)
+    } else {
+        0.0
+    };
+    let sk = if xk.is_finite() {
+        (libm::exp10(xk / 10.0) - qk).max(0.0)
+    } else {
+        0.0
+    };
+    (qk, sk)
+}
+
+/// The figures of the emission of run `r` with its extent `e` in the share `[lo, hi]`: `P`,
+/// `a`, then the figures of the record in their order, NaN where not valid.
+#[allow(
+    clippy::many_single_char_names,
+    reason = "the symbols of the specification"
+)]
+fn figures(x: &[f32], n: &[f32], r: Run, e: &Extent, lo: usize, hi: usize, geo: &Geo) -> [f64; W] {
+    let mut row = [f64::NAN; W];
+    let (kp, peak) = (e.kp, e.peak);
+    let (xl, xr) = (
+        kp.checked_sub(1).map_or(f64::NAN, |k| at(x, k)),
+        at(x, kp + 1),
+    );
+    let den = xl - 2.0 * peak + xr;
+    let delta = if xl.is_finite() && xr.is_finite() && den < 0.0 {
+        (0.5 * (xl - xr) / den).clamp(-0.5, 0.5)
+    } else {
+        0.0
+    };
+    let snr = 10.0 * libm::log10(e.p / e.q);
+    row[0] = e.p;
     row[1] = r.a as f64;
     row[3] = geo.hz(kp as f64 + delta);
     row[5] = peak;
     row[6] = at(n, kp);
     row[7] = valid(snr, snr >= 3.0);
-    row[4] = valid(geo.hz(moment / p), snr >= 10.0);
+    row[4] = valid(geo.hz(e.moment / e.p), snr >= 10.0);
     let mut edges10 = None;
+    // The levels fall, so each search starts at the bins that stopped the one before.
+    let (mut right, mut left) = (kp + 1, kp.checked_sub(1));
     for (i, level) in [3.0, 6.0, 10.0, 20.0].into_iter().enumerate() {
-        let Some((l_pos, r_pos)) = edges(x, n, kp, lo, hi, peak - level) else {
+        let l = peak - level;
+        let stops = |k: usize| {
+            let v = at(x, k);
+            !(v.is_finite() && v >= l)
+        };
+        right = (right..=hi).find(|&k| stops(k)).unwrap_or(hi + 1);
+        left = left.and_then(|from| (lo..=from).rev().find(|&k| stops(k)));
+        let Some((l_pos, r_pos)) = edges(x, n, left, right, hi, l) else {
             continue;
         };
         if let Some(slot) = row.get_mut(8 + i) {
@@ -695,11 +759,10 @@ fn figures(x: &[f32], n: &[f32], r: Run, lo: usize, hi: usize, geo: &Geo) -> [f6
             edges10 = Some((l_pos, r_pos));
         }
     }
-    let extent_free = r_lo > lo && r_hi < hi;
-    row[12] = valid(
-        bw99(x, n, r_lo, r_hi, p) * geo.bin_hz,
-        snr >= 20.0 && extent_free,
-    );
+    // The 99 % width only where it is valid: its sums cost two powers per bin.
+    if snr >= 20.0 && e.r_lo > lo && e.r_hi < hi {
+        row[12] = bw99(x, n, e.r_lo, e.r_hi, e.p) * geo.bin_hz;
+    }
     if let Some((l_pos, r_pos)) = edges10 {
         row[13] = ripple(x, f64::midpoint(l_pos, r_pos), r_pos - l_pos);
     }
@@ -711,23 +774,28 @@ fn valid(v: f64, ok: bool) -> f64 {
     if ok { v } else { f64::NAN }
 }
 
-/// The edges at the level `l` around the peak `kp`, inside `[lo, hi]`, linear in dB between
+/// The edges at the level `l` from the bins `left` and `right` that stopped the searches
+/// from the peak (`right` beyond `hi` and `left` `None`: no stop found), linear in dB between
 /// the two bins of each crossing; `None` unless both are found and lie at least 10 dB above
-/// the floor at the bins that ended the searches.
-fn edges(x: &[f32], n: &[f32], kp: usize, lo: usize, hi: usize, l: f64) -> Option<(f64, f64)> {
+/// the floor at the stopping bins.
+fn edges(
+    x: &[f32],
+    n: &[f32],
+    left: Option<usize>,
+    right: usize,
+    hi: usize,
+    l: f64,
+) -> Option<(f64, f64)> {
     let ok = |k: usize| l - at(n, k) >= 10.0;
-    // The search ends at the first bin below the level or without a value.
-    let stops = |k: usize| {
-        let v = at(x, k);
-        !(v.is_finite() && v >= l)
-    };
-    let right = (kp + 1..=hi).find(|&k| stops(k))?;
+    if right > hi {
+        return None;
+    }
     let (inner, outer) = (at(x, right - 1), at(x, right));
     if !outer.is_finite() || !ok(right) {
         return None;
     }
     let r_pos = (right - 1) as f64 + (inner - l) / (inner - outer);
-    let left = (lo..kp).rev().find(|&k| stops(k))?;
+    let left = left?;
     let (inner, outer) = (at(x, left + 1), at(x, left));
     if !outer.is_finite() || !ok(left) {
         return None;
@@ -743,17 +811,7 @@ fn bw99(x: &[f32], n: &[f32], r_lo: usize, r_hi: usize, p: f64) -> f64 {
     let (mut u_lo, mut u_hi) = (f64::NAN, f64::NAN);
     let mut cum = 0.0f64;
     for k in r_lo..=r_hi {
-        let (xk, nk) = (at(x, k), at(n, k));
-        let qk = if nk.is_finite() {
-            libm::exp10(nk / 10.0)
-        } else {
-            0.0
-        };
-        let sk = if xk.is_finite() {
-            (libm::exp10(xk / 10.0) - qk).max(0.0)
-        } else {
-            0.0
-        };
+        let (_, sk) = powers(x, n, k);
         let next = cum + sk;
         if u_lo.is_nan() && sk > 0.0 && next >= t_lo {
             u_lo = k as f64 - 0.5 + (t_lo - cum) / sk;
@@ -800,11 +858,59 @@ fn db(j: &mut JsonBuf, key: &str, v: f64) -> core::fmt::Result {
     fixed(j, v.clamp(-999.9, 999.9), 1)
 }
 
-/// Writes `v` with `d` decimals (`-0` as `0`), or `null` when it is not finite.
+/// Writes `v` with `d` decimals (`-0` as `0`), or `null` when it is not finite: the text of
+/// `format!("{v:.d$}")`, the exact binary value rounded half to even, from the integer
+/// `round(|v| 10^d)` computed exactly on the mantissa ([`scaled`]); the formatter of `core`
+/// where that does not fit.
 fn fixed(j: &mut JsonBuf, v: f64, decimals: usize) -> core::fmt::Result {
     if !v.is_finite() {
         return j.write_str("null");
     }
+    let Some((q, pow)) = scaled(v, decimals) else {
+        return fixed_fmt(j, v, decimals);
+    };
+    if v.is_sign_negative() && q != 0 {
+        j.write_char('-')?;
+    }
+    write!(j, "{}", q / pow)?;
+    if decimals > 0 {
+        write!(j, ".{:0decimals$}", q % pow)?;
+    }
+    Ok(())
+}
+
+/// `round(|v| 10^d)` rounded half to even on the exact binary value, with `10^d`; `None` for
+/// more than 9 decimals or a result beyond `u64`.
+fn scaled(v: f64, decimals: usize) -> Option<(u64, u64)> {
+    let pow = 10u64.checked_pow(u32::try_from(decimals).ok().filter(|&d| d <= 9)?)?;
+    let bits = v.to_bits();
+    let field = (bits >> 52) & 0x7ff;
+    let frac = bits & ((1 << 52) - 1);
+    let (mant, exp) = if field == 0 {
+        (frac, -1074i64)
+    } else {
+        (frac | (1 << 52), field.cast_signed() - 1075)
+    };
+    // `mant 10^d` is below 2^83.
+    let x = u128::from(mant) * u128::from(pow);
+    let q = if exp >= 0 {
+        if exp > 40 {
+            return None;
+        }
+        x << exp
+    } else if exp <= -128 {
+        0
+    } else {
+        let sh = exp.unsigned_abs();
+        let (whole, rem) = (x >> sh, x & ((1u128 << sh) - 1));
+        let half = 1u128 << (sh - 1);
+        whole + u128::from(rem > half || (rem == half && whole & 1 == 1))
+    };
+    Some((u64::try_from(q).ok()?, pow))
+}
+
+/// [`fixed`] by the formatter of `core`.
+fn fixed_fmt(j: &mut JsonBuf, v: f64, decimals: usize) -> core::fmt::Result {
     let mut piece = JsonBuf::new();
     write!(piece, "{v:.decimals$}")?;
     let bytes = piece.as_bytes();
@@ -847,11 +953,9 @@ impl<S: Storage> Block for EmissionDetectBlock<S> {
         let mut i = first;
         for slot in output.iter_mut().take(total.saturating_sub(first)) {
             let mut j = JsonBuf::new();
-            self.record(i, &mut j)
-                .map_err(|_| Error::InvalidParameter {
-                    name: "record",
-                    reason: "longer than a packet",
-                })?;
+            // Cannot fail: the longest record is 256 bytes, the capacity of a packet (tested).
+            let fits = self.record(i, &mut j).is_ok();
+            debug_assert!(fits, "record {i} longer than a packet");
             *slot = Packet::new(self.summary.index, PacketFlags::NONE, j.as_bytes())
                 .map_err(Error::Proto)?;
             i += 1;
@@ -974,6 +1078,67 @@ mod tests {
             );
             assert_eq!(j.len(), JsonBuf::CAPACITY);
         });
+    }
+
+    /// The text of the formatter of `core`, `-0` as `0`.
+    fn reference(v: f64, d: usize) -> JsonBuf {
+        let mut j = JsonBuf::new();
+        fixed_fmt(&mut j, v, d).unwrap();
+        j
+    }
+
+    #[test]
+    fn integer_formatting_equals_the_formatter_of_core() {
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let check = |v: f64, d: usize| {
+            let mut j = JsonBuf::new();
+            fixed(&mut j, v, d).unwrap();
+            assert_eq!(j.as_bytes(), reference(v, d).as_bytes(), "{v:e} to {d}");
+        };
+        for _ in 0..200_000 {
+            let r = next();
+            let d = (r % 10) as usize;
+            // Random values of every scale up to 2^40, random bit patterns near them, and exact
+            // ties `k / 2^s` at the rounding position.
+            let scale = libm::exp2(((r >> 8) % 90) as f64 - 50.0);
+            let u = (next() >> 11) as f64 / (1u64 << 53) as f64;
+            let v = if r & 1 == 0 { -u * scale } else { u * scale };
+            check(v, d);
+            check(f64::from_bits(v.to_bits() ^ (next() & 0xff)), d);
+            let tie = ((next() % 2_000_001) as f64 - 1e6 + 0.5) / 10f64.powi(d as i32);
+            check(tie, d);
+            check((next() % 4096) as f64 / 256.0 - 8.0, d);
+        }
+        for v in [
+            0.0,
+            -0.0,
+            f64::MIN_POSITIVE,
+            -f64::MIN_POSITIVE,
+            5e-324,
+            -5e-324,
+            0.5,
+            1.5,
+            2.5,
+            -2.5,
+            0.125,
+            0.375,
+            999.95,
+            -999.95,
+            4_294_967_296.0,
+            -2_147_483_648.0,
+            1e12,
+            1.1e12,
+        ] {
+            for d in 0..=12 {
+                check(v, d);
+            }
+        }
     }
 
     #[test]

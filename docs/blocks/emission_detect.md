@@ -4,7 +4,7 @@
 
 - **Floor.** `n[k]` is the estimator of `noise_floor.md`, run inside the block with the same parameters; it equals the frame of a `noise_floor` with the same parameters bit for bit.
 - **Input and rate.** As `noise_floor`; the rate of the frames is 1 Hz to 2^32 Hz (a build error outside). `f(b) = (b - floor(N / 2)) fs / N` Hz relative to the centre of the capture, exact for frames of `spectrum`, off by less than half an output bin for frames of `spectrum_reduce`.
-- **Detection.** `d[k]` where `x[k]` and `n[k]` are finite and `x[k] - n[k] >= threshold_db` (in `f32`). The maximal runs of detected bins are joined over gaps of at most `merge_bins` undetected bins, the gap included; a joined run `[a, b]` of at least `min_bins` bins is an emission. `detected` (`J`) counts them.
+- **Detection.** `d[k]` where `x[k]` and `n[k]` are finite and `x[k] - n[k] >= threshold_db` (in `f64`, exact for two `f32` values). The maximal runs of detected bins are joined over gaps of at most `merge_bins` undetected bins, the gap included; a joined run `[a, b]` of at least `min_bins` bins is an emission. `detected` (`J`) counts them.
 - **Shares.** The bins between two neighbouring emissions are split in the middle: `lo_1 = 0`, `lo_i = floor((b_(i-1) + a_i) / 2) + 1`, `hi_i = floor((b_i + a_(i+1)) / 2)`, `hi_J = N - 1`. Every search of an emission stays in its share.
 - **Figures** (in `f64` from the `f32` values):
   - peak `kp`: the largest finite `x` of `[a, b]`, the lowest bin at a tie; `peak_db = x[kp]`, `floor_db = n[kp]`; `peak_hz = f(kp + delta)`, `delta = 0.5 (x[kp-1] - x[kp+1]) / den` clamped to `[-0.5, 0.5]` where both neighbours are in the frame and finite and `den = x[kp-1] - 2 x[kp] + x[kp+1] < 0`, else 0;
@@ -32,8 +32,10 @@
 - **B-emission_detect-3 Validity by the distance to the floor.** Where a level lies well above the floor, the noise barely moves its crossing, so the widths drop out from the widest down as the SNR falls; the 99 % width needs a high SNR and an extent that ended at the floor, where an error of the floor barely moves its tails.
 - **B-emission_detect-4 Ranked by power.** `P` is the power of the emission: a wide emission of low density can carry more than a narrow one with a higher peak.
 - **B-emission_detect-5 The record budget.** No validity flags (an invalid figure is `null`) and no centre in bins, so the longest record fits its 256 bytes; frequencies to 0.01 bin, dB to 0.1.
-- **B-emission_detect-6 `min_bins` 3 by default.** The neighbouring bins of a Hann spectrum of noise are correlated, so a noise peak above the threshold often spans two bins; a third bin removes those (see Forms tried).
+- **B-emission_detect-6 `min_bins` 3 by default.** The neighbouring bins of a Hann spectrum of noise are correlated, so a noise peak above the threshold often spans two bins; a third bin removes those, at the price of a carrier just above the threshold whose side bins lie below it (decided by the maintainer; see Forms tried).
+- **B-emission_detect-8 The widths are taken from the largest bin.** The peak of a noisy flat top lies above its mean, so the -3 and -6 dB widths of a noise-like emission come out short unless many windows are averaged; the widths follow the specification's definition from `peak_db`, and an emission with a flat top needs a high `averaging` for them (decided by the maintainer).
 - **B-emission_detect-7 The rate from 1 Hz.** Below it a frequency to a hundredth of a bin needs more decimals than the record budget holds.
+- **B-emission_detect-9 Work only for what is reported, numbers written by integers.** An emission outside the best `max_emissions` is counted after its power and gets no other figure; the 99 % width is summed only where it is valid; the edges of each level start where the higher level stopped; a scan chunk without a detected bin is skipped by a fold without branches. A number is written from `round(|v| 10^d)`, computed exactly on the mantissa and rounded half to even, which is the text of the formatter of `core` at a fraction of its work (the formatter where the integer does not fit).
 
 ## Forms tried
 

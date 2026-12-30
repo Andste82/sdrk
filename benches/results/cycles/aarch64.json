@@ -12251,6 +12251,120 @@
             "ours": 50.06
           }
         },
+        "spectrum_hold_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9954195399406051,
+              "cycles_per_sample": 3.306777421278475,
+              "efficiency": 0.916238210660915
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9954195399406051,
+              "cycles_per_sample": 3.306777421278475,
+              "efficiency": 0.916238210660915
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9954195399406051,
+              "cycles_per_sample": 4.062543866796401,
+              "efficiency": 0.8877345755483593
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9954195399406051,
+              "cycles_per_sample": 4.062543866796401,
+              "efficiency": 0.8877345755483593
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "spectrum_reduce_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9989383768694644,
+              "cycles_per_sample": 30.55552438895696,
+              "efficiency": 0.9479481143243267
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9989383768694644,
+              "cycles_per_sample": 30.55552438895696,
+              "efficiency": 0.9479481143243267
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9989383768694644,
+              "cycles_per_sample": 83.31014074977189,
+              "efficiency": 0.9696042904977167
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9989383768694644,
+              "cycles_per_sample": 83.31014074977189,
+              "efficiency": 0.9696042904977167
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "spectrum_smooth_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9951000557839803,
+              "cycles_per_sample": 7.058168616864899,
+              "efficiency": 0.4653267798919655
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9951000557839803,
+              "cycles_per_sample": 7.058168616864899,
+              "efficiency": 0.4653267798919655
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9951000557839803,
+              "cycles_per_sample": 10.326993292615526,
+              "efficiency": 0.42741512065209386
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9951000557839803,
+              "cycles_per_sample": 10.326993292615526,
+              "efficiency": 0.42741512065209386
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.2,
+            "ours": 151.2
+          }
+        },
         "squelch": {
           "compared_with": "GNU Radio pwr_squelch_cc (squelch_base_cc_impl.cc of gr-analog, generic compiler flags)",
           "comparison_kind": "library",
@@ -19513,6 +19627,15 @@
         "snr_estimate_block_svr": {
           "note": "not simulated: not measured at the level neon-novec"
         },
+        "spectrum_hold_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "spectrum_reduce_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "spectrum_smooth_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "squelch": {
           "compared_with": "ours at neon",
           "comparison_kind": "own_build",
@@ -25618,6 +25741,15 @@
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "snr_estimate_block_svr": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "spectrum_hold_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "spectrum_reduce_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "spectrum_smooth_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "squelch": {

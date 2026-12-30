@@ -1,9 +1,8 @@
 # `noise_floor`
 
-The estimator of this file is also the floor of `emission_detect`, with the same parameters and the same code; `emission_detect.md` holds only what is specific to the detection.
-
 ## Contract
 
+- **Shared.** The estimator is also the floor of `emission_detect`, with the same parameters and the same code; `emission_detect.md` holds only what is specific to the detection.
 - **Input.** Frames of `N = fft_size` dB values in the order of `spectrum` (bins from -fs/2 to +fs/2, DC at `N / 2`), `K = max(1, averaged)` from their `FrameMeta`. The rate of the frames is the sample rate of the capture, at most 2^32 Hz (a build error above). A value that is not finite is no value: stage 1 skips it and counts it.
 - **Model of a noise bin.** `mu g` in linear power with `g ~ Gamma(K, 1/K)`. With `q = time_quantile`, computed in `f64` at the first frame and again whenever `K` or `q` changes: `x_q` with `P(K, K x_q) = q` (`P` by its power series, the terms summed until one is below `1e-17` of the sum; 64 halvings of `[0, 1]`), `b = 10 log10(x_q)` (0 for `bias: none`), `f = g_K(x_q) x_q ln(10) / 10` with `g_K(x) = exp(K ln K + (K - 1) ln x - K x - lgamma(K))`. Rounded once to `f32`: `b32`, `inv_f32 = 1 / f`, `q32`.
 - **Stage 1, per bin over time.** `m[k]` (`f32`, NaN at the start) and `c[k]` (`u32`, saturating). For every finite `x[k]`: `c += 1`; at `c = 1` `m = x`, else `m += ((q32 - [x < m]) * inv_f32) / min(c, T)` with `T = time_frames`. The step at `c >= T` is the same expression computed once per frame, the same bits.

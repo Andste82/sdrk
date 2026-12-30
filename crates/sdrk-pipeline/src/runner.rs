@@ -1138,6 +1138,12 @@ fn step_stream(
         ds.end += p.produced;
         ds.total_el += p.produced as u64;
         n.consumed += p.consumed as u64;
+        if n.frames_in() && p.consumed > 0 {
+            // The index of the node's input for timed parameter changes, as `step_frames`.
+            if let Some(m) = ss.buf.frame_meta(pos) {
+                n.next_frame = m.first_sample.saturating_add(1);
+            }
+        }
         *at_mut(&mut ss.readers, n.slot)? += p.consumed;
         p
     };

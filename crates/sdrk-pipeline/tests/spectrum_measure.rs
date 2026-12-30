@@ -287,3 +287,39 @@ fn a_wrong_frame_length_at_the_input_is_a_type_mismatch() {
     let report = Registry::standard().validate_json(&doc.to_string(), &BuildOptions::default());
     assert!(!report.is_ok(), "{}", report.to_json());
 }
+
+#[test]
+fn a_timed_change_of_emission_detect_in_the_past_applies_at_once_and_late() {
+    use sdrk_pipeline::{EventKind, ParamTime};
+    let doc = json!({
+        "sdrk": 1, "name": "t", "settings": { "precision": "f32", "max_chunk": 1024 },
+        "inputs": { "iq": { "type": "c32", "rate_hz": RATE } },
+        "nodes": {
+            "fft": { "kind": "spectrum", "params": { "fft_size": 256 } },
+            "det": { "kind": "emission_detect", "params": { "fft_size": 256 } }
+        },
+        "edges": [
+            { "from": "iq", "to": "fft" },
+            { "from": "fft", "to": "det" },
+            { "from": "det", "to": "records" }
+        ],
+        "outputs": { "records": { "type": "packets", "queue": 256 } }
+    });
+    let mut p = build(&doc);
+    let input: Vec<C32> = signal(4 * 256, 4634);
+    p.push("iq", InputData::C32(&input)).unwrap();
+    // Four frames taken: index 100 lies in the past of the node.
+    let time = ParamTime::InputIndex {
+        input: "iq".into(),
+        index: 100,
+    };
+    p.set_param_at("det", "threshold_db", json!(20.0), time)
+        .unwrap();
+    let mut applied = Vec::new();
+    while let Some(e) = p.poll_event() {
+        if let EventKind::ParamApplied { late, .. } = e.kind {
+            applied.push(late);
+        }
+    }
+    assert_eq!(applied, [true]);
+}

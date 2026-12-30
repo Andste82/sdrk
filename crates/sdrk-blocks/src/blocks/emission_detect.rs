@@ -102,9 +102,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             kind: ParamKind::I64 {
                 min: 1,
                 max: 65_536,
-                default: Some(2),
+                default: Some(3),
             },
-            typical: "2",
+            typical: "3: a noise peak of a Hann spectrum often spans two bins",
             mutability: Mutability::Runtime,
             description: "Smallest emission in bins, gaps included, 1 to 65536.",
         },
@@ -182,7 +182,7 @@ impl Default for EmissionDetectConfig {
         Self {
             floor: NoiseFloorConfig::default(),
             threshold_db: 10.0,
-            min_bins: 2,
+            min_bins: 3,
             merge_bins: 2,
             max_emissions: 16,
             level_quantile: 0.25,
@@ -363,7 +363,7 @@ struct Run {
 /// let p = block.process(FrameIn { values: &frame, meta }, &mut out)?;
 /// assert_eq!((p.consumed, p.produced), (1, 2));
 /// assert!(out[0].data().starts_with(b"{\"count\":1,\"detected\":1,"));
-/// assert!(out[1].data().starts_with(b"{\"rank\":1,\"center_hz\":8000,\"peak_hz\":8000,"));
+/// assert!(out[1].data().starts_with(b"{\"rank\":1,\"center_hz\":9000,\"peak_hz\":9000,"));
 /// assert_eq!(out[1].index, 4096);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -894,5 +894,96 @@ impl<S: Storage> Block for EmissionDetectBlock<S> {
 
     fn param(&self, name: &str) -> Result<ParamValue> {
         self.config.get(name)
+    }
+}
+
+#[cfg(test)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::large_stack_arrays,
+    clippy::large_stack_frames,
+    reason = "unit tests on the host"
+)]
+mod tests {
+    use super::*;
+    use crate::storage::ArenaStorage;
+
+    /// A block of 64 bins at 2^32 Hz with 64 emissions.
+    fn with_block(f: impl FnOnce(&mut EmissionDetectBlock<ArenaStorage<'_>>)) {
+        let cfg = EmissionDetectConfig {
+            floor: NoiseFloorConfig {
+                fft_size: 64,
+                ..NoiseFloorConfig::default()
+            },
+            max_emissions: EMISSION_DETECT_MAX_EMISSIONS,
+            ..EmissionDetectConfig::default()
+        };
+        let mut mem = [0u8; 9000];
+        let mut arena = ArenaStorage::new(&mut mem);
+        let rate = Rate::hz(1 << 32).unwrap();
+        let mut b = EmissionDetectBlock::new(&cfg, rate, &mut arena).unwrap();
+        f(&mut b);
+    }
+
+    #[test]
+    fn the_longest_records_fit_a_packet() {
+        with_block(|b| {
+            assert_eq!(b.decimals, 0);
+            b.geo.n = 65_536;
+            b.summary = Summary {
+                index: 0,
+                count: 64,
+                detected: 65_536,
+                level_db: -5000.0,
+                averaged: u32::MAX,
+                no_value: 65_536,
+            };
+            let mut j = JsonBuf::new();
+            b.record(0, &mut j).unwrap();
+            assert_eq!(
+                j.as_bytes(),
+                b"{\"count\":64,\"detected\":65536,\"level_db\":-999.9,\"bins\":65536,\
+                  \"rate_hz\":4294967296,\"averaged\":4294967295,\"no_value_bins\":65536}"
+            );
+            assert_eq!(j.len(), 125);
+            let row = &mut b.list.as_mut()[63 * W..64 * W];
+            let half = -2_147_483_648.0;
+            let full = 4_294_967_296.0;
+            row.copy_from_slice(&[
+                1.0, 0.0, half, half, half, -5000.0, -1000.0, -999.94, full, full, full, full,
+                full, -999.9,
+            ]);
+            let mut j = JsonBuf::new();
+            b.record(64, &mut j).unwrap();
+            assert_eq!(
+                j.as_bytes(),
+                b"{\"rank\":64,\"center_hz\":-2147483648,\"peak_hz\":-2147483648,\
+                  \"centroid_hz\":-2147483648,\"peak_db\":-999.9,\"floor_db\":-999.9,\
+                  \"snr_db\":-999.9,\"bw3_hz\":4294967296,\"bw6_hz\":4294967296,\
+                  \"bw10_hz\":4294967296,\"bw20_hz\":4294967296,\"bw99_hz\":4294967296,\
+                  \"ripple_db\":-999.9}"
+            );
+            assert_eq!(j.len(), JsonBuf::CAPACITY);
+        });
+    }
+
+    #[test]
+    fn numbers_round_and_minus_zero_is_zero() {
+        let mut j = JsonBuf::new();
+        for (v, d) in [
+            (-0.004, 2),
+            (-0.0, 0),
+            (-0.4, 0),
+            (2.5, 0),
+            (1.25, 1),
+            (f64::NAN, 1),
+        ] {
+            fixed(&mut j, v, d).unwrap();
+            j.write_char(' ').unwrap();
+        }
+        db(&mut j, "x", 1234.5).unwrap();
+        hz(&mut j, "y", f64::INFINITY, 3).unwrap();
+        assert_eq!(j.as_bytes(), b"0.00 0 0 2 1.2 null \"x\":999.9\"y\":null");
     }
 }

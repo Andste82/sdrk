@@ -230,6 +230,27 @@ fn firmware_underruns_come_out_one_by_one() {
 }
 
 #[test]
+fn a_failed_transfer_leaves_a_gap_and_the_stream_goes_on() {
+    let (bus, mut sdr) = open();
+    let mut rx = sdr.start_rx().unwrap();
+    let mut buf = vec![0u8; options().rx_buffer_bytes];
+    bus.feed(0, 1);
+    let (n, first) = rx.read(&mut buf).unwrap();
+    assert!(bus.wait_drained(0, WAIT));
+    bus.rx_faults(0, 1);
+    assert!(bus.wait_for(0, WAIT, |b| b.rx_faults == 0));
+    bus.feed(0, 1);
+    let (_, meta) = rx.read(&mut buf).unwrap();
+    assert!(meta.flags.contains(BlockFlags::GAP_BEFORE));
+    assert_eq!(meta.start.0, first.start.0 + n as u64);
+    // The samples say the same as the index.
+    let low16 = u64::from(buf[0]) + 256 * u64::from(buf[1]);
+    assert_eq!(low16, meta.start.0 % 65536);
+    assert_eq!(sdr.lost_bytes(), n as u64);
+    assert_eq!(sdr.running_direction(), Some(Direction::Rx));
+}
+
+#[test]
 fn unplugging_fails_the_rx_stream_with_disconnected() {
     let (bus, mut sdr) = open();
     let mut rx = sdr.start_rx().unwrap();

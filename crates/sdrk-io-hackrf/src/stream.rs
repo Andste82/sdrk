@@ -22,7 +22,9 @@
 //!   [`TxStream::poll_status`] with `UNDERRUN`, one per call: two underruns
 //!   of the firmware are two reports, never one.
 
-use crate::driver::{Cancel, DriverError, DriverErrorKind, Radio, TransceiverMode, TxSource};
+use crate::driver::{
+    Cancel, DriverError, DriverErrorKind, Radio, RxData, TransceiverMode, TxSource,
+};
 use sdrk_io::{
     BlockFlags, BlockMeta, Rate as SdrkRate, RxStream, SampleFormat, SampleIndex, TimeAnchor,
     TimeSource, TxStream, formats,
@@ -127,6 +129,14 @@ impl RxQueue {
         self.cond.notify_all();
     }
 
+    /// Transfers failed: about this many bytes are missing (RX thread).
+    pub fn lost(&self, bytes: usize) {
+        let mut st = self.lock();
+        let bytes = (bytes - bytes % SAMPLE_BYTES) as u64;
+        st.lost_pending += bytes;
+        st.lost_total += bytes;
+    }
+
     /// The RX thread ended with an error.
     pub fn fail(&self, e: DriverError) {
         self.lock().error = Some(e);
@@ -148,7 +158,8 @@ impl RxQueue {
         self.lock().error.is_some()
     }
 
-    /// Bytes the queue dropped because the stream did not read fast enough.
+    /// Bytes lost because the stream did not read fast enough or because
+    /// transfers failed.
     pub fn lost_bytes(&self) -> u64 {
         self.lock().lost_total
     }
@@ -177,7 +188,10 @@ impl Reader {
         let join = std::thread::Builder::new()
             .name(name)
             .spawn(move || {
-                let result = radio.rx_stream(buffers, buffer_bytes, &c, &mut |d| queue.push(d));
+                let result = radio.rx_stream(buffers, buffer_bytes, &c, &mut |d| match d {
+                    RxData::Samples(d) => queue.push(d),
+                    RxData::Lost(bytes) => queue.lost(bytes),
+                });
                 if let Err(e) = result
                     && !c.is_cancelled()
                 {

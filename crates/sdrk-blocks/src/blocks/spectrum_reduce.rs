@@ -125,16 +125,24 @@ impl SpectrumReduceConfig {
 }
 
 /// The largest finite value of `bins`, NaN if none is finite. Of equal values the first
-/// stays.
+/// stays (`v > acc`, so `0.0` after `-0.0` keeps `-0.0`). Branch-free: a value that is not
+/// finite becomes -inf, which no finite value loses to, and -inf at the end means none.
 #[inline]
 pub(crate) fn finite_max(bins: &[f32]) -> f32 {
-    bins.iter().fold(f32::NAN, |acc, &v| {
-        if v.is_finite() && (acc.is_nan() || v > acc) {
+    let mut acc = f32::NEG_INFINITY;
+    for &v in bins {
+        let v = if v.abs() < f32::INFINITY {
             v
         } else {
-            acc
-        }
-    })
+            f32::NEG_INFINITY
+        };
+        acc = if v > acc { v } else { acc };
+    }
+    if acc == f32::NEG_INFINITY {
+        f32::NAN
+    } else {
+        acc
+    }
 }
 
 /// Fewer bins per frame, each the maximum of the input bins it covers.
@@ -210,12 +218,20 @@ impl<S: Storage> Block for SpectrumReduceBlock<S> {
         let Some(FrameCall { x, y, meta }) = frame_call(input, output, n, m)? else {
             return Ok(frame_progress(false));
         };
-        let (n64, m64) = (n as u64, m as u64);
-        for (i, out) in (0u64..).zip(y.iter_mut()) {
-            // floor(i n / m) to ceil((i + 1) n / m); i n <= 2^32, so u64 does not overflow.
-            let from = usize::try_from(i * n64 / m64).unwrap_or(n);
-            let to = usize::try_from(((i + 1) * n64).div_ceil(m64)).unwrap_or(n);
+        // The bounds by steps, without a division per bin: before bin i, `from` is
+        // floor(i n / m) and `rem` is i n mod m. One bin further, i n grows by n = q m + r.
+        let (q, r) = (n / m, n % m);
+        let (mut from, mut rem) = (0usize, 0usize);
+        for out in y.iter_mut() {
+            let (mut next, mut next_rem) = (from + q, rem + r);
+            if next_rem >= m {
+                next_rem -= m;
+                next += 1;
+            }
+            // ceil((i + 1) n / m): the floor, one more where the division leaves a rest.
+            let to = next + usize::from(next_rem != 0);
             *out = finite_max(x.get(from..to).unwrap_or_default());
+            (from, rem) = (next, next_rem);
         }
         *meta = Some(input.meta);
         Ok(frame_progress(true))

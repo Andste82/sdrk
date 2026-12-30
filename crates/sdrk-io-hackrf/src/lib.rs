@@ -45,8 +45,8 @@ pub use device::{
     DRIVER, HackRf, StreamOptions, transmitter_off,
 };
 pub use driver::{
-    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, TransceiverMode, TxSource,
-    UsbInfo,
+    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, RxData, TransceiverMode,
+    TxSource, UsbInfo,
 };
 pub use stream::{HackRx, HackTx, Reader, RxQueue, SAMPLE_BYTES, TxQueue, Writer};
 pub use usb::UsbDriver;

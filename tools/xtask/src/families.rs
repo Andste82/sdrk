@@ -100,7 +100,7 @@ pub const FAMILIES: [(&str, &[&str]); 36] = [
     ("rotate", &["rotate"]),
     ("scramble", &["scramble"]),
     ("snr_estimate", &["snr_estimate"]),
-    ("spectrum", &["mag", "power_db", "window"]),
+    ("spectrum", &["mag", "power_db", "spectrum", "window"]),
     ("stereo", &["stereo_matrix", "stereo_pll"]),
     ("stereo_tx", &["preemph_limit_stereo", "stereo_encode"]),
     ("symbol", &["symbol_sync"]),

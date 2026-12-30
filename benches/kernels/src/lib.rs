@@ -129,7 +129,8 @@ use qam_family::{qam_of, soft_ref_of};
 use rotate_family::{RotateK, RotateQ15K};
 #[cfg(feature = "spectrum")]
 use spectrum_family::{
-    MagK, MagQ15K, MagSqK, MagSqQ15K, PowerDbK, PowerDbQ15K, WindowK, WindowQ15K,
+    FrameBlock, FrameBlockK, MagK, MagQ15K, MagSqK, MagSqQ15K, PowerDbK, PowerDbQ15K, WindowK,
+    WindowQ15K,
 };
 #[cfg(feature = "stereo")]
 use stereo_family::{MatrixCq15K as StereoMatrixCq15K, MatrixK as StereoMatrixK, PllF32K, PllQ15K};
@@ -433,7 +434,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 355] = [
+pub const KERNELS: [&str; 358] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -794,6 +795,10 @@ pub const KERNELS: [&str; 355] = [
     "from_lanes_block_window32",
     "ofdm_mod_block",
     "differential_encode_scalar",
+    // The blocks that read spectrum frames.
+    "spectrum_reduce_block",
+    "spectrum_hold_block",
+    "spectrum_smooth_block",
 ];
 
 /// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
@@ -991,6 +996,9 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         "window_cq15_scalar" => family!("spectrum", WindowQ15K::new(rng, layout, scalar)),
         "power_db_scalar" => family!("spectrum", PowerDbK::new(rng, layout, scalar)),
         "power_db_q15_scalar" => family!("spectrum", PowerDbQ15K::new(rng, layout, scalar)),
+        "spectrum_reduce_block" => family!("spectrum", FrameBlockK::new(rng, FrameBlock::Reduce)),
+        "spectrum_hold_block" => family!("spectrum", FrameBlockK::new(rng, FrameBlock::Hold)),
+        "spectrum_smooth_block" => family!("spectrum", FrameBlockK::new(rng, FrameBlock::Smooth)),
         "halfband_decimate" | "halfband_decimate_scalar" => {
             family!("halfband", HalfbandK::<C32>::new(rng, layout, entry))
         }

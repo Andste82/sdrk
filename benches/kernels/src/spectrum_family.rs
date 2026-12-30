@@ -1,6 +1,26 @@
-//! The entries of `mag_sq`, `mag`, `window` and `power_db`.
+//! The entries of `mag_sq`, `mag`, `window` and `power_db`, and the blocks that read spectrum
+//! frames.
+//!
+//! | entry | measured | gate | unit of a "sample" |
+//! | --- | --- | --- | --- |
+//! | `spectrum_reduce_block` | the block, `fft_size` 1024 to `bins` 1000 | none (`info`) | one input bin |
+//! | `spectrum_hold_block` | the block, `fft_size` 1024 | none (`info`) | one input bin |
+//! | `spectrum_smooth_block` | the block, `fft_size` 1024, `alpha` 0.2 | none (`info`) | one input bin |
+//!
+//! A call of the blocks takes one frame; an entry makes four calls on four frames of dB values
+//! from -120 to 0, 4096 input bins, the state carried across the calls. No library has the
+//! blocks. `spectrum_reduce_block` and `spectrum_hold_block` pick values, so their accuracy is
+//! exact (999) or wrong (0); `spectrum_smooth_block` is the SNR of four frames from a cleared
+//! state against the average in `f64`.
 
 use std::hint::black_box;
+
+use sdrk_blocks::{
+    ArenaStorage, Block, Frame, FrameIn, FrameMeta, FrameOut, SpectrumHoldBlock,
+    SpectrumHoldConfig, SpectrumReduceBlock, SpectrumReduceConfig, SpectrumSmoothBlock,
+    SpectrumSmoothConfig,
+};
+use sdrk_kernels::Rate;
 
 use sdrk_kernels::kernels::spectrum::{Mag, MagSq, PowerDb, Window};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
@@ -730,6 +750,174 @@ impl Kernel for PowerDbQ15K {
             Impl::Cmsis => {
                 describe_cmsis("arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop)")
             }
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+}
+
+/// The frame length of the frame block entries, the default `fft_size`.
+const FRAME: usize = 1024;
+/// The frames of one measured run: 4096 input bins.
+const FRAMES: usize = 4;
+
+/// Which block reads the frames.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FrameBlock {
+    Reduce,
+    Hold,
+    Smooth,
+}
+
+/// The blocks `spectrum_reduce`, `spectrum_hold` and `spectrum_smooth` on four frames of 1024
+/// dB values per run.
+pub(crate) struct FrameBlockK {
+    block: Box<dyn FrameRun>,
+    input: Vec<f32>,
+    out: Vec<f32>,
+    which: FrameBlock,
+}
+
+/// One call of a frame block, behind one type for the three blocks.
+trait FrameRun {
+    fn call(&mut self, x: &[f32], out: &mut [f32]);
+    fn clear(&mut self);
+    fn len(&self) -> usize;
+}
+
+impl<B: Block<In = Frame, Out = Frame>> FrameRun for B {
+    #[inline(never)]
+    fn call(&mut self, x: &[f32], out: &mut [f32]) {
+        let mut meta = None;
+        let input = FrameIn {
+            values: black_box(x),
+            meta: FrameMeta {
+                first_sample: 0,
+                averaged: 1,
+                exponent: 0,
+            },
+        };
+        let output = FrameOut {
+            values: out,
+            meta: &mut meta,
+        };
+        let _ = black_box(self.process(input, output));
+    }
+
+    fn clear(&mut self) {
+        self.reset();
+    }
+
+    fn len(&self) -> usize {
+        self.frame_len()
+    }
+}
+
+/// Storage that lives as long as the measurement.
+fn frame_arena(bytes: usize) -> ArenaStorage<'static> {
+    ArenaStorage::new(Box::leak(vec![0u8; bytes + 16].into_boxed_slice()))
+}
+
+impl FrameBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, which: FrameBlock) -> Self {
+        let rate = Rate::hz(48_000).expect("rate");
+        let block: Box<dyn FrameRun> = match which {
+            FrameBlock::Reduce => {
+                let cfg = SpectrumReduceConfig {
+                    fft_size: FRAME,
+                    bins: 1000,
+                };
+                let bytes = SpectrumReduceBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate)
+                    .expect("bytes");
+                Box::new(SpectrumReduceBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"))
+            }
+            FrameBlock::Hold => {
+                let cfg = SpectrumHoldConfig { fft_size: FRAME };
+                let bytes = SpectrumHoldBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate)
+                    .expect("bytes");
+                Box::new(SpectrumHoldBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"))
+            }
+            FrameBlock::Smooth => {
+                let cfg = SpectrumSmoothConfig {
+                    fft_size: FRAME,
+                    alpha: 0.2,
+                };
+                let bytes = SpectrumSmoothBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate)
+                    .expect("bytes");
+                Box::new(SpectrumSmoothBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"))
+            }
+        };
+        let input = (0..FRAME * FRAMES)
+            .map(|_| 60.0 * rng.unit() - 60.0)
+            .collect();
+        let out = vec![0.0; block.len() * FRAMES];
+        FrameBlockK {
+            block,
+            input,
+            out,
+            which,
+        }
+    }
+
+    /// The model of the run from a cleared state, in `f64`.
+    fn model(&self) -> Vec<f64> {
+        let m = self.block.len();
+        let mut state = vec![f64::NAN; FRAME];
+        let mut want = Vec::with_capacity(m * FRAMES);
+        for x in self.input.chunks(FRAME) {
+            match self.which {
+                FrameBlock::Reduce => want.extend((0..m).map(|i| {
+                    let (from, to) = (i * FRAME / m, ((i + 1) * FRAME).div_ceil(m));
+                    x[from..to].iter().fold(f64::MIN, |a, &v| a.max(f64::from(v)))
+                })),
+                FrameBlock::Hold | FrameBlock::Smooth => {
+                    for (y, &v) in state.iter_mut().zip(x) {
+                        let v = f64::from(v);
+                        *y = if y.is_nan() {
+                            v
+                        } else if self.which == FrameBlock::Hold {
+                            y.max(v)
+                        } else {
+                            *y + 0.2 * (v - *y)
+                        };
+                    }
+                    want.extend_from_slice(&state);
+                }
+            }
+        }
+        want
+    }
+}
+
+impl Kernel for FrameBlockK {
+    fn run(&mut self, _: Impl, k: usize) {
+        let m = self.block.len();
+        for _ in 0..k {
+            for (x, out) in self.input.chunks(FRAME).zip(self.out.chunks_mut(m)) {
+                self.block.call(x, out);
+            }
+            black_box(&self.out);
+        }
+    }
+
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        self.block.clear();
+        self.run(which, 1);
+        let want = self.model();
+        let got: Vec<f64> = self.out.iter().map(|&v| f64::from(v)).collect();
+        match self.which {
+            FrameBlock::Smooth => snr_db(&want, &got),
+            _ if want == got => 999.0,
+            _ => 0.0,
+        }
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        matches!(which, Impl::Ours | Impl::Scalar)
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
             Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }

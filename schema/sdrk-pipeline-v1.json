@@ -2931,6 +2931,119 @@
           },
           {
             "additionalProperties": false,
+            "description": "Finds the emissions of spectrum frames (CFAR against the noise floor) and reports their centre, widths and SNR.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "emission_detect"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "bias": {
+                    "default": "gamma",
+                    "description": "gamma: the floor is the mean power of a noise bin of spectrum, by the model of a gamma distributed bin of averaged windows; none: the tracked quantile itself. Typical: gamma for frames of spectrum, none for smoothed, held or reduced frames. Build-time.",
+                    "enum": [
+                      "gamma",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "fft_size": {
+                    "default": 1024,
+                    "description": "Number of values of an input frame, any integer from 1 to 65536; it must equal the frame length of the node that feeds the input. Typical: the fft_size of the spectrum (or the bins of the spectrum_reduce) in front. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "level_quantile": {
+                    "default": 0.25,
+                    "description": "Quantile of the floor of a frame that the summary reports as level_db, 0 to 1. Unit: ratio. Typical: 0.25. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "max_emissions": {
+                    "default": 16,
+                    "description": "Emissions reported per frame, strongest first, 1 to 64. Typical: 16. Build-time.",
+                    "maximum": 64,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "merge_bins": {
+                    "default": 2,
+                    "description": "Largest gap of undetected bins that joins two runs, 0 to 65536. Typical: 2. Runtime.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "min_bins": {
+                    "default": 3,
+                    "description": "Smallest emission in bins, gaps included, 1 to 65536. Typical: 3: a noise peak of a Hann spectrum often spans two bins. Runtime.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "occupied_db": {
+                    "default": 6.0,
+                    "description": "dB above G, the 0.25 quantile of the tracked bins of the frame, at which the median of a segment marks it occupied; the floor there is interpolated from the free segments on both sides. Unit: dB. Typical: 6. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 0.5,
+                    "type": "number"
+                  },
+                  "segment_bins": {
+                    "default": 16,
+                    "description": "Bins per segment of stage 2, 8 to 65536: the frame is cut into max(1, floor(fft_size / segment_bins)) segments, and an emission narrower than half a segment does not move the median of its segment. Typical: 16. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 8,
+                    "type": "integer"
+                  },
+                  "threshold_db": {
+                    "default": 10.0,
+                    "description": "CFAR threshold above the floor, 0.5 to 100 dB. Unit: dB. Typical: 10. Runtime.",
+                    "maximum": 100.0,
+                    "minimum": 0.5,
+                    "type": "number"
+                  },
+                  "time_frames": {
+                    "default": 64,
+                    "description": "Time constant T of stage 1 in frames, 1 to 65536: the gain of the tracker falls as 1 / n over the first T frames and then stays at 1 / T. Typical: 64. Runtime.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "time_quantile": {
+                    "default": 0.25,
+                    "description": "Quantile q that stage 1 tracks per bin over time, 0.05 to 0.5; a signal present in a bin less than 1 - q of the time does not raise its floor. Unit: ratio. Typical: 0.25. Runtime.",
+                    "maximum": 0.5,
+                    "minimum": 0.05,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Adaptive equalizer: removes the inter-symbol interference of multipath and filters from PSK and QAM symbols.",
             "properties": {
               "align": {
@@ -4585,6 +4698,84 @@
                     "description": "A sample is an impulse when its power exceeds the average power by this many dB; a change applies from the next sample. Unit: dB. Typical: 15; lower blanks weaker impulses but also signal peaks. Runtime.",
                     "maximum": 40.0,
                     "minimum": 6.0,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Estimates a robust noise floor per bin of spectrum frames (quantile over time, segment medians over frequency).",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "noise_floor"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "bias": {
+                    "default": "gamma",
+                    "description": "gamma: the floor is the mean power of a noise bin of spectrum, by the model of a gamma distributed bin of averaged windows; none: the tracked quantile itself. Typical: gamma for frames of spectrum, none for smoothed, held or reduced frames. Build-time.",
+                    "enum": [
+                      "gamma",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "fft_size": {
+                    "default": 1024,
+                    "description": "Number of values of an input frame, any integer from 1 to 65536; it must equal the frame length of the node that feeds the input. Typical: the fft_size of the spectrum (or the bins of the spectrum_reduce) in front. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "occupied_db": {
+                    "default": 6.0,
+                    "description": "dB above G, the 0.25 quantile of the tracked bins of the frame, at which the median of a segment marks it occupied; the floor there is interpolated from the free segments on both sides. Unit: dB. Typical: 6. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 0.5,
+                    "type": "number"
+                  },
+                  "segment_bins": {
+                    "default": 16,
+                    "description": "Bins per segment of stage 2, 8 to 65536: the frame is cut into max(1, floor(fft_size / segment_bins)) segments, and an emission narrower than half a segment does not move the median of its segment. Typical: 16. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 8,
+                    "type": "integer"
+                  },
+                  "time_frames": {
+                    "default": 64,
+                    "description": "Time constant T of stage 1 in frames, 1 to 65536: the gain of the tracker falls as 1 / n over the first T frames and then stays at 1 / T. Typical: 64. Runtime.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "time_quantile": {
+                    "default": 0.25,
+                    "description": "Quantile q that stage 1 tracks per bin over time, 0.05 to 0.5; a signal present in a bin less than 1 - q of the time does not raise its floor. Unit: ratio. Typical: 0.25. Runtime.",
+                    "maximum": 0.5,
+                    "minimum": 0.05,
                     "type": "number"
                   }
                 },

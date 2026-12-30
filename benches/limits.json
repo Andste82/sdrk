@@ -10881,5 +10881,65 @@
       "status": "info",
       "info_reason": "`spectrum_smooth_block` is the block `spectrum_smooth` with `fft_size` 1024 and `alpha` 0.2, four frames of dB values per run, per input bin: one exponential average per bin that skips values that are not finite, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
+  },
+  "noise_floor_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`noise_floor_block` is the block `noise_floor` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: a quantile step per bin, two order statistics by selection and an interpolation, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`noise_floor_block` is the block `noise_floor` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: a quantile step per bin, two order statistics by selection and an interpolation, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`noise_floor_block` is the block `noise_floor` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: a quantile step per bin, two order statistics by selection and an interpolation, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `noise_floor_block` is the block `noise_floor` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: a quantile step per bin, two order statistics by selection and an interpolation, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`noise_floor_block` is the block `noise_floor` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: a quantile step per bin, two order statistics by selection and an interpolation, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`noise_floor_block` is the block `noise_floor` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: a quantile step per bin, two order statistics by selection and an interpolation, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`noise_floor_block` is the block `noise_floor` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: a quantile step per bin, two order statistics by selection and an interpolation, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "emission_detect_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
   }
 }

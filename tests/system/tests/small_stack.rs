@@ -11,7 +11,8 @@
 //!   and the end-to-end chains), the cases the embedded targets run.
 //! - The blocks: one node of every kind of the registry, for each precision whose types its
 //!   ports take, built from its description (see [`flow`], the required parameters from
-//!   [`required`]) and fed with [`SAMPLES`] samples in chunks of [`CHUNK`]. The test fails if a
+//!   [`required`]; a frame port behind a `spectrum` node of 64 points) and fed with [`SAMPLES`]
+//!   samples in chunks of [`CHUNK`]. The test fails if a
 //!   flow does not build or run, or a kind runs in neither precision.
 #![allow(
     clippy::print_stdout,
@@ -84,6 +85,7 @@ fn required(name: &str) -> Value {
         "samples" | "length" => json!(16),
         "samples_per_symbol" => json!(8),
         "fft_size" => json!(64),
+        "bins" => json!(32),
         "pi" => json!(4660),
         "format" => json!("cs16"),
         "channel" => json!(0),
@@ -166,6 +168,7 @@ fn flow(desc: &BlockDescription, params: &Value, precision: &str) -> Option<Valu
         }));
     }
     let mut main: Option<&'static str> = None;
+    let mut params = params.clone();
     for (k, port) in desc.inputs.iter().enumerate() {
         let mut edge = json!({ "to": "n" });
         if desc.inputs.len() > 1 {
@@ -174,6 +177,10 @@ fn flow(desc: &BlockDescription, params: &Value, precision: &str) -> Option<Valu
         let stream = port.types.iter().find_map(|&t| stream_type(t, precision));
         let lanes = precision == "f32" && port.types.iter().any(PortType::is_lanes);
         let packets = port.types.contains(&PortType::Packets);
+        let frames = port
+            .types
+            .iter()
+            .any(|t| matches!(t, PortType::Frame { .. }));
         if let Some(ty) = stream {
             let first = *main.get_or_insert(ty);
             if !inputs.contains_key("i") {
@@ -198,6 +205,19 @@ fn flow(desc: &BlockDescription, params: &Value, precision: &str) -> Option<Valu
             nodes.insert(head.clone(), node);
             edges.push(json!({ "from": "i", "to": head }));
             edge["from"] = json!(head);
+        } else if frames {
+            // Frames of 64 values from `spectrum`; the node takes them with its `fft_size`.
+            let ty = if precision == "f32" { "c32" } else { "cq15" };
+            main.get_or_insert(ty);
+            inputs.insert("i".into(), json!({ "type": ty, "rate_hz": rate }));
+            let head = format!("spectrum_{}", port.name);
+            nodes.insert(
+                head.clone(),
+                json!({ "kind": "spectrum", "params": { "fft_size": 64 } }),
+            );
+            edges.push(json!({ "from": "i", "to": head }));
+            edge["from"] = json!(head);
+            params["fft_size"] = json!(64);
         } else if packets {
             let name = format!("p_{}", port.name);
             let mut spec = json!({ "type": "packets" });

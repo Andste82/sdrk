@@ -246,12 +246,14 @@ impl<S: Storage> Block for SpectrumSmoothBlock<S> {
             return Ok(frame_progress(false));
         };
         let alpha = self.alpha;
-        // Both stores unconditional: a state kept where `x` is not finite as a select into the
-        // state alone became a masked store.
-        for ((s, &v), out) in self.state.as_mut().iter_mut().zip(x).zip(y.iter_mut()) {
-            *out = smooth_step(*s, v, alpha);
-            *s = *out;
+        // Into the output, copied back into the state: a select into the state alone became a
+        // masked store, and a store into the state in the same loop a chain through its
+        // address at `neon`.
+        let state = self.state.as_mut();
+        for ((&s, &v), out) in state.iter().zip(x).zip(y.iter_mut()) {
+            *out = smooth_step(s, v, alpha);
         }
+        state.copy_from_slice(y);
         *meta = Some(input.meta);
         Ok(frame_progress(true))
     }

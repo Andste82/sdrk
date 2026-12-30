@@ -839,6 +839,7 @@ fn latency_report(
             .iter()
             .filter_map(|k| nodes.get(*k))
             .filter(|n| matches!(n.dst, PlanDst::Stream(s) if streams.get(s).is_some_and(|x| x.frame_len.is_none())))
+            .filter(|n| streams.get(n.src).is_none_or(|x| x.frame_len.is_none()))
             .map(|n| PathNode {
                 rate_in: n.rate_in,
                 delay: n.checked.delay,

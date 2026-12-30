@@ -15,17 +15,18 @@ use crate::kinds::{
     BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, ChannelSelectKind,
     ChannelizeKind, ConvertKind, ConvertOutKind, CorrelateKind, CostasKind, DcBlockKind, DdcKind,
     DecimateKind, DeemphasisKind, DelayKind, DepunctureKind, DifferentialDemodKind,
-    DifferentialModKind, DucKind, EqualizeKind, Factory, FftKind, FirKind, FmDemodKind, FmModKind,
-    FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind,
-    FromLanesKind, FskDemodKind, FskModKind, HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind,
-    IfftKind, ImagPartKind, InterpolateKind, IqOffsetKind, Kind, MagKind, MakeComplexKind,
-    MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind, NoiseBlankKind, NoiseKind,
-    OfdmDemodKind, OfdmModKind, OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind,
-    PskModKind, PulseKeyKind, PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind,
-    QamDemodKind, QamFrameDecodeKind, QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind,
-    RdsDemodKind, RdsEncodeKind, RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind,
-    ScrambleKind, SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumHoldKind,
-    SpectrumKind, SpectrumReduceKind, SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind,
+    DifferentialModKind, DucKind, EmissionDetectKind, EqualizeKind, Factory, FftKind, FirKind,
+    FmDemodKind, FmModKind, FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind,
+    FrameDecodeKind, FrameEncodeKind, FromLanesKind, FskDemodKind, FskModKind,
+    HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind, IfftKind, ImagPartKind, InterpolateKind,
+    IqOffsetKind, Kind, MagKind, MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MovingSumKind,
+    MulKind, NcoKind, NoiseBlankKind, NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind,
+    OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
+    PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
+    QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind,
+    RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind, ScrambleKind,
+    SensorDecodeKind, SensorEncodeKind, SnrEstimateKind, SpectrumHoldKind, SpectrumKind,
+    SpectrumReduceKind, SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind,
     StereoMatrixKind, StereoPllKind, SubcarrierDemapKind, SubcarrierMapKind, SymbolDemapKind,
     SymbolMapKind, SymbolSyncKind, ToComplexKind, ToLanesKind, ViterbiKind,
 };
@@ -270,7 +271,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 106);
+/// assert_eq!(registry.descriptions().count(), 108);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -323,6 +324,8 @@ impl Registry {
         register::<SpectrumReduceKind>(&mut factories);
         register::<SpectrumHoldKind>(&mut factories);
         register::<SpectrumSmoothKind>(&mut factories);
+        register::<NoiseFloorKind>(&mut factories);
+        register::<EmissionDetectKind>(&mut factories);
         register::<SquelchKind>(&mut factories);
         register::<AgcKind>(&mut factories);
         register::<AmDemodKind>(&mut factories);

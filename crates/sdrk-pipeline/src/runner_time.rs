@@ -29,9 +29,9 @@ pub(crate) fn map_along(nodes: &[NodeRt], streams: &[Stream], path: &[usize], id
         let Some(n) = nodes.get(*k) else {
             continue;
         };
-        if n.packets_in || n.frames_out() {
-            // Packet indices stay in the domain of the upstream node; a frame node maps every
-            // index to itself.
+        if n.packets_in || n.frames_out() || n.frames_in() {
+            // Packet indices stay in the domain of the upstream node; a frame node, and a node
+            // that reads frames, maps every index to itself.
             continue;
         }
         let Dst::Stream(d) = n.dst else {
@@ -109,7 +109,7 @@ pub(crate) fn anchor_along(
     let mut time = i128::from(anchor.unix_ns);
     for k in path {
         let node = nodes.get(*k)?;
-        if node.packets_in || node.frames_out() {
+        if node.packets_in || node.frames_out() || node.frames_in() {
             continue;
         }
         let Dst::Stream(dst_stream) = node.dst else {

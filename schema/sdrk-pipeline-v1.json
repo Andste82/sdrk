@@ -1825,7 +1825,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Detects bursts in a c32 stream by their energy against a noise estimate (CFAR with hysteresis) and reports start, length, level, SNR and frequency of each.",
+            "description": "Detects bursts in a c32 stream by energy over a noise estimate (CFAR) with start, length, level, SNR and frequency.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"
@@ -7307,7 +7307,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Level statistics of a c32 or cq15 stream per interval (mean, spread, extremes, PAPR, DC, kurtosis, IQ imbalance, duty cycle, period) and a fast level record.",
+            "description": "Level statistics of a complex stream per interval (power, shape, IQ imbalance, duty, period) and level records.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"

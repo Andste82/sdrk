@@ -12,7 +12,8 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::too_many_lines,
-    clippy::large_stack_frames
+    clippy::large_stack_frames,
+    clippy::assert_is_empty
 )]
 
 mod common;
@@ -27,8 +28,8 @@ use sdrk_kernels::{C32, Rate, Ratio, RatioKind};
 use sdrk_proto::PacketFlags;
 use sdrk_proto::packet::Assembler;
 use sdrk_proto::pulses::{self, HEADER_BYTES, Header, Modulation, Pair};
-use sdrk_testkit::ism::{Coding, Level, Transmission};
 use sdrk_testkit::r#gen as signals;
+use sdrk_testkit::ism::{Coding, Level, Transmission};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 use serde_json::Value;
 
@@ -110,7 +111,10 @@ fn run(
 }
 
 /// [`run`] in calls of 64 samples with room for 16 packets.
-fn detect(cfg: &BurstDetectConfig, x: &[C32]) -> (Vec<Value>, Vec<(u64, Value)>, Vec<BurstFigures>) {
+fn detect(
+    cfg: &BurstDetectConfig,
+    x: &[C32],
+) -> (Vec<Value>, Vec<(u64, Value)>, Vec<BurstFigures>) {
     let mut det = block(cfg);
     let (packets, figs) = run(
         &mut det,
@@ -218,7 +222,11 @@ fn the_frequency_of_a_tone_burst() {
     let x = signal(300_000, NOISE, &[b], 4624);
     let (_, recs, figs) = detect(&BurstDetectConfig::default(), &x);
     assert_eq!(recs.len(), 1);
-    assert!((figs[0].freq_hz.unwrap() - 12_500.0).abs() <= 500.0, "{:?}", figs[0]);
+    assert!(
+        (figs[0].freq_hz.unwrap() - 12_500.0).abs() <= 500.0,
+        "{:?}",
+        figs[0]
+    );
     assert!((recs[0].1["freq_hz"].as_f64().unwrap() - 12_500.0).abs() <= 500.0);
     // At 3 dB SNR (detected with a threshold of 3 dB over a window of 256) the frequency is
     // null.
@@ -433,8 +441,14 @@ fn a_pwm_transmission_is_one_pulse_train() {
     want.push((open.unwrap(), 0.0));
     assert_eq!(pairs.len(), want.len());
     for (k, (g, w)) in pairs.iter().zip(&want).enumerate() {
-        assert!((f64::from(g.pulse) - w.0).abs() <= 2.0, "pair {k}: {g:?} {w:?}");
-        assert!((f64::from(g.gap) - w.1).abs() <= 2.0, "pair {k}: {g:?} {w:?}");
+        assert!(
+            (f64::from(g.pulse) - w.0).abs() <= 2.0,
+            "pair {k}: {g:?} {w:?}"
+        );
+        assert!(
+            (f64::from(g.gap) - w.1).abs() <= 2.0,
+            "pair {k}: {g:?} {w:?}"
+        );
     }
     // No noise records in this output.
     assert!(packets.iter().all(|p| !p.data().starts_with(b"{")));
@@ -584,7 +598,11 @@ fn the_records_do_not_depend_on_the_chunks_with_20_plans() {
             &mut std::iter::repeat(1 << 20),
             &mut std::iter::repeat(10_000),
         );
-        let least = if output == BurstDetectOutput::Records { 50 } else { 4 };
+        let least = if output == BurstDetectOutput::Records {
+            50
+        } else {
+            4
+        };
         assert!(want.len() >= least, "{output:?}: {}", want.len());
         for k in 0..20u64 {
             det.reset();
@@ -638,10 +656,7 @@ fn the_configuration_is_checked() {
         assert!(c.set(name, ParamValue::I64(lo - 1)).is_err(), "{name}");
         assert!(c.set(name, ParamValue::I64(hi + 1)).is_err(), "{name}");
     }
-    out_of_range(BurstDetectConfig {
-        window: 0,
-        ..ok
-    });
+    out_of_range(BurstDetectConfig { window: 0, ..ok });
     out_of_range(BurstDetectConfig {
         threshold_db: 0.5,
         ..ok
@@ -699,7 +714,8 @@ fn the_configuration_is_checked() {
     ));
     // Run time: the thresholds and the gap rules; the rest is a build parameter.
     let mut det = block(&ok);
-    det.set_param("threshold_db", ParamValue::F64(20.0)).unwrap();
+    det.set_param("threshold_db", ParamValue::F64(20.0))
+        .unwrap();
     assert_eq!(det.param("threshold_db"), Ok(ParamValue::F64(20.0)));
     assert!(matches!(
         det.set_param("hysteresis_db", ParamValue::F64(25.0)),
@@ -707,7 +723,8 @@ fn the_configuration_is_checked() {
     ));
     assert_eq!(det.param("hysteresis_db"), Ok(ParamValue::F64(3.0)));
     det.set_param("min_gap_s", ParamValue::F64(1e-3)).unwrap();
-    det.set_param("min_duration_s", ParamValue::F64(1e-3)).unwrap();
+    det.set_param("min_duration_s", ParamValue::F64(1e-3))
+        .unwrap();
     assert_eq!(
         det.set_param("window", ParamValue::I64(8)),
         Err(Error::ReadOnlyParameter)
@@ -736,7 +753,10 @@ fn the_timing_and_the_storage() {
     // B = 1 + 1000; 1200 pairs are 40 fragments.
     assert_eq!(block(&pulses).timing().ratio, Ratio::new(80, 1001).unwrap());
     let records = BurstDetectBlock::<VecStorage>::storage_bytes(&cfg, rate()).unwrap();
-    assert_eq!(records, 4 * 1024 * 2 + 8 * 1024 + 4 * 16 * 2 + 8 + 3 * 4 * 33);
+    assert_eq!(
+        records,
+        4 * 1024 * 2 + 8 * 1024 + 4 * 16 * 2 + 8 + 3 * 4 * 33
+    );
     assert_eq!(
         BurstDetectBlock::<VecStorage>::storage_bytes(&pulses, rate()).unwrap(),
         records + 8 * 1200
@@ -767,7 +787,7 @@ fn reset_starts_over() {
         &mut std::iter::repeat(4096),
         &mut std::iter::repeat(64),
     );
-    assert!(a == b);
+    assert_eq!(a, b);
 }
 
 #[test]

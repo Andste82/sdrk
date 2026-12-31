@@ -2802,6 +2802,10 @@ impl Kind for BurstDetectKind {
             output: stream(PortType::Packets),
         })
     }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
     fn build(
         cfg: &BurstDetectConfig,
         _input: PortType,

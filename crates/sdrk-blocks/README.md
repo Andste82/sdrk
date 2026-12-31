@@ -166,6 +166,8 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `spectrum_smooth` | Smooths spectrum frames per bin over time with an exponential average, for the eye. | `in`: frame(fft_size) | `out`: frame(fft_size) | - |
 | `noise_floor` | Estimates a robust noise floor per bin of spectrum frames (quantile over time, segment medians over frequency). | `in`: frame(fft_size) | `floor`: frame(fft_size) | - |
 | `emission_detect` | Finds the emissions of spectrum frames (CFAR against the noise floor) and reports their centre, widths and SNR. | `in`: frame(fft_size) | `out`: packets | - |
+| `burst_detect` | Detects bursts in a c32 stream by energy over a noise estimate (CFAR) with start, length, level, SNR and frequency. | `in`: c32 | `out`: packets | - |
+| `signal_stats` | Level statistics of a complex stream per interval (power, shape, IQ imbalance, duty, period) and level records. | `in`: c32, cq15 | `out`: packets | - |
 | `squelch` | Passes a complex signal only while its average power is above a threshold. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `agc` | Automatic gain control: scales a complex signal to a constant output amplitude. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `am_demod` | Demodulates an AM signal to audio: envelope, DC removal and decimation. | `in`: c32, cq15 | `audio`: f32, q15 | - |
@@ -330,6 +332,22 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `emission_detect` | `merge_bins` | - | runtime | integer, 0 to 65536, default 2 | 2 |
 | `emission_detect` | `max_emissions` | - | build | integer, 1 to 64, default 16 | 16 |
 | `emission_detect` | `level_quantile` | ratio | runtime | f64, 0 to 1, default 0.25 | 0.25 |
+| `burst_detect` | `threshold_db` | dB | runtime | f64, 1 to 60, default 10 | 10 |
+| `burst_detect` | `hysteresis_db` | dB | runtime | f64, 0 to 60, default 3 | 3 |
+| `burst_detect` | `window` | samples | build | integer, 1 to 1024, default 16 | 16 |
+| `burst_detect` | `noise_window_s` | s | build | f64, 0.001 to 60, default 0.1 | 0.1 |
+| `burst_detect` | `min_duration_s` | s | runtime | f64, 0 to 3600, default 0 | 0 |
+| `burst_detect` | `min_gap_s` | s | runtime | f64, 0 to 3600, default 0 | 0 |
+| `burst_detect` | `max_duration_s` | s | build | f64, 0.000001 to 3600, default 1 | 1 |
+| `burst_detect` | `output` | - | build | choice records / pulses, default records | records |
+| `burst_detect` | `train_gap_s` | s | build | f64, 0.000001 to 10, default 0.01 | 0.01 |
+| `burst_detect` | `max_pulses` | - | build | integer, 1 to 65536, default 1200 | 1200 |
+| `burst_detect` | `center_hz` | Hz | build | f64, -1000000000000 to 1000000000000, default 0 | 433920000 |
+| `signal_stats` | `interval_s` | s | build | f64, 0 to 86400, default 1 | 1 |
+| `signal_stats` | `level_rate_hz` | Hz | build | f64, 0 to 1000, default 25 | 25: a level bar |
+| `signal_stats` | `period_points` | - | build | integer, 64 to 4096, default 1024 | 1024 |
+| `signal_stats` | `clip_level` | ratio | runtime | f64, 0.5 to 1, default 0.99 | 0.99 for 8-bit inputs (both extremes of cu8, ±0.996; -1.0 and ±0.992 of cs8), 0.9999 for 16-bit |
+| `signal_stats` | `duty_db` | dB | runtime | f64, 0.1 to 60, default 10 | 10 |
 | `squelch` | `threshold_db` | dB | runtime | f64, -150 to 0, default -40 | -40 for a strong local signal, -55 for weak signals |
 | `squelch` | `hysteresis_db` | dB | runtime | f64, 0 to 40, default 3 | 3 |
 | `squelch` | `tau_s` | s | build | f64, 0.000001 to 100, default 0.01 | 0.01 at 48 kHz |

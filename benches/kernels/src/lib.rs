@@ -436,7 +436,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 365] = [
+pub const KERNELS: [&str; 366] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -810,6 +810,8 @@ pub const KERNELS: [&str; 365] = [
     "iq_moments_scalar",
     "iq_moments_cq15_scalar",
     "signal_stats_block",
+    // The burst detector.
+    "burst_detect_block",
 ];
 
 /// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
@@ -1556,6 +1558,9 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         "channel_bank_ddc" => family!("channelize", channelize_family::DdcBankK::new(rng, layout)),
         "band_pulse_detect_block" => {
             family!("ism", ism_family::BandPulseDetectBlockK::new(rng, layout))
+        }
+        "burst_detect_block" => {
+            family!("ism", ism_family::BurstDetectBlockK::new(rng, layout))
         }
         "dc_block" => family!("onepole", DcBlockK::<C32>::new(rng, layout, simd)),
         "dc_block_cq15" => family!("onepole", DcBlockK::<CQ15>::new(rng, layout, simd)),

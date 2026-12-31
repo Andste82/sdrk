@@ -189,7 +189,17 @@ mod tests {
     #[test]
     fn the_exponent_form_is_that_of_core() {
         let mut j = JsonBuf::new();
-        for v in [1.2345e-3, -1.23456e-30, 1e-31, -0.0, 0.0, 5.4e-1, 3.12, f64::NAN, 1e300] {
+        for v in [
+            1.2345e-3,
+            -1.23456e-30,
+            1e-31,
+            -0.0,
+            0.0,
+            5.4e-1,
+            3.12,
+            f64::NAN,
+            1e300,
+        ] {
             sci(&mut j, "v", v).unwrap();
             j.write_char(' ').unwrap();
         }

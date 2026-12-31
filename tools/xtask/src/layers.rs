@@ -32,7 +32,7 @@ pub enum Layer {
     Pipeline,
     /// `io-impl`: the implementations of the device traits, `sdrk-io-files` (files), the
     /// hardware drivers over USB `sdrk-io-rtlsdr` and `sdrk-io-hackrf` and the driver of ESPIQ
-    /// devices over a serial port `sdrk-io-espiq` (heap and `std` allowed); they depend on the
+    /// devices over USB or a serial port `sdrk-io-espiq` (heap and `std` allowed); they depend on the
     /// device crate only.
     IoImpl,
     /// `testkit`: `sdrk-testkit`, the published test tools; depends on the device crate, the

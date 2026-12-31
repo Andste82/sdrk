@@ -1,6 +1,6 @@
 [package]
 name = "sdrk-io-espiq"
-description = "SDRk driver for ESP32 boards with the ESPIQ firmware: the device traits over the ESPIQ protocol 1.0 on a serial port."
+description = "ESP32 boards with the ESPIQ firmware in SDRk: the device traits of `sdrk-io` over the driver `espiq`."
 readme = "README.md"
 version.workspace = true
 edition.workspace = true
@@ -13,12 +13,16 @@ repository.workspace = true
 layer = "io-impl"
 
 [features]
-# Tests that need an ESPIQ device on a serial port; they are also #[ignore]d:
+default = ["usb"]
+# Devices on USB bulk (High-Speed), over nusb (pure Rust; no libusb).
+usb = ["espiq/usb"]
+# Tests that need an ESPIQ device on a port; they are also #[ignore]d:
 # cargo test -p sdrk-io-espiq --features hw-tests -- --ignored --test-threads 1
 hw-tests = []
 
 [dependencies]
 sdrk-io = { path = "../sdrk-io" }
+espiq = { git = "https://github.com/Andste82/espiq", rev = "ed82eb92802570416308a3da6392b727a4fe3f73", default-features = false }
 
 [dev-dependencies]
 sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }

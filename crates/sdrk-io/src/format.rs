@@ -335,8 +335,7 @@ pub mod formats {
         Layout::Interleaved,
         Align::Lsb,
     );
-    /// ESP-SDR CAP20-style packing: four 10-bit values in 5 bytes (exact
-    /// device bit order to be confirmed by its driver).
+    /// ESPIQ `CI10`: four 10-bit values in 5 bytes.
     pub const PACKED10: SampleFormat = mk(
         Container::Packed10,
         10,

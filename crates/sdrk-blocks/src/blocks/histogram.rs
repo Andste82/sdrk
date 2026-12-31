@@ -828,15 +828,18 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
                 .map(|c| u64::from(c.get(i).copied().unwrap_or(0)))
                 .sum::<u64>()
         };
+        // `s` holds the counts of the earlier folds of this window only after a fold; before
+        // it, the smoothed histogram of the last window.
+        let folded = self.folded;
         let (h, s) = (self.h.as_mut(), self.s.as_mut());
         for (i, (hv, sv)) in h.iter_mut().zip(s.iter_mut()).enumerate() {
             let c = sum(i) as f32;
+            let before = if folded { *sv } else { 0.0 };
             if end {
                 // h = decay h + counts; with folds before, the counts are their sum and these.
-                *hv = decay * *hv + (*sv + c);
-                *sv = 0.0;
+                *hv = decay * *hv + (before + c);
             } else {
-                *sv += c;
+                *sv = before + c;
             }
         }
         self.below += sum(b + 1);
@@ -1202,6 +1205,51 @@ mod tests {
             j.as_bytes(),
             b"{\"type\":\"mode\",\"k\":0,\"center\":-9.9800e-1,\"width\":null,\"weight\":0.2490}"
         );
+    }
+
+    #[test]
+    fn a_fold_inside_a_window_keeps_the_counts() {
+        // The fold every 2^31 samples, taken here by hand after 1000 and 3000 samples: the
+        // histogram and the records equal those of a window without folds.
+        let cfg = HistogramConfig {
+            window: 4096,
+            decay: 0.5,
+            ..HistogramConfig::default()
+        };
+        let rate = Rate::hz(1000).unwrap();
+        let x: Vec<f32> = (0..3 * 4096)
+            .map(|i| libm::sinf(i as f32 * 0.001_3) * 0.9)
+            .collect();
+        let bytes =
+            HistogramRealBlock::<f32, crate::ArenaStorage<'_>>::storage_bytes(&cfg, rate).unwrap();
+        let (mut m1, mut m2) = (std::vec![0u8; bytes + 16], std::vec![0u8; bytes + 16]);
+        let mut a =
+            HistogramRealBlock::<f32, _>::new(&cfg, rate, &mut crate::ArenaStorage::new(&mut m1))
+                .unwrap();
+        let mut b =
+            HistogramRealBlock::<f32, _>::new(&cfg, rate, &mut crate::ArenaStorage::new(&mut m2))
+                .unwrap();
+        let mut oa = [Packet::default(); 17];
+        let mut ob = [Packet::default(); 17];
+        for w in x.chunks(4096) {
+            let pa = a.process(w, &mut oa).unwrap();
+            let mut at = 0;
+            let mut pb = 0;
+            for cut in [1000, 3000, 4096] {
+                let p = b.process(w.get(at..cut).unwrap(), &mut ob[pb..]).unwrap();
+                pb += p.produced;
+                at = cut;
+                if cut < 4096 {
+                    b.fold(false);
+                    b.since_fold = 0;
+                }
+            }
+            assert_eq!(pa.produced, pb);
+            assert_eq!(a.histogram(), b.histogram());
+            for (p, q) in oa.iter().zip(&ob).take(pb) {
+                assert_eq!(p.data(), q.data());
+            }
+        }
     }
 
     #[test]

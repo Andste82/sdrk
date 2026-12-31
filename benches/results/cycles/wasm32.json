@@ -1184,6 +1184,44 @@
             "ours": 999.0
           }
         },
+        "burst_detect_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.8857716781594311,
+              "cycles_per_sample": 41.781317293928,
+              "efficiency": 0.933261094483003
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.8857716781594311,
+              "cycles_per_sample": 41.781317293928,
+              "efficiency": 0.933261094483003
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.8857716781594311,
+              "cycles_per_sample": 59.69953574670115,
+              "efficiency": 0.9363754641052788
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.8857716781594311,
+              "cycles_per_sample": 59.69953574670115,
+              "efficiency": 0.9363754641052788
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "channel_bank_channelize": {
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
@@ -7264,6 +7302,158 @@
             "ours": 999.0
           }
         },
+        "iq_moments": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9909255290518793,
+              "cycles_per_sample": 36.81824084542595,
+              "efficiency": 0.9005301060292562
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.991410418264815,
+              "cycles_per_sample": 4.811367921220495,
+              "efficiency": 0.685236040277233
+            },
+            "ratio": 0.13067891921887484
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9909255290518793,
+              "cycles_per_sample": 40.18923358699569,
+              "efficiency": 0.9597092048250072
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.991410418264815,
+              "cycles_per_sample": 3.5876055821628436,
+              "efficiency": 0.8488249736934409
+            },
+            "ratio": 0.0892678277727523
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 120.23,
+            "ours": 120.23
+          }
+        },
+        "iq_moments_cq15": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9917152463928194,
+              "cycles_per_sample": 35.955972308784915,
+              "efficiency": 0.8794614541100529
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9914632722589958,
+              "cycles_per_sample": 3.876631343992154,
+              "efficiency": 0.821869602804525
+            },
+            "ratio": 0.10781606211897653
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9917152463928194,
+              "cycles_per_sample": 31.829491732775974,
+              "efficiency": 0.9011668298677229
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9914632722589958,
+              "cycles_per_sample": 3.5720192345976405,
+              "efficiency": 0.8073229933083277
+            },
+            "ratio": 0.1122235712899997
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 133.1,
+            "ours": 133.1
+          }
+        },
+        "iq_moments_cq15_scalar": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9917152463928194,
+              "cycles_per_sample": 35.955972308784915,
+              "efficiency": 0.8794614541100529
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9917152463928194,
+              "cycles_per_sample": 35.955972308784915,
+              "efficiency": 0.8794614541100529
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9917152463928194,
+              "cycles_per_sample": 31.829491732775974,
+              "efficiency": 0.9011668298677229
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9917152463928194,
+              "cycles_per_sample": 31.829491732775974,
+              "efficiency": 0.9011668298677229
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 133.1,
+            "ours": 133.1
+          }
+        },
+        "iq_moments_scalar": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9909255290518793,
+              "cycles_per_sample": 36.81824084542595,
+              "efficiency": 0.9005301060292562
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9909255290518793,
+              "cycles_per_sample": 36.81824084542595,
+              "efficiency": 0.9005301060292562
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9909255290518793,
+              "cycles_per_sample": 40.18923358699569,
+              "efficiency": 0.9597092048250072
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9909255290518793,
+              "cycles_per_sample": 40.18923358699569,
+              "efficiency": 0.9597092048250072
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 120.23,
+            "ours": 120.23
+          }
+        },
         "iq_offset_block": {
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
@@ -11711,6 +11901,44 @@
           "snr_db": {
             "comparison": 72.14,
             "ours": 92.17
+          }
+        },
+        "signal_stats_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9869775408060005,
+              "cycles_per_sample": 5.154803032680324,
+              "efficiency": 0.6981534741340262
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9869775408060005,
+              "cycles_per_sample": 5.154803032680324,
+              "efficiency": 0.6981534741340262
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9869775408060005,
+              "cycles_per_sample": 4.080717088739906,
+              "efficiency": 0.8347667106723783
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9869775408060005,
+              "cycles_per_sample": 4.080717088739906,
+              "efficiency": 0.8347667106723783
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 215.57,
+            "ours": 215.57
           }
         },
         "snr_estimate_block": {

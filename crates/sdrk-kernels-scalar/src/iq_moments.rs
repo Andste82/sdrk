@@ -64,10 +64,15 @@ impl C32Lanes {
 
     /// Adds the first `n` samples of `x` to the lanes 0 up: sample `k` to lane `k`, figure
     /// by figure over the lanes.
-    #[inline]
+    #[inline(always)]
     #[allow(
         clippy::many_single_char_names,
         reason = "the names of the formulas of the contract"
+    )]
+    #[allow(
+        clippy::inline_always,
+        reason = "inlined into the block loop the lanes are whole and its loops vectorise; a call \
+                  of it keeps `n` unknown, where NEON and SIMD128 leave its loops scalar"
     )]
     fn add(&mut self, x: &[C32; L], n: usize, p: &IqMomentsParams<C32>) {
         let re = x.map(|s| s.re);
@@ -218,10 +223,15 @@ impl Cq15Lanes {
 
     /// Adds the first `n` samples of `x` to the lanes 0 up: sample `k` to lane `k`, figure
     /// by figure over the lanes.
-    #[inline]
+    #[inline(always)]
     #[allow(
         clippy::many_single_char_names,
         reason = "the names of the formulas of the contract"
+    )]
+    #[allow(
+        clippy::inline_always,
+        reason = "inlined into the block loop the lanes are whole and its loops vectorise; a call \
+                  of it keeps `n` unknown, where NEON and SIMD128 leave its loops scalar"
     )]
     fn add(&mut self, x: &[CQ15; L], n: usize, p: &IqMomentsParams<CQ15>) {
         let re = x.map(|s| i32::from(s.re.0));

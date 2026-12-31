@@ -99,9 +99,18 @@ pub use blocks::halfband_decimate::{
 };
 pub use blocks::hdlc_decode::{HdlcDecodeBlock, HdlcDecodeConfig};
 pub use blocks::hdlc_encode::{HdlcEncodeBlock, HdlcEncodeConfig};
+pub use blocks::histogram::{
+    HISTOGRAM_CHUNK, HISTOGRAM_MAX_BINS, HISTOGRAM_MAX_MODES, HISTOGRAM_MAX_WINDOW,
+    HISTOGRAM_MIN_BINS, HISTOGRAM_MIN_WINDOW, HistogramConfig, HistogramFigures,
+    HistogramModeFigures, HistogramRealBlock, HistogramSample,
+};
 pub use blocks::ifft::{IfftBlock, IfftConfig};
 pub use blocks::imag_part::ImagPartBlock;
 pub use blocks::interpolate::{InterpolateBlock, InterpolateConfig, InterpolateRealBlock};
+pub use blocks::interval_stats::{
+    INTERVAL_STATS_MAX_CLASSES, INTERVAL_STATS_MAX_PAIRS, IntervalClassFigures, IntervalCoding,
+    IntervalFigures, IntervalSet, IntervalStatsBlock, IntervalStatsConfig,
+};
 pub use blocks::iq_offset::{IQ_OFFSET_MAX_SPS, IqOffsetBlock, IqOffsetConfig, IqPart};
 pub use blocks::mag::{MagBlock, MagConfig};
 pub use blocks::make_complex::MakeComplexBlock;

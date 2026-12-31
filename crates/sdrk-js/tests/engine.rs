@@ -278,6 +278,8 @@ fn validate_schema_and_backends() {
         "emission_detect",
         "burst_detect",
         "signal_stats",
+        "interval_stats",
+        "histogram",
     ] {
         assert!(Engine::schema().contains(&format!("\"const\": \"{kind}\"")));
     }

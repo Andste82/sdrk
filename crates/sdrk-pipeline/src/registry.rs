@@ -18,17 +18,18 @@ use crate::kinds::{
     DifferentialDemodKind, DifferentialModKind, DucKind, EmissionDetectKind, EqualizeKind, Factory,
     FftKind, FirKind, FmDemodKind, FmModKind, FmStereoDemodKind, FmStereoModKind,
     FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind, FromLanesKind, FskDemodKind, FskModKind,
-    HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind, IfftKind, ImagPartKind, InterpolateKind,
-    IqOffsetKind, Kind, MagKind, MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MovingSumKind,
-    MulKind, NcoKind, NoiseBlankKind, NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind,
-    OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
-    PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
-    QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind,
-    RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind, ScrambleKind,
-    SensorDecodeKind, SensorEncodeKind, SignalStatsKind, SnrEstimateKind, SpectrumHoldKind,
-    SpectrumKind, SpectrumReduceKind, SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind,
-    StereoMatrixKind, StereoPllKind, SubcarrierDemapKind, SubcarrierMapKind, SymbolDemapKind,
-    SymbolMapKind, SymbolSyncKind, ToComplexKind, ToLanesKind, ViterbiKind,
+    HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind, HistogramKind, IfftKind, ImagPartKind,
+    InterpolateKind, IntervalStatsKind, IqOffsetKind, Kind, MagKind, MakeComplexKind,
+    MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind, NoiseBlankKind,
+    NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind, OokDemodKind, OokModKind,
+    PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind, PulseMatchKind, PulseShapeKind,
+    PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind, QamFrameEncodeKind, QamModKind,
+    QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind, RealPartKind, RealToIqKind,
+    ResampleKind, RotateKind, ScaleKind, ScrambleKind, SensorDecodeKind, SensorEncodeKind,
+    SignalStatsKind, SnrEstimateKind, SpectrumHoldKind, SpectrumKind, SpectrumReduceKind,
+    SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind, StereoMatrixKind, StereoPllKind,
+    SubcarrierDemapKind, SubcarrierMapKind, SymbolDemapKind, SymbolMapKind, SymbolSyncKind,
+    ToComplexKind, ToLanesKind, ViterbiKind,
 };
 use crate::model::{PipelineSpec, PortName, Precision};
 use crate::node::Node;
@@ -271,7 +272,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 110);
+/// assert_eq!(registry.descriptions().count(), 112);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -328,6 +329,8 @@ impl Registry {
         register::<EmissionDetectKind>(&mut factories);
         register::<BurstDetectKind>(&mut factories);
         register::<SignalStatsKind>(&mut factories);
+        register::<IntervalStatsKind>(&mut factories);
+        register::<HistogramKind>(&mut factories);
         register::<SquelchKind>(&mut factories);
         register::<AgcKind>(&mut factories);
         register::<AmDemodKind>(&mut factories);

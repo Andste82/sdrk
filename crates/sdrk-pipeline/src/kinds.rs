@@ -32,8 +32,9 @@ use sdrk_blocks::{
     FrameRotations, FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig,
     FskModBlock, FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig,
     HalfbandDecimateRealBlock, HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock,
-    HdlcEncodeConfig, IfftBlock, IfftConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig,
-    InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock,
+    HdlcEncodeConfig, HistogramConfig, HistogramRealBlock, IfftBlock, IfftConfig, ImagPartBlock,
+    InterpolateBlock, InterpolateConfig, InterpolateRealBlock, IntervalStatsBlock,
+    IntervalStatsConfig, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock,
     MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig, MovingSumBlock,
     MovingSumConfig, MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
     NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock,
@@ -2878,6 +2879,120 @@ impl Kind for SignalStatsKind {
             Ok(Box::new(PacketOutNode::new(SignalStatsBlock::<T, _>::new(
                 cfg, rate, st
             )?)))
+        )
+    }
+}
+
+// ----------------------------------------------------------------- interval_stats
+
+pub(crate) struct IntervalStatsKind;
+
+impl Kind for IntervalStatsKind {
+    type Cfg = IntervalStatsConfig;
+
+    const KIND: &'static str = "interval_stats";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> IntervalStatsConfig {
+        IntervalStatsConfig::default()
+    }
+    fn set(cfg: &mut IntervalStatsConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &IntervalStatsConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::Packets {
+            return Err(mismatch(
+                "interval_stats needs the pulse trains of burst_detect or band_pulse_detect",
+            ));
+        }
+        Ok(Figures {
+            // The packet stream gets the nominal rate `rate * 17` (a summary and 16 classes per
+            // train at most, an upper bound).
+            rate_out: IntervalStatsBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: IntervalStatsBlock::<VecStorage>::storage_bytes(cfg)?,
+            // Per pulse train: two sorts and scans of its widths; the estimate counts every
+            // nominal packet.
+            cost: 50.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &IntervalStatsConfig,
+        _input: PortType,
+        _rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(IntervalStatsBlock::new(
+            cfg, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------------- histogram
+
+pub(crate) struct HistogramKind;
+
+impl Kind for HistogramKind {
+    type Cfg = HistogramConfig;
+
+    const KIND: &'static str = "histogram";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> HistogramConfig {
+        HistogramConfig::default()
+    }
+    fn set(cfg: &mut HistogramConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &HistogramConfig,
+        input: PortType,
+        rate: Rate,
+        p: Precision,
+    ) -> BlockResult<Figures> {
+        if !matches!(input, PortType::F32 | PortType::Q15) {
+            return Err(mismatch("histogram needs real samples"));
+        }
+        with_real!(
+            p,
+            T,
+            Ok(Figures {
+                rate_out: HistogramRealBlock::<T, VecStorage>::rate_out(cfg, rate)?,
+                memory_bytes: HistogramRealBlock::<T, VecStorage>::storage_bytes(cfg, rate)?,
+                // Relative to `rotate` (6): the bin index and one increment per sample, the
+                // mode search once per window.
+                cost: 2.0,
+                taps: 0,
+                delay: Delay::ZERO,
+                min_input: 1,
+                output: stream(PortType::Packets),
+            })
+        )
+    }
+    fn build(
+        cfg: &HistogramConfig,
+        _input: PortType,
+        rate: Rate,
+        p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        with_real!(
+            p,
+            T,
+            Ok(Box::new(PacketOutNode::new(
+                HistogramRealBlock::<T, _>::new(cfg, rate, st)?
+            )))
         )
     }
 }

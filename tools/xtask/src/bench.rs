@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 364] = [
+pub static KERNELS: [KernelSpec; 365] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1033,6 +1033,8 @@ pub static KERNELS: [KernelSpec; 364] = [
     spec("iq_moments_cq15", Family::Own),
     spec("iq_moments_scalar", Family::ScalarOwn),
     spec("iq_moments_cq15_scalar", Family::ScalarOwn),
+    // The block of the signal statistics (`info`), per input sample, which no library has.
+    proto("signal_stats_block", Family::Own),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -4207,6 +4209,7 @@ mod tests {
             "spectrum_smooth_block",
             "noise_floor_block",
             "emission_detect_block",
+            "signal_stats_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {

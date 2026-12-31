@@ -4,17 +4,21 @@ set -eo pipefail
 # Options, in any order:
 #   rebuild     forces a fresh image build and replaces any existing container
 #               (even if one already exists).
-#   --no-cache  builds without Docker's layer cache, so every layer is built
-#               again, for example to get the current stable Rust; implies rebuild.
+#   --no-cache  only with rebuild: builds without Docker's layer cache, so every
+#               layer is built again, for example to get the current stable Rust.
 REBUILD=0
 build_args=()
 for arg in "$@"; do
   case "$arg" in
     rebuild) REBUILD=1 ;;
-    --no-cache) REBUILD=1; build_args+=(--no-cache) ;;
+    --no-cache) build_args+=(--no-cache) ;;
     *) echo "error: unknown option '$arg' (expected: rebuild, --no-cache)" >&2; exit 2 ;;
   esac
 done
+if [[ "$REBUILD" == "0" && ${#build_args[@]} -gt 0 ]]; then
+  echo "error: --no-cache is an option of rebuild: use 'rebuild --no-cache'" >&2
+  exit 2
+fi
 
 # Define the container image name
 IMAGE_NAME="sdrk-devcontainer"

@@ -88,7 +88,6 @@ The ratio is our cycles divided by the opponent's, on each model.
 | R036 | **Normal code over `asm!`**: plain Rust, intrinsics or `fearless_simd`, even if they measure slightly slower. Never add `asm!` for speed. `core::hint::black_box` is normal code and may serve as a compiler barrier that keeps a measured form; every use carries a comment naming the transformation it prevents, and it is measured like any form. |
 | R037 | No special cases by input class or entry name. |
 | R038 | **No backward compatibility before 1.0.0.** Renames and API changes are hard breaks: no aliases, no deprecated names, no compatibility shims, even if an issue or a specification asks for them. |
-| R127 | **`unsafe` in a driver only for the operating system.** `sdrk-io-espiq` is `#![deny(unsafe_code)]`, and only its module of the serial port (`transport::serial`) allows `unsafe`: for the calls of Linux that `std` lacks (`ioctl`, `poll`), declared in Rust. Every `unsafe` block there has a `SAFETY` comment, and the interface of the module is safe. Any other `unsafe` in a driver needs a new rule of the maintainer. |
 | R110 | **No tuning of the inliner for a measurement.** Library code gets no per-caller copies or other means that steer the inliner for a measurement. |
 
 ## 10. Process

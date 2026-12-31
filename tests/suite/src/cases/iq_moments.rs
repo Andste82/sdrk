@@ -214,6 +214,10 @@ pub(super) fn iq_moments_cq15(arena: &mut Arena<'_>) -> Result<(), Failure> {
 
 /// Silence, full scale, the corner −32768 − 32768j, NaN, infinities and the largest numbers in
 /// every lane of a block, a longer slice (refused), and the figures of an empty slice.
+#[allow(
+    clippy::many_single_char_names,
+    reason = "the inputs, the parameters and the results of the cases"
+)]
 pub(super) fn extremes_iq_moments(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "extremes_iq_moments";
     const M: usize = 40;

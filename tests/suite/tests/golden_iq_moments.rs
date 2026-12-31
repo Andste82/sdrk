@@ -9,7 +9,8 @@
     clippy::indexing_slicing,
     clippy::float_cmp,
     clippy::cast_possible_truncation,
-    clippy::cast_sign_loss
+    clippy::cast_sign_loss,
+    clippy::many_single_char_names
 )]
 
 use sdrk_core::kernels::iq_moments::{IQ_MOMENTS_PARTIALS, IqMoments, IqMomentsParams};

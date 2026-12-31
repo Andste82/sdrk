@@ -318,7 +318,8 @@ fn finish_c32(mut part: C32Part, x: &[C32], p: &IqMomentsParams<C32>) -> IqMomen
             *c = if b > c0 { b } else { c0 };
         }
         part.clip += u32::from(a >= p.clip) | u32::from(b >= p.clip);
-        part.bad += u32::from(!(pp <= f32::MAX));
+        // `pp` is NaN or at least 0: not finite is NaN or +inf, `!(p <= f32::MAX)`.
+        part.bad += u32::from(!pp.is_finite());
     }
     part.join(&mn, &mx, &ma);
     let [si, sq, sii, sqq, siq, d1, d2, d3, d4] = part.sums.map(dot_complex_tree);

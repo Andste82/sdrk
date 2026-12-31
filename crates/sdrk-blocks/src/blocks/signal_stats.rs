@@ -772,11 +772,13 @@ impl Centre {
     /// The shift of a mean power `mu`, `None` when `mu` is not finite or below `1e-30`.
     fn of(mu: f64) -> Option<Centre> {
         let shift = mu as f32;
-        (mu.is_finite() && mu >= SHIFT_FLOOR && shift.is_finite() && shift > 0.0).then(|| Centre {
-            shift,
-            scale: 1.0 / shift,
-            known: true,
-        })
+        (mu.is_finite() && mu >= SHIFT_FLOOR && shift.is_finite() && shift > 0.0).then_some(
+            Centre {
+                shift,
+                scale: 1.0 / shift,
+                known: true,
+            },
+        )
     }
 }
 
@@ -1125,7 +1127,9 @@ where
         };
         let (dc_i, dc_q) = (a.sums[0] / n, a.sums[1] / n);
         let sums_finite = a.d.iter().all(|v| v.is_finite());
-        let cv = (level && sums_finite).then(|| sigma / mu).and_then(finite);
+        let cv = (level && sums_finite)
+            .then_some(sigma / mu)
+            .and_then(finite);
         let kurt = cv
             .filter(|&c| c >= 1e-3)
             .map(|_| mu4 / (mu2 * mu2))

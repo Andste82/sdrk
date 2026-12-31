@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 360] = [
+pub static KERNELS: [KernelSpec; 364] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1026,6 +1026,13 @@ pub static KERNELS: [KernelSpec; 360] = [
     // bins per run, which no library has.
     proto("noise_floor_block", Family::Own),
     proto("emission_detect_block", Family::Own),
+    // The signal statistics: `iq_moments` of 4096 samples per call, `C32` and `CQ15`, which no
+    // library has (one pass over the sums of the components, the power moments, the extremes
+    // and the counts), against our scalar; the scalar entries are the pairs of the R013 gate.
+    spec("iq_moments", Family::Own),
+    spec("iq_moments_cq15", Family::Own),
+    spec("iq_moments_scalar", Family::ScalarOwn),
+    spec("iq_moments_cq15_scalar", Family::ScalarOwn),
 ];
 
 /// The CPU Intel SDE emulates.

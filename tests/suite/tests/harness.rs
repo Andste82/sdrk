@@ -668,7 +668,7 @@ fn failure_detail_is_truncated_not_panicking() {
 #[allow(clippy::too_many_lines)]
 fn registered_cases_have_unique_names_without_spaces() {
     let cases = sdrk_suite::all_cases();
-    assert_eq!(cases.len(), 210);
+    assert_eq!(cases.len(), 213);
     for (i, c) in cases.iter().enumerate() {
         assert!(!c.name.contains(' '));
         assert!(cases[i + 1..].iter().all(|o| o.name != c.name));
@@ -839,6 +839,9 @@ fn registered_cases_have_unique_names_without_spaces() {
         "moving_sum_f32",
         "moving_sum_c32",
         "extremes_moving_sum",
+        "iq_moments_c32",
+        "iq_moments_cq15",
+        "extremes_iq_moments",
     ] {
         assert!(cases.iter().any(|c| c.name == name), "{name}");
     }

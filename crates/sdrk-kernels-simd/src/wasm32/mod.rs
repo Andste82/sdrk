@@ -6,6 +6,7 @@ pub(crate) mod convert;
 pub(crate) mod convert_out;
 pub(crate) mod dot;
 pub(crate) mod fft;
+pub(crate) mod iq_moments;
 pub(crate) mod math;
 #[cfg_attr(not(feature = "nco-tables"), allow(unsafe_code))]
 pub(crate) mod mix;

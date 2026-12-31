@@ -1,0 +1,49 @@
+{
+  "arrays": {
+    "counts": {
+      "dtype": "i32",
+      "file": "c32_silence.counts.bin",
+      "len": 21
+    },
+    "expected": {
+      "dtype": "f32",
+      "file": "c32_silence.expected.bin",
+      "len": 84
+    },
+    "input": {
+      "dtype": "cf32",
+      "file": "c32_silence.input.bin",
+      "len": 5144
+    }
+  },
+  "case": "c32_silence",
+  "format_version": 1,
+  "kernel": "iq_moments",
+  "model": "float32",
+  "notes": "silence; slices of [0, 1, 7, 8, 9, 1023, 4096] samples back to back; per slice expected = sum_i, sum_q, sum_ii, sum_qq, sum_iq, sum_d1 .. sum_d4, min_p, max_p, max_abs (float32, the order of the contract: 8 partial sums, sample i to partial i mod 8, then (s0 + s2) + (s1 + s3)), counts = count, clip, bad",
+  "params": {
+    "clip": 0.99,
+    "lengths": [
+      0,
+      1,
+      7,
+      8,
+      9,
+      1023,
+      4096
+    ],
+    "partials": 8,
+    "scale": 1.0,
+    "shift": 0.0
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 1105,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

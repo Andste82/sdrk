@@ -14,6 +14,7 @@ pub(crate) mod differential_encode;
 pub(crate) mod dot;
 pub(crate) mod equalize;
 pub(crate) mod fft;
+pub(crate) mod iq_moments;
 pub(crate) mod math;
 pub(crate) mod mix;
 #[cfg(feature = "nco-tables")]

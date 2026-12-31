@@ -403,6 +403,49 @@ fn moving_sum_gives_the_bits_of_the_scalar() -> Result<()> {
 }
 
 #[test]
+fn iq_moments_gives_the_bits_of_the_scalar() -> Result<()> {
+    use sdrk_kernels::kernels::iq_moments::{IqMoments, IqMomentsParams};
+
+    assert_eq!(backend_for("iq_moments", SampleType::C32), ACCEL);
+    assert_eq!(backend_for("iq_moments", SampleType::CQ15), ACCEL);
+    let mut rng = 1121u64;
+    let mut value = || lcg(&mut rng) as f32 / 2_147_483_648.0 - 1.0;
+    let x: Vec<C32> = (0..1001).map(|_| C32::new(value(), value())).collect();
+    let p = IqMomentsParams::<C32> {
+        shift: 0.6,
+        scale: 1.0 / 0.6,
+        clip: 0.99,
+    };
+    for n in [0usize, 1, 7, 8, 9, 1001] {
+        let (a, b) = (
+            Sdrk.iq_moments(&x[..n], &p)?,
+            Scalar.iq_moments(&x[..n], &p)?,
+        );
+        assert_eq!(a, b, "{n}");
+    }
+    let y: Vec<CQ15> = x
+        .iter()
+        .map(|v| CQ15 {
+            re: Q15((v.re * 32767.0) as i16),
+            im: Q15((v.im * 32767.0) as i16),
+        })
+        .collect();
+    let q = IqMomentsParams::<CQ15> {
+        shift: 0.6,
+        scale: 1.0 / 0.6,
+        clip: 32440,
+    };
+    for n in [0usize, 1, 7, 8, 9, 1001] {
+        assert_eq!(
+            Sdrk.iq_moments(&y[..n], &q)?,
+            Scalar.iq_moments(&y[..n], &q)?,
+            "{n}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn backend_table_lists_gauss_noise() {
     // The inverse-CDF noise has a lane-parallel path on every SIMD level, with the bits of the
     // scalar.

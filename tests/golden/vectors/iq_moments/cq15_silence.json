@@ -1,0 +1,54 @@
+{
+  "arrays": {
+    "counts": {
+      "dtype": "i32",
+      "file": "cq15_silence.counts.bin",
+      "len": 21
+    },
+    "expected": {
+      "dtype": "f32",
+      "file": "cq15_silence.expected.bin",
+      "len": 28
+    },
+    "expected_int": {
+      "dtype": "f64",
+      "file": "cq15_silence.expected_int.bin",
+      "len": 56
+    },
+    "input": {
+      "dtype": "ci16",
+      "file": "cq15_silence.input.bin",
+      "len": 5144
+    }
+  },
+  "case": "cq15_silence",
+  "format_version": 1,
+  "kernel": "iq_moments",
+  "model": "float32",
+  "notes": "silence; slices of [0, 1, 7, 8, 9, 1023, 4096] samples back to back; per slice expected = sum_d1 .. sum_d4 (float32, pf = float32(p) * 2^-30, the order of the contract), expected_int = sum_i, sum_q, sum_ii, sum_qq, sum_iq, min_p, max_p (Q30), max_abs (exact integers), counts = count, clip, bad",
+  "params": {
+    "clip": 32440,
+    "lengths": [
+      0,
+      1,
+      7,
+      8,
+      9,
+      1023,
+      4096
+    ],
+    "partials": 8,
+    "scale": 1.0,
+    "shift": 0.0
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 1111,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

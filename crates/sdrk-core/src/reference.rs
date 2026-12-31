@@ -66,6 +66,7 @@ mod filter;
 mod fused;
 mod halfband;
 mod interp;
+mod iq_moments;
 mod math;
 mod mix;
 mod modulate;

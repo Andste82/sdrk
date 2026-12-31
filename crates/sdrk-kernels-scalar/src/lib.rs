@@ -72,6 +72,7 @@ mod filter;
 mod fused;
 mod halfband;
 mod interp;
+mod iq_moments;
 mod math;
 pub(crate) mod mix;
 pub(crate) mod modulate;

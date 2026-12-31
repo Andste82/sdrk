@@ -18,6 +18,7 @@ pub(crate) mod differential_encode;
 pub(crate) mod dot;
 pub(crate) mod equalize;
 pub(crate) mod fft;
+pub(crate) mod iq_moments;
 #[allow(unsafe_code)]
 pub(crate) mod math;
 #[allow(unsafe_code)]

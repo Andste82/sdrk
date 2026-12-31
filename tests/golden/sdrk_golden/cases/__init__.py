@@ -31,6 +31,7 @@ from . import (  # noqa: F401
     gauss_noise,
     halfband,
     io,
+    iq_moments,
     mag,
     mag_sq,
     morse,

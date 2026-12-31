@@ -17,6 +17,7 @@ pub(crate) mod equalize;
 pub(crate) mod fft;
 pub(crate) mod fir;
 pub(crate) mod halfband;
+pub(crate) mod iq_moments;
 pub(crate) mod math;
 pub(crate) mod mix;
 pub(crate) mod modulate;

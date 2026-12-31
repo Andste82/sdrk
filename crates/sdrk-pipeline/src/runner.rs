@@ -813,17 +813,21 @@ pub(crate) enum FrameIo {
     /// Frames in and out: one frame per call, and the meta of a frame already carries the
     /// index in the domain of the node that made it.
     InOut,
+    /// Frames in, packets out: one frame per call (a call may write only some of the packets
+    /// of a frame and take the frame with the last of them); the packets carry the index of
+    /// the meta of their frame, so it is not moved and every index maps to itself.
+    In,
 }
 
 impl NodeRt {
     /// Whether the node reads a frame stream.
     pub(crate) fn frames_in(&self) -> bool {
-        self.frames == FrameIo::InOut
+        matches!(self.frames, FrameIo::In | FrameIo::InOut)
     }
 
     /// Whether the node writes frames.
     pub(crate) fn frames_out(&self) -> bool {
-        self.frames != FrameIo::None
+        matches!(self.frames, FrameIo::Out | FrameIo::InOut)
     }
 }
 
@@ -1086,7 +1090,11 @@ fn step_stream(
         }
     }
     let mut meta: Option<FrameMeta> = None;
-    let shift = if n.packets_in { 0 } else { n.n0_in };
+    let shift = if n.packets_in || n.frames_in() {
+        0
+    } else {
+        n.n0_in
+    };
     let p = if let Some((data, off)) = direct {
         let ds = at_mut(streams, d)?;
         let input = data
@@ -1130,6 +1138,12 @@ fn step_stream(
         ds.end += p.produced;
         ds.total_el += p.produced as u64;
         n.consumed += p.consumed as u64;
+        if n.frames_in() && p.consumed > 0 {
+            // The index of the node's input for timed parameter changes, as `step_frames`.
+            if let Some(m) = ss.buf.frame_meta(pos) {
+                n.next_frame = m.first_sample.saturating_add(1);
+            }
+        }
         *at_mut(&mut ss.readers, n.slot)? += p.consumed;
         p
     };

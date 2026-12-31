@@ -72,6 +72,9 @@ pub use blocks::differential_mod::{
     DifferentialModBlock, DifferentialModConfig, DifferentialStart,
 };
 pub use blocks::duc::{DucBlock, DucConfig};
+pub use blocks::emission_detect::{
+    EMISSION_DETECT_MAX_EMISSIONS, EmissionDetectBlock, EmissionDetectConfig, EmissionFigures,
+};
 pub use blocks::equalize::{EqualizeBlock, EqualizeConfig};
 pub use blocks::fft::{FftBlock, FftConfig, FftScaling};
 pub use blocks::fir::{FirBlock, FirConfig};
@@ -105,6 +108,7 @@ pub use blocks::mul::{MulBlock, MulRealBlock};
 pub use blocks::nco::{NcoBlock, NcoConfig, NcoRealBlock};
 pub use blocks::noise::{NoiseBlock, NoiseConfig, NoiseRealBlock};
 pub use blocks::noise_blank::{NoiseBlankBlock, NoiseBlankConfig};
+pub use blocks::noise_floor::{NoiseFloorBias, NoiseFloorBlock, NoiseFloorConfig};
 pub use blocks::ofdm_demod::{OFDM_DEMOD_PARAMS, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize};
 pub use blocks::ofdm_mod::{OFDM_MOD_PARAMS, OfdmModBlock, OfdmModConfig, OfdmModulation};
 pub use blocks::ook_demod::{

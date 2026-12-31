@@ -6,12 +6,17 @@
 //! | `spectrum_reduce_block` | the block, `fft_size` 1024 to `bins` 1000 | none (`info`) | one input bin |
 //! | `spectrum_hold_block` | the block, `fft_size` 1024 | none (`info`) | one input bin |
 //! | `spectrum_smooth_block` | the block, `fft_size` 1024, `alpha` 0.2 | none (`info`) | one input bin |
+//! | `noise_floor_block` | the block, `fft_size` 1024, the defaults | none (`info`) | one input bin |
+//! | `emission_detect_block` | the block, `fft_size` 1024, the defaults, room for every packet of a frame | none (`info`) | one input bin |
 //!
 //! A call of the blocks takes one frame; an entry makes four calls on four frames of dB values
 //! from -60 to 0, 4096 input bins, the state carried across the calls. No library has the
 //! blocks. `spectrum_reduce_block` and `spectrum_hold_block` pick values, so their accuracy is
 //! exact (999) or wrong (0); `spectrum_smooth_block` is the SNR of four frames from a cleared
-//! state against the average in `f64`.
+//! state against the average in `f64`. `noise_floor_block` and `emission_detect_block` read
+//! frames of noise averaged over 64 windows with four tones and a QPSK: the SNR of the floor
+//! against the noise level of the input, and whether the five emissions are found with their
+//! centres within half a bin (999 or 0).
 
 use std::hint::black_box;
 
@@ -829,13 +834,17 @@ impl FrameBlockK {
                 };
                 let bytes = SpectrumReduceBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate)
                     .expect("bytes");
-                Box::new(SpectrumReduceBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"))
+                Box::new(
+                    SpectrumReduceBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"),
+                )
             }
             FrameBlock::Hold => {
                 let cfg = SpectrumHoldConfig { fft_size: FRAME };
                 let bytes = SpectrumHoldBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate)
                     .expect("bytes");
-                Box::new(SpectrumHoldBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"))
+                Box::new(
+                    SpectrumHoldBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"),
+                )
             }
             FrameBlock::Smooth => {
                 let cfg = SpectrumSmoothConfig {
@@ -844,7 +853,9 @@ impl FrameBlockK {
                 };
                 let bytes = SpectrumSmoothBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate)
                     .expect("bytes");
-                Box::new(SpectrumSmoothBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"))
+                Box::new(
+                    SpectrumSmoothBlock::new(&cfg, rate, &mut frame_arena(bytes)).expect("block"),
+                )
             }
         };
         let input = (0..FRAME * FRAMES)
@@ -868,7 +879,9 @@ impl FrameBlockK {
             match self.which {
                 FrameBlock::Reduce => want.extend((0..m).map(|i| {
                     let (from, to) = (i * FRAME / m, ((i + 1) * FRAME).div_ceil(m));
-                    x[from..to].iter().fold(f64::MIN, |a, &v| a.max(f64::from(v)))
+                    x[from..to]
+                        .iter()
+                        .fold(f64::MIN, |a, &v| a.max(f64::from(v)))
                 })),
                 FrameBlock::Hold | FrameBlock::Smooth => {
                     for (y, &v) in state.iter_mut().zip(x) {
@@ -910,6 +923,185 @@ impl Kernel for FrameBlockK {
             _ if want == got => 999.0,
             _ => 0.0,
         }
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        matches!(which, Impl::Ours | Impl::Scalar)
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+}
+
+/// Which block measures the frames.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MeasureBlock {
+    Floor,
+    Detect,
+}
+
+/// The noise level of the measured frames, in dB.
+const MEASURE_NOISE_DB: f64 = -60.0;
+/// The windows averaged per measured frame.
+const MEASURE_AVERAGED: usize = 64;
+/// The emissions of the measured frames: first bin, last bin, dB above the noise; four tones
+/// (three bins of a Hann window) and one QPSK of 64 bins.
+const MEASURE_EMISSIONS: [(usize, usize, f64); 5] = [
+    (99, 101, 40.0),
+    (299, 301, 25.0),
+    (599, 601, 30.0),
+    (899, 901, 20.0),
+    (380, 443, 25.0),
+];
+
+/// The blocks `noise_floor` and `emission_detect` (`fft_size` 1024, the other parameters
+/// their defaults) on four frames of 1024 dB values per run: noise averaged over 64 windows
+/// with four tones and a QPSK, the state carried across the calls.
+pub(crate) struct MeasureK {
+    floor: Option<sdrk_blocks::NoiseFloorBlock<ArenaStorage<'static>>>,
+    detect: Option<sdrk_blocks::EmissionDetectBlock<ArenaStorage<'static>>>,
+    input: Vec<f32>,
+    out: Vec<f32>,
+    packets: Vec<sdrk_blocks::Packet>,
+}
+
+/// The meta of a measured frame.
+fn measure_meta() -> FrameMeta {
+    FrameMeta {
+        first_sample: 0,
+        averaged: MEASURE_AVERAGED as u32,
+        exponent: 0,
+    }
+}
+
+impl MeasureK {
+    pub(crate) fn new(rng: &mut Pcg32, which: MeasureBlock) -> Self {
+        let rate = Rate::hz(2_400_000).expect("rate");
+        let fcfg = sdrk_blocks::NoiseFloorConfig {
+            fft_size: FRAME,
+            ..sdrk_blocks::NoiseFloorConfig::default()
+        };
+        let dcfg = sdrk_blocks::EmissionDetectConfig {
+            floor: fcfg,
+            ..sdrk_blocks::EmissionDetectConfig::default()
+        };
+        let (floor, detect) = match which {
+            MeasureBlock::Floor => {
+                let bytes = sdrk_blocks::NoiseFloorBlock::<ArenaStorage<'static>>::storage_bytes(
+                    &fcfg, rate,
+                )
+                .expect("bytes");
+                let b = sdrk_blocks::NoiseFloorBlock::new(&fcfg, rate, &mut frame_arena(bytes));
+                (Some(b.expect("block")), None)
+            }
+            MeasureBlock::Detect => {
+                let bytes =
+                    sdrk_blocks::EmissionDetectBlock::<ArenaStorage<'static>>::storage_bytes(
+                        &dcfg, rate,
+                    )
+                    .expect("bytes");
+                let b = sdrk_blocks::EmissionDetectBlock::new(&dcfg, rate, &mut frame_arena(bytes));
+                (None, Some(b.expect("block")))
+            }
+        };
+        // A noise bin: the mean of 64 exponential powers of the mean `MEASURE_NOISE_DB`
+        // (`unit` is uniform in `[-1, 1)`).
+        let noise = 10f64.powf(MEASURE_NOISE_DB / 10.0);
+        let input = (0..FRAME * FRAMES)
+            .map(|i| {
+                let k = i % FRAME;
+                let g: f64 = (0..MEASURE_AVERAGED)
+                    .map(|_| -(0.5 * (f64::from(rng.unit()) + 1.0)).max(1e-12).ln())
+                    .sum::<f64>()
+                    / MEASURE_AVERAGED as f64;
+                let s: f64 = MEASURE_EMISSIONS
+                    .iter()
+                    .filter(|&&(a, b, _)| (a..=b).contains(&k))
+                    .map(|&(a, b, above)| {
+                        // A tone puts a quarter of its power into each side bin of the Hann
+                        // window.
+                        let side = b - a == 2 && k != a + 1;
+                        noise * 10f64.powf(above / 10.0) * if side { 0.25 } else { 1.0 }
+                    })
+                    .sum();
+                (10.0 * (noise * g + s).log10()) as f32
+            })
+            .collect();
+        MeasureK {
+            floor,
+            detect,
+            input,
+            out: vec![0.0; FRAME * FRAMES],
+            packets: vec![sdrk_blocks::Packet::default(); 1 + dcfg.max_emissions],
+        }
+    }
+}
+
+impl Kernel for MeasureK {
+    fn run(&mut self, _: Impl, k: usize) {
+        for _ in 0..k {
+            for (x, out) in self.input.chunks(FRAME).zip(self.out.chunks_mut(FRAME)) {
+                let input = FrameIn {
+                    values: black_box(x),
+                    meta: measure_meta(),
+                };
+                if let Some(b) = self.floor.as_mut() {
+                    let mut meta = None;
+                    let output = FrameOut {
+                        values: out,
+                        meta: &mut meta,
+                    };
+                    let _ = black_box(b.process(input, output));
+                } else if let Some(b) = self.detect.as_mut() {
+                    let _ = black_box(b.process(input, &mut self.packets));
+                }
+            }
+            black_box(&self.out);
+            black_box(&self.packets);
+        }
+    }
+
+    /// `noise_floor_block`: the SNR of the floors of four frames from a cleared state, in
+    /// linear power, against the noise level of the input. `emission_detect_block`: 999 when
+    /// the last frame reports the five emissions with their centres within half a bin, else 0.
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        if let Some(b) = self.floor.as_mut() {
+            b.reset();
+        }
+        if let Some(b) = self.detect.as_mut() {
+            b.reset();
+        }
+        self.run(which, 1);
+        if self.floor.is_some() {
+            let want = vec![10f64.powf(MEASURE_NOISE_DB / 10.0); self.out.len()];
+            let got: Vec<f64> = self
+                .out
+                .iter()
+                .map(|&v| 10f64.powf(f64::from(v) / 10.0))
+                .collect();
+            return snr_db(&want, &got);
+        }
+        let Some(b) = self.detect.as_ref() else {
+            return 0.0;
+        };
+        let bin_hz = 2_400_000.0 / FRAME as f64;
+        let mut centres: Vec<f64> = b
+            .emissions()
+            .map(|e| e.center_hz / bin_hz + (FRAME / 2) as f64)
+            .collect();
+        centres.sort_by(f64::total_cmp);
+        let mut want: Vec<f64> = MEASURE_EMISSIONS
+            .iter()
+            .map(|&(a, b, _)| (a + b) as f64 / 2.0)
+            .collect();
+        want.sort_by(f64::total_cmp);
+        let found = centres.len() == want.len()
+            && centres.iter().zip(&want).all(|(c, w)| (c - w).abs() <= 0.5);
+        if found { 999.0 } else { 0.0 }
     }
 
     fn supports(&self, which: Impl) -> bool {

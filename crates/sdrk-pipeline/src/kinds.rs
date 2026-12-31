@@ -24,38 +24,38 @@ use sdrk_blocks::{
     DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
     DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
     DifferentialDemodConfig, DifferentialDemodLanesBlock, DifferentialModBlock,
-    DifferentialModConfig, DifferentialStart, DucBlock, DucConfig, EqualizeBlock, EqualizeConfig,
-    FftBlock, FftConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig,
-    FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig,
-    FmStereoRdsModBlock, FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig,
-    FrameEncodeBlock, FrameEncodeConfig, FrameRotations, FrameSegment, FromLanesBlock,
-    FromLanesConfig, FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig,
-    HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock, HdlcDecodeBlock,
-    HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, IfftBlock, IfftConfig, ImagPartBlock,
-    InterpolateBlock, InterpolateConfig, InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig,
-    MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
-    MorseEncodeConfig, MovingSumBlock, MovingSumConfig, MulBlock, MulRealBlock, NcoBlock,
-    NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
-    NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, OfdmModBlock, OfdmModConfig,
-    OfdmModulation, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind,
-    ParamValue, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig,
-    PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock,
-    PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig,
-    QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock,
-    QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig,
-    QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig,
-    RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock,
-    ResampleBlock, ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock,
-    ScaleConfig, ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
-    SensorEncodeBlock, SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock,
-    SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock,
-    SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig,
-    SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock,
-    StereoPllConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock,
-    SubcarrierMapBlock, SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig,
-    SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
-    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock,
-    ViterbiConfig,
+    DifferentialModConfig, DifferentialStart, DucBlock, DucConfig, EmissionDetectBlock,
+    EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig, FirBlock, FirConfig,
+    FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig,
+    FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig,
+    FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameRotations,
+    FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig, FskModBlock,
+    FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock,
+    HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, IfftBlock, IfftConfig,
+    ImagPartBlock, InterpolateBlock, InterpolateConfig, InterpolateRealBlock, IqOffsetBlock,
+    IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig,
+    MorseEncodeBlock, MorseEncodeConfig, MovingSumBlock, MovingSumConfig, MulBlock, MulRealBlock,
+    NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
+    NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig,
+    OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation, OokDemodBlock, OokDemodConfig,
+    OokModBlock, OokModConfig, ParamKind, ParamValue, PortType, PreemphLimitBlock,
+    PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PskVariant,
+    PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock,
+    PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock, QamAcquireConfig,
+    QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock,
+    QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig,
+    RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig,
+    RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
+    ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig, ScrambleBlock,
+    ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
+    SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock, SpectrumConfig,
+    SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock, SpectrumReduceConfig,
+    SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig, SsbDemodBlock,
+    SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig,
+    SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock,
+    SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
+    SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolSyncBlock, SymbolSyncConfig,
+    ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock, ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -2648,6 +2648,114 @@ impl Kind for SpectrumSmoothKind {
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
         Ok(Box::new(FrameInNode::new(SpectrumSmoothBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------- noise_floor
+
+pub(crate) struct NoiseFloorKind;
+
+impl Kind for NoiseFloorKind {
+    type Cfg = NoiseFloorConfig;
+
+    const KIND: &'static str = "noise_floor";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> NoiseFloorConfig {
+        NoiseFloorConfig::default()
+    }
+    fn set(cfg: &mut NoiseFloorConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &NoiseFloorConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !is_frame(input) {
+            return Err(mismatch("noise_floor needs frames"));
+        }
+        Ok(Figures {
+            rate_out: NoiseFloorBlock::<VecStorage>::rate_out(cfg, rate)?,
+            // Relative to `rotate` (6), from the simulated cycles per bin of
+            // `noise_floor_block` on the reference models: about 28 times `rotate` at `avx2`
+            // (18.6 against 0.66 on `znver3`), per bin, one bin per input sample when a frame
+            // follows every `fft_size` samples.
+            cost: 170.0,
+            ..frame_figures(
+                rate,
+                NoiseFloorBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+                cfg.fft_size,
+            )
+        })
+    }
+    fn build(
+        cfg: &NoiseFloorConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(FrameInNode::new(NoiseFloorBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------- emission_detect
+
+pub(crate) struct EmissionDetectKind;
+
+impl Kind for EmissionDetectKind {
+    type Cfg = EmissionDetectConfig;
+
+    const KIND: &'static str = "emission_detect";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> EmissionDetectConfig {
+        EmissionDetectConfig::default()
+    }
+    fn set(cfg: &mut EmissionDetectConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &EmissionDetectConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if !is_frame(input) {
+            return Err(mismatch("emission_detect needs frames"));
+        }
+        // The packet stream gets the nominal rate of a frame per fft_size samples, each with
+        // its summary and at most max_emissions records.
+        let per_frame = Ratio::new(1 + cfg.max_emissions as u64, cfg.floor.fft_size as u64)?;
+        Ok(Figures {
+            rate_out: rate.scale(per_frame)?,
+            memory_bytes: EmissionDetectBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6), from the simulated cycles per bin of
+            // `emission_detect_block` on the reference models: about 110 times `rotate` at
+            // `avx2` (72.8 against 0.66 on `znver3`), per bin as for `noise_floor`.
+            cost: 660.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &EmissionDetectConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(EmissionDetectBlock::new(
             cfg, rate, st,
         )?)))
     }

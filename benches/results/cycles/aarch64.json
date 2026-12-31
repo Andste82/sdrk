@@ -4360,6 +4360,72 @@
             "ours": 135.99
           }
         },
+        "emission_detect_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9543419818712776,
+              "cycles_per_sample": 122.80061187233215,
+              "efficiency": 0.6514327783946693,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009362783415182605,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9543419818712776,
+              "cycles_per_sample": 122.80061187233215,
+              "efficiency": 0.6514327783946693,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009362783415182605,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9543419818712776,
+              "cycles_per_sample": 141.18187118976533,
+              "efficiency": 0.6757291732472365,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009362783415182605,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9543419818712776,
+              "cycles_per_sample": 141.18187118976533,
+              "efficiency": 0.6757291732472365,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009362783415182605,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "equalize": {
           "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter)",
           "comparison_kind": "library",
@@ -8682,6 +8748,44 @@
           "snr_db": {
             "comparison": 999.0,
             "ours": 999.0
+          }
+        },
+        "noise_floor_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9909421633720817,
+              "cycles_per_sample": 41.93801396500513,
+              "efficiency": 0.7756808480446604
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9909421633720817,
+              "cycles_per_sample": 41.93801396500513,
+              "efficiency": 0.7756808480446604
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9909421633720817,
+              "cycles_per_sample": 51.29938534376841,
+              "efficiency": 0.8702454192868686
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9909421633720817,
+              "cycles_per_sample": 51.29938534376841,
+              "efficiency": 0.8702454192868686
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 25.57,
+            "ours": 25.57
           }
         },
         "ofdm_demod_block": {
@@ -16418,6 +16522,9 @@
             "ours": 135.99
           }
         },
+        "emission_detect_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "equalize": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -18302,6 +18409,9 @@
           }
         },
         "noise_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "noise_floor_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
         "ofdm_demod_block": {
@@ -22534,6 +22644,9 @@
             "ours": 135.99
           }
         },
+        "emission_detect_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
         "equalize": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
@@ -24418,6 +24531,9 @@
           }
         },
         "noise_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "noise_floor_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "ofdm_demod_block": {

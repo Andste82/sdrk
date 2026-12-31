@@ -641,7 +641,8 @@ impl Derived {
     }
 
     /// The end of the slice that starts at `s`: the next boundary of a grid, at most
-    /// [`IQ_MOMENTS_MAX_LEN`] samples on.
+    /// [`IQ_MOMENTS_MAX_LEN`] samples on (the reference of [`Grid`]).
+    #[cfg(test)]
     fn cut(&self, s: u64) -> u64 {
         let mut end = s + IQ_MOMENTS_MAX_LEN as u64;
         if self.n > 0 {
@@ -672,6 +673,76 @@ impl Derived {
             // At most `3 / min(N, M)`.
             _ => Ratio::new(3, self.n.min(self.m).max(1)).unwrap_or(Ratio::ONE),
         }
+    }
+}
+
+/// The position of the current slice in the three grids, by counters instead of divisions.
+#[derive(Debug, Clone, Copy, Default)]
+struct Grid {
+    /// Samples since the start of the interval.
+    in_n: u64,
+    /// The envelope step `j` of the interval and the samples since its start.
+    j: usize,
+    in_d: u64,
+    /// Samples since the start of the level step.
+    in_m: u64,
+}
+
+/// What ends at the end of a slice.
+#[derive(Debug, Clone, Copy, Default)]
+struct Ends {
+    /// The envelope step of this index.
+    step: Option<usize>,
+    level: bool,
+    interval: bool,
+}
+
+impl Grid {
+    /// The length of the slice from here: to the next boundary of a grid, at most
+    /// [`IQ_MOMENTS_MAX_LEN`] samples.
+    fn len(&self, d: &Derived) -> u64 {
+        let mut len = IQ_MOMENTS_MAX_LEN as u64;
+        if d.n > 0 {
+            len = len.min(d.n - self.in_n);
+            if self.j < d.k {
+                len = len.min(d.d - self.in_d);
+            }
+        }
+        if d.m > 0 {
+            len = len.min(d.m - self.in_m);
+        }
+        len
+    }
+
+    /// Moves on by a slice of `len` samples; returns what ends with it.
+    fn advance(&mut self, d: &Derived, len: u64) -> Ends {
+        let mut e = Ends::default();
+        if d.n > 0 {
+            if self.j < d.k {
+                self.in_d += len;
+                if self.in_d == d.d {
+                    e.step = Some(self.j);
+                    self.j += 1;
+                    self.in_d = 0;
+                }
+            }
+            self.in_n += len;
+            if self.in_n == d.n {
+                e.interval = true;
+                *self = Grid {
+                    in_m: self.in_m,
+                    ..Grid::default()
+                };
+            }
+        }
+        if d.m > 0 {
+            self.in_m += len;
+            if self.in_m == d.m {
+                e.level = true;
+                self.in_m = 0;
+            }
+        }
+        e
     }
 }
 
@@ -732,9 +803,11 @@ impl Centre {
 pub struct SignalStatsBlock<T: SignalStatsSample, S: Storage> {
     config: SignalStatsConfig,
     d: Derived,
-    /// The first sample of the current slice and its end, since construction or `reset`.
+    /// The first sample of the current slice and its end, since construction or `reset`, and
+    /// its place in the grids.
     start: u64,
     end: u64,
+    grid: Grid,
     /// The samples of the current slice that earlier calls gave; the clipped samples of its
     /// first `counted` samples at the clip levels of their calls, the clip level of the
     /// samples after them.
@@ -782,7 +855,8 @@ where
             config: *config,
             d,
             start: 0,
-            end: d.cut(0),
+            end: Grid::default().len(&d),
+            grid: Grid::default(),
             carry: storage.alloc::<T>(d.longest)?,
             carry_len: 0,
             carry_clip: 0,
@@ -977,44 +1051,41 @@ where
 
     /// Adds the figures of the slice `start .. end` and writes the records that end at `end`.
     fn add_slice(&mut self, len: usize, s: &Slice, p: f64, sh: Centre) {
-        let (start, end) = (self.start, self.end);
+        let end = self.end;
+        let inside = self.grid.j < self.d.k;
+        let ends = self.grid.advance(&self.d, len as u64);
         if self.d.n > 0 {
             self.shift = sh;
             self.interval.add(len, s, p);
-            let base = start - start % self.d.n;
-            let q = start - base;
-            let kd = self.d.k as u64 * self.d.d;
-            if q < kd {
+            if inside {
                 self.step += p;
-                let qe = end - base;
-                if qe.is_multiple_of(self.d.d) {
-                    let j = usize::try_from(q / self.d.d).unwrap_or(usize::MAX);
-                    if let Some(e) = self.env.as_mut().get_mut(j) {
-                        *e = (self.step / self.d.d as f64) as f32;
-                    }
-                    self.step = 0.0;
+            }
+            if let Some(j) = ends.step {
+                if let Some(e) = self.env.as_mut().get_mut(j) {
+                    *e = (self.step / self.d.d as f64) as f32;
                 }
+                self.step = 0.0;
             }
         }
-        if self.d.m > 0 {
+        if ends.level {
             self.level.add(len, s, p);
-            if end.is_multiple_of(self.d.m) {
-                let a = self.level;
-                let ok = a.bad == 0;
-                let r = SignalLevelFigures {
-                    index: end - self.d.m,
-                    n: a.n,
-                    peak_dbfs: dbfs(a.max_abs * a.max_abs).filter(|_| ok),
-                    mean_dbfs: dbfs(a.p / a.n as f64).filter(|_| ok),
-                    clip: a.clip,
-                    bad: a.bad,
-                };
-                self.last_level = Some(r);
-                self.push(Rec::Level(r));
-                self.level = Acc::EMPTY;
-            }
+            let a = self.level;
+            let ok = a.bad == 0;
+            let r = SignalLevelFigures {
+                index: end - self.d.m,
+                n: a.n,
+                peak_dbfs: dbfs(a.max_abs * a.max_abs).filter(|_| ok),
+                mean_dbfs: dbfs(a.p / a.n as f64).filter(|_| ok),
+                clip: a.clip,
+                bad: a.bad,
+            };
+            self.last_level = Some(r);
+            self.push(Rec::Level(r));
+            self.level = Acc::EMPTY;
+        } else if self.d.m > 0 {
+            self.level.add(len, s, p);
         }
-        if self.d.n > 0 && end.is_multiple_of(self.d.n) {
+        if ends.interval {
             let (power, shape, mu) = self.interval_figures(end - self.d.n);
             self.last_interval = Some((power, shape));
             self.push(Rec::Power(power));
@@ -1024,7 +1095,7 @@ where
             self.shift = Centre::of(mu).unwrap_or(Centre::NONE);
         }
         self.start = end;
-        self.end = self.d.cut(end);
+        self.end = end + self.grid.len(&self.d);
     }
 
     /// The figures of the interval that starts at `index`, and its mean power.
@@ -1225,7 +1296,8 @@ where
 
     fn reset(&mut self) {
         self.start = 0;
-        self.end = self.d.cut(0);
+        self.grid = Grid::default();
+        self.end = self.grid.len(&self.d);
         self.carry_len = 0;
         self.carry_clip = 0;
         self.counted = 0;
@@ -1351,5 +1423,29 @@ mod tests {
         assert_eq!(d.cut(1984), 2000);
         assert_eq!(d.cut(2000), 2032);
         assert_eq!(d.bound(), Ratio::new(2 * 1429 + 2000, 2000 * 1429).unwrap());
+        // The counters of `Grid` give the cuts of the divisions.
+        for c in [
+            c,
+            SignalStatsConfig {
+                interval_s: 0.0,
+                ..c
+            },
+            SignalStatsConfig {
+                level_rate_hz: 0.0,
+                period_points: 4096,
+                interval_s: 0.01,
+                ..c
+            },
+        ] {
+            let d = Derived::new(&c, Rate::hz(1_000_000).unwrap()).unwrap();
+            let mut g = Grid::default();
+            let mut at = 0u64;
+            while at < 100_000 {
+                let len = g.len(&d);
+                assert_eq!(at + len, d.cut(at), "{c:?} at {at}");
+                g.advance(&d, len);
+                at += len;
+            }
+        }
     }
 }

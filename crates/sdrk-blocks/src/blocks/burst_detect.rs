@@ -1199,7 +1199,7 @@ impl<S: Storage> BurstDetectBlock<S> {
 fn rise_crossing(r: &[f32], mid: f64) -> Option<f64> {
     r.windows(2).enumerate().find_map(|(k, w)| {
         let (a, b) = (f64::from(*w.first()?), f64::from(*w.get(1)?));
-        (a < mid && b >= mid).then(|| k as f64 + (mid - a) / (b - a))
+        (a < mid && b >= mid).then_some(k as f64 + (mid - a) / (b - a))
     })
 }
 
@@ -1207,7 +1207,7 @@ fn rise_crossing(r: &[f32], mid: f64) -> Option<f64> {
 fn fall_crossing(f: &[f32], mid: f64) -> Option<f64> {
     f.windows(2).enumerate().rev().find_map(|(k, w)| {
         let (a, b) = (f64::from(*w.first()?), f64::from(*w.get(1)?));
-        (a >= mid && b < mid).then(|| k as f64 + (a - mid) / (a - b))
+        (a >= mid && b < mid).then_some(k as f64 + (a - mid) / (a - b))
     })
 }
 

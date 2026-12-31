@@ -276,7 +276,10 @@ fn build_output(
             });
             let q = frame_queue(len, po.capacity, src).map_err(|e| limit(e.to_string()))?;
             *memory = memory
-                .saturating_add(po.capacity.saturating_mul(crate::analysis::frame_bytes(len)))
+                .saturating_add(
+                    po.capacity
+                        .saturating_mul(crate::analysis::frame_bytes(len)),
+                )
                 .saturating_add(len.saturating_mul(4));
             OutKind::Frames(q)
         }

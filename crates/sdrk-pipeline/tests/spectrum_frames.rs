@@ -554,7 +554,10 @@ fn reset_node_clears_one_node_and_keeps_the_others_and_the_indices() {
     }
     assert_eq!(drain(&mut p, "held", 256).len(), 2);
     assert_eq!(drain(&mut p, "smoothed", 256).len(), 2);
-    let _ = (drain(&mut twin, "held", 256), drain(&mut twin, "smoothed", 256));
+    let _ = (
+        drain(&mut twin, "held", 256),
+        drain(&mut twin, "smoothed", 256),
+    );
     // After a retune: the hold starts again, as a fresh one that sees the next frame alone.
     p.reset_node("hold").unwrap();
     for q in [&mut p, &mut twin] {

@@ -67,7 +67,10 @@ use sdrk_blocks::{
     SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolSyncBlock, SymbolSyncConfig,
     Ted, ToComplexBlock, ToLanesBlock, ToLanesConfig, all_descriptions,
 };
-use sdrk_blocks::{BurstDetectBlock, BurstDetectConfig, SignalStatsBlock, SignalStatsConfig};
+use sdrk_blocks::{
+    BurstDetectBlock, BurstDetectConfig, HistogramConfig, HistogramRealBlock, IntervalStatsBlock,
+    IntervalStatsConfig, SignalStatsBlock, SignalStatsConfig,
+};
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{
     DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
@@ -96,8 +99,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 110);
-    assert_eq!(all_descriptions().len(), 110);
+    assert_eq!(kinds.len(), 112);
+    assert_eq!(all_descriptions().len(), 112);
     for kind in [
         "convert",
         "convert_out",
@@ -119,6 +122,8 @@ fn every_kind_is_described_once() {
         "emission_detect",
         "burst_detect",
         "signal_stats",
+        "interval_stats",
+        "histogram",
         "squelch",
         "agc",
         "am_demod",
@@ -406,6 +411,12 @@ fn config_defaults_match_the_descriptions() {
     );
     defaults_match("burst_detect", |n| BurstDetectConfig::default().get(n), &[]);
     defaults_match("signal_stats", |n| SignalStatsConfig::default().get(n), &[]);
+    defaults_match(
+        "interval_stats",
+        |n| IntervalStatsConfig::default().get(n),
+        &[],
+    );
+    defaults_match("histogram", |n| HistogramConfig::default().get(n), &[]);
     defaults_match("convert", |n| ConvertConfig::default().get(n), &[]);
     defaults_match("squelch", |n| SquelchConfig::default().get(n), &[]);
     defaults_match("agc", |n| AgcConfig::default().get(n), &[]);
@@ -634,6 +645,8 @@ fn configs_accept_every_described_parameter() {
     round_trip!("emission_detect", EmissionDetectConfig);
     round_trip!("burst_detect", BurstDetectConfig);
     round_trip!("signal_stats", SignalStatsConfig);
+    round_trip!("interval_stats", IntervalStatsConfig);
+    round_trip!("histogram", HistogramConfig);
     round_trip!("convert", ConvertConfig);
     round_trip!("convert_out", ConvertOutConfig);
     round_trip!("squelch", SquelchConfig);
@@ -1291,6 +1304,15 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params(
         "signal_stats",
         &mut SignalStatsBlock::<C32, _>::new(&SignalStatsConfig::default(), rate(48_000), &mut s)
+            .unwrap(),
+    );
+    check_block_params(
+        "interval_stats",
+        &mut IntervalStatsBlock::new(&IntervalStatsConfig::default(), &mut s).unwrap(),
+    );
+    check_block_params(
+        "histogram",
+        &mut HistogramRealBlock::<f32, _>::new(&HistogramConfig::default(), rate(48_000), &mut s)
             .unwrap(),
     );
     let sp = SpectrumConfig {

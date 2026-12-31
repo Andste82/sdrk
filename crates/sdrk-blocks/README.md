@@ -168,6 +168,8 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `emission_detect` | Finds the emissions of spectrum frames (CFAR against the noise floor) and reports their centre, widths and SNR. | `in`: frame(fft_size) | `out`: packets | - |
 | `burst_detect` | Detects bursts in a c32 stream by energy over a noise estimate (CFAR) with start, length, level, SNR and frequency. | `in`: c32 | `out`: packets | - |
 | `signal_stats` | Level statistics of a complex stream per interval (power, shape, IQ imbalance, duty, period) and level records. | `in`: c32, cq15 | `out`: packets | - |
+| `interval_stats` | Classes of the pulse widths and gaps of pulse trains with their unit (greatest common divisor) and line code. | `in`: packets | `out`: packets | - |
+| `histogram` | Histogram of a real stream per window with its modes, their widths, weights and spacing. | `in`: f32, q15 | `out`: packets | - |
 | `squelch` | Passes a complex signal only while its average power is above a threshold. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `agc` | Automatic gain control: scales a complex signal to a constant output amplitude. | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `am_demod` | Demodulates an AM signal to audio: envelope, DC removal and decimation. | `in`: c32, cq15 | `audio`: f32, q15 | - |
@@ -348,6 +350,19 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `signal_stats` | `period_points` | - | build | integer, 64 to 4096, default 1024 | 1024 |
 | `signal_stats` | `clip_level` | ratio | runtime | f64, 0.5 to 1, default 0.99 | 0.99 for 8-bit inputs (both extremes of cu8, ±0.996; -1.0 and ±0.992 of cs8), 0.9999 for 16-bit |
 | `signal_stats` | `duty_db` | dB | runtime | f64, 0.1 to 60, default 10 | 10 |
+| `interval_stats` | `tolerance` | ratio | runtime | f64, 0.02 to 0.5, default 0.2 | 0.2 |
+| `interval_stats` | `unit_tolerance` | ratio | runtime | f64, 0.02 to 0.4, default 0.15 | 0.15 |
+| `interval_stats` | `min_count` | - | runtime | integer, 1 to 1000, default 2 | 2 |
+| `interval_stats` | `max_pairs` | - | build | integer, 2 to 65536, default 1200 | 1200 |
+| `histogram` | `bins` | - | build | integer, 16 to 4096, default 256 | 256 |
+| `histogram` | `min` | - | build | f64, -340282346638528860000000000000000000000 to 340282346638528860000000000000000000000, default -1 | -1 |
+| `histogram` | `max` | - | build | f64, -340282346638528860000000000000000000000 to 340282346638528860000000000000000000000, default 1 | 1 |
+| `histogram` | `window` | samples | build | integer, 64 to 1099511627776, default 65536 | 65536 |
+| `histogram` | `decay` | ratio | runtime | f64, 0 to 0.999, default 0 | 0; 0.5 to follow a slow change |
+| `histogram` | `smooth` | - | runtime | integer, 0 to 8, default 1 | 1 |
+| `histogram` | `max_modes` | - | runtime | integer, 1 to 16, default 8 | 8 |
+| `histogram` | `min_height` | ratio | runtime | f64, 0 to 1, default 0.05 | 0.05 |
+| `histogram` | `min_prominence` | ratio | runtime | f64, 0 to 1, default 0.25 | 0.25 |
 | `squelch` | `threshold_db` | dB | runtime | f64, -150 to 0, default -40 | -40 for a strong local signal, -55 for weak signals |
 | `squelch` | `hysteresis_db` | dB | runtime | f64, 0 to 40, default 3 | 3 |
 | `squelch` | `tau_s` | s | build | f64, 0.000001 to 100, default 0.01 | 0.01 at 48 kHz |

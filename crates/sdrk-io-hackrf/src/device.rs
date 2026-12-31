@@ -344,8 +344,8 @@ impl HackRf {
         }
     }
 
-    /// Bytes the running RX stream dropped because it was not read fast
-    /// enough.
+    /// Bytes missing in the running RX stream because it was not read fast
+    /// enough or because transfers failed.
     pub fn lost_bytes(&self) -> u64 {
         match &self.running {
             Running::Rx { queue, .. } => queue.lost_bytes(),
@@ -642,7 +642,7 @@ impl HackRf {
             .queue_transfers
             .max(1)
             .saturating_mul(self.options.rx_buffer_bytes);
-        let queue = Arc::new(RxQueue::new(capacity));
+        let queue = Arc::new(RxQueue::new(capacity, rate));
         let reader = match Reader::spawn(
             self.thread_name(Direction::Rx),
             Arc::clone(&self.radio),

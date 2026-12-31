@@ -137,7 +137,8 @@ impl Driver for UsbDriver {
 /// How long the board may send nothing before the transfers start again.
 const SILENCE: Duration = Duration::from_millis(250);
 
-/// Failures in a row, without a whole transfer in between, that end a stream.
+/// Failures in a row, without a whole transfer in between, that a stream
+/// survives; the next one ends it.
 const MAX_FAILURES: u32 = 5;
 
 /// Cancels the transfers in flight and returns their buffers.
@@ -359,8 +360,18 @@ impl Radio for UsbRadio {
             }
             // A single transfer failed: start the transfers again.
             let dropped = drain(&mut ep);
-            sink(RxData::Lost(dropped.len().max(1) * buffer_bytes));
-            ep.clear_halt().wait().map_err(|e| map_usb(&e))?;
+            sink(RxData::Interrupted);
+            while let Err(e) = ep.clear_halt().wait() {
+                let error = map_usb(&e);
+                failures += 1;
+                if error.kind == DriverErrorKind::Disconnected
+                    || failures > MAX_FAILURES
+                    || cancel.is_cancelled()
+                {
+                    return Err(error);
+                }
+                std::thread::sleep(POLL);
+            }
             for buf in dropped {
                 ep.submit(buf);
             }

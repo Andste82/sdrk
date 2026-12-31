@@ -889,7 +889,7 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
         smooth(self.h.as_ref(), self.s.as_mut(), self.config.smooth);
         let h = self.h.as_ref();
         let s = self.s.as_ref();
-        let (total, mean, std) = moments(h, &x);
+        let (total, mean, std) = moments(h, x);
         // The modes, ranked by prominence; the scratch is the count arrays, clear after the
         // fold.
         let mut peaks = [Peak::default(); HISTOGRAM_MAX_MODES];
@@ -903,7 +903,7 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
         // The figures in place: no copy of the 16 modes on the stack (R061).
         let modes = &mut self.modes;
         for (m, pk) in modes.iter_mut().zip(peaks.iter().take(found)) {
-            *m = mode_figures(s, h, pk, total, w, &x);
+            *m = mode_figures(s, h, pk, total, w, x);
             m.index = self.start;
         }
         let modes_found = modes.get_mut(..found).unwrap_or_default();

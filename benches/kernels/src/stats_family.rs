@@ -4,6 +4,7 @@
 //! | --- | --- | --- | --- |
 //! | `iq_moments`, `iq_moments_cq15` | facade (the SIMD path of the level), 4096 samples per call (`IQ_MOMENTS_MAX_LEN`) | our scalar (`info`; no library has the same work) | one input sample |
 //! | `iq_moments_scalar`, `iq_moments_cq15_scalar` | `Scalar` | the same scalar (`info`, ratio 1; the pair of the SIMD entry for the R013 cycle gate) | one input sample |
+//! | `signal_stats_block` | `sdrk_blocks::SignalStatsBlock` (`c32`, 1 MHz, the defaults: intervals of 1 s, level records at 25 Hz, 1024 envelope points) | none (`info`) | one input sample |
 //!
 //! No library forms these sums in one pass: VOLK, liquid-dsp, KFR and CMSIS-DSP have the power,
 //! the mean or the variance of a real vector one by one (several passes over the input), none
@@ -14,13 +15,21 @@
 //! `scale` its inverse) and the default clip level of `signal_stats` (−0.1 dBFS). Accuracy: the four power moments and the five
 //! sums of the components against an `f64` loop over the same samples, the smallest SNR of the
 //! figures (each figure one value; 999 when it is exact).
+//!
+//! `signal_stats_block` reads `n` samples per call cyclically from a buffer of 2^18 samples:
+//! a tone at −6 dBFS (a whole number of cycles in the buffer) plus noise with components
+//! uniform in `[-0.01, 0.01)`. The block keeps its state across the calls, so an interval ends
+//! about every 244 calls of 4096 samples: the figure is the mean over the calls, with the
+//! envelope, the period search and the records of an interval spread over them. No library has
+//! these records; the entry is our own code as information.
 
 use std::hint::black_box;
 
+use sdrk_blocks::{ArenaStorage, Block, Packet, SignalStatsBlock, SignalStatsConfig};
 use sdrk_kernels::kernels::iq_moments::{
     IQ_MOMENTS_MAX_LEN, IqMoments, IqMomentsParams, IqMomentsSample, IqMomentsSums,
 };
-use sdrk_kernels::{C32, CQ15, Q15, Scalar, Sdrk};
+use sdrk_kernels::{C32, CQ15, Q15, Rate, Scalar, Sdrk};
 
 use super::{Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32};
 
@@ -173,6 +182,121 @@ where
             Impl::Scalar => true,
             _ => false,
         }
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+}
+
+/// Samples of the buffer of `signal_stats_block`.
+const STATS_BUFFER: usize = 1 << 18;
+/// The rate of `signal_stats_block`.
+const STATS_FS: u64 = 1_000_000;
+
+/// The block `signal_stats` over `n` input samples per call.
+pub(crate) struct SignalStatsBlockK {
+    block: SignalStatsBlock<C32, ArenaStorage<'static>>,
+    /// The buffer and then `n` more samples.
+    x: Vec<C32>,
+    n: usize,
+    at: usize,
+    got: Vec<Packet>,
+}
+
+impl SignalStatsBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let n = layout.n.max(1);
+        let f = 4099.0 / STATS_BUFFER as f64;
+        let mut x: Vec<C32> = (0..STATS_BUFFER)
+            .map(|i| {
+                let ph = std::f64::consts::TAU * f * i as f64;
+                C32::new(
+                    (0.5 * ph.cos()) as f32 + rng.unit() * 0.01,
+                    (0.5 * ph.sin()) as f32 + rng.unit() * 0.01,
+                )
+            })
+            .collect();
+        while x.len() < STATS_BUFFER + n {
+            x.extend_from_within(..STATS_BUFFER);
+        }
+        let cfg = SignalStatsConfig::default();
+        let rate = Rate::hz(STATS_FS).expect("rate");
+        let bytes = SignalStatsBlock::<C32, ArenaStorage<'static>>::storage_bytes(&cfg, rate)
+            .expect("bytes");
+        let mem: &'static mut [u8] = Box::leak(vec![0u8; bytes + 16].into_boxed_slice());
+        let block =
+            SignalStatsBlock::new(&cfg, rate, &mut ArenaStorage::new(mem)).expect("signal_stats");
+        SignalStatsBlockK {
+            block,
+            x,
+            n,
+            at: 0,
+            got: vec![Packet::default(); 64],
+        }
+    }
+}
+
+#[inline(never)]
+fn stats_call(
+    block: &mut SignalStatsBlock<C32, ArenaStorage<'static>>,
+    x: &[C32],
+    got: &mut [Packet],
+) -> usize {
+    block
+        .process(black_box(x), got)
+        .map_or(x.len(), |p| p.consumed)
+}
+
+impl Kernel for SignalStatsBlockK {
+    fn run(&mut self, which: Impl, k: usize) {
+        for _ in 0..k {
+            match which {
+                Impl::Ours | Impl::Scalar => {
+                    let input = &self.x[self.at..self.at + self.n];
+                    let consumed = stats_call(&mut self.block, input, &mut self.got);
+                    self.at = (self.at + consumed.max(1)) % STATS_BUFFER;
+                }
+                other => unreachable!("signal_stats_block has no {other:?}"),
+            }
+            black_box(&self.got);
+        }
+    }
+
+    /// The SNR of the mean power of the first interval from a reset (one second of the
+    /// buffer, read cyclically) against an `f64` sum over the same samples.
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        if !self.supports(which) {
+            return 0.0;
+        }
+        self.block.reset();
+        self.at = 0;
+        let interval = STATS_FS as usize;
+        let mut read = 0;
+        while self.block.last_interval().is_none() && read < 2 * interval {
+            let before = self.at;
+            self.run(which, 1);
+            read += (self.at + STATS_BUFFER - before) % STATS_BUFFER;
+        }
+        let Some((p, _)) = self.block.last_interval() else {
+            return 0.0;
+        };
+        let Some(got) = p.mean_dbfs else { return 0.0 };
+        let want = (0..interval)
+            .map(|i| {
+                let v = self.x[i % STATS_BUFFER];
+                f64::from(v.re).powi(2) + f64::from(v.im).powi(2)
+            })
+            .sum::<f64>()
+            / interval as f64;
+        super::snr_db(&[want], &[10f64.powf(got / 10.0)])
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {

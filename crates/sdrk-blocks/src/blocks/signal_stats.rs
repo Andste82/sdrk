@@ -50,7 +50,7 @@ const QUEUE: usize = 3;
 /// Description of the `signal_stats` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "signal_stats",
-    summary: "Level statistics of a c32 or cq15 stream per interval (mean, spread, extremes, PAPR, DC, kurtosis, IQ imbalance, duty cycle, period) and a fast level record.",
+    summary: "Level statistics of a complex stream per interval (power, shape, IQ imbalance, duty, period) and level records.",
     details: "A sink of the stream. Per interval of N = round(interval_s fs) samples a power \
         record {type power, n, mean_dbfs, std_dbfs (the standard deviation of the power), \
         min_dbfs, max_dbfs (of the power |x|^2), peak_dbfs (20 log10 of the largest |re| or \
@@ -704,8 +704,8 @@ impl Shift {
     }
 }
 
-/// `signal_stats` on `C32` or `CQ15` samples: see the [module documentation](self) and
-/// [`DESCRIPTION`].
+/// The kind `signal_stats` on `C32` or `CQ15` samples: the level, power and shape records of
+/// `docs/blocks/signal_stats.md`.
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, SignalStatsBlock, SignalStatsConfig};

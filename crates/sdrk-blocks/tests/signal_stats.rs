@@ -322,15 +322,19 @@ fn square(n: usize, seed: u64) -> Vec<Complex64> {
 #[test]
 fn an_on_off_envelope() {
     let x = c32(&square(N, 4626));
-    // The steps of the envelope (977 samples) do not divide the period: a step across an
-    // edge is on from a share of 10^(-duty_db / 10) on. At 3 dB that is half a step, which
-    // the edge gives on average; at the default 10 dB the edges add up to 2 steps per period.
+    // With envelope steps that divide the edges (D = 500 for 2000 points), the defaults
+    // otherwise.
     let cfg = SignalStatsConfig {
-        duty_db: 3.0,
+        period_points: 2000,
         ..SignalStatsConfig::default()
     };
     let (figs, _) = stats(&cfg, &x);
-    near(figs[0].1.duty, 0.25, 0.01, "duty at 3 dB");
+    let s = figs[0].1;
+    near(s.duty, 0.25, 0.01, "duty");
+    near(s.period_s, 0.01, 0.01 * 0.005, "period_s");
+    assert!(s.period_rho.unwrap() >= 0.9, "{s:?}");
+    // At the defaults the steps of 977 samples do not divide the period: a step across an
+    // edge is on from a share of 10^(-duty_db / 10) = 0.1 on, so each edge adds up to a step.
     let (p, s) = one(&x);
     let duty = s.duty.unwrap();
     assert!(
@@ -446,7 +450,20 @@ fn close(
     let (p, s) = c;
     let (pq, sq) = q;
     db(p.mean_dbfs, pq.mean_dbfs, "mean_dbfs");
-    db(p.std_dbfs, pq.std_dbfs, "std_dbfs");
+    // The figures below the resolution of Q15 are those of its rounding, not of the signal:
+    // the spread of a steady envelope (cv below 1e-3, where the kurtosis is not valid either;
+    // a tone at -6 dBFS has a cv of 3.5e-5 from the rounding alone) and powers below -60 dBFS.
+    let steady = s.cv.is_some_and(|v| v < 1e-3);
+    if !steady {
+        db(p.std_dbfs, pq.std_dbfs, "std_dbfs");
+        ratio(s.cv, sq.cv, 1e-5, "cv");
+    }
+    if p.min_dbfs.is_some_and(|v| v >= -60.0) {
+        db(p.min_dbfs, pq.min_dbfs, "min_dbfs");
+    }
+    if s.dc_db.is_some_and(|v| v >= -60.0) {
+        db(s.dc_db, sq.dc_db, "dc_db");
+    }
     db(p.max_dbfs, pq.max_dbfs, "max_dbfs");
     db(p.peak_dbfs, pq.peak_dbfs, "peak_dbfs");
     db(p.papr_db, pq.papr_db, "papr_db");
@@ -455,33 +472,45 @@ fn close(
     ratio(s.dc_i, sq.dc_i, 1e-4, "dc_i");
     ratio(s.dc_q, sq.dc_q, 1e-4, "dc_q");
     ratio(s.iq_phase_deg, sq.iq_phase_deg, 0.01, "iq_phase_deg");
-    ratio(s.cv, sq.cv, 1e-5, "cv");
     ratio(s.kurt, sq.kurt, 0.0, "kurt");
     ratio(s.duty, sq.duty, 0.0, "duty");
     ratio(s.period_s, sq.period_s, 0.0, "period_s");
     ratio(s.period_rho, sq.period_rho, 0.0, "period_rho");
-    assert_eq!((p.n, p.clip, p.bad), (pq.n, pq.clip, pq.bad), "{what}");
+    assert_eq!((p.n, p.bad, pq.bad), (pq.n, 0, 0), "{what}");
+    // The clip level of cq15 is a code, ceil(32768 clip_level): within 1 %.
+    let (c, cq) = (p.clip as f64, pq.clip as f64);
+    assert!((c - cq).abs() <= 0.01 * c.max(cq), "{what}: clip {c} {cq}");
 }
 
 #[test]
 fn cq15_gives_the_figures_of_c32() {
-    let mut imb = Vec::new();
+    let mut noise_imb = Vec::new();
     IqImbalance::new(0.5, 3.0)
         .unwrap()
-        .process(&noise(N, 1e-2, 4628), &mut imb);
+        .process(&noise(N, 1e-2, 4628), &mut noise_imb);
+    let mut qpsk_imb = Vec::new();
+    IqImbalance::new(0.5, 3.0)
+        .unwrap()
+        .process(&psk(N, Psk::Qpsk, 4634), &mut qpsk_imb);
+    let mut two = tone(N, 0.0, 0.25);
+    for (a, b) in two.iter_mut().zip(tone(N, 1.0 / 64.0, 0.25)) {
+        *a += b;
+    }
+    let dc: Vec<Complex64> = tone(N, 0.0123, 0.5)
+        .into_iter()
+        .map(|v| v + Complex64::new(0.01, 0.02))
+        .collect();
     for (what, x) in [
         ("tone", tone(N, 0.01, 0.5)),
         ("noise", noise(N, 1e-3, 4629)),
-        ("imbalance", imb),
+        ("two tones", two),
+        ("dc", dc),
+        ("noise imbalance", noise_imb),
+        ("qpsk imbalance", qpsk_imb),
+        ("bpsk", psk(N, Psk::Bpsk, 4635)),
         ("square", square(N, 4630)),
     ] {
-        // The c32 input carries the Q15 rounding too, so both see the same samples.
-        let q = cq15(&x);
-        let c: Vec<C32> = q
-            .iter()
-            .map(|v| C32::new(f32::from(v.re.0) / 32768.0, f32::from(v.im.0) / 32768.0))
-            .collect();
-        close(&one(&c), &one(&q), what);
+        close(&one(&c32(&x)), &one(&cq15(&x)), what);
     }
 }
 

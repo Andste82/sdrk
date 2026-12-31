@@ -599,13 +599,11 @@ fn analyse(
         return summary;
     };
     // The gaps without the last one.
-    for (k, pair) in train.pairs().enumerate() {
-        if let Some(x) = p.get_mut(k) {
-            *x = pair.pulse;
-        }
-        if let Some(x) = g.get_mut(k) {
-            *x = pair.gap;
-        }
+    for (x, pair) in p.iter_mut().zip(train.pairs()) {
+        *x = pair.pulse;
+    }
+    for (x, pair) in g.iter_mut().zip(train.pairs()) {
+        *x = pair.gap;
     }
     let min_count = c.min_count as u64;
     let pc = classify(p, us, c.tolerance, min_count);
@@ -696,12 +694,15 @@ fn coding(
     let ng = n.saturating_sub(1);
     let big_p = pc.significant(n).count();
     let big_g = gc.significant(ng).count();
-    let manchester = units.is_some_and(|k| {
-        pc.significant(n)
-            .map(|(i, _)| i)
-            .chain(gc.significant(ng).map(|(i, _)| pc.len + i))
-            .all(|i| matches!(k.get(i), Some(1 | 2)))
-    });
+    // Every class of the coding 1 or 2 units, and at least one in each set (not true of none).
+    let manchester = big_p >= 1
+        && big_g >= 1
+        && units.is_some_and(|k| {
+            pc.significant(n)
+                .map(|(i, _)| i)
+                .chain(gc.significant(ng).map(|(i, _)| pc.len + i))
+                .all(|i| matches!(k.get(i), Some(1 | 2)))
+        });
     if big_p == 2 && (big_g == 1 || (big_g == 2 && sums_in_one_class(train, buf, tol))) {
         IntervalCoding::Pwm
     } else if big_p == 1 && big_g >= 2 {
@@ -777,6 +778,8 @@ pub struct IntervalStatsBlock<S: Storage> {
     last: Option<IntervalFigures>,
     classes: [IntervalClassFigures; 2 * INTERVAL_STATS_MAX_CLASSES],
     ignored: u64,
+    /// The `dropped` of the assembler at the last `reset`.
+    dropped_base: u64,
 }
 
 impl<S: Storage> core::fmt::Debug for IntervalStatsBlock<S> {
@@ -810,6 +813,7 @@ impl<S: Storage> IntervalStatsBlock<S> {
             last: None,
             classes: [IntervalClassFigures::default(); 2 * INTERVAL_STATS_MAX_CLASSES],
             ignored: 0,
+            dropped_base: 0,
         })
     }
 
@@ -852,9 +856,9 @@ impl<S: Storage> IntervalStatsBlock<S> {
         self.ignored
     }
 
-    /// Trains dropped for a lost fragment since construction.
+    /// Trains dropped for a lost fragment since construction or `reset`.
     pub fn dropped(&self) -> u64 {
-        self.asm.dropped()
+        self.asm.dropped() - self.dropped_base
     }
 
     fn pending(&self) -> bool {
@@ -982,6 +986,7 @@ impl<S: Storage> Block for IntervalStatsBlock<S> {
         self.sent = 0;
         self.last = None;
         self.ignored = 0;
+        self.dropped_base = self.asm.dropped();
     }
 
     fn set_param(&mut self, name: &str, value: ParamValue) -> Result<()> {
@@ -996,7 +1001,7 @@ impl<S: Storage> Block for IntervalStatsBlock<S> {
     fn reading(&self, index: usize) -> Option<(&'static str, f64)> {
         match index {
             0 => Some(("ignored", self.ignored as f64)),
-            1 => Some(("dropped", self.asm.dropped() as f64)),
+            1 => Some(("dropped", self.dropped() as f64)),
             _ => None,
         }
     }

@@ -346,7 +346,7 @@ pub(crate) struct IntervalStatsBlockK {
 
 impl IntervalStatsBlockK {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
-        let trains = layout.n.div_ceil(TRAIN_PAIRS).max(1);
+        let trains = (layout.n / TRAIN_PAIRS).max(1);
         let header = Header {
             modulation: Modulation::Ook,
             channel: 0,

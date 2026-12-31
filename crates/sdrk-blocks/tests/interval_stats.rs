@@ -541,26 +541,44 @@ fn the_extremes() {
         rate_hz: 1,
         ..header(1)
     };
-    for pairs in [
-        vec![
-            Pair {
-                pulse: u32::MAX,
-                gap: u32::MAX
-            };
-            30
-        ],
-        vec![Pair { pulse: 0, gap: 0 }; 30],
-        (0..30)
-            .map(|k| Pair {
-                pulse: if k % 2 == 0 { 0 } else { u32::MAX },
-                gap: k,
-            })
-            .collect(),
+    let widest = f64::from(u32::MAX) * 1e6;
+    for (pairs, classes, unit) in [
+        (
+            vec![
+                Pair {
+                    pulse: u32::MAX,
+                    gap: u32::MAX
+                };
+                30
+            ],
+            (1, 1),
+            Some(widest),
+        ),
+        // A class of width 0 has no unit.
+        (vec![Pair { pulse: 0, gap: 0 }; 30], (1, 1), None),
+        (
+            (0..30)
+                .map(|k| Pair {
+                    pulse: if k % 2 == 0 { 0 } else { u32::MAX },
+                    gap: k,
+                })
+                .collect(),
+            // The gaps 0 to 28: the five below 5 are singles, unclassed; 5 classes from 5 on.
+            (2, 5),
+            None,
+        ),
     ] {
         let p = pulses::encode_packet(0, PacketFlags::NONE, &wide, &pairs).unwrap();
-        let (records, (f, _)) = analyse(&cfg, &[p]);
+        let (records, (f, c)) = analyse(&cfg, &[p]);
         assert_eq!(f.pairs, 30);
-        assert_ne!(records.len(), 0);
+        assert_eq!((f.pulse_classes, f.gap_classes), classes, "{f:?}");
+        assert_eq!(f.unit_us, unit, "{f:?}");
+        assert_eq!(records.len(), 1 + classes.0 + classes.1);
+        if unit.is_some() {
+            assert_eq!(records[0]["coding"], "manchester");
+            assert_eq!(c[0].width_us, Some(widest));
+            assert_eq!(c[0].spread_us, Some(0.0));
+        }
     }
     // 16 classes per set: 8 kept each, the rest unclassed.
     let mut pairs: Vec<Pair> = (0..64)
@@ -696,7 +714,8 @@ fn burst_detect_pulses_into_interval_stats_on_a_pwm_transmission() {
     assert_eq!(f.pairs, 64);
     assert_eq!(f.coding, Some(IntervalCoding::Pwm), "{records:?}");
     assert!(near(f.rate_hz, 2000.0, 0.02), "{f:?}");
-    assert!((records.len() as i64 - 4).abs() <= 1);
+    // Two pulse classes and one gap class.
+    assert_eq!(records.len(), 4, "{records:?}");
 }
 
 #[test]
@@ -748,4 +767,26 @@ fn the_configuration_is_checked() {
     assert!(bytes <= 16 + 16 * 1200 + 3 * 64);
     let mut mem = vec![0u8; bytes + 64];
     assert!(IntervalStatsBlock::new(&ok, &mut sdrk_blocks::ArenaStorage::new(&mut mem)).is_ok());
+}
+
+#[test]
+fn a_runtime_parameter_applies_from_the_next_train() {
+    // Pulses of 500 and 560 us: one class at tolerance 0.2, two at 0.1.
+    let pairs: Vec<Pair> = (0..40)
+        .map(|k| Pair {
+            pulse: if k % 2 == 0 { 500 } else { 560 },
+            gap: if k < 39 { 500 } else { 0 },
+        })
+        .collect();
+    let mut b = block(&IntervalStatsConfig::default());
+    let mut out = vec![Packet::default(); 17];
+    b.process(&train(0, &pairs), &mut out).unwrap();
+    assert_eq!(b.last_train().unwrap().0.pulse_classes, 1);
+    b.set_param("tolerance", ParamValue::F64(0.1)).unwrap();
+    b.process(&train(1, &pairs), &mut out).unwrap();
+    assert_eq!(b.last_train().unwrap().0.pulse_classes, 2);
+    b.set_param("min_count", ParamValue::I64(21)).unwrap();
+    b.process(&train(2, &pairs), &mut out).unwrap();
+    let (f, _) = b.last_train().unwrap();
+    assert_eq!((f.pulse_classes, f.unclassed), (0, 40));
 }

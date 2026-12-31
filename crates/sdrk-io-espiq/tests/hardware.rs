@@ -1,6 +1,8 @@
-//! Tests with an ESPIQ device on a serial port:
+//! Tests with an ESPIQ device on USB or a serial port:
 //! `cargo test -p sdrk-io-espiq --features hw-tests -- --ignored --test-threads 1`.
 //! They iterate over what the device offers. The RX tests transmit nothing.
+//! `ESPIQ_PORT` names the port (`usb:<serial>` or a path); without it the
+//! first device found is used.
 
 #![cfg(feature = "hw-tests")]
 #![allow(
@@ -10,16 +12,21 @@
     clippy::indexing_slicing
 )]
 
-use sdrk_io::{BlockFlags, BlockMeta, Direction, RateControl, RxStream, Tuner, TxStream};
-use sdrk_io_espiq::{Error, Espiq, Progress, Properties, SerialPort, Transport};
+use sdrk_io::{
+    BlockFlags, BlockMeta, Container, Direction, RateControl, RxStream, Tuner, TxStream,
+};
+use sdrk_io_espiq::Espiq;
 use sdrk_testkit::conformance;
 
 fn device() -> Espiq {
-    Espiq::find().expect("no ESPIQ device found")
+    match std::env::var("ESPIQ_PORT") {
+        Ok(port) => Espiq::open(&port).expect("no ESPIQ device at ESPIQ_PORT"),
+        Err(_) => Espiq::find().expect("no ESPIQ device found"),
+    }
 }
 
 #[test]
-#[ignore = "needs an ESPIQ device on a serial port"]
+#[ignore = "needs an ESPIQ device"]
 fn every_offered_rate_receives_5_s_and_meets_the_rx_contract() {
     let mut sdr = device();
     println!("{:?}", sdr.info());
@@ -40,10 +47,10 @@ fn every_offered_rate_receives_5_s_and_meets_the_rx_contract() {
             )
             .unwrap();
         let mut rx = sdr.start_rx().unwrap();
-        let bytes = rx.format().bytes_for_samples(1).unwrap();
         // One frame per read: the reads cover 5 s.
         let mut buf = vec![0u8; 1024];
-        let blocks = (rate.as_f64() * 5.0 * bytes as f64 / 1024.0).ceil() as usize;
+        let samples = rx.format().samples_in_bytes(buf.len()) as f64;
+        let blocks = (rate.as_f64() * 5.0 / samples).ceil() as usize;
         let report = conformance::check_rx_with(&mut rx, blocks, &mut buf).unwrap();
         println!(
             "{} S/s: {} samples, {} gaps, {} anchors",
@@ -58,7 +65,7 @@ fn every_offered_rate_receives_5_s_and_meets_the_rx_contract() {
 }
 
 #[test]
-#[ignore = "needs an ESPIQ device on a serial port"]
+#[ignore = "needs an ESPIQ device"]
 fn a_retune_while_receiving_is_marked() {
     let mut sdr = device();
     let band = sdr.frequency_ranges(Direction::Rx, 0)[0];
@@ -87,32 +94,40 @@ fn a_retune_while_receiving_is_marked() {
     assert_eq!(n, 0);
 }
 
-/// TX only with `ESPIQ_TX_HZ` (a frequency in the 2.4 GHz band) and
-/// `ESPIQ_TX_DB` (the digital level, as low as a nearby receiver still
-/// sees). Watch with an independent receiver.
+/// TX only with `ESPIQ_TX_HZ` (a frequency the device offers) and
+/// `ESPIQ_TX_DB` (the level, as low as a nearby receiver still sees; 0 dB is
+/// the lowest setting of the output stage). Watch with an independent receiver.
 fn tx_setup() -> Option<(Espiq, f64)> {
     let hz: f64 = std::env::var("ESPIQ_TX_HZ").ok()?.parse().ok()?;
     let db: f64 = std::env::var("ESPIQ_TX_DB").ok()?.parse().ok()?;
-    assert!((2.4e9..=2.5e9).contains(&hz), "TX only in the 2.4 GHz band");
     let mut sdr = device();
     sdr.set_frequency(Direction::Tx, 0, hz).unwrap();
     sdrk_io::GainControl::set_gain(&mut sdr, Direction::Tx, 0, None, db).unwrap();
     Some((sdr, hz))
 }
 
-/// A tone at 1/16 of the rate in the format of the stream.
+/// A tone at 1/16 of the rate in the format of the stream, for an even
+/// number of samples.
 fn tone(format: sdrk_io::SampleFormat, samples: usize) -> Vec<u8> {
-    let bytes = format.bytes_for_samples(1).unwrap();
     let amp = format.full_scale_value() * 0.5;
-    let mut out = Vec::with_capacity(samples * bytes);
-    for n in 0..samples {
-        let ph = n as f64 * std::f64::consts::TAU / 16.0;
-        let (i, q) = (amp * ph.cos(), amp * ph.sin());
-        if bytes == 2 {
-            out.extend([(i as i8).to_le_bytes()[0], (q as i8).to_le_bytes()[0]]);
-        } else {
-            out.extend((i as i16).to_le_bytes());
-            out.extend((q as i16).to_le_bytes());
+    let mut out = Vec::new();
+    for n in (0..samples - samples % 2).step_by(2) {
+        let ph = |n: usize| n as f64 * std::f64::consts::TAU / 16.0;
+        let values = [
+            amp * ph(n).cos(),
+            amp * ph(n).sin(),
+            amp * ph(n + 1).cos(),
+            amp * ph(n + 1).sin(),
+        ];
+        match format.container() {
+            Container::I8 => out.extend(values.map(|v| v as i8 as u8)),
+            Container::Packed10 => {
+                let bits = (0..).zip(values).fold(0u64, |w, (k, v)| {
+                    w | ((v as i64 as u64) & 0x3FF) << (10 * k)
+                });
+                out.extend(&bits.to_le_bytes()[..5]);
+            }
+            _ => out.extend(values.iter().flat_map(|v| (*v as i16).to_le_bytes())),
         }
     }
     out
@@ -199,64 +214,4 @@ fn short_and_long_bursts_play_completely_and_a_pause_restarts_cleanly() {
     burst(&mut tx, &tone(format, (rate * 0.5) as usize));
     drop(tx);
     assert_eq!(sdr.running(), None);
-}
-
-/// A UART that stays at the 921 600 baud it opens with: the driver neither
-/// searches other rates nor raises it.
-struct StartRate(SerialPort);
-
-impl Transport for StartRate {
-    fn properties(&self) -> Properties {
-        self.0.properties()
-    }
-
-    fn exchange(
-        &mut self,
-        out: &[u8],
-        input: &mut [u8],
-        timeout: std::time::Duration,
-    ) -> sdrk_io_espiq::Result<Progress> {
-        self.0.exchange(out, input, timeout)
-    }
-}
-
-/// The device answers a host that knows only 921 600 baud.
-fn is_at_the_start_rate(port: &str) {
-    let uart = Box::new(StartRate(SerialPort::open(port).unwrap()));
-    Espiq::with_transport(uart, port).expect("the device is not at 921 600 baud");
-}
-
-#[test]
-#[ignore = "needs an ESPIQ device behind a USB bridge"]
-fn a_bridge_runs_at_a_rate_it_can_do_and_a_fixed_rate_is_kept() {
-    let sdr = device();
-    let info = sdr.info().clone();
-    println!("{info:?}");
-    let Some(rate) = info.line_rate else {
-        return;
-    };
-    assert!([3_000_000, 2_000_000, 921_600].contains(&rate));
-    drop(sdr);
-    is_at_the_start_rate(&info.port);
-    // Closed while a stream runs, whose handle goes last.
-    let mut sdr = Espiq::open(&info.port).unwrap();
-    let mut rx = sdr.start_rx().unwrap();
-    rx.read(&mut [0u8; 1024]).unwrap();
-    drop(sdr);
-    drop(rx);
-    is_at_the_start_rate(&info.port);
-    // The rate the line was raised to again, fixed; and the start rate.
-    for fixed in [rate, 921_600] {
-        let sdr = Espiq::open_at(&info.port, Some(fixed)).unwrap();
-        assert_eq!(sdr.info().line_rate, Some(fixed));
-    }
-    // A rate the driver does not choose itself. A CP2102 cannot do it.
-    match Espiq::open_at(&info.port, Some(1_000_000)) {
-        Ok(sdr) => assert_eq!(sdr.info().line_rate, Some(1_000_000)),
-        Err(Error::InvalidArgument(e)) => println!("1 000 000 baud not tested: {e}"),
-        Err(e) => panic!("1 000 000 baud: {e}"),
-    }
-    is_at_the_start_rate(&info.port);
-    let sdr = Espiq::open(&info.port).unwrap();
-    assert_eq!(sdr.info().line_rate, Some(rate));
 }

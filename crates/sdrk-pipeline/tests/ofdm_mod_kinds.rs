@@ -496,7 +496,7 @@ fn all_parameters() -> [(&'static str, Value); 6] {
 #[test]
 fn every_kind_lists_its_parameters() {
     let registry = Registry::standard();
-    assert_eq!(registry.descriptions().count(), 109);
+    assert_eq!(registry.descriptions().count(), 110);
     let schema = registry.json_schema();
     let kinds = schema["properties"]["nodes"]["additionalProperties"]["oneOf"].clone();
     for (kind, params) in all_parameters() {

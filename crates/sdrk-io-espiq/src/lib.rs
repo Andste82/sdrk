@@ -1,7 +1,6 @@
 #![doc = include_str!("../README.md")]
 //!
-//! - The driver is the crate `espiq`, reachable as [`espiq`] and, of an open
-//!   device, with [`Espiq::device`]. This crate only translates its types
+//! - The driver is the crate [`espiq`]. This crate only translates its types
 //!   into those of `sdrk-io`.
 //! - Profiles: the application sets rate and bandwidth, and the nearest
 //!   continuous profile is taken, in its format with the most bits.

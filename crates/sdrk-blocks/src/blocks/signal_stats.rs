@@ -1009,7 +1009,7 @@ where
                 .as_ref()
                 .get(self.counted..have)
                 .ok_or_else(internal)?;
-            self.carry_clip += self.clipped(before, self.carry_level)?;
+            self.carry_clip += Self::clipped(before, self.carry_level)?;
             self.counted = have;
             self.carry_level = self.config.clip_level;
         }
@@ -1031,7 +1031,7 @@ where
                 .as_ref()
                 .get(self.counted..want)
                 .ok_or_else(internal)?;
-            s.clip = self.carry_clip + self.clipped(rest, self.carry_level)?;
+            s.clip = self.carry_clip + Self::clipped(rest, self.carry_level)?;
         }
         self.carry_len = 0;
         self.carry_clip = 0;
@@ -1040,7 +1040,7 @@ where
     }
 
     /// The clipped samples of `x` at the clip level `level`.
-    fn clipped(&self, x: &[T], level: f64) -> Result<u64> {
+    fn clipped(x: &[T], level: f64) -> Result<u64> {
         let p = IqMomentsParams {
             shift: 0.0,
             scale: 1.0,

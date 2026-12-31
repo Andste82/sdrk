@@ -4175,6 +4175,103 @@
           },
           {
             "additionalProperties": false,
+            "description": "Histogram of a real stream per window with its modes, their widths, weights and spacing.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "histogram"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "bins": {
+                    "default": 256,
+                    "description": "Number of bins B, 16 to 4096. Typical: 256. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 16,
+                    "type": "integer"
+                  },
+                  "decay": {
+                    "default": 0.0,
+                    "description": "At the end of a window h = decay h + counts, 0 to 0.999; 0: every window stands alone. Unit: ratio. Typical: 0; 0.5 to follow a slow change. Runtime.",
+                    "maximum": 0.999,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "max": {
+                    "default": 1.0,
+                    "description": "Upper end of the range [min, max), above min. Typical: 1. Build-time.",
+                    "maximum": 3.4028234663852886e+38,
+                    "minimum": -3.4028234663852886e+38,
+                    "type": "number"
+                  },
+                  "max_modes": {
+                    "default": 8,
+                    "description": "The most modes reported, 1 to 16. Typical: 8. Runtime.",
+                    "maximum": 16,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "min": {
+                    "default": -1.0,
+                    "description": "Lower end of the range [min, max); below max, and bins / (max - min) a finite f32. Typical: -1. Build-time.",
+                    "maximum": 3.4028234663852886e+38,
+                    "minimum": -3.4028234663852886e+38,
+                    "type": "number"
+                  },
+                  "min_height": {
+                    "default": 0.05,
+                    "description": "A mode is at least this share of the highest smoothed bin, 0 to 1. Unit: ratio. Typical: 0.05. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "min_prominence": {
+                    "default": 0.25,
+                    "description": "A mode rises at least this share of its height above its higher valley, 0 to 1. Unit: ratio. Typical: 0.25. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "smooth": {
+                    "default": 1,
+                    "description": "Passes of [1, 2, 1] / 4 over h before the mode search, 0 to 8. Typical: 1. Runtime.",
+                    "maximum": 8,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "window": {
+                    "default": 65536,
+                    "description": "One histogram per this many samples, 64 to 2^40. Unit: samples. Typical: 65536. Build-time.",
+                    "maximum": 1099511627776,
+                    "minimum": 64,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Inverse fast Fourier transform (ifft) of every step of a lane stream: N carriers in, N samples out.",
             "properties": {
               "align": {
@@ -4322,6 +4419,68 @@
             "required": [
               "kind",
               "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Classes of the pulse widths and gaps of pulse trains with their unit (greatest common divisor) and line code.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "interval_stats"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "max_pairs": {
+                    "default": 1200,
+                    "description": "The most pairs of a train, 2 to 65536; a longer one is analysed over its first max_pairs pairs and its summary is flagged TRUNCATED. Typical: 1200. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 2,
+                    "type": "integer"
+                  },
+                  "min_count": {
+                    "default": 2,
+                    "description": "A class needs this many widths, 1 to 1000; the rest is unclassed. Typical: 2. Runtime.",
+                    "maximum": 1000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "tolerance": {
+                    "default": 0.2,
+                    "description": "A width joins a class within this share of the class mean, 0.02 to 0.5. Unit: ratio. Typical: 0.2. Runtime.",
+                    "maximum": 0.5,
+                    "minimum": 0.02,
+                    "type": "number"
+                  },
+                  "unit_tolerance": {
+                    "default": 0.15,
+                    "description": "A class fits the unit within this share of the unit, 0.02 to 0.4. Unit: ratio. Typical: 0.15. Runtime.",
+                    "maximum": 0.4,
+                    "minimum": 0.02,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
             ],
             "type": "object"
           },

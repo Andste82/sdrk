@@ -12,7 +12,8 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    clippy::many_single_char_names
 )]
 
 mod common;
@@ -391,7 +392,7 @@ fn the_classes_equal_a_direct_computation() {
 fn one_pair_gives_a_summary_with_nulls_and_no_class() {
     let p = [Pair { pulse: 500, gap: 0 }];
     let (records, (f, c)) = analyse(&IntervalStatsConfig::default(), &train(3, &p));
-    assert!(c.is_empty());
+    assert_eq!(c.len(), 0);
     assert_eq!(records.len(), 1);
     assert_eq!(
         records[0].to_string(),
@@ -559,7 +560,7 @@ fn the_extremes() {
         let p = pulses::encode_packet(0, PacketFlags::NONE, &wide, &pairs).unwrap();
         let (records, (f, _)) = analyse(&cfg, &[p]);
         assert_eq!(f.pairs, 30);
-        assert!(!records.is_empty());
+        assert_ne!(records.len(), 0);
     }
     // 16 classes per set: 8 kept each, the rest unclassed.
     let mut pairs: Vec<Pair> = (0..64)
@@ -608,7 +609,7 @@ fn a_full_output_holds_the_input_back() {
     let mut two = [Packet::default(); 2];
     let p = b.process(&input[1..], &mut two).unwrap();
     assert_eq!((p.consumed, p.produced), (0, 2));
-    let mut out = [Packet::default(); 17];
+    let mut out = vec![Packet::default(); 17];
     let p = b.process(&input[1..], &mut out).unwrap();
     assert_eq!((p.consumed, p.produced), (1, 2 + 4));
     assert_eq!((out[1].index, out[2].index), (1, 2));

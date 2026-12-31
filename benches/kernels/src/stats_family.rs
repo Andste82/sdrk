@@ -5,6 +5,8 @@
 //! | `iq_moments`, `iq_moments_cq15` | facade (the SIMD path of the level), 4096 samples per call (`IQ_MOMENTS_MAX_LEN`) | our scalar (`info`; no library has the same work) | one input sample |
 //! | `iq_moments_scalar`, `iq_moments_cq15_scalar` | `Scalar` | the same scalar (`info`, ratio 1; the pair of the SIMD entry for the R013 cycle gate) | one input sample |
 //! | `signal_stats_block` | `sdrk_blocks::SignalStatsBlock` (`c32`, 1 MHz, the defaults: intervals of 1 s, level records at 25 Hz, 1024 envelope points) | none (`info`) | one input sample |
+//! | `interval_stats_block` | `sdrk_blocks::IntervalStatsBlock` (the defaults), `n / 64` PWM trains of 64 pairs per call | none (`info`) | one input pair |
+//! | `histogram_block` | `sdrk_blocks::HistogramRealBlock` (`f32`, the defaults: 256 bins over `[-1, 1)`, windows of 65 536 samples) | none (`info`) | one input sample |
 //!
 //! No library forms these sums in one pass: VOLK, liquid-dsp, KFR and CMSIS-DSP have the power,
 //! the mean or the variance of a real vector one by one (several passes over the input), none
@@ -22,10 +24,27 @@
 //! about every 244 calls of 4096 samples: the figure is the mean over the calls, with the
 //! envelope, the period search and the records of an interval spread over them. No library has
 //! these records; the entry is our own code as information.
+//!
+//! `interval_stats_block` reads `n / 64` trains per call cyclically from 64 PWM trains of 64
+//! pairs at 1 MHz (three packets each: 30, 30 and 4 pairs), pulses of 500 or 1000 µs and gaps
+//! of 500 µs with ±5 % jitter: per train the assembler, the two sorts and scans, the unit, the
+//! coding and four records. Accuracy: 999 when every train of the buffer gives `pwm` and a unit
+//! within 1 % of 500 µs, else 0.
+//!
+//! `histogram_block` reads `n` samples per call cyclically from a buffer of 2^18 samples: the
+//! sum of four values uniform in `[-0.2, 0.2)` (a near-Gaussian of standard deviation 0.23).
+//! A window ends every 16 calls of 4096 samples, so the figure is the binning plus a sixteenth
+//! of the mode search and the records. Accuracy: 999 when the counts of the first window equal
+//! those of a direct binning, else 0.
 
 use std::hint::black_box;
 
-use sdrk_blocks::{ArenaStorage, Block, Packet, SignalStatsBlock, SignalStatsConfig};
+use sdrk_blocks::{
+    ArenaStorage, Block, HistogramConfig, HistogramRealBlock, IntervalCoding, IntervalStatsBlock,
+    IntervalStatsConfig, Packet, SignalStatsBlock, SignalStatsConfig,
+};
+use sdrk_proto::PacketFlags;
+use sdrk_proto::pulses::{self, Header, Modulation, Pair};
 use sdrk_kernels::kernels::iq_moments::{
     IQ_MOMENTS_MAX_LEN, IqMoments, IqMomentsParams, IqMomentsSample, IqMomentsSums,
 };
@@ -293,6 +312,240 @@ impl Kernel for SignalStatsBlockK {
             .sum::<f64>()
             / interval as f64;
         super::snr_db(&[want], &[10f64.powf(got / 10.0)])
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        matches!(which, Impl::Ours | Impl::Scalar)
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+}
+
+/// Trains of the buffer of `interval_stats_block`.
+const TRAINS: usize = 64;
+/// Pairs of one train of `interval_stats_block`.
+const TRAIN_PAIRS: usize = 64;
+
+/// The block `interval_stats` over `n / 64` trains of 64 pairs per call.
+pub(crate) struct IntervalStatsBlockK {
+    block: IntervalStatsBlock<ArenaStorage<'static>>,
+    /// The packets of the trains, then those of as many trains as a call reads.
+    packets: Vec<Packet>,
+    /// Packets per train.
+    per_train: usize,
+    /// Trains per call.
+    trains: usize,
+    at: usize,
+    got: Vec<Packet>,
+}
+
+impl IntervalStatsBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let trains = layout.n.div_ceil(TRAIN_PAIRS).max(1);
+        let header = Header {
+            modulation: Modulation::Ook,
+            channel: 0,
+            freq_offset_hz: 0,
+            level_db10: -200,
+            noise_db10: -400,
+            rate_hz: 1_000_000,
+        };
+        let mut packets = Vec::new();
+        let mut jitter = |us: f32| (us * (1.0 + 0.05 * rng.unit())).round() as u32;
+        for t in 0..TRAINS {
+            let mut pairs: Vec<Pair> = (0..TRAIN_PAIRS)
+                .map(|k| Pair {
+                    pulse: jitter(if (k * 7 + t) % 3 == 0 { 1000.0 } else { 500.0 }),
+                    gap: jitter(500.0),
+                })
+                .collect();
+            if let Some(last) = pairs.last_mut() {
+                last.gap = 0;
+            }
+            let index = (t * 100_000) as u64;
+            packets.extend(
+                pulses::packets(index, PacketFlags::NONE, &header, &pairs)
+                    .map(|p| p.expect("train")),
+            );
+        }
+        let per_train = packets.len() / TRAINS;
+        let whole = packets.len();
+        while packets.len() < whole + trains * per_train {
+            packets.extend_from_within(..whole);
+        }
+        let cfg = IntervalStatsConfig::default();
+        let bytes =
+            IntervalStatsBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
+        let mem: &'static mut [u8] = Box::leak(vec![0u8; bytes + 16].into_boxed_slice());
+        let block = IntervalStatsBlock::new(&cfg, &mut ArenaStorage::new(mem)).expect("block");
+        IntervalStatsBlockK {
+            block,
+            packets,
+            per_train,
+            trains,
+            at: 0,
+            got: vec![Packet::default(); 17 * trains * per_train],
+        }
+    }
+}
+
+#[inline(never)]
+fn interval_call(
+    block: &mut IntervalStatsBlock<ArenaStorage<'static>>,
+    x: &[Packet],
+    got: &mut [Packet],
+) -> usize {
+    block
+        .process(black_box(x), got)
+        .map_or(x.len(), |p| p.consumed)
+}
+
+impl Kernel for IntervalStatsBlockK {
+    fn run(&mut self, which: Impl, k: usize) {
+        let len = self.trains * self.per_train;
+        for _ in 0..k {
+            match which {
+                Impl::Ours | Impl::Scalar => {
+                    let input = &self.packets[self.at..self.at + len];
+                    let consumed = interval_call(&mut self.block, input, &mut self.got);
+                    self.at = (self.at + consumed.max(1)) % (TRAINS * self.per_train);
+                }
+                other => unreachable!("interval_stats_block has no {other:?}"),
+            }
+            black_box(&self.got);
+        }
+    }
+
+    /// 999 when every train of the buffer gives `pwm` and a unit within 1 % of 500 µs.
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        if !self.supports(which) {
+            return 0.0;
+        }
+        self.block.reset();
+        let mut out = [Packet::default(); 17];
+        let mut good = 0;
+        for train in self.packets[..TRAINS * self.per_train].chunks(self.per_train) {
+            let p = self.block.process(train, &mut out).expect("process");
+            if p.consumed != train.len() {
+                return 0.0;
+            }
+            if let Some((f, _)) = self.block.last_train()
+                && f.coding == Some(IntervalCoding::Pwm)
+                && f.unit_us.is_some_and(|u| (u - 500.0).abs() <= 5.0)
+            {
+                good += 1;
+            }
+        }
+        self.block.reset();
+        self.at = 0;
+        if good == TRAINS { 999.0 } else { 0.0 }
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        matches!(which, Impl::Ours | Impl::Scalar)
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+}
+
+/// Samples of the buffer of `histogram_block`.
+const HISTOGRAM_BUFFER: usize = 1 << 18;
+
+/// The block `histogram` over `n` input samples per call.
+pub(crate) struct HistogramBlockK {
+    block: HistogramRealBlock<f32, ArenaStorage<'static>>,
+    /// The buffer and then `n` more samples.
+    x: Vec<f32>,
+    n: usize,
+    at: usize,
+    got: Vec<Packet>,
+}
+
+impl HistogramBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let n = layout.n.max(1);
+        let mut x: Vec<f32> = (0..HISTOGRAM_BUFFER)
+            .map(|_| 0.2 * (rng.unit() + rng.unit() + rng.unit() + rng.unit()))
+            .collect();
+        while x.len() < HISTOGRAM_BUFFER + n {
+            x.extend_from_within(..HISTOGRAM_BUFFER);
+        }
+        let cfg = HistogramConfig::default();
+        let rate = Rate::hz(STATS_FS).expect("rate");
+        let bytes = HistogramRealBlock::<f32, ArenaStorage<'static>>::storage_bytes(&cfg, rate)
+            .expect("bytes");
+        let mem: &'static mut [u8] = Box::leak(vec![0u8; bytes + 16].into_boxed_slice());
+        let block =
+            HistogramRealBlock::new(&cfg, rate, &mut ArenaStorage::new(mem)).expect("histogram");
+        HistogramBlockK {
+            block,
+            x,
+            n,
+            at: 0,
+            got: vec![Packet::default(); 64],
+        }
+    }
+}
+
+#[inline(never)]
+fn histogram_call(
+    block: &mut HistogramRealBlock<f32, ArenaStorage<'static>>,
+    x: &[f32],
+    got: &mut [Packet],
+) -> usize {
+    block
+        .process(black_box(x), got)
+        .map_or(x.len(), |p| p.consumed)
+}
+
+impl Kernel for HistogramBlockK {
+    fn run(&mut self, which: Impl, k: usize) {
+        for _ in 0..k {
+            match which {
+                Impl::Ours | Impl::Scalar => {
+                    let input = &self.x[self.at..self.at + self.n];
+                    let consumed = histogram_call(&mut self.block, input, &mut self.got);
+                    self.at = (self.at + consumed.max(1)) % HISTOGRAM_BUFFER;
+                }
+                other => unreachable!("histogram_block has no {other:?}"),
+            }
+            black_box(&self.got);
+        }
+    }
+
+    /// 999 when the counts of the first window from a reset equal a direct binning.
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        if !self.supports(which) {
+            return 0.0;
+        }
+        self.block.reset();
+        let window = 65_536;
+        let p = self
+            .block
+            .process(&self.x[..window], &mut self.got)
+            .expect("process");
+        let mut want = [0.0f32; 256];
+        // The bin of the contract: `(v - min) (bins / (max - min))` in `f32`, both exact here.
+        for &v in &self.x[..window] {
+            let t = (v + 1.0) * 128.0;
+            if (0.0..256.0).contains(&t) {
+                want[t as usize] += 1.0;
+            }
+        }
+        let exact = p.consumed == window && self.block.histogram() == want.as_slice();
+        self.block.reset();
+        self.at = 0;
+        if exact { 999.0 } else { 0.0 }
     }
 
     fn supports(&self, which: Impl) -> bool {

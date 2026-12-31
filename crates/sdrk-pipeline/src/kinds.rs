@@ -2925,6 +2925,10 @@ impl Kind for IntervalStatsKind {
             output: stream(PortType::Packets),
         })
     }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
     fn build(
         cfg: &IntervalStatsConfig,
         _input: PortType,
@@ -2980,6 +2984,10 @@ impl Kind for HistogramKind {
             })
         )
     }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
     fn build(
         cfg: &HistogramConfig,
         _input: PortType,

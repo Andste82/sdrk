@@ -10,7 +10,8 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    clippy::many_single_char_names
 )]
 
 mod common;
@@ -297,7 +298,7 @@ fn the_records_do_not_depend_on_the_cut() {
         &mut std::iter::repeat(x.len()),
         &mut std::iter::repeat(64),
     );
-    assert!(figs.len() >= 1);
+    assert_ne!(figs.len(), 0);
     let starts: Vec<u64> = want
         .iter()
         .filter(|p| json(p)["type"] == "histogram")
@@ -397,7 +398,7 @@ fn the_extremes() {
     let (f, m) = b.last_window().unwrap();
     // `v - min` in f32 overflows to infinity for f32::MAX and 1e38: above the range.
     assert_eq!((f.n, f.below, f.above, f.bad), (64, 0, 22, 0));
-    assert!(!m.is_empty());
+    assert_ne!(m.len(), 0);
     // The narrowest range: 16 bins over one step of f32 near 1.
     let cfg = HistogramConfig {
         bins: 16,

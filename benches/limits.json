@@ -11100,6 +11100,66 @@
       "info_reason": "`signal_stats_block` is the block `signal_stats` of `c32` at 1 MHz with its defaults (intervals of 1 s, level records at 25 Hz, 1024 envelope points), a tone at -6 dBFS plus noise, per input sample: the kernel `iq_moments` over every slice, the envelope series, the period search over it by the kernel `dot` and the power, shape and level records in `f64`, spread over the calls. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
   },
+  "interval_stats_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`interval_stats_block` is the block `interval_stats` with its defaults over PWM pulse trains of 64 pairs at 1 MHz (three packets each), pulses of 500 or 1000 us and gaps of 500 us with 5 % jitter, per input pair: the assembler, the sorts and scans of the pulses and the gaps, the unit, the coding and four records per train. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`interval_stats_block` is the block `interval_stats` with its defaults over PWM pulse trains of 64 pairs at 1 MHz (three packets each), pulses of 500 or 1000 us and gaps of 500 us with 5 % jitter, per input pair: the assembler, the sorts and scans of the pulses and the gaps, the unit, the coding and four records per train. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`interval_stats_block` is the block `interval_stats` with its defaults over PWM pulse trains of 64 pairs at 1 MHz (three packets each), pulses of 500 or 1000 us and gaps of 500 us with 5 % jitter, per input pair: the assembler, the sorts and scans of the pulses and the gaps, the unit, the coding and four records per train. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `interval_stats_block` is the block `interval_stats` with its defaults over PWM pulse trains of 64 pairs at 1 MHz (three packets each), pulses of 500 or 1000 us and gaps of 500 us with 5 % jitter, per input pair: the assembler, the sorts and scans of the pulses and the gaps, the unit, the coding and four records per train. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`interval_stats_block` is the block `interval_stats` with its defaults over PWM pulse trains of 64 pairs at 1 MHz (three packets each), pulses of 500 or 1000 us and gaps of 500 us with 5 % jitter, per input pair: the assembler, the sorts and scans of the pulses and the gaps, the unit, the coding and four records per train. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`interval_stats_block` is the block `interval_stats` with its defaults over PWM pulse trains of 64 pairs at 1 MHz (three packets each), pulses of 500 or 1000 us and gaps of 500 us with 5 % jitter, per input pair: the assembler, the sorts and scans of the pulses and the gaps, the unit, the coding and four records per train. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`interval_stats_block` is the block `interval_stats` with its defaults over PWM pulse trains of 64 pairs at 1 MHz (three packets each), pulses of 500 or 1000 us and gaps of 500 us with 5 % jitter, per input pair: the assembler, the sorts and scans of the pulses and the gaps, the unit, the coding and four records per train. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "histogram_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`histogram_block` is the block `histogram` of `f32` with its defaults (256 bins over [-1, 1), windows of 65 536 samples) over near-Gaussian noise, per input sample: the bin index and the increment of one of four count arrays per sample, the sum, the smoothing, the mode search and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`histogram_block` is the block `histogram` of `f32` with its defaults (256 bins over [-1, 1), windows of 65 536 samples) over near-Gaussian noise, per input sample: the bin index and the increment of one of four count arrays per sample, the sum, the smoothing, the mode search and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`histogram_block` is the block `histogram` of `f32` with its defaults (256 bins over [-1, 1), windows of 65 536 samples) over near-Gaussian noise, per input sample: the bin index and the increment of one of four count arrays per sample, the sum, the smoothing, the mode search and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `histogram_block` is the block `histogram` of `f32` with its defaults (256 bins over [-1, 1), windows of 65 536 samples) over near-Gaussian noise, per input sample: the bin index and the increment of one of four count arrays per sample, the sum, the smoothing, the mode search and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`histogram_block` is the block `histogram` of `f32` with its defaults (256 bins over [-1, 1), windows of 65 536 samples) over near-Gaussian noise, per input sample: the bin index and the increment of one of four count arrays per sample, the sum, the smoothing, the mode search and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`histogram_block` is the block `histogram` of `f32` with its defaults (256 bins over [-1, 1), windows of 65 536 samples) over near-Gaussian noise, per input sample: the bin index and the increment of one of four count arrays per sample, the sum, the smoothing, the mode search and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`histogram_block` is the block `histogram` of `f32` with its defaults (256 bins over [-1, 1), windows of 65 536 samples) over near-Gaussian noise, per input sample: the bin index and the increment of one of four count arrays per sample, the sum, the smoothing, the mode search and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
   "burst_detect_block": {
     "sse2": {
       "status": "info",

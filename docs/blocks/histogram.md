@@ -1,0 +1,26 @@
+# `histogram`
+
+## Contract
+
+- **Input.** `f32` or `q15` (read as `q / 32768`, exact in `f32`); a sink of the stream with one `packets` output. The windows count input samples since construction or `reset`: window `j` is the samples `j window` to `(j + 1) window - 1`.
+- **Binning.** `B = bins` bins of width `w = (max - min) / B` over `[min, max)`. Per chunk of at most `HISTOGRAM_CHUNK` (256) samples, cut at the end of a window, one loop computes `t = (v - min) k` in `f32` with `min` and `k = B / (max - min)` rounded once from `f64`, and the bin `floor(t)` as `u16`; `B` for `t >= B` (above, also where `v - min` overflows to infinity), `B + 1` for `t < 0` (below) and `B + 2` for NaN (bad). A second loop increments four count arrays of `B + 3` `u32` in turn, sample `i` of the chunk into array `i mod 4`.
+- **Histogram.** At the end of a window the four arrays are summed: `h = decay h + counts` (`f32`); `below`, `above` and `bad` are the counts of the window, not decayed. `s` is `h` smoothed `smooth` times by `[1, 2, 1] / 4`, the edges repeated.
+- **Modes** on `s`: a bin is a peak when `s > 0`, `s` is above the bin before it and at least the bin after it (outside the range counts as lower), `s >= min_height max(s)`, and its prominence (its height above the higher of its two valleys) is at least `min_prominence s`. A valley is the lowest bin between the peak and the nearest strictly higher bin on that side, or the edge of the range; of equal bins the one nearest the peak. A side without bins (a peak at the edge) has no valley and does not count. The `max_modes` most prominent peaks stay (equal: the lower bin), numbered `k` by ascending `center`. The region of a mode is the bins from its left valley to its right valley.
+- **Mode figures.** `center` the centroid of `s` at the bin centres `x_b = min + (b + 1/2) w` over the contiguous bins of the region around the peak with `s >= s[peak] / 2`; `width` the distance of the two half-height crossings of `s`, each interpolated linearly between the bin centres, `null` when a crossing is not in the region or the region holds fewer than 100 counts of `h`; `weight` the sum of `h` over the region over the in-range sum of `h`. A mode without a width is reported.
+- **Summary figures.** `n` the samples of the window, `mean` and `std` of `h` at the bin centres (`null` below an in-range sum of 1), `modes` the count, `spacing` the mean distance of consecutive centres of the modes with a width, `null` for fewer than two or a standard deviation of the distances above 0.1 of their mean.
+- **Records.** JSON text packets of at most 256 bytes, flags `NONE`, `index` the first sample of the window, no spaces: per window `{"type":"histogram","n","below","above","bad","mean","std","modes","spacing"}`, then per mode `{"type":"mode","k","center","width","weight"}`. The values as `{:.4e}` (below `1e-30` as `0.0000e0`), `weight` to 0.0001, counts as integers, by the formatter of `record.rs`. The longest records are 172 (`histogram`) and 79 bytes (`mode`).
+- **Output room.** The records of a window wait until there is room, written from the figures of the window (`last_window()`); a call writes them first and takes no input while one waits. Timing: ratio and `Packets { max_per_input }` both `17 / window`, delay 0.
+- **Run time.** `decay`, `smooth`, `max_modes`, `min_height` and `min_prominence` apply to the windows that end from the next call on. `reset` clears the counts, `h` and the window; the parameters stay.
+- **Figures in Rust.** `last_window()` gives the figures of the last window unrounded and its modes; `histogram()` gives `h`.
+- **Storage.** `16 (B + 3) + 8 B` bytes (6 192 at the defaults).
+
+## Decisions
+
+- **B-histogram-1 The range is an `f32` range.** `min` and `max` lie within the finite `f32` values and `bins / (max - min)` must round to a finite non-zero `f32`; otherwise the bins of the `f32` computation would not exist, and the configuration is refused.
+- **B-histogram-2 The counts are folded every 2^31 samples.** A window may be longer than a `u32` count holds, so the four arrays are added to `s` (unused until the window ends) every 2^31 samples of a window; at the end `h = decay h + (s + counts)`. The counts are integers and each fold is exact while the sums stay below 2^24 per bin, and the same for every chunk plan, since the folds follow the sample index.
+- **B-histogram-3 The mode search in one pass each way.** The valleys come from a monotonic stack over `s`, once from the left and once from the right, in the count arrays as scratch after the sum: `O(B)` per window instead of a walk from every peak. A peak needs `s > 0` so that an empty histogram has no mode; the centroid and the crossings stay inside the region so that a neighbour does not enter the figures of a mode.
+- **B-histogram-4 The bin index without branches.** The index loop clamps `t` to `[0, B]` with selects before the conversion and selects the codes of below and NaN after it, so it has no branch and no conditional store and vectorises; the increment loop is scalar (a scatter that no level does in SIMD) and spreads consecutive samples over four arrays, so that two samples in one bin do not wait for each other's store.
+
+## Forms tried
+
+None yet.

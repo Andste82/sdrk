@@ -22,7 +22,7 @@ use sdrk_blocks::{
     CorrelateBlock, CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig,
     DcBlockRealBlock, DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock,
     DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
-    DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
+    BurstDetectBlock, BurstDetectConfig, DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
     DifferentialDemodConfig, DifferentialDemodLanesBlock, DifferentialModBlock,
     DifferentialModConfig, DifferentialStart, DucBlock, DucConfig, EmissionDetectBlock,
     EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig, FirBlock, FirConfig,
@@ -2756,6 +2756,59 @@ impl Kind for EmissionDetectKind {
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
         Ok(Box::new(PacketOutNode::new(EmissionDetectBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------- burst_detect
+
+pub(crate) struct BurstDetectKind;
+
+impl Kind for BurstDetectKind {
+    type Cfg = BurstDetectConfig;
+
+    const KIND: &'static str = "burst_detect";
+    fn kernels() -> &'static [&'static str] {
+        &["mag_sq", "moving_sum", "differential_detect"]
+    }
+    fn default_cfg() -> BurstDetectConfig {
+        BurstDetectConfig::default()
+    }
+    fn set(cfg: &mut BurstDetectConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &BurstDetectConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        // `cq15` is refused: the Q15 power of `mag_sq` ends near -45 dBFS, too high for a
+        // noise floor.
+        if input != PortType::C32 {
+            return Err(mismatch("burst_detect needs c32 samples"));
+        }
+        Ok(Figures {
+            rate_out: BurstDetectBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: BurstDetectBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): `mag_sq`, `moving_sum` and a scalar detector step per
+            // input sample, `differential_detect` in the busy chunks.
+            cost: 60.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &BurstDetectConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(BurstDetectBlock::new(
             cfg, rate, st,
         )?)))
     }

@@ -58,7 +58,7 @@ fn the_kind_is_registered_with_its_kernel() {
     let f = registry.factory("correlate").unwrap();
     assert_eq!(f.kernels(), ["xcorr_fft"]);
     assert_eq!(f.description().kind, "correlate");
-    assert_eq!(registry.descriptions().count(), 108);
+    assert_eq!(registry.descriptions().count(), 109);
     let level = sdrk_kernels::backend_for("xcorr_fft", sdrk_kernels::SampleType::C32);
     assert!(matches!(level, "simd" | "scalar"), "{level}");
 }

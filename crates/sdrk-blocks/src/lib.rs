@@ -51,6 +51,10 @@ pub use blocks::bit_interleave::{
     BitInterleaveBlock, BitInterleaveConfig, DelayRule, InterleaveRule, InterleaveStore,
 };
 pub use blocks::bit_scramble::{BitPolynomial, BitScrambleBlock, BitScrambleConfig, Scrambler};
+pub use blocks::burst_detect::{
+    BURST_DETECT_CHUNK, BURST_DETECT_MAX_PULSES, BURST_DETECT_MAX_WINDOW, BURST_DETECT_SEGMENTS,
+    BurstDetectBlock, BurstDetectConfig, BurstDetectOutput, BurstFigures, NoiseFigures,
+};
 pub use blocks::channel_select::{ChannelSelectBlock, ChannelSelectConfig};
 pub use blocks::channelize::{ChannelizeBlock, ChannelizeConfig};
 pub use blocks::convert::{ConvertBlock, ConvertConfig, ConvertRealBlock};

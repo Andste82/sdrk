@@ -16,6 +16,7 @@ pub mod bit_deinterleave;
 pub mod bit_descramble;
 pub mod bit_interleave;
 pub mod bit_scramble;
+pub mod burst_detect;
 pub mod channel_select;
 pub mod channelize;
 #[cfg(test)]
@@ -86,6 +87,7 @@ pub mod rds_demod;
 pub mod rds_encode;
 pub mod real_part;
 pub mod real_to_iq;
+pub(crate) mod record;
 pub mod resample;
 pub mod rotate;
 pub mod scale;

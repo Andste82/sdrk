@@ -73,6 +73,7 @@ use sdrk_blocks::{
     DifferentialModBlock, DifferentialModConfig, MovingSumBlock, MovingSumConfig, OfdmDemodBlock,
     OfdmDemodConfig, OfdmModBlock, OfdmModConfig,
 };
+use sdrk_blocks::{BurstDetectBlock, BurstDetectConfig};
 use sdrk_blocks::{EmissionDetectBlock, EmissionDetectConfig, NoiseFloorBlock, NoiseFloorConfig};
 use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
 use sdrk_kernels::{C32, CQ15};
@@ -95,8 +96,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 108);
-    assert_eq!(all_descriptions().len(), 108);
+    assert_eq!(kinds.len(), 109);
+    assert_eq!(all_descriptions().len(), 109);
     for kind in [
         "convert",
         "convert_out",
@@ -116,6 +117,7 @@ fn every_kind_is_described_once() {
         "spectrum_smooth",
         "noise_floor",
         "emission_detect",
+        "burst_detect",
         "squelch",
         "agc",
         "am_demod",
@@ -401,6 +403,7 @@ fn config_defaults_match_the_descriptions() {
         |n| EmissionDetectConfig::default().get(n),
         &[],
     );
+    defaults_match("burst_detect", |n| BurstDetectConfig::default().get(n), &[]);
     defaults_match("convert", |n| ConvertConfig::default().get(n), &[]);
     defaults_match("squelch", |n| SquelchConfig::default().get(n), &[]);
     defaults_match("agc", |n| AgcConfig::default().get(n), &[]);
@@ -627,6 +630,7 @@ fn configs_accept_every_described_parameter() {
     round_trip!("spectrum_smooth", SpectrumSmoothConfig);
     round_trip!("noise_floor", NoiseFloorConfig);
     round_trip!("emission_detect", EmissionDetectConfig);
+    round_trip!("burst_detect", BurstDetectConfig);
     round_trip!("convert", ConvertConfig);
     round_trip!("convert_out", ConvertOutConfig);
     round_trip!("squelch", SquelchConfig);
@@ -1276,6 +1280,10 @@ fn blocks_accept_and_report_every_described_parameter() {
         "emission_detect",
         &mut EmissionDetectBlock::new(&EmissionDetectConfig::default(), rate(48_000), &mut s)
             .unwrap(),
+    );
+    check_block_params(
+        "burst_detect",
+        &mut BurstDetectBlock::new(&BurstDetectConfig::default(), rate(48_000), &mut s).unwrap(),
     );
     let sp = SpectrumConfig {
         fft_size: 64,

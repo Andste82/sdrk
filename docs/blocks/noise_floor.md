@@ -25,4 +25,4 @@
 
 ## Forms tried
 
-None recorded.
+- **Stage 1 with branches and the selection by `total_cmp`.** The tracker with a branch per bin (no value, first value, the step at the cap) and `select_nth_unstable_by(f32::total_cmp)` on the compressed finite values: `noise_floor_block` 30.04 simulated cycles per bin at `avx2` on `znver3` (32.02 on `alderlake`), 65.73 at `neon` on `cortex-a72`, against 18.58 (19.82) and 51.30 with stage 1 without branches and the integer keys (CI runs 52847974162 and 52861877386). The bits of the floor are the same.

@@ -8,8 +8,6 @@ Everything about the device comes from what it reports: rates, bandwidths, forma
 
 Transmitting: the gain stage `level` is 0 dB at the full scale and the lowest setting of the output stage. The transmitter switches on with the first samples written. A transmission ends with a write that carries `BURST_END` (`poll_status` reports `BURST_END` once the burst has played), or by itself once the writer has been silent for 50 ms and the samples have played. Underruns come out of `poll_status` as `UNDERRUN`; timed bursts (`tx_time_ns`) are `Unsupported`.
 
-What `sdrk-io` does not have is at `Espiq::device`: snapshots and loops at rates above that of the link, every profile and format, the frequency correction, the log.
-
 Feature `hw-tests`: the tests that need a device (also `#[ignore]`d), at the port `ESPIQ_PORT` or else the first one found. The TX tests transmit only with `ESPIQ_TX_HZ` (a frequency the device offers) and `ESPIQ_TX_DB` (the level) set.
 
 ```rust,no_run

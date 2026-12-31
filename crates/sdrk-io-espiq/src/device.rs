@@ -147,11 +147,7 @@ impl Espiq {
         Espiq::new(espiq::Device::with_transport(transport, port)?)
     }
 
-    /// Takes a device that is open.
-    ///
-    /// # Errors
-    /// `Device` for a rate that is none.
-    pub fn new(device: espiq::Device) -> Result<Espiq> {
+    fn new(device: espiq::Device) -> Result<Espiq> {
         let rx = device.capabilities(espiq::Direction::Rx);
         let tx = device.capabilities(espiq::Direction::Tx);
         let offers = [Offer::new(rx, RX_STAGE)?, Offer::new(tx, TX_STAGE)?];
@@ -169,12 +165,6 @@ impl Espiq {
             capabilities,
             offers,
         })
-    }
-
-    /// The device, with all that `sdrk-io` does not have: snapshots, loops,
-    /// every format, the frequency correction.
-    pub fn device(&mut self) -> &mut espiq::Device {
-        &mut self.device
     }
 
     /// What the device says about itself.
@@ -210,8 +200,7 @@ impl Espiq {
         self.device.settings(direction(dir))
     }
 
-    /// The profile in use, unless it is one of [`Espiq::device`] for a
-    /// snapshot or a loop.
+    /// The profile in use, if it is a continuous one.
     fn profile(&self, dir: Direction) -> Option<Profile> {
         self.offer(dir).profiles.get(self.settings(dir).profile)
     }

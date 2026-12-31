@@ -7516,6 +7516,44 @@
             "ours": 999.0
           }
         },
+        "histogram_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901731362377182,
+              "cycles_per_sample": 5.29258949239582,
+              "efficiency": 0.9453098282565807
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9901731362377182,
+              "cycles_per_sample": 5.29258949239582,
+              "efficiency": 0.9453098282565807
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901731362377182,
+              "cycles_per_sample": 7.306505577211583,
+              "efficiency": 0.9687815387674276
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9901731362377182,
+              "cycles_per_sample": 7.306505577211583,
+              "efficiency": 0.9687815387674276
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "interleave": {
           "compared_with": "volk_32f_x2_interleave_32fc",
           "comparison_kind": "library",
@@ -7661,6 +7699,72 @@
               "efficiency": 0.9768265703656104
             },
             "ratio": 0.8113616317193456
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "interval_stats_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.8886082420091024,
+              "cycles_per_sample": 228.23406829972518,
+              "efficiency": 0.6404451545409492,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.03212610384431835,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.8886082420091024,
+              "cycles_per_sample": 228.23406829972518,
+              "efficiency": 0.6404451545409492,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.03212610384431835,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.8886082420091024,
+              "cycles_per_sample": 226.77130722306882,
+              "efficiency": 0.6791842977019589,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.03212610384431835,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.8886082420091024,
+              "cycles_per_sample": 226.77130722306882,
+              "efficiency": 0.6791842977019589,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.03212610384431835,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
           },
           "samples": 65536,
           "snr_db": {
@@ -18060,6 +18164,9 @@
         "halfband_ref_shifted_cq15": {
           "note": "not simulated: not measured at the level neon-novec"
         },
+        "histogram_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "interleave": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -18141,6 +18248,9 @@
             "comparison": 999.0,
             "ours": 999.0
           }
+        },
+        "interval_stats_block": {
+          "note": "not simulated: not measured at the level neon-novec"
         },
         "iq_moments": {
           "note": "not simulated: not measured at the level neon-novec"
@@ -24270,6 +24380,9 @@
         "halfband_ref_shifted_cq15": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
+        "histogram_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
         "interleave": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
@@ -24351,6 +24464,9 @@
             "comparison": 999.0,
             "ours": 999.0
           }
+        },
+        "interval_stats_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
         },
         "iq_moments": {
           "note": "not simulated: not measured at the level scalar-a72"

@@ -191,6 +191,16 @@ pub trait Driver: Send + Sync {
     fn open(&self, info: &UsbInfo) -> Result<Arc<dyn Radio>, DriverError>;
 }
 
+/// What [`Radio::rx_stream`] hands to its sink.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RxData<'a> {
+    /// The samples of a transfer.
+    Samples(&'a [u8]),
+    /// Transfers failed and were started again; samples are missing before
+    /// the next ones.
+    Interrupted,
+}
+
 /// Where the samples of a transmission come from (see [`Radio::tx_stream`]).
 pub trait TxSource {
     /// Fills `buf`, the next bulk transfer, with samples. `in_flight` is the
@@ -276,7 +286,8 @@ pub trait Radio: Send + Sync {
 
     /// Receives with `buffers` bulk transfers of `buffer_bytes` each in
     /// flight and calls `sink` with every completed transfer, on the calling
-    /// thread, until `cancel` is set (`Ok`) or a transfer fails (`Err`). The
+    /// thread, until `cancel` is set (`Ok`) or transfers fail again and again
+    /// (`Err`). After a single failure it goes on and reports the interruption. The
     /// transceiver must be in [`TransceiverMode::Receive`].
     ///
     /// # Errors
@@ -287,7 +298,7 @@ pub trait Radio: Send + Sync {
         buffers: usize,
         buffer_bytes: usize,
         cancel: &Cancel,
-        sink: &mut dyn FnMut(&[u8]),
+        sink: &mut dyn FnMut(RxData<'_>),
     ) -> Result<(), DriverError>;
 
     /// Transmits: keeps up to `buffers` bulk transfers of `buffer_bytes`

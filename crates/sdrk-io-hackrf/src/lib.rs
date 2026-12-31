@@ -11,7 +11,9 @@
 //!   its own gain stage.
 //! - Streams: a dedicated thread per running direction keeps the bulk
 //!   transfers in flight. RX transfers that do not fit into the queue are
-//!   dropped and the next block carries `OVERFLOW` and `GAP_BEFORE`. TX
+//!   dropped and the next block carries `OVERFLOW` and `GAP_BEFORE`. After a
+//!   failed RX transfer the transfers start again and the next block carries
+//!   `GAP_BEFORE`. TX
 //!   transfers are sent only when full or at the end of a burst (padded with
 //!   zeros), so no zeros come between the samples of a transmission; TX
 //!   underruns of the firmware (USB API 1.06 and later) come out of
@@ -45,8 +47,8 @@ pub use device::{
     DRIVER, HackRf, StreamOptions, transmitter_off,
 };
 pub use driver::{
-    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, TransceiverMode, TxSource,
-    UsbInfo,
+    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, RxData, TransceiverMode,
+    TxSource, UsbInfo,
 };
 pub use stream::{HackRx, HackTx, Reader, RxQueue, SAMPLE_BYTES, TxQueue, Writer};
 pub use usb::UsbDriver;

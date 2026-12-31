@@ -11,8 +11,8 @@
 //! samples arrived.
 
 use crate::driver::{
-    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, TransceiverMode, TxSource,
-    UsbInfo,
+    BoardInfo, Cancel, Driver, DriverError, DriverErrorKind, Radio, RxData, TransceiverMode,
+    TxSource, UsbInfo,
 };
 use crate::protocol::{API_M0_STATE, PRODUCT_IDS, VENDOR_ID};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -78,6 +78,8 @@ pub struct FakeBoard {
     pub rx_streams: u32,
     /// Buffer count and size of the last RX stream.
     pub rx_buffers: Option<(usize, usize)>,
+    /// RX transfers that fail next, each followed by a new start.
+    pub rx_faults: u32,
     /// Whether a TX stream runs.
     pub tx_streaming: bool,
     /// Buffer count and size of the last TX stream.
@@ -141,6 +143,7 @@ impl FakeBoard {
             rx_streaming: false,
             rx_streams: 0,
             rx_buffers: None,
+            rx_faults: 0,
             tx_streaming: false,
             tx_buffers: None,
             tx_bytes: Vec::new(),
@@ -225,6 +228,15 @@ impl FakeDriver {
     /// TX stream.
     pub fn tx_underrun(&self, n: usize, count: u32) {
         self.with(n, |d| d.underruns += count);
+    }
+
+    /// Lets the next `count` RX transfers of board `n` fail; each is lost and
+    /// the stream goes on.
+    pub fn rx_faults(&self, n: usize, count: u32) {
+        if let Some(d) = lock(&self.bus).get_mut(n) {
+            d.rx_faults += count;
+        }
+        self.bus.cond.notify_all();
     }
 
     /// Unplugs board `n`: it is no longer listed, its streams fail and every
@@ -442,7 +454,7 @@ impl Radio for FakeRadio {
         buffers: usize,
         buffer_bytes: usize,
         cancel: &Cancel,
-        sink: &mut dyn FnMut(&[u8]),
+        sink: &mut dyn FnMut(RxData<'_>),
     ) -> Result<(), DriverError> {
         let mut guard = lock(&self.bus);
         if let Some(d) = guard.get_mut(self.slot) {
@@ -468,6 +480,13 @@ impl Radio for FakeRadio {
             if cancel.is_cancelled() {
                 break Ok(());
             }
+            if d.rx_faults > 0 {
+                d.rx_faults -= 1;
+                let samples = (buffer_bytes / 2) as u64;
+                d.produced += samples;
+                sink(RxData::Interrupted);
+                continue;
+            }
             if d.fed == 0 {
                 guard = self
                     .bus
@@ -485,7 +504,7 @@ impl Radio for FakeRadio {
                 chunk.push((k & 0xff) as u8);
                 chunk.push(((k >> 8) & 0xff) as u8);
             }
-            sink(&chunk);
+            sink(RxData::Samples(&chunk));
             guard = lock(&self.bus);
             if let Some(d) = guard.get_mut(self.slot) {
                 d.fed = d.fed.saturating_sub(1);

@@ -122,6 +122,9 @@ test("setParam changes the configuration and reset clears the queues", async () 
   const stats = p.stats();
   assert.ok(stats.length >= 4);
   assert.equal(typeof stats[0].calls, "bigint");
+  // resetNode is for nodes that read frames; a node on samples is reset with the pipeline.
+  assert.throws(() => p.resetNode("tune"), { kind: "InvalidState" });
+  assert.throws(() => p.resetNode("nope"), { kind: "InvalidArgument" });
   p.reset();
   assert.equal(p.available("audio"), 0);
   assert.equal(p.pollEvent(), null);

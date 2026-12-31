@@ -4,7 +4,7 @@ use sdrk_kernels::{Progress, Rate};
 
 use super::{
     FRAME_FFT_SIZE, FrameCall, MAX_FRAME_LEN, check_count, frame_call, frame_progress,
-    frame_timing, unknown,
+    frame_timing, step_bins, unknown,
 };
 use crate::block::{Block, BlockTiming, ParamValue};
 use crate::describe::{BlockDescription, PortDesc, PortType};
@@ -94,6 +94,18 @@ impl SpectrumHoldConfig {
     }
 }
 
+/// One step of the hold of one bin: `x` where it is finite and the bin holds no value (NaN) or
+/// less, else the value held. Branch-free.
+#[allow(
+    clippy::needless_bitwise_bool,
+    reason = "both sides are compares; `&` and `|` keep the select free of branches"
+)]
+#[inline]
+fn hold_step(held: f32, x: f32) -> f32 {
+    let take = (x.abs() < f32::INFINITY) & (held.is_nan() | (x > held));
+    if take { x } else { held }
+}
+
 /// Max hold per bin over the spectrum frames since the last reset.
 ///
 /// ```
@@ -179,12 +191,7 @@ impl<S: Storage> Block for SpectrumHoldBlock<S> {
         let Some(FrameCall { x, y, meta }) = frame_call(input, output, n, n)? else {
             return Ok(frame_progress(false));
         };
-        for ((h, &v), out) in self.hold.as_mut().iter_mut().zip(x).zip(y) {
-            if v.is_finite() && (h.is_nan() || v > *h) {
-                *h = v;
-            }
-            *out = *h;
-        }
+        step_bins(self.hold.as_mut(), x, y, hold_step);
         *meta = Some(input.meta);
         Ok(frame_progress(true))
     }

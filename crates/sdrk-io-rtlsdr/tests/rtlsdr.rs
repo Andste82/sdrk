@@ -181,6 +181,73 @@ fn a_setter_while_streaming_pauses_with_a_gap() {
 }
 
 #[test]
+fn frequency_and_gain_change_without_stopping_the_transfers() {
+    let (bus, mut sdr) = open();
+    let mut rx = sdr.start_rx().unwrap();
+    let mut buf = vec![0u8; TRANSFER];
+    for k in 0..20 {
+        sdr.set_frequency(Direction::Rx, 0, 100e6 + f64::from(k) * 2e6)
+            .unwrap();
+        sdr.set_gain(Direction::Rx, 0, None, f64::from(k)).unwrap();
+        sdr.set_agc(Direction::Rx, 0, k % 2 == 0).unwrap();
+        bus.feed(0, 1);
+        let (_, meta) = rx.read(&mut buf).unwrap();
+        assert!(meta.flags.contains(BlockFlags::GAP_BEFORE));
+    }
+    assert_eq!(bus.dongle(0).unwrap().streams, 1);
+    // The rate still restarts them.
+    sdr.set_sample_rate(Direction::Rx, 0, Rate::hz(1_024_000).unwrap())
+        .unwrap();
+    bus.feed(0, 1);
+    rx.read(&mut buf).unwrap();
+    assert_eq!(bus.dongle(0).unwrap().streams, 2);
+}
+
+#[test]
+fn samples_from_before_a_change_are_dropped_after_it() {
+    let mut dongle = FakeDongle::r820t(0, Some("00000001"), 1);
+    dongle.settling = Duration::from_millis(300);
+    let bus = FakeDriver::new(vec![dongle]);
+    let info = bus.list().unwrap().remove(0);
+    let mut sdr = RtlSdr::open(&bus, &info, true, options()).unwrap();
+    let mut rx = sdr.start_rx().unwrap();
+    bus.feed(0, 1);
+    let mut buf = vec![0u8; TRANSFER];
+    rx.read(&mut buf).unwrap();
+
+    sdr.set_frequency(Direction::Rx, 0, 145e6).unwrap();
+    // Three transfers that were still under way.
+    bus.feed(0, 3);
+    assert!(bus.wait_drained(0, Duration::from_secs(5)));
+    std::thread::sleep(Duration::from_millis(400));
+    bus.feed(0, 2);
+    let (_, meta) = rx.read(&mut buf).unwrap();
+    assert_eq!(meta.flags, BlockFlags::GAP_BEFORE);
+    // The index counts what was dropped: it matches the sample in the block.
+    let samples = (TRANSFER / 2) as u64;
+    assert_eq!(meta.start.0, 4 * samples);
+    assert_eq!(u64::from(buf[0]) + 256 * u64::from(buf[1]), 4 * samples);
+    let (_, meta) = rx.read(&mut buf).unwrap();
+    assert_eq!(
+        (meta.start.0, meta.flags),
+        (5 * samples, BlockFlags::empty())
+    );
+    assert_eq!(sdr.lost_bytes(), 0);
+}
+
+#[test]
+fn unplugging_during_a_change_is_reported_as_disconnected() {
+    let (bus, mut sdr) = open();
+    let mut rx = sdr.start_rx().unwrap();
+    assert!(bus.wait_streaming(0, Duration::from_secs(5)));
+    bus.unplug(0);
+    let e = sdr.set_frequency(Direction::Rx, 0, 145e6).unwrap_err();
+    assert_eq!(e.kind(), ErrorKind::Disconnected);
+    let e = rx.read(&mut [0u8; 64]).unwrap_err();
+    assert_eq!(e.kind(), ErrorKind::Disconnected);
+}
+
+#[test]
 fn unplugging_fails_the_stream_with_disconnected() {
     let (bus, mut sdr) = open();
     let mut rx = sdr.start_rx().unwrap();

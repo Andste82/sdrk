@@ -373,6 +373,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "espiq"
+version = "0.1.0"
+source = "git+https://github.com/Andste82/espiq?rev=ed82eb92802570416308a3da6392b727a4fe3f73#ed82eb92802570416308a3da6392b727a4fe3f73"
+dependencies = [
+ "nusb",
+]
+
+[[package]]
 name = "fancy-regex"
 version = "0.19.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1289,9 +1297,8 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "rtl-sdr-rs"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b3da900193d22917f275bd7b3f6066067d10fc8646fa40659d022e044b28c28"
+version = "0.4.8"
+source = "git+https://github.com/Andste82/rtl-sdr-rs?rev=0b7ca1463d8e4454b030ad61ad7600705b161441#0b7ca1463d8e4454b030ad61ad7600705b161441"
 dependencies = [
  "byteorder",
  "log",
@@ -1427,6 +1434,7 @@ version = "0.2.0"
 name = "sdrk-io-espiq"
 version = "0.2.0"
 dependencies = [
+ "espiq",
  "sdrk-io",
  "sdrk-testkit",
 ]

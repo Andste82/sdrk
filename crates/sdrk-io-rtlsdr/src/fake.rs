@@ -7,7 +7,7 @@
 //! so a test can tell from the bytes which samples arrived.
 
 use crate::driver::{
-    Cancel, DirectSampling, Driver, DriverError, DriverErrorKind, Radio, TunerKind, UsbInfo,
+    DirectSampling, Driver, DriverError, DriverErrorKind, Radio, Transfers, TunerKind, UsbInfo,
 };
 use std::collections::BTreeMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -83,6 +83,9 @@ pub struct FakeDongle {
     /// transfers in flight with a protocol error (a fault) before it reports
     /// the device as gone.
     pub unplug_error: DriverErrorKind,
+    /// How long after a change transfers may still hold older samples
+    /// ([`Radio::settling`]); zero, so that the next transfer fed counts.
+    pub settling: Duration,
     /// Radio calls (by method name, for example `"set_center_freq"`) that
     /// fail with a USB timeout while the dongle stays on the bus.
     pub failing: Vec<&'static str>,
@@ -119,6 +122,7 @@ impl FakeDongle {
             claimed: false,
             break_stream: false,
             unplug_error: DriverErrorKind::Disconnected,
+            settling: Duration::ZERO,
             failing: Vec::new(),
         }
     }
@@ -393,69 +397,105 @@ impl Radio for FakeRadio {
         self.set("reset_buffer", |_| {})
     }
 
-    fn stream(
+    fn settling(&self, _transfer: Duration) -> Duration {
+        lock(&self.bus)
+            .get(self.slot)
+            .map_or(Duration::ZERO, |d| d.settling)
+    }
+
+    fn start_stream(
         &mut self,
         buffers: usize,
         buffer_bytes: usize,
-        cancel: &Cancel,
-        sink: &mut dyn FnMut(&[u8]),
-    ) -> Result<(), DriverError> {
-        let mut guard = lock(&self.bus);
-        if let Some(d) = guard.get_mut(self.slot) {
-            d.streaming = true;
-            d.buffers = Some((buffers, buffer_bytes));
-            d.stream_thread = std::thread::current().name().map(str::to_owned);
-            d.streams += 1;
+    ) -> Result<Box<dyn Transfers>, DriverError> {
+        Ok(Box::new(FakeTransfers {
+            bus: Arc::clone(&self.bus),
+            slot: self.slot,
+            buffers,
+            data: vec![0; buffer_bytes],
+            running: false,
+            delivered: false,
+        }))
+    }
+}
+
+struct FakeTransfers {
+    bus: Arc<Bus>,
+    slot: usize,
+    buffers: usize,
+    data: Vec<u8>,
+    running: bool,
+    /// The reader has a transfer that still counts as fed.
+    delivered: bool,
+}
+
+impl FakeTransfers {
+    /// A transfer counts as delivered only once the reader has dealt with it.
+    fn settle(&mut self, d: &mut FakeDongle) {
+        if std::mem::take(&mut self.delivered) {
+            d.fed = d.fed.saturating_sub(1);
         }
-        self.bus.cond.notify_all();
-        let result = loop {
-            let Some(d) = guard.get_mut(self.slot) else {
-                break Err(gone());
-            };
+    }
+}
+
+impl Transfers for FakeTransfers {
+    fn next(&mut self, timeout: Duration) -> Result<Option<&[u8]>, DriverError> {
+        let deadline = std::time::Instant::now() + timeout;
+        let bus = Arc::clone(&self.bus);
+        let mut guard = lock(&bus);
+        let (first, samples) = loop {
+            let d = guard.get_mut(self.slot).ok_or_else(gone)?;
+            if !std::mem::replace(&mut self.running, true) {
+                d.streaming = true;
+                d.buffers = Some((self.buffers, self.data.len()));
+                d.stream_thread = std::thread::current().name().map(str::to_owned);
+                d.streams += 1;
+            }
+            self.settle(d);
+            bus.cond.notify_all();
             if !d.present {
-                break Err(match d.unplug_error {
+                return Err(match d.unplug_error {
                     DriverErrorKind::Disconnected => gone(),
                     kind => DriverError::new(kind, "the transfers ended with a protocol error"),
                 });
             }
             if std::mem::take(&mut d.break_stream) {
-                break Err(gone());
+                return Err(gone());
             }
-            if cancel.is_cancelled() {
-                break Ok(());
+            if d.fed > 0 {
+                let first = d.produced;
+                let samples = (self.data.len() / 2) as u64;
+                d.produced += samples;
+                *d.transfers_at
+                    .entry(d.settings.center_hz.unwrap_or(0))
+                    .or_default() += 1;
+                break (first, samples);
             }
-            if d.fed == 0 {
-                guard = self
-                    .bus
-                    .cond
-                    .wait_timeout(guard, Duration::from_millis(5))
-                    .map_or_else(|e| e.into_inner().0, |(g, _)| g);
-                continue;
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            if left.is_zero() {
+                return Ok(None);
             }
-            let first = d.produced;
-            let samples = (buffer_bytes / 2) as u64;
-            d.produced += samples;
-            *d.transfers_at
-                .entry(d.settings.center_hz.unwrap_or(0))
-                .or_default() += 1;
-            drop(guard);
-            let mut chunk = Vec::with_capacity(buffer_bytes);
-            for k in first..first + samples {
-                chunk.push((k & 0xff) as u8);
-                chunk.push(((k >> 8) & 0xff) as u8);
-            }
-            sink(&chunk);
-            guard = lock(&self.bus);
-            // Counted as delivered only once the backend has it.
-            if let Some(d) = guard.get_mut(self.slot) {
-                d.fed = d.fed.saturating_sub(1);
-            }
-            self.bus.cond.notify_all();
+            guard = bus
+                .cond
+                .wait_timeout(guard, left)
+                .map_or_else(|e| e.into_inner().0, |(g, _)| g);
         };
-        if let Some(d) = guard.get_mut(self.slot) {
+        drop(guard);
+        for (pair, k) in self.data.chunks_exact_mut(2).zip(first..first + samples) {
+            pair.copy_from_slice(&[(k & 0xff) as u8, ((k >> 8) & 0xff) as u8]);
+        }
+        self.delivered = true;
+        Ok(Some(&self.data))
+    }
+}
+
+impl Drop for FakeTransfers {
+    fn drop(&mut self) {
+        let bus = Arc::clone(&self.bus);
+        if let Some(d) = lock(&bus).get_mut(self.slot) {
+            self.settle(d);
             d.streaming = false;
         }
-        self.bus.cond.notify_all();
-        result
+        bus.cond.notify_all();
     }
 }

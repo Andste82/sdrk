@@ -497,8 +497,17 @@ impl Pipeline {
         }
         for k in 0..tree_nodes {
             let ni = *at(&at(&self.inputs, ii)?.tree_nodes, k)?;
+            // A node that reads frames: its input index is the first sample after the gap
+            // until its next frame (the metas of frames keep the indices across the gap).
+            let after_gap = {
+                let n = at(&self.nodes, ni)?;
+                map_along(&self.nodes, &self.streams, &n.upstream, start)
+            };
             let n = at_mut(&mut self.nodes, ni)?;
             n.consumed = 0;
+            if n.frames_in() {
+                n.next_frame = after_gap;
+            }
             n.n0_in = at(&self.streams, n.src)?.origin_idx;
             if let Dst::Stream(d) = n.dst {
                 n.n0_out = at(&self.streams, d)?.origin_idx;

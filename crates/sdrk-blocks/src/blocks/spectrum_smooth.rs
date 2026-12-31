@@ -5,7 +5,7 @@ use sdrk_kernels::{Progress, Rate};
 
 use super::{
     FRAME_FFT_SIZE, FrameCall, MAX_FRAME_LEN, check_count, frame_call, frame_progress,
-    frame_timing, unknown,
+    frame_timing, step_bins, unknown,
 };
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
 use crate::describe::{
@@ -140,21 +140,21 @@ impl SpectrumSmoothConfig {
 /// 1e-30), `x` while `y` holds no value (NaN), `y` for a value of `x` that is not finite.
 /// Where `x - y` overflows (finite values of opposite sign near the range of `f32`), the step
 /// is `(1 - alpha) y + alpha x`, which stays finite.
+///
+/// Branch-free, for a `y` that is finite or NaN (the state of the block): a NaN `y` makes the
+/// step NaN, and a finite `x` and `y` never do, so the step being NaN is the test for "no
+/// value yet, take `x`".
 #[inline]
 pub(crate) fn smooth_step(y: f32, x: f32, alpha: f32) -> f32 {
-    if !x.is_finite() {
-        y
-    } else if y.is_nan() {
-        x
+    let d = x - y;
+    let step = if d.abs() < f32::INFINITY {
+        y + alpha * d
     } else {
-        let d = x - y;
-        let next = if d.is_finite() {
-            y + alpha * d
-        } else {
-            (1.0 - alpha) * y + alpha * x
-        };
-        flush_denormal(next)
-    }
+        (1.0 - alpha) * y + alpha * x
+    };
+    let step = flush_denormal(step);
+    let next = if step.is_nan() { x } else { step };
+    if x.abs() < f32::INFINITY { next } else { y }
 }
 
 /// Exponential smoothing per bin over the spectrum frames.
@@ -246,10 +246,7 @@ impl<S: Storage> Block for SpectrumSmoothBlock<S> {
             return Ok(frame_progress(false));
         };
         let alpha = self.alpha;
-        for ((s, &v), out) in self.state.as_mut().iter_mut().zip(x).zip(y) {
-            *s = smooth_step(*s, v, alpha);
-            *out = *s;
-        }
+        step_bins(self.state.as_mut(), x, y, |s, v| smooth_step(s, v, alpha));
         *meta = Some(input.meta);
         Ok(frame_progress(true))
     }

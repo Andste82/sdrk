@@ -181,6 +181,81 @@ fn the_reduction_equals_the_model_on_random_frames() {
     }
 }
 
+/// The reduction in the form of its first version: both bounds by a division in `u64` per
+/// output bin, the maximum folded from NaN with a branch, the first of equal values kept.
+fn reduce_division_model(x: &[f32], m: usize) -> Vec<f32> {
+    let n = x.len() as u64;
+    (0..m as u64)
+        .map(|i| {
+            let from = (i * n / m as u64) as usize;
+            let to = ((i + 1) * n).div_ceil(m as u64) as usize;
+            x[from..to].iter().fold(f32::NAN, |acc, &v| {
+                if v.is_finite() && (acc.is_nan() || v > acc) {
+                    v
+                } else {
+                    acc
+                }
+            })
+        })
+        .collect()
+}
+
+/// Values that test the edges of the selects: ±0 (a tie of equal values), NaN, ±inf, and
+/// otherwise dB values.
+fn edge_frame(rng: &mut Pcg32, n: usize) -> Vec<f32> {
+    (0..n)
+        .map(|_| match rng.next_u32() % 16 {
+            0 => f32::NAN,
+            1 => f32::INFINITY,
+            2 => f32::NEG_INFINITY,
+            3 | 4 => 0.0,
+            5 | 6 => -0.0,
+            _ => (rng.next_f64() * -120.0) as f32,
+        })
+        .collect()
+}
+
+#[test]
+fn the_reduction_is_bit_exact_to_the_bounds_by_division_on_random_sizes() {
+    let mut rng = Pcg32::new(4645, 1);
+    let mut sizes: Vec<(usize, usize)> = SIZES.to_vec();
+    sizes.extend([
+        (65_536, 1),
+        (65_536, 65_535),
+        (65_536, 1000),
+        (65_535, 4096),
+    ]);
+    for _ in 0..60 {
+        let n = 1 + (rng.next_u32() as usize) % 65_536;
+        let m = 1 + (rng.next_u32() as usize) % n;
+        sizes.push((n, m));
+    }
+    for (n, m) in sizes {
+        let mut block = reduce(n, m);
+        for k in 0..2 {
+            let x = if k == 0 {
+                random_frame(&mut rng, n, true)
+            } else {
+                edge_frame(&mut rng, n)
+            };
+            let (y, _) = call(&mut block, &x, META);
+            assert_eq!(bits(&y), bits(&reduce_division_model(&x, m)), "{n} -> {m}");
+        }
+    }
+}
+
+#[test]
+fn of_equal_values_the_first_stays() {
+    // -0.0 and 0.0 are equal: the reduction and the hold keep the one that came first.
+    let mut r = reduce(4, 2);
+    let (y, _) = call(&mut r, &[-0.0, 0.0, 0.0, -0.0], META);
+    assert_eq!(bits(&y), bits(&[-0.0, 0.0]));
+    let mut h = hold(2);
+    call(&mut h, &[-0.0, 0.0], META);
+    let (y, _) = call(&mut h, &[0.0, -0.0], META);
+    assert_eq!(bits(&y), bits(&[-0.0, 0.0]));
+}
+
 #[test]
 fn the_hold_equals_the_model_on_random_frames() {
     let mut rng = Pcg32::new(4642, 1);
@@ -258,6 +333,98 @@ fn the_smoothing_equals_the_model_on_random_frames() {
             assert_eq!(meta, Some(META));
         }
     }
+}
+
+/// The contract of `spectrum_smooth` in `f32`, step by step as the contract states it: a value
+/// of `x` that is not finite leaves `y`, a NaN `y` takes `x`, otherwise `y + a (x - y)`, or
+/// `(1 - a) y + a x` where `x - y` overflows, and a result below 1e-30 in magnitude is 0.
+fn smooth_contract(y: &mut [f32], x: &[f32], a: f32) {
+    for (s, &v) in y.iter_mut().zip(x) {
+        if !v.is_finite() {
+            continue;
+        }
+        if s.is_nan() {
+            *s = v;
+            continue;
+        }
+        let d = v - *s;
+        let next = if d.is_finite() {
+            *s + a * d
+        } else {
+            (1.0 - a) * *s + a * v
+        };
+        *s = if next.abs() < 1e-30 { 0.0 } else { next };
+    }
+}
+
+/// Values for the edges of the smoothing: dB values, values near the range of `f32` (so that
+/// `x - y` overflows), values near 1e-30 (so that the result is flushed), ±0, NaN and ±inf.
+fn smooth_edge_frame(rng: &mut Pcg32, n: usize) -> Vec<f32> {
+    (0..n)
+        .map(|_| {
+            let sign = if rng.next_u32().is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
+            match rng.next_u32() % 12 {
+                0 => f32::NAN,
+                1 => f32::INFINITY,
+                2 => f32::NEG_INFINITY,
+                3 => sign * f32::MAX * (1.0 - 0.25 * rng.next_f64() as f32),
+                4 => sign * 1e-30 * (0.5 + 2.0 * rng.next_f64() as f32),
+                5 => sign * 1e-38 * rng.next_f64() as f32,
+                6 => sign * 0.0,
+                _ => (rng.next_f64() * -120.0) as f32,
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn the_smoothing_is_bit_exact_to_its_f32_contract() {
+    let mut rng = Pcg32::new(4646, 1);
+    let (mut overflowed, mut flushed) = (0usize, 0usize);
+    for (n, alpha) in [
+        (1usize, 0.5),
+        (3, 1.0),
+        (17, 0.2),
+        (1024, 0.05),
+        (1000, 1e-6),
+        (33, 0.999),
+    ] {
+        let a = alpha as f32;
+        let mut block = smooth(n, alpha);
+        let mut model = vec![f32::NAN; n];
+        for k in 0..60 {
+            let x = match k % 3 {
+                0 => random_frame(&mut rng, n, true),
+                _ => smooth_edge_frame(&mut rng, n),
+            };
+            for (&s, &v) in model.iter().zip(&x) {
+                let d = v - s;
+                if s.is_finite() && v.is_finite() {
+                    overflowed += usize::from(!d.is_finite());
+                    let next = s + a * d;
+                    flushed += usize::from(next != 0.0 && next.abs() < 1e-30);
+                }
+            }
+            smooth_contract(&mut model, &x, a);
+            let (y, _) = call(&mut block, &x, META);
+            assert_eq!(
+                bits(&y),
+                bits(&model),
+                "fft_size {n}, alpha {alpha}, frame {k}"
+            );
+            // A frame from a reset after every 20: the state starts again from "no value".
+            if k % 20 == 19 {
+                block.reset();
+                model.fill(f32::NAN);
+            }
+        }
+    }
+    // The frames reached both special paths.
+    assert!(overflowed > 50 && flushed > 50, "{overflowed} {flushed}");
 }
 
 #[test]

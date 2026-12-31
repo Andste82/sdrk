@@ -748,6 +748,17 @@ impl Pipeline {
     pub fn reset(&mut self) {
         self.engine.reset();
     }
+
+    /// Resets the state of one node that reads frames, for example a max hold after a retune;
+    /// the other nodes, the queued data and the events are kept.
+    ///
+    /// ```js
+    /// pipeline.resetNode("hold");
+    /// ```
+    #[wasm_bindgen(js_name = resetNode)]
+    pub fn reset_node(&mut self, node: &str) -> Result<(), JsValue> {
+        self.engine.reset_node(node).map_err(|e| fail(&e))
+    }
 }
 
 /// Calls the JavaScript source for one input and copies what it returns into `buf`.

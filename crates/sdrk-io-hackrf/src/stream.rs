@@ -5,7 +5,9 @@
 //!   [`HackRx`] stream that the source reads takes the samples out. When the
 //!   queue is full the newest transfer is dropped; the next block then
 //!   carries `OVERFLOW` and `GAP_BEFORE`, and its start index jumps by the
-//!   samples that were lost.
+//!   samples that were lost. After failed transfers the next block carries
+//!   `GAP_BEFORE`, and its start index jumps by the samples of the time in
+//!   which none arrived.
 //! - TX: [`HackTx::write`] puts the samples into a bounded [`TxQueue`]
 //!   (waiting while it is full); the writer thread switches the transceiver
 //!   to transmit when the first samples are there (RF is switched on by the
@@ -22,7 +24,9 @@
 //!   [`TxStream::poll_status`] with `UNDERRUN`, one per call: two underruns
 //!   of the firmware are two reports, never one.
 
-use crate::driver::{Cancel, DriverError, DriverErrorKind, Radio, TransceiverMode, TxSource};
+use crate::driver::{
+    Cancel, DriverError, DriverErrorKind, Radio, RxData, TransceiverMode, TxSource,
+};
 use sdrk_io::{
     BlockFlags, BlockMeta, Rate as SdrkRate, RxStream, SampleFormat, SampleIndex, TimeAnchor,
     TimeSource, TxStream, formats,
@@ -55,8 +59,10 @@ fn wait<'a, T>(cond: &Condvar, guard: MutexGuard<'a, T>, d: Duration) -> MutexGu
 // ---------------------------------------------------------------- RX ----
 
 struct Chunk {
-    /// Bytes dropped right before this transfer.
+    /// Bytes missing right before this transfer.
     lost_before: u64,
+    /// Some of them were dropped because the queue was full.
+    overflow: bool,
     data: Vec<u8>,
 }
 
@@ -69,7 +75,13 @@ struct RxState {
     offset: usize,
     /// Bytes dropped since the last accepted transfer.
     lost_pending: u64,
-    /// Bytes dropped in total.
+    /// Bytes missing after failed transfers, not yet accounted to a transfer.
+    failed_pending: u64,
+    /// Transfers failed since the last one that arrived.
+    interrupted: bool,
+    /// When the last transfer arrived.
+    last_arrival: Option<Instant>,
+    /// Bytes dropped or missing in total.
     lost_total: u64,
     /// Arrival of the first transfer (unix ns) and its sample count.
     first_arrival: Option<(i64, u64)>,
@@ -82,15 +94,18 @@ struct RxState {
 /// The queue between the RX thread and the stream.
 pub struct RxQueue {
     capacity: usize,
+    rate: SdrkRate,
     state: Mutex<RxState>,
     cond: Condvar,
 }
 
 impl RxQueue {
-    /// A queue that holds up to `capacity_bytes` before it drops transfers.
-    pub fn new(capacity_bytes: usize) -> RxQueue {
+    /// A queue that holds up to `capacity_bytes` before it drops transfers,
+    /// for samples at `rate`.
+    pub fn new(capacity_bytes: usize, rate: SdrkRate) -> RxQueue {
         RxQueue {
             capacity: capacity_bytes,
+            rate,
             state: Mutex::new(RxState::default()),
             cond: Condvar::new(),
         }
@@ -102,6 +117,17 @@ impl RxQueue {
 
     /// A completed transfer (RX thread).
     pub fn push(&self, data: &[u8]) {
+        self.push_at(data, Instant::now());
+    }
+
+    /// The samples that the board takes in `d`.
+    fn samples_in(&self, d: Duration) -> u64 {
+        let samples = d.as_nanos() * u128::from(self.rate.num())
+            / (u128::from(self.rate.den().max(1)) * 1_000_000_000);
+        u64::try_from(samples).unwrap_or(u64::MAX)
+    }
+
+    fn push_at(&self, data: &[u8], now: Instant) {
         let mut st = self.lock();
         if st.stopped {
             return;
@@ -112,19 +138,44 @@ impl RxQueue {
         let data = data
             .get(..data.len() - data.len() % SAMPLE_BYTES)
             .unwrap_or_default();
+        let last = st.last_arrival.replace(now);
+        // Before the first samples there is nothing that a gap could follow.
+        if std::mem::take(&mut st.interrupted)
+            && let Some(last) = last
+        {
+            // The board took samples all the time; those of this transfer
+            // are here.
+            let taken = self.samples_in(now.saturating_duration_since(last));
+            let missing = taken
+                .saturating_sub((data.len() / SAMPLE_BYTES) as u64)
+                .max(1)
+                .saturating_mul(SAMPLE_BYTES as u64);
+            st.failed_pending = st.failed_pending.saturating_add(missing);
+            st.lost_total = st.lost_total.saturating_add(missing);
+        }
         if st.queued + data.len() > self.capacity {
             st.lost_pending += data.len() as u64;
             st.lost_total += data.len() as u64;
             return;
         }
-        let lost_before = std::mem::take(&mut st.lost_pending);
+        let overflow = st.lost_pending > 0;
+        let lost_before = std::mem::take(&mut st.lost_pending)
+            .saturating_add(std::mem::take(&mut st.failed_pending));
         st.queued += data.len();
         st.chunks.push_back(Chunk {
             lost_before,
+            overflow,
             data: data.to_vec(),
         });
         drop(st);
         self.cond.notify_all();
+    }
+
+    /// Transfers failed and were started again (RX thread): the next transfer
+    /// carries `GAP_BEFORE`. How many samples are missing follows from the
+    /// time between the transfers before and after the failure.
+    pub fn interrupted(&self) {
+        self.lock().interrupted = true;
     }
 
     /// The RX thread ended with an error.
@@ -148,7 +199,8 @@ impl RxQueue {
         self.lock().error.is_some()
     }
 
-    /// Bytes the queue dropped because the stream did not read fast enough.
+    /// Bytes lost because the stream did not read fast enough or because
+    /// transfers failed.
     pub fn lost_bytes(&self) -> u64 {
         self.lock().lost_total
     }
@@ -177,7 +229,10 @@ impl Reader {
         let join = std::thread::Builder::new()
             .name(name)
             .spawn(move || {
-                let result = radio.rx_stream(buffers, buffer_bytes, &c, &mut |d| queue.push(d));
+                let result = radio.rx_stream(buffers, buffer_bytes, &c, &mut |d| match d {
+                    RxData::Samples(d) => queue.push(d),
+                    RxData::Interrupted => queue.interrupted(),
+                });
                 if let Err(e) = result
                     && !c.is_cancelled()
                 {
@@ -300,8 +355,10 @@ impl RxStream for HackRx {
                 }
                 let lost = std::mem::take(&mut chunk.lost_before);
                 self.next_index += lost / SAMPLE_BYTES as u64;
-                flags.insert(BlockFlags::OVERFLOW);
                 flags.insert(BlockFlags::GAP_BEFORE);
+                if chunk.overflow {
+                    flags.insert(BlockFlags::OVERFLOW);
+                }
             }
             let available = chunk.data.len() - offset;
             let n = available.min(want - copied);
@@ -796,6 +853,70 @@ mod tests {
 
     const TRANSFER: usize = 16384;
     const TIMEOUT: Duration = Duration::from_millis(50);
+
+    /// Pushes 1 ms of samples at 10 MS/s that arrives `ms` after `t0`.
+    fn arrive(q: &RxQueue, t0: Instant, ms: u64) {
+        q.push_at(&vec![0; 20_000], t0 + Duration::from_millis(ms));
+    }
+
+    fn rx(capacity: usize) -> (Arc<RxQueue>, HackRx) {
+        let rate = SdrkRate::hz(10_000_000).unwrap();
+        let q = Arc::new(RxQueue::new(capacity, rate));
+        (Arc::clone(&q), HackRx::new(q, rate, TIMEOUT))
+    }
+
+    fn next(rx: &mut HackRx) -> (u64, BlockFlags) {
+        let (n, meta) = rx.read(&mut vec![0; 20_000]).unwrap();
+        assert_eq!(n, 20_000);
+        (meta.start.0, meta.flags)
+    }
+
+    #[test]
+    fn a_gap_after_failed_transfers_is_as_long_as_the_time_without_samples() {
+        let (q, mut rx) = rx(1 << 20);
+        let t0 = Instant::now();
+        arrive(&q, t0, 1);
+        arrive(&q, t0, 2);
+        // Two failures in a row are one gap. The samples of 502 ms were
+        // taken since; 1 ms of them arrives.
+        q.interrupted();
+        q.interrupted();
+        arrive(&q, t0, 504);
+        arrive(&q, t0, 505);
+        assert_eq!(next(&mut rx), (0, BlockFlags::empty()));
+        assert_eq!(next(&mut rx), (10_000, BlockFlags::empty()));
+        assert_eq!(next(&mut rx), (5_030_000, BlockFlags::GAP_BEFORE));
+        assert_eq!(next(&mut rx), (5_040_000, BlockFlags::empty()));
+        assert_eq!(q.lost_bytes(), 2 * 5_010_000);
+        // Also a gap too short to measure is one.
+        q.interrupted();
+        arrive(&q, t0, 505);
+        assert_eq!(next(&mut rx), (5_050_001, BlockFlags::GAP_BEFORE));
+    }
+
+    #[test]
+    fn a_failure_before_the_first_samples_is_no_gap() {
+        let (q, mut rx) = rx(1 << 20);
+        q.interrupted();
+        arrive(&q, Instant::now(), 0);
+        assert_eq!(next(&mut rx), (0, BlockFlags::empty()));
+        assert_eq!(q.lost_bytes(), 0);
+    }
+
+    #[test]
+    fn a_full_queue_after_a_failure_is_an_overflow_as_well() {
+        let (q, mut rx) = rx(20_000);
+        let t0 = Instant::now();
+        arrive(&q, t0, 1);
+        q.interrupted();
+        // 9 ms are missing, then 1 ms does not fit.
+        arrive(&q, t0, 11);
+        assert_eq!(next(&mut rx), (0, BlockFlags::empty()));
+        arrive(&q, t0, 12);
+        let mut both = BlockFlags::GAP_BEFORE;
+        both.insert(BlockFlags::OVERFLOW);
+        assert_eq!(next(&mut rx), (110_000, both));
+    }
 
     fn fill(q: &TxQueue) -> Option<Vec<u8>> {
         let mut buf = vec![0xa5u8; TRANSFER];

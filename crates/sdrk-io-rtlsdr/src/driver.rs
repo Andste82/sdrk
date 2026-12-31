@@ -5,8 +5,8 @@
 //! driver over `nusb`); [`crate::fake::FakeDriver`] stands in for the
 //! hardware in tests.
 
-pub use rtl_sdr_rs::CancelHandle as Cancel;
 use sdrk_io::{ErrorKind, SdrkError};
+use std::time::Duration;
 
 /// One RTL-SDR on the USB bus.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -239,18 +239,30 @@ pub trait Radio: Send {
     /// [`DriverError`].
     fn reset_buffer(&mut self) -> Result<(), DriverError>;
 
-    /// Streams with `buffers` bulk transfers of `buffer_bytes` each in
-    /// flight and calls `sink` with every completed transfer, on the calling
-    /// thread, until `cancel` is set (`Ok`) or a transfer fails (`Err`).
+    /// How long after a change its transfers may still hold samples from
+    /// before it, when one transfer takes `transfer`.
+    fn settling(&self, transfer: Duration) -> Duration;
+
+    /// Starts to stream with `buffers` bulk transfers of `buffer_bytes` each
+    /// in flight. The radio can be controlled while the transfers go on.
+    /// Only one stream runs at a time.
+    ///
+    /// # Errors
+    /// [`DriverError`].
+    fn start_stream(
+        &mut self,
+        buffers: usize,
+        buffer_bytes: usize,
+    ) -> Result<Box<dyn Transfers>, DriverError>;
+}
+
+/// The running transfers of a dongle; dropping them ends the stream.
+pub trait Transfers: Send {
+    /// The next completed transfer, `None` if none completes within
+    /// `timeout`. After an error the stream has ended.
     ///
     /// # Errors
     /// [`DriverError`], [`DriverErrorKind::Disconnected`] when the dongle was
     /// unplugged.
-    fn stream(
-        &mut self,
-        buffers: usize,
-        buffer_bytes: usize,
-        cancel: &Cancel,
-        sink: &mut dyn FnMut(&[u8]),
-    ) -> Result<(), DriverError>;
+    fn next(&mut self, timeout: Duration) -> Result<Option<&[u8]>, DriverError>;
 }

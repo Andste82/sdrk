@@ -4,6 +4,13 @@
 //! contract (`p < m ? p : m`, `m < p ? p : m`). `CQ15` multiplies with `i32x4.dot_i16x8_s`
 //! (`pmaddwd`) as `x86` does, with the same splits, thresholds and corner of the power.
 
+#![allow(
+    clippy::large_stack_frames,
+    reason = "the lint counts the vector temporaries of the unrolled bodies before \
+              optimization; the loops keep them in registers (R061 is checked on the \
+              optimised code)"
+)]
+
 use core::arch::wasm32::{
     f32x4_abs, f32x4_add, f32x4_convert_i32x4, f32x4_ge, f32x4_le, f32x4_mul, f32x4_pmax,
     f32x4_pmin, f32x4_splat, f32x4_sub, i16x8_gt, i16x8_lt, i16x8_max, i16x8_min, i16x8_splat,

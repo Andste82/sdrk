@@ -13,6 +13,12 @@
 //! `re^2 + im^2` is exact as `u32` and converts with `ucvtf`; `abs` leaves −32768, which is
 //! 32768 as `u16`, so the largest component and the clipping compare as `u16`.
 #![allow(unsafe_code)]
+#![allow(
+    clippy::large_stack_frames,
+    reason = "the lint counts the vector temporaries of the unrolled bodies before \
+              optimization; the loops keep them in registers (R061 is checked on the \
+              optimised code)"
+)]
 
 use core::arch::aarch64::{
     float32x4_t, int32x4_t, uint16x8_t, uint32x4_t, vabsq_f32, vabsq_s16, vaddq_f32, vaddq_u32,

@@ -7150,6 +7150,44 @@
             "ours": 999.0
           }
         },
+        "histogram_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9874576404714026,
+              "cycles_per_sample": 5.456860228279565,
+              "efficiency": 0.7845589562139098
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9874576404714026,
+              "cycles_per_sample": 5.456860228279565,
+              "efficiency": 0.7845589562139098
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9874576404714026,
+              "cycles_per_sample": 4.477353522440897,
+              "efficiency": 0.8013690052715536
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9874576404714026,
+              "cycles_per_sample": 4.477353522440897,
+              "efficiency": 0.8013690052715536
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "interleave": {
           "compared_with": "KFR 7.2.0 make_complex(re, im) on float (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off)",
           "comparison_kind": "library",
@@ -7295,6 +7333,44 @@
               "efficiency": 0.9778259067182171
             },
             "ratio": 0.9157602990597796
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "interval_stats_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.8632362806095727,
+              "cycles_per_sample": 210.33640573251594,
+              "efficiency": 0.7012965406308049
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.8632362806095727,
+              "cycles_per_sample": 210.33640573251594,
+              "efficiency": 0.7012965406308049
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.8632362806095727,
+              "cycles_per_sample": 276.05774142620913,
+              "efficiency": 0.5372817821140051
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.8632362806095727,
+              "cycles_per_sample": 276.05774142620913,
+              "efficiency": 0.5372817821140051
+            },
+            "ratio": 1.0
           },
           "samples": 65536,
           "snr_db": {

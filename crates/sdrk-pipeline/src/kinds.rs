@@ -2857,6 +2857,10 @@ impl Kind for SignalStatsKind {
             })
         )
     }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
     fn build(
         cfg: &SignalStatsConfig,
         _input: PortType,

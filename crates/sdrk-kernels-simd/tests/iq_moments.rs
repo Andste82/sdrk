@@ -108,7 +108,7 @@ fn c32_special_values_in_every_lane() {
                     x[pos].re = v;
                 }
                 check_c32(&x, &p, "special");
-                check_c32(&x[..pos + 1], &p, "special, cut");
+                check_c32(&x[..=pos], &p, "special, cut");
             }
         }
     }

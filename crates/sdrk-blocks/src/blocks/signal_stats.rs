@@ -9,6 +9,11 @@
 //! until its last sample arrives, so the records do not depend on how the input is cut. The
 //! figures of a slice are added in `f64`.
 
+#![allow(
+    clippy::many_single_char_names,
+    reason = "the names of the formulas of the specification (N, M, D, K, mu, a, b, c)"
+)]
+
 use core::fmt::Write as _;
 
 use sdrk_core::kernels::dot::DotReal;
@@ -646,8 +651,8 @@ impl Derived {
                 end = end.min(s - q + (q / self.d + 1) * self.d);
             }
         }
-        if self.m > 0 {
-            end = end.min((s / self.m + 1) * self.m);
+        if let Some(q) = s.checked_div(self.m) {
+            end = end.min((q + 1) * self.m);
         }
         end
     }
@@ -679,24 +684,24 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
 
 /// The shift and scale of the moments of an interval.
 #[derive(Debug, Clone, Copy)]
-struct Shift {
+struct Centre {
     shift: f32,
     scale: f32,
     /// `false` until the first slice of an interval without the mean of the one before.
     known: bool,
 }
 
-impl Shift {
-    const NONE: Shift = Shift {
+impl Centre {
+    const NONE: Centre = Centre {
         shift: 0.0,
         scale: 1.0,
         known: false,
     };
 
     /// The shift of a mean power `mu`, `None` when `mu` is not finite or below `1e-30`.
-    fn of(mu: f64) -> Option<Shift> {
+    fn of(mu: f64) -> Option<Centre> {
         let shift = mu as f32;
-        (mu.is_finite() && mu >= SHIFT_FLOOR && shift.is_finite() && shift > 0.0).then(|| Shift {
+        (mu.is_finite() && mu >= SHIFT_FLOOR && shift.is_finite() && shift > 0.0).then(|| Centre {
             shift,
             scale: 1.0 / shift,
             known: true,
@@ -730,12 +735,15 @@ pub struct SignalStatsBlock<T: SignalStatsSample, S: Storage> {
     /// The first sample of the current slice and its end, since construction or `reset`.
     start: u64,
     end: u64,
-    /// The samples of the current slice that earlier calls gave, and their clipped samples
-    /// at the clip level of their call.
+    /// The samples of the current slice that earlier calls gave; the clipped samples of its
+    /// first `counted` samples at the clip levels of their calls, the clip level of the
+    /// samples after them.
     carry: S::Buf<T>,
     carry_len: usize,
     carry_clip: u64,
-    shift: Shift,
+    counted: usize,
+    carry_level: f64,
+    shift: Centre,
     interval: Acc,
     level: Acc,
     /// The power of the current envelope step.
@@ -778,7 +786,9 @@ where
             carry: storage.alloc::<T>(d.longest)?,
             carry_len: 0,
             carry_clip: 0,
-            shift: Shift::NONE,
+            counted: 0,
+            carry_level: config.clip_level,
+            shift: Centre::NONE,
             interval: Acc::EMPTY,
             level: Acc::EMPTY,
             step: 0.0,
@@ -888,16 +898,16 @@ where
 
     /// The kernel on the whole slice `x`: its figures, its power and the shift of the
     /// interval after it (the first slice of an interval without a shift runs twice).
-    fn moments(&self, x: &[T]) -> Result<(Slice, f64, Shift)> {
+    fn moments(&self, x: &[T]) -> Result<(Slice, f64, Centre)> {
         let mut sh = if self.d.n == 0 {
-            Shift::NONE
+            Centre::NONE
         } else {
             self.shift
         };
         let mut s = T::figures(&Sdrk.iq_moments(x, &self.params(sh.shift, sh.scale))?);
         if self.d.n > 0 && !sh.known {
             let c = s.d[0] / x.len() as f64;
-            if let Some(next) = Shift::of(c) {
+            if let Some(next) = Centre::of(c) {
                 s = T::figures(&Sdrk.iq_moments(x, &self.params(next.shift, next.scale))?);
                 sh = next;
             }
@@ -907,13 +917,66 @@ where
         Ok((s, p, sh))
     }
 
-    /// The clipped samples of `x` at the current clip level.
-    fn clipped(&self, x: &[T]) -> Result<u64> {
-        Ok(u64::from(Sdrk.iq_moments(x, &self.params(0.0, 1.0))?.clip))
+    /// Adds the part `x` of the current slice of `want` samples to the carried samples: the
+    /// figures of the slice once it is whole, else `None`.
+    ///
+    /// The clipped samples of a part are counted at the clip level of its call (B-signal_stats-2)
+    /// without a pass of their own while the level stays: the slice, run whole at that level,
+    /// counts them. Only where the level changed are the uncounted samples before the change
+    /// counted at their level.
+    #[inline(never)]
+    fn carried(&mut self, x: &[T], want: usize) -> Result<Option<(Slice, f64, Centre)>> {
+        let have = self.carry_len;
+        if have == 0 {
+            self.carry_level = self.config.clip_level;
+        } else if self.carry_level != self.config.clip_level {
+            let before = self
+                .carry
+                .as_ref()
+                .get(self.counted..have)
+                .ok_or_else(internal)?;
+            self.carry_clip += self.clipped(before, self.carry_level)?;
+            self.counted = have;
+            self.carry_level = self.config.clip_level;
+        }
+        let dst = self
+            .carry
+            .as_mut()
+            .get_mut(have..have + x.len())
+            .ok_or_else(internal)?;
+        dst.copy_from_slice(x);
+        self.carry_len += x.len();
+        if self.carry_len < want {
+            return Ok(None);
+        }
+        let whole = self.carry.as_ref().get(..want).ok_or_else(internal)?;
+        let (mut s, p, sh) = self.moments(whole)?;
+        if self.counted > 0 {
+            let rest = self
+                .carry
+                .as_ref()
+                .get(self.counted..want)
+                .ok_or_else(internal)?;
+            s.clip = self.carry_clip + self.clipped(rest, self.carry_level)?;
+        }
+        self.carry_len = 0;
+        self.carry_clip = 0;
+        self.counted = 0;
+        Ok(Some((s, p, sh)))
+    }
+
+    /// The clipped samples of `x` at the clip level `level`.
+    fn clipped(&self, x: &[T], level: f64) -> Result<u64> {
+        let p = IqMomentsParams {
+            shift: 0.0,
+            scale: 1.0,
+            clip: T::clip(level),
+        };
+        Ok(u64::from(Sdrk.iq_moments(x, &p)?.clip))
     }
 
     /// Adds the figures of the slice `start .. end` and writes the records that end at `end`.
-    fn add_slice(&mut self, len: usize, s: &Slice, p: f64, sh: Shift) {
+    fn add_slice(&mut self, len: usize, s: &Slice, p: f64, sh: Centre) {
         let (start, end) = (self.start, self.end);
         if self.d.n > 0 {
             self.shift = sh;
@@ -924,7 +987,7 @@ where
             if q < kd {
                 self.step += p;
                 let qe = end - base;
-                if qe % self.d.d == 0 {
+                if qe.is_multiple_of(self.d.d) {
                     let j = usize::try_from(q / self.d.d).unwrap_or(usize::MAX);
                     if let Some(e) = self.env.as_mut().get_mut(j) {
                         *e = (self.step / self.d.d as f64) as f32;
@@ -935,7 +998,7 @@ where
         }
         if self.d.m > 0 {
             self.level.add(len, s, p);
-            if end % self.d.m == 0 {
+            if end.is_multiple_of(self.d.m) {
                 let a = self.level;
                 let ok = a.bad == 0;
                 let r = SignalLevelFigures {
@@ -951,24 +1014,20 @@ where
                 self.level = Acc::EMPTY;
             }
         }
-        if self.d.n > 0 && end % self.d.n == 0 {
+        if self.d.n > 0 && end.is_multiple_of(self.d.n) {
             let (power, shape, mu) = self.interval_figures(end - self.d.n);
             self.last_interval = Some((power, shape));
             self.push(Rec::Power(power));
             self.push(Rec::Shape(shape));
             self.interval = Acc::EMPTY;
             self.step = 0.0;
-            self.shift = Shift::of(mu).unwrap_or(Shift::NONE);
+            self.shift = Centre::of(mu).unwrap_or(Centre::NONE);
         }
         self.start = end;
         self.end = self.d.cut(end);
     }
 
     /// The figures of the interval that starts at `index`, and its mean power.
-    #[allow(
-        clippy::many_single_char_names,
-        reason = "the names of the formulas of the specification"
-    )]
     fn interval_figures(&mut self, index: u64) -> (SignalPowerFigures, SignalShapeFigures, f64) {
         let a = self.interval;
         let n = a.n as f64;
@@ -1057,7 +1116,7 @@ where
             }
         };
         let r0 = r(0);
-        if !(r0 > 1e-12 * kf * mean * mean) {
+        if r0.is_nan() || r0 <= 1e-12 * kf * mean * mean {
             return (None, None);
         }
         let rho = |m: usize| r(m) * kf / (r0 * (k - m) as f64);
@@ -1070,7 +1129,7 @@ where
         for m in m0..=half {
             let after = rho(m + 1);
             if here >= before && here > after && here >= 0.9 * rho_max {
-                if !(here >= 0.5) {
+                if here.is_nan() || here < 0.5 {
                     return (None, None);
                 }
                 let den = before - 2.0 * here + after;
@@ -1135,25 +1194,10 @@ where
             let (s, p, sh) = if have == 0 && take == want {
                 self.moments(x)?
             } else {
-                let clip = self.clipped(x)?;
-                let dst = self
-                    .carry
-                    .as_mut()
-                    .get_mut(have..have + take)
-                    .ok_or_else(internal)?;
-                dst.copy_from_slice(x);
-                self.carry_len += take;
-                self.carry_clip += clip;
-                if self.carry_len < want {
-                    break;
+                match self.carried(x, want)? {
+                    Some(r) => r,
+                    None => break,
                 }
-                let whole = self.carry.as_ref().get(..want).ok_or_else(internal)?;
-                let (mut s, p, sh) = self.moments(whole)?;
-                // Each part counts its clipped samples at the clip level of its call.
-                s.clip = self.carry_clip;
-                self.carry_len = 0;
-                self.carry_clip = 0;
-                (s, p, sh)
             };
             self.add_slice(want, &s, p, sh);
             if self.pending() {
@@ -1184,7 +1228,8 @@ where
         self.end = self.d.cut(0);
         self.carry_len = 0;
         self.carry_clip = 0;
-        self.shift = Shift::NONE;
+        self.counted = 0;
+        self.shift = Centre::NONE;
         self.interval = Acc::EMPTY;
         self.level = Acc::EMPTY;
         self.step = 0.0;
@@ -1245,14 +1290,21 @@ mod tests {
             period_s: Some(worst),
             period_rho: Some(-1.0),
         };
+        let parses = |j: &JsonBuf| {
+            let v: serde_json::Value = serde_json::from_slice(j.as_bytes()).unwrap();
+            assert!(v.is_object());
+        };
         let mut j = JsonBuf::new();
         level.write(&mut j).unwrap();
         assert_eq!(j.as_bytes().len(), 113);
+        parses(&j);
         let mut j = JsonBuf::new();
         power.write(&mut j).unwrap();
         assert_eq!(j.as_bytes().len(), 184);
+        parses(&j);
         let mut j = JsonBuf::new();
         shape.write(&mut j).unwrap();
+        parses(&j);
         assert_eq!(
             j.as_bytes(),
             b"{\"type\":\"shape\",\"dc_i\":-1.2345e-30,\"dc_q\":-1.2345e-30,\"dc_db\":-999.9,\

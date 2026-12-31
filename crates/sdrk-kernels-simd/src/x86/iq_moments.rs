@@ -24,6 +24,13 @@
 //! every code; the largest component is the larger of the largest value and the negated
 //! smallest one. The integer sums and the power moments take one pass each.
 
+#![allow(
+    clippy::large_stack_frames,
+    reason = "the lint counts the vector temporaries of the unrolled bodies before \
+              optimization; the loops keep them in registers (R061 is checked on the \
+              optimised code)"
+)]
+
 use core::arch::x86_64::{
     __m128, __m128i, __m256, __m256i, _CMP_GE_OQ, _CMP_NLE_UQ, _mm_add_epi32, _mm_add_ps,
     _mm_and_ps, _mm_and_si128, _mm_andnot_si128, _mm_castps_si128, _mm_castsi128_ps,

@@ -12,7 +12,9 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::too_many_lines,
-    clippy::large_stack_frames
+    clippy::large_stack_frames,
+    clippy::many_single_char_names,
+    clippy::type_complexity
 )]
 
 mod common;
@@ -69,8 +71,10 @@ where
         out.extend_from_slice(&buf[..p.produced]);
         pos += p.consumed;
         let now = b.last_interval().copied();
-        if now.is_some() && now.map(|f| f.0.index) != before.map(|f| f.0.index) {
-            figs.push(now.unwrap());
+        if let Some(f) = now
+            && before.map(|b| b.0.index) != Some(f.0.index)
+        {
+            figs.push(f);
         }
         idle = if p.consumed == 0 && p.produced == 0 {
             idle + 1
@@ -182,14 +186,18 @@ fn a_tone() {
 #[test]
 fn complex_gaussian_noise() {
     let x = c32(&noise(2 * N, 1e-3, 4621));
-    let (p, s) = one(&x);
-    near(p.mean_dbfs, -30.0, 0.05, "mean_dbfs");
-    near(s.cv, 1.0, 0.01, "cv");
-    near(s.kurt, 9.0, 0.5, "kurt");
-    near(s.iq_amp_db, 0.0, 0.02, "iq_amp_db");
-    near(s.iq_phase_deg, 0.0, 0.1, "iq_phase_deg");
-    // The standard deviation of an exponential power is its mean.
-    near(p.std_dbfs, -30.0, 0.1, "std_dbfs");
+    // The first interval (its first slice runs twice for the shift) and the second.
+    let (figs, _) = stats(&SignalStatsConfig::default(), &x);
+    assert_eq!(figs.len(), 2);
+    for (p, s) in figs {
+        near(p.mean_dbfs, -30.0, 0.05, "mean_dbfs");
+        near(s.cv, 1.0, 0.01, "cv");
+        near(s.kurt, 9.0, 0.5, "kurt");
+        near(s.iq_amp_db, 0.0, 0.02, "iq_amp_db");
+        near(s.iq_phase_deg, 0.0, 0.1, "iq_phase_deg");
+        // The standard deviation of an exponential power is its mean.
+        near(p.std_dbfs, -30.0, 0.1, "std_dbfs");
+    }
 }
 
 #[test]
@@ -338,7 +346,7 @@ fn an_on_off_envelope() {
     let (p, s) = one(&x);
     let duty = s.duty.unwrap();
     assert!(
-        duty >= 0.25 && duty <= 0.25 + 2.0 * 977.0 / 10_000.0,
+        (0.25..=0.25 + 2.0 * 977.0 / 10_000.0).contains(&duty),
         "{duty}"
     );
     near(s.period_s, 0.01, 0.01 * 0.005, "period_s");
@@ -395,23 +403,25 @@ fn the_level_records_at_25_hz() {
         assert_eq!(v["clip"], clip);
         assert_eq!(v["bad"], 0);
     }
-    // The unrounded figures of the last record.
+    // The unrounded figures of every record: one call per level step.
     let mut b = block::<C32>(&SignalStatsConfig::default());
     let mut out = vec![Packet::default(); 64];
-    b.process(&x[..2 * m], &mut out).unwrap();
-    let l = *b.last_level().unwrap();
-    let step = &x[m..2 * m];
-    let mean = step
-        .iter()
-        .map(|c| f64::from(c.re).powi(2) + f64::from(c.im).powi(2))
-        .sum::<f64>()
-        / m as f64;
-    let peak = step
-        .iter()
-        .map(|c| f64::from(c.re.abs().max(c.im.abs())))
-        .fold(0.0, f64::max);
-    near(l.mean_dbfs, 10.0 * mean.log10(), 0.01, "level mean_dbfs");
-    near(l.peak_dbfs, 20.0 * peak.log10(), 0.01, "level peak_dbfs");
+    for (k, step) in x.chunks_exact(m).enumerate() {
+        b.process(step, &mut out).unwrap();
+        let l = *b.last_level().unwrap();
+        assert_eq!(l.index, (k * m) as u64);
+        let mean = step
+            .iter()
+            .map(|c| f64::from(c.re).powi(2) + f64::from(c.im).powi(2))
+            .sum::<f64>()
+            / m as f64;
+        let peak = step
+            .iter()
+            .map(|c| f64::from(c.re.abs().max(c.im.abs())))
+            .fold(0.0, f64::max);
+        near(l.mean_dbfs, 10.0 * mean.log10(), 0.01, "level mean_dbfs");
+        near(l.peak_dbfs, 20.0 * peak.log10(), 0.01, "level peak_dbfs");
+    }
     // A level record comes before the records of an interval that ends at the same sample.
     let k = recs.iter().position(|(_, v)| v["type"] == "power").unwrap();
     assert_eq!(
@@ -468,9 +478,10 @@ fn close(
     db(p.peak_dbfs, pq.peak_dbfs, "peak_dbfs");
     db(p.papr_db, pq.papr_db, "papr_db");
     db(s.iq_amp_db, sq.iq_amp_db, "iq_amp_db");
-    // The DC and the phase are near 0: 1 % of the full scale and of a degree.
-    ratio(s.dc_i, sq.dc_i, 1e-4, "dc_i");
-    ratio(s.dc_q, sq.dc_q, 1e-4, "dc_q");
+    // The DC and the phase are near 0: 1 % plus 1e-6 of the full scale (the mean of the Q15
+    // rounding over 10^6 samples is near 1e-8) and 0.01 of a degree.
+    ratio(s.dc_i, sq.dc_i, 1e-6, "dc_i");
+    ratio(s.dc_q, sq.dc_q, 1e-6, "dc_q");
     ratio(s.iq_phase_deg, sq.iq_phase_deg, 0.01, "iq_phase_deg");
     ratio(s.kurt, sq.kurt, 0.0, "kurt");
     ratio(s.duty, sq.duty, 0.0, "duty");
@@ -749,6 +760,16 @@ fn the_configuration_is_checked() {
     for v in [0.09, 60.1] {
         assert!(bad(SignalStatsConfig { duty_db: v, ..ok }), "duty_db {v}");
     }
+    for v in [0.5, 1.0] {
+        let c = SignalStatsConfig {
+            clip_level: v,
+            ..ok
+        };
+        assert!(!bad(c), "clip_level {v}");
+    }
+    for v in [0.1, 60.0] {
+        assert!(!bad(SignalStatsConfig { duty_db: v, ..ok }), "duty_db {v}");
+    }
     // Both grids off.
     assert!(matches!(
         SignalStatsConfig {
@@ -822,7 +843,7 @@ fn the_timing_and_the_storage() {
     // The envelope series and the longest slice, 977 samples.
     let bytes = SignalStatsBlock::<C32, VecStorage>::storage_bytes(&cfg, rate()).unwrap();
     assert!(
-        bytes >= 1023 * 4 + 977 * 8 && bytes < 1023 * 4 + 977 * 8 + 64,
+        (1023 * 4 + 977 * 8..1023 * 4 + 977 * 8 + 64).contains(&bytes),
         "{bytes}"
     );
     let q = SignalStatsBlock::<CQ15, VecStorage>::storage_bytes(&cfg, rate()).unwrap();

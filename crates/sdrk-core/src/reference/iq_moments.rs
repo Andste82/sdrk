@@ -53,11 +53,20 @@ impl IqMoments<C32> for Reference {
             pw.add(k, pp, p.shift, p.scale);
             out.min_p = if pp < out.min_p { pp } else { out.min_p };
             out.max_p = if pp > out.max_p { pp } else { out.max_p };
-            let (a, b) = (s.re.abs(), s.im.abs());
-            out.max_abs = if a > out.max_abs { a } else { out.max_abs };
-            out.max_abs = if b > out.max_abs { b } else { out.max_abs };
-            out.clip += u32::from(a >= p.clip || b >= p.clip);
-            out.bad += u32::from(!(pp <= f32::MAX));
+            let (abs_re, abs_im) = (s.re.abs(), s.im.abs());
+            out.max_abs = if abs_re > out.max_abs {
+                abs_re
+            } else {
+                out.max_abs
+            };
+            out.max_abs = if abs_im > out.max_abs {
+                abs_im
+            } else {
+                out.max_abs
+            };
+            out.clip += u32::from(abs_re >= p.clip || abs_im >= p.clip);
+            // `pp` is NaN or at least 0: not finite is NaN or +inf, `!(pp <= f32::MAX)`.
+            out.bad += u32::from(!pp.is_finite());
         }
         let [si, sq, sii, sqq, siq] = acc.map(dot_complex_tree);
         let [d1, d2, d3, d4] = pw.sums();

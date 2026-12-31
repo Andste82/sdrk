@@ -84,6 +84,8 @@ mod scramble_family;
 mod snr_estimate_family;
 #[cfg(feature = "spectrum")]
 mod spectrum_family;
+#[cfg(feature = "stats")]
+mod stats_family;
 #[cfg(feature = "stereo")]
 mod stereo_family;
 #[cfg(feature = "stereo_tx")]
@@ -434,7 +436,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 360] = [
+pub const KERNELS: [&str; 364] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -802,6 +804,11 @@ pub const KERNELS: [&str; 360] = [
     // The blocks that measure spectrum frames.
     "noise_floor_block",
     "emission_detect_block",
+    // The signal statistics.
+    "iq_moments",
+    "iq_moments_cq15",
+    "iq_moments_scalar",
+    "iq_moments_cq15_scalar",
 ];
 
 /// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
@@ -816,7 +823,7 @@ pub fn families() -> String {
         return "all".to_string();
     }
     let families = built!(
-        "agc" "am" "biquad" "bit_scramble" "channelize" "coding" "convert" "costas" "dot" "equalize" "fft" "fir" "fm" "fused" "gauss_noise" "halfband" "ism" "math" "morse" "noise" "ofdm" "onepole" "proto" "psk" "qam" "rds" "rds_tx" "rotate" "scramble" "snr_estimate" "spectrum" "stereo" "stereo_tx" "symbol" "viterbi" "xcorr"
+        "agc" "am" "biquad" "bit_scramble" "channelize" "coding" "convert" "costas" "dot" "equalize" "fft" "fir" "fm" "fused" "gauss_noise" "halfband" "ism" "math" "morse" "noise" "ofdm" "onepole" "proto" "psk" "qam" "rds" "rds_tx" "rotate" "scramble" "snr_estimate" "spectrum" "stats" "stereo" "stereo_tx" "symbol" "viterbi" "xcorr"
     );
     let built: Vec<&str> = families.iter().filter(|f| f.1).map(|f| f.0).collect();
     built.join("+")
@@ -1004,6 +1011,14 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         "spectrum_smooth_block" => family!("spectrum", FrameBlockK::new(rng, FrameBlock::Smooth)),
         "noise_floor_block" => family!("spectrum", MeasureK::new(rng, MeasureBlock::Floor)),
         "emission_detect_block" => family!("spectrum", MeasureK::new(rng, MeasureBlock::Detect)),
+        "iq_moments" | "iq_moments_scalar" => family!(
+            "stats",
+            stats_family::IqMomentsK::<C32>::new(rng, layout, entry)
+        ),
+        "iq_moments_cq15" | "iq_moments_cq15_scalar" => family!(
+            "stats",
+            stats_family::IqMomentsK::<CQ15>::new(rng, layout, entry)
+        ),
         "halfband_decimate" | "halfband_decimate_scalar" => {
             family!("halfband", HalfbandK::<C32>::new(rng, layout, entry))
         }

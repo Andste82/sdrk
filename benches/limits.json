@@ -10941,5 +10941,133 @@
       "status": "info",
       "info_reason": "`emission_detect_block` is the block `emission_detect` with `fft_size` 1024 and its defaults, four frames of dB values (noise averaged over 64 windows, four tones and a QPSK) per run, per input bin: the floor of `noise_floor`, a level by selection, the detection and the figures in `f64` of five emissions with their JSON records, no kernel, so every level runs the same code. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
+  },
+  "iq_moments": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`iq_moments` is the kernel `iq_moments` of `C32`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped and bad samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`iq_moments` is the kernel `iq_moments` of `C32`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped and bad samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`iq_moments` is the kernel `iq_moments` of `C32`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped and bad samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `iq_moments` is the kernel `iq_moments` of `C32`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped and bad samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`iq_moments` is the kernel `iq_moments` of `C32`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped and bad samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`iq_moments` is the kernel `iq_moments` of `C32`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped and bad samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`iq_moments` is the kernel `iq_moments` of `C32`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped and bad samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles and instructions per input sample); the paths must not be slower than the scalar (R013)"
+    }
+  },
+  "iq_moments_cq15": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`iq_moments_cq15` is the kernel `iq_moments` of `CQ15`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`iq_moments_cq15` is the kernel `iq_moments` of `CQ15`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`iq_moments_cq15` is the kernel `iq_moments` of `CQ15`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `iq_moments_cq15` is the kernel `iq_moments` of `CQ15`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`iq_moments_cq15` is the kernel `iq_moments` of `CQ15`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`iq_moments_cq15` is the kernel `iq_moments` of `CQ15`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles per input sample); the paths must not be slower than the scalar (R013)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`iq_moments_cq15` is the kernel `iq_moments` of `CQ15`, 4096 samples per call: the sums of the components, their squares and their product, the four moments of the power about a shift, the extremes of the power and of the components and the counts of clipped samples, in one call, with a SIMD path per level, bit-exact with the scalar. No library forms these figures of a complex vector in one pass (VOLK, liquid-dsp, KFR and CMSIS-DSP have the power, the mean or the variance of a real vector one at a time), so the comparison is our own scalar, reported as information (cycles and instructions per input sample); the paths must not be slower than the scalar (R013)"
+    }
+  },
+  "iq_moments_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "The scalar of `iq_moments` of `C32`, measured against itself: no library forms these figures of a complex vector in one pass, so the comparison is the same scalar (ratio 1). Information, not a gap to close; the entry is the pair of `iq_moments` for the R013 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "iq_moments_cq15_scalar": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "info_reason": "The scalar of `iq_moments` of `CQ15`, measured against itself: no library forms these figures of a complex vector in one pass, so the comparison is the same scalar (ratio 1). Information, not a gap to close; the entry is the pair of `iq_moments_cq15` for the R013 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
   }
 }

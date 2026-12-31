@@ -189,6 +189,9 @@
 //! | `extremes_differential_detect` | full | about 7 KiB |
 //! | `differential_encode_c32` | quick | about 54 KiB |
 //! | `extremes_differential_encode` | full | about 8 KiB |
+//! | `iq_moments_c32` | quick | about 33 KiB |
+//! | `iq_moments_cq15` | quick | about 17 KiB |
+//! | `extremes_iq_moments` | full | about 49 KiB |
 //! | `moving_sum_f32` | quick | about 29 KiB |
 //! | `moving_sum_c32` | quick | about 57 KiB |
 //! | `extremes_moving_sum` | full | about 10 KiB |
@@ -252,6 +255,7 @@ mod fft;
 mod gauss_noise;
 mod halfband;
 mod halfband_backend;
+mod iq_moments;
 mod moving_sum;
 mod noise_reduction;
 mod preemph_limit;
@@ -274,7 +278,7 @@ pub use chain::{
     chain_fm_receiver_digest, digest_q15,
 };
 
-pub(crate) static CASES: [TestCase; 210] = [
+pub(crate) static CASES: [TestCase; 213] = [
     TestCase {
         name: "rng_known_answer",
         tier: Tier::Quick,
@@ -749,6 +753,21 @@ pub(crate) static CASES: [TestCase; 210] = [
         name: "backend_vs_scalar_differential_encode",
         tier: Tier::Quick,
         run: differential_encode::backend_vs_scalar_differential_encode,
+    },
+    TestCase {
+        name: "iq_moments_c32",
+        tier: Tier::Quick,
+        run: iq_moments::iq_moments_c32,
+    },
+    TestCase {
+        name: "iq_moments_cq15",
+        tier: Tier::Quick,
+        run: iq_moments::iq_moments_cq15,
+    },
+    TestCase {
+        name: "extremes_iq_moments",
+        tier: Tier::Full,
+        run: iq_moments::extremes_iq_moments,
     },
     TestCase {
         name: "moving_sum_f32",

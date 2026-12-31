@@ -88,6 +88,7 @@ all = [
     "scramble",
     "snr_estimate",
     "spectrum",
+    "stats",
     "stereo",
     "stereo_tx",
     "symbol",
@@ -126,6 +127,7 @@ rotate = []
 scramble = []
 snr_estimate = []
 spectrum = []
+stats = []
 stereo = []
 stereo_tx = []
 symbol = []

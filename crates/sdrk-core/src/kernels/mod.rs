@@ -20,6 +20,7 @@ pub mod filter;
 pub mod fused;
 pub mod halfband;
 pub mod interp;
+pub mod iq_moments;
 pub mod math;
 pub mod mix;
 pub mod modulate;

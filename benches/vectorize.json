@@ -289,6 +289,20 @@
   "interleave CQ15": {
     "expect": "vectorise"
   },
+  "iq_moments C32": {
+    "expect": "vectorise",
+    "open": {
+      "neon": "#482 (SLP trees only, the gain of the vectorisation of `iq_moments_scalar` below 1.05 (0.92, CI run 52909950025): the components of interleaved samples split into eight lanes)",
+      "simd128": "#482 (SLP trees only, the gain of the vectorisation of `iq_moments_scalar` below 1.05 (0.92 at `neon`, the smaller of `avx2` and `neon`, CI run 52909950025))"
+    }
+  },
+  "iq_moments CQ15": {
+    "expect": "vectorise",
+    "slp": {
+      "neon": "SLP trees carry the work: gain of `iq_moments_cq15_scalar` 1.30 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `iq_moments_cq15_scalar` 1.30 (`avx2` and `neon`, the smaller)"
+    }
+  },
   "mag C32": {
     "expect": "vectorise"
   },

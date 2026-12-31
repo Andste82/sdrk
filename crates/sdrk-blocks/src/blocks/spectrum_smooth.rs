@@ -5,7 +5,7 @@ use sdrk_kernels::{Progress, Rate};
 
 use super::{
     FRAME_FFT_SIZE, FrameCall, MAX_FRAME_LEN, check_count, frame_call, frame_progress,
-    frame_timing, unknown,
+    frame_timing, step_bins, unknown,
 };
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
 use crate::describe::{
@@ -246,14 +246,7 @@ impl<S: Storage> Block for SpectrumSmoothBlock<S> {
             return Ok(frame_progress(false));
         };
         let alpha = self.alpha;
-        // Into the output, copied back into the state: a select into the state alone became a
-        // masked store, and a store into the state in the same loop a chain through its
-        // address at `neon`.
-        let state = self.state.as_mut();
-        for ((&s, &v), out) in state.iter().zip(x).zip(y.iter_mut()) {
-            *out = smooth_step(s, v, alpha);
-        }
-        state.copy_from_slice(y);
+        step_bins(self.state.as_mut(), x, y, |s, v| smooth_step(s, v, alpha));
         *meta = Some(input.meta);
         Ok(frame_progress(true))
     }

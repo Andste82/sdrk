@@ -275,6 +275,39 @@ pub(crate) fn frame_call<'a, 'b>(
     }))
 }
 
+/// One step per bin of a block with a state per bin: `out[k] = step(state[k], x[k])`, and the
+/// state becomes the output. Both stores are unconditional, so a `step` that is a select
+/// leaves no masked store and no branch per lane. On AArch64 the loop writes the output only
+/// and the state is copied from it: a store into the state in the loop that loads it took the
+/// address register of both with a post-increment, a chain from iteration to iteration in the
+/// simulation. Elsewhere one loop stores both, which saves the second pass. The same values
+/// either way.
+#[allow(
+    clippy::inline_always,
+    reason = "the loop is the whole call; `step` has to be inlined into it to vectorise"
+)]
+#[inline(always)]
+pub(crate) fn step_bins(
+    state: &mut [f32],
+    x: &[f32],
+    out: &mut [f32],
+    step: impl Fn(f32, f32) -> f32,
+) {
+    if cfg!(target_arch = "aarch64") {
+        for ((&s, &v), o) in state.iter().zip(x).zip(out.iter_mut()) {
+            *o = step(s, v);
+        }
+        if let Some(head) = out.get(..state.len()) {
+            state.copy_from_slice(head);
+        }
+    } else {
+        for ((s, &v), o) in state.iter_mut().zip(x).zip(out.iter_mut()) {
+            *o = step(*s, v);
+            *s = *o;
+        }
+    }
+}
+
 /// The progress of a call of a block with a frame input and a frame output: one frame in and
 /// one out, or nothing.
 pub(crate) fn frame_progress(done: bool) -> sdrk_kernels::Progress {

@@ -318,6 +318,13 @@ fn the_records_do_not_depend_on_the_cut() {
         b.reset();
         let (again, _) = run(&mut b, &x, &mut chunks.sizes(), &mut room.sizes());
         assert_eq!(again.len(), want.len());
+        for (g, w) in again.iter().zip(&want) {
+            assert_eq!(
+                (g.index, g.data()),
+                (w.index, w.data()),
+                "plan {seed} after reset"
+            );
+        }
     }
 }
 
@@ -499,4 +506,81 @@ impl SetClone for HistogramConfig {
         }
         c
     }
+}
+
+#[test]
+fn the_default_window_finds_the_gaussian_mode_and_its_centre() {
+    // At the default window of 65 536 samples the centre holds within w; the width scatters
+    // by about a bin (see the test of 2^20 samples).
+    let cfg = HistogramConfig::default();
+    let w = 2.0 / 256.0;
+    for seed in 4696..4706 {
+        let x = gauss(&mut Pcg32::new(seed, 0), 65_536, 0.1, 0.2);
+        let (_, figs) = run_all(&cfg, &x);
+        let (f, m) = &figs[0];
+        assert_eq!(f.modes, 1, "seed {seed}");
+        assert!(
+            (m[0].center.unwrap() - 0.1).abs() <= w,
+            "seed {seed}: {m:?}"
+        );
+        assert!(m[0].width.is_some());
+    }
+}
+
+#[test]
+fn silence_an_empty_capture_and_a_valid_window_after_a_bad_one() {
+    let cfg = HistogramConfig {
+        window: 256,
+        ..HistogramConfig::default()
+    };
+    let mut b = block::<f32>(&cfg);
+    let mut out = vec![Packet::default(); 17];
+    // An empty capture: no record.
+    let p = b.process(&[], &mut out).unwrap();
+    assert_eq!((p.consumed, p.produced), (0, 0));
+    assert!(b.last_window().is_none());
+    // Silence: one mode at the bin of 0, its centre the centre of that bin.
+    let p = b.process(&[0.0f32; 256], &mut out).unwrap();
+    assert_eq!(p.produced, 2);
+    let (f, m) = b.last_window().unwrap();
+    assert_eq!((f.n, f.modes), (256, 1));
+    assert!((m[0].center.unwrap() - 1.0 / 256.0).abs() < 1e-12, "{m:?}");
+    assert_eq!(m[0].weight, Some(1.0));
+    // A window of NaN: no figure; the next one valid again.
+    let p = b.process(&[f32::NAN; 256], &mut out).unwrap();
+    assert_eq!(p.produced, 1);
+    let (f, _) = b.last_window().unwrap();
+    assert_eq!((f.bad, f.mean, f.modes), (256, None, 0));
+    let x: Vec<f32> = (0..256)
+        .map(|i| if i % 2 == 0 { -0.5 } else { 0.5 })
+        .collect();
+    let p = b.process(&x, &mut out).unwrap();
+    assert_eq!(p.produced, 3);
+    let (f, _) = b.last_window().unwrap();
+    assert_eq!((f.bad, f.modes), (0, 2));
+    // The bin centres of -0.5 and 0.5: their mean is half a bin above 0.
+    assert!((f.mean.unwrap() - 1.0 / 256.0).abs() < 1e-12);
+}
+
+#[test]
+fn a_runtime_parameter_applies_from_the_next_window() {
+    let cfg = HistogramConfig {
+        window: 1024,
+        ..HistogramConfig::default()
+    };
+    // Two levels, one of a tenth of the other.
+    let x: Vec<f32> = (0..1024)
+        .map(|i| if i % 11 == 0 { 0.5 } else { -0.5 })
+        .collect();
+    let mut b = block::<f32>(&cfg);
+    let mut out = vec![Packet::default(); 17];
+    b.process(&x, &mut out).unwrap();
+    assert_eq!(b.last_window().unwrap().0.modes, 2);
+    b.set_param("min_height", ParamValue::F64(0.2)).unwrap();
+    b.process(&x, &mut out).unwrap();
+    assert_eq!(b.last_window().unwrap().0.modes, 1);
+    b.set_param("max_modes", ParamValue::I64(1)).unwrap();
+    b.set_param("min_height", ParamValue::F64(0.0)).unwrap();
+    b.process(&x, &mut out).unwrap();
+    assert_eq!(b.last_window().unwrap().0.modes, 1);
 }

@@ -846,18 +846,13 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
         let (c0, rest) = counts.split_at_mut(stride.min(counts.len()));
         let (c1, rest) = rest.split_at_mut(stride.min(rest.len()));
         let (c2, c3) = rest.split_at_mut(stride.min(rest.len()));
-        let sum = |i: usize| {
-            [&*c0, &*c1, &*c2, &*c3]
-                .iter()
-                .map(|c| u64::from(c.get(i).copied().unwrap_or(0)))
-                .sum::<u64>()
-        };
         // `s` holds the counts of the earlier folds of this window only after a fold; before
-        // it, the smoothed histogram of the last window.
+        // it, the smoothed histogram of the last window. A sum of the four is at most 2^31.
         let folded = self.folded;
         let (h, s) = (self.h.as_mut(), self.s.as_mut());
-        for (i, (hv, sv)) in h.iter_mut().zip(s.iter_mut()).enumerate() {
-            let c = sum(i) as f32;
+        let lanes = c0.iter().zip(c1.iter()).zip(c2.iter()).zip(c3.iter());
+        for ((hv, sv), (((a, b1), c), d)) in h.iter_mut().zip(s.iter_mut()).zip(lanes) {
+            let c = (a.wrapping_add(*b1).wrapping_add(*c).wrapping_add(*d)) as f32;
             let before = if folded { *sv } else { 0.0 };
             if end {
                 // h = decay h + counts; with folds before, the counts are their sum and these.
@@ -866,6 +861,12 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
                 *sv = before + c;
             }
         }
+        let sum = |i: usize| {
+            [&*c0, &*c1, &*c2, &*c3]
+                .iter()
+                .map(|c| u64::from(c.get(i).copied().unwrap_or(0)))
+                .sum::<u64>()
+        };
         self.below += sum(b + 1);
         self.above += sum(b);
         self.bad += sum(b + 2);
@@ -970,7 +971,7 @@ fn smooth(h: &[f32], s: &mut [f32], passes: usize) {
 }
 
 /// The in-range sum of `h` and its mean and standard deviation at the bin centres `x`.
-fn moments(h: &[f32], x: &dyn Fn(usize) -> f64) -> (f64, Option<f64>, Option<f64>) {
+fn moments(h: &[f32], x: impl Fn(usize) -> f64) -> (f64, Option<f64>, Option<f64>) {
     let total: f64 = h.iter().map(|&v| f64::from(v)).sum();
     if total < 1.0 {
         return (total, None, None);
@@ -1025,7 +1026,7 @@ fn mode_figures(
     pk: &Peak,
     total: f64,
     w: f64,
-    x: &dyn Fn(usize) -> f64,
+    x: impl Fn(usize) -> f64,
 ) -> HistogramModeFigures {
     let top = at(s, pk.bin);
     let half = top * 0.5;

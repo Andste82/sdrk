@@ -127,6 +127,10 @@ impl SpectrumReduceConfig {
 /// One value into the running maximum: a value that is not finite becomes -inf, which no
 /// finite value loses to; `v > acc`, so of equal values the first stays (`0.0` after `-0.0`
 /// keeps `-0.0`). Branch-free.
+#[allow(
+    clippy::inline_always,
+    reason = "one select per value of the inner loops"
+)]
 #[inline(always)]
 fn take(acc: f32, v: f32) -> f32 {
     let v = if v.abs() < f32::INFINITY {
@@ -137,31 +141,36 @@ fn take(acc: f32, v: f32) -> f32 {
     if v > acc { v } else { acc }
 }
 
-/// The reduction of the frame `x` into `y`, `n = q m + r`. An output bin covers `q`, `q + 1`
-/// or `q + 2` input bins (the floors of its bounds differ by `q` or `q + 1`, and the upper
-/// bound is one more where the division leaves a rest): the first `q` in a loop, `W` long when
-/// `W` is not 0 (the loop then fully unrolled), the two after them each only where it lies
-/// below the upper bound. The bounds by steps, without a division per bin: before bin i,
-/// `from` is floor(i n / m) and `rem` is i n mod m; one bin further, i n grows by `n`.
+/// The reduction of the frame `input` into `output`, `n = step m + rest` with `m` the length
+/// of `output`. An output bin covers `step`, `step + 1` or `step + 2` input bins (the floors
+/// of its bounds differ by `step` or `step + 1`, and the upper bound is one more where the
+/// division leaves a rest): the first `step` in a loop, `W` long when `W` is not 0 (the loop
+/// then fully unrolled), the two after them each only where it lies below the upper bound.
+/// The bounds by steps, without a division per bin: before bin i, `from` is floor(i n / m)
+/// and `rem` is i n mod m; one bin further, i n grows by `n`.
+#[allow(
+    clippy::inline_always,
+    reason = "one copy per fixed loop length, inlined into its arm of the match"
+)]
 #[inline(always)]
-fn reduce<const W: usize>(x: &[f32], y: &mut [f32], q: usize, r: usize) {
-    let (m, last) = (y.len(), x.len().saturating_sub(1));
-    let q = if W == 0 { q } else { W };
+fn reduce<const W: usize>(input: &[f32], output: &mut [f32], step: usize, rest: usize) {
+    let (bins, last) = (output.len(), input.len().saturating_sub(1));
+    let step = if W == 0 { step } else { W };
     let (mut from, mut rem) = (0usize, 0usize);
-    for out in y.iter_mut() {
-        let (mut next, mut next_rem) = (from + q, rem + r);
-        if next_rem >= m {
-            next_rem -= m;
+    for out in output.iter_mut() {
+        let (mut next, mut next_rem) = (from + step, rem + rest);
+        if next_rem >= bins {
+            next_rem -= bins;
             next += 1;
         }
         // ceil((i + 1) n / m): the floor, one more where the division leaves a rest.
         let to = next + usize::from(next_rem != 0);
         let mut acc = f32::NEG_INFINITY;
-        for &v in x.get(from..from + q).unwrap_or_default() {
+        for &v in input.get(from..from + step).unwrap_or_default() {
             acc = take(acc, v);
         }
-        for k in [from + q, from + q + 1] {
-            let v = x.get(k.min(last)).copied().unwrap_or(f32::NEG_INFINITY);
+        for k in [from + step, from + step + 1] {
+            let v = input.get(k.min(last)).copied().unwrap_or(f32::NEG_INFINITY);
             acc = take(acc, if k < to { v } else { f32::NEG_INFINITY });
         }
         // -inf: no finite value in the range.

@@ -219,7 +219,12 @@ fn edge_frame(rng: &mut Pcg32, n: usize) -> Vec<f32> {
 fn the_reduction_is_bit_exact_to_the_bounds_by_division_on_random_sizes() {
     let mut rng = Pcg32::new(4645, 1);
     let mut sizes: Vec<(usize, usize)> = SIZES.to_vec();
-    sizes.extend([(65_536, 1), (65_536, 65_535), (65_536, 1000), (65_535, 4096)]);
+    sizes.extend([
+        (65_536, 1),
+        (65_536, 65_535),
+        (65_536, 1000),
+        (65_535, 4096),
+    ]);
     for _ in 0..60 {
         let n = 1 + (rng.next_u32() as usize) % 65_536;
         let m = 1 + (rng.next_u32() as usize) % n;
@@ -357,7 +362,11 @@ fn smooth_contract(y: &mut [f32], x: &[f32], a: f32) {
 fn smooth_edge_frame(rng: &mut Pcg32, n: usize) -> Vec<f32> {
     (0..n)
         .map(|_| {
-            let sign = if rng.next_u32() % 2 == 0 { 1.0 } else { -1.0 };
+            let sign = if rng.next_u32().is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
             match rng.next_u32() % 12 {
                 0 => f32::NAN,
                 1 => f32::INFINITY,
@@ -402,7 +411,11 @@ fn the_smoothing_is_bit_exact_to_its_f32_contract() {
             }
             smooth_contract(&mut model, &x, a);
             let (y, _) = call(&mut block, &x, META);
-            assert_eq!(bits(&y), bits(&model), "fft_size {n}, alpha {alpha}, frame {k}");
+            assert_eq!(
+                bits(&y),
+                bits(&model),
+                "fft_size {n}, alpha {alpha}, frame {k}"
+            );
             // A frame from a reset after every 20: the state starts again from "no value".
             if k % 20 == 19 {
                 block.reset();

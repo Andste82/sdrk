@@ -373,6 +373,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "espiq"
+version = "0.1.0"
+source = "git+https://github.com/Andste82/espiq?rev=ed82eb92802570416308a3da6392b727a4fe3f73#ed82eb92802570416308a3da6392b727a4fe3f73"
+dependencies = [
+ "nusb",
+]
+
+[[package]]
 name = "fancy-regex"
 version = "0.19.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1426,6 +1434,7 @@ version = "0.2.0"
 name = "sdrk-io-espiq"
 version = "0.2.0"
 dependencies = [
+ "espiq",
  "sdrk-io",
  "sdrk-testkit",
 ]

@@ -8,6 +8,7 @@
 use sdrk_io::{Direction, RxStream, Tuner};
 use sdrk_io_hackrf::{Driver, HackRf, StreamOptions, UsbDriver};
 use sdrk_testkit::conformance;
+use std::time::{Duration, Instant};
 
 #[test]
 #[ignore = "needs a HackRF One on the USB bus"]
@@ -18,7 +19,12 @@ fn the_stream_starts_again_after_many_restarts() {
     let mut buf = vec![0u8; 262_144];
     for _ in 0..60 {
         let mut rx = sdr.start_rx().unwrap();
-        for _ in 0..4 {
+        // The samples come at once, not only after the driver has noticed that
+        // the board is silent (about 500 ms) and started the transfers again.
+        let started = Instant::now();
+        assert!(rx.read(&mut buf).unwrap().0 > 0);
+        assert!(started.elapsed() < Duration::from_millis(400));
+        for _ in 0..3 {
             assert!(rx.read(&mut buf).unwrap().0 > 0);
         }
         sdr.stop().unwrap();

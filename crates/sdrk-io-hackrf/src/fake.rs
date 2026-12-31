@@ -484,7 +484,7 @@ impl Radio for FakeRadio {
                 d.rx_faults -= 1;
                 let samples = (buffer_bytes / 2) as u64;
                 d.produced += samples;
-                sink(RxData::Lost(buffer_bytes));
+                sink(RxData::Interrupted);
                 continue;
             }
             if d.fed == 0 {

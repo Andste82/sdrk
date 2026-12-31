@@ -1266,11 +1266,12 @@ impl Engine {
         }
     }
 
-    /// Resets the state of one node (`spectrum_hold` or `spectrum_smooth` after a retune, for
-    /// example); the other nodes, the queued data and the events are kept.
+    /// Resets the state of one node that reads frames (`spectrum_hold` or `spectrum_smooth`
+    /// after a retune, for example); the other nodes, the queued data and the events are kept.
     ///
     /// # Errors
-    /// `InvalidArgument` for an unknown node.
+    /// `InvalidArgument` for an unknown node, `InvalidState` for a node that does not read
+    /// frames.
     pub fn reset_node(&mut self, node: &str) -> Result<()> {
         Ok(self.pipeline.reset_node(node)?)
     }

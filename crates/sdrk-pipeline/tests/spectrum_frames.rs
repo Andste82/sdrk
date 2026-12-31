@@ -598,6 +598,47 @@ fn reset_node_clears_one_node_and_keeps_the_others_and_the_indices() {
         p.reset_node("nope"),
         Err(sdrk_pipeline::Error::UnknownNode(n)) if n == "nope"
     ));
+    // A node that reads samples counts its indices from its reset: not reset alone.
+    assert!(matches!(
+        p.reset_node("fft"),
+        Err(sdrk_pipeline::Error::InvalidState(_))
+    ));
+}
+
+#[test]
+fn after_a_gap_a_frame_reader_is_at_the_first_sample_after_it() {
+    use sdrk_io::{BlockMeta, SampleIndex};
+    use sdrk_pipeline::{EventKind, ParamTime};
+    let mut p = build(&hold_and_smooth_flow());
+    let at = |i: u64| BlockMeta {
+        start: SampleIndex(i),
+        ..BlockMeta::default()
+    };
+    let tone: Vec<C32> = noise_and_tone(256, 4656);
+    p.push_with_meta("iq", InputData::C32(&tone), &at(0))
+        .unwrap();
+    // A gap to 10 000, and too few samples after it for a frame.
+    p.push_with_meta("iq", InputData::C32(&tone[..100]), &at(10_000))
+        .unwrap();
+    while p.poll_event().is_some() {}
+    // A change at a sample before the end of the gap has passed: it applies at once, late,
+    // at the first sample after the gap, not at the start of the stream.
+    let time = ParamTime::InputIndex {
+        input: "iq".into(),
+        index: 5_000,
+    };
+    p.set_param_at("smooth", "alpha", json!(0.5), time).unwrap();
+    let mut applied = Vec::new();
+    while let Some(e) = p.poll_event() {
+        if let EventKind::ParamApplied { late, .. } = e.kind {
+            applied.push((e.index, late));
+        }
+    }
+    assert_ne!(applied.len(), 0);
+    assert!(
+        applied.iter().all(|&(i, late)| i == 10_000 && late),
+        "{applied:?}"
+    );
 }
 
 #[test]

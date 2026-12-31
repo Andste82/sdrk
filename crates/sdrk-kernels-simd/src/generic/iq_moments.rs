@@ -113,21 +113,30 @@ impl Cq15Part {
     };
 }
 
-#[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 /// The lane sums of `v` as `i64` (an integer sum in any order).
 #[inline(always)]
 pub(crate) fn lane_sum(v: &[i32]) -> i64 {
     v.iter().map(|&a| i64::from(a)).sum()
 }
 
-#[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 /// The `i64` value of lanes that hold `hi * 2^16 + lo` as the sums `hi` and `lo`.
 #[inline(always)]
 pub(crate) fn split_sum(hi: &[i32], lo: &[i32]) -> i64 {
     65_536 * lane_sum(hi) + lane_sum(lo)
 }
 
-#[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 /// The first `N` values of `v`.
 #[inline(always)]
 pub(crate) fn first<T: Copy + Default, const N: usize>(v: &[T]) -> [T; N] {
@@ -138,7 +147,10 @@ pub(crate) fn first<T: Copy + Default, const N: usize>(v: &[T]) -> [T; N] {
     a
 }
 
-#[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 /// Partial sums 0 to 3 and 4 to 7 as the eight lanes of a sum.
 #[inline(always)]
 pub(crate) fn join(lo: [f32; 4], hi: [f32; 4]) -> Lanes {
@@ -147,7 +159,10 @@ pub(crate) fn join(lo: [f32; 4], hi: [f32; 4]) -> Lanes {
     [a0, a1, a2, a3, a4, a5, a6, a7]
 }
 
-#[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 /// The clipping thresholds of `CQ15` (the module documentation): above `hi` or below `lo`.
 #[inline(always)]
 pub(crate) fn thresholds(clip: u16) -> (i16, i16) {
@@ -158,14 +173,20 @@ pub(crate) fn thresholds(clip: u16) -> (i16, i16) {
     )
 }
 
-#[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 /// The power of `p - (p >> 31)` (the module documentation) back as a `u32`.
 #[inline(always)]
 pub(crate) fn power(q: i32) -> u32 {
     if q == i32::MAX { 1 << 31 } else { q as u32 }
 }
 
-#[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 /// The integer figures of a `CQ15` path: the lanes of the sums (`hi`/`lo` halves), the
 /// smallest and the largest component and power, and the samples that were not clipped.
 #[inline(always)]

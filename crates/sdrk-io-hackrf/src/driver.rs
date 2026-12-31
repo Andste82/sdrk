@@ -196,9 +196,9 @@ pub trait Driver: Send + Sync {
 pub enum RxData<'a> {
     /// The samples of a transfer.
     Samples(&'a [u8]),
-    /// Transfers failed and were started again; about this many bytes are
-    /// missing before the next samples.
-    Lost(usize),
+    /// Transfers failed and were started again; samples are missing before
+    /// the next ones.
+    Interrupted,
 }
 
 /// Where the samples of a transmission come from (see [`Radio::tx_stream`]).
@@ -287,7 +287,7 @@ pub trait Radio: Send + Sync {
     /// Receives with `buffers` bulk transfers of `buffer_bytes` each in
     /// flight and calls `sink` with every completed transfer, on the calling
     /// thread, until `cancel` is set (`Ok`) or transfers fail again and again
-    /// (`Err`). After a single failure it goes on and reports the loss. The
+    /// (`Err`). After a single failure it goes on and reports the interruption. The
     /// transceiver must be in [`TransceiverMode::Receive`].
     ///
     /// # Errors

@@ -42,7 +42,7 @@ pub const FAMILIES: [(&str, &[&str]); 37] = [
         "halfband",
         &["halfband_decimate", "halfband_ref", "real_to_complex"],
     ),
-    ("ism", &["band_pulse_detect"]),
+    ("ism", &["band_pulse_detect", "burst_detect"]),
     (
         "math",
         &["add", "mul", "oscillate", "interleave", "deinterleave"],

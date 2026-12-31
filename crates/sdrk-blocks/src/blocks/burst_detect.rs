@@ -11,11 +11,11 @@
 
 use core::fmt::Write as _;
 
+use sdrk_core::C32;
 use sdrk_core::kernels::differential::{DifferentialDetect, DifferentialState};
 use sdrk_core::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
 use sdrk_core::kernels::spectrum::MagSq;
 use sdrk_core::num::dot_complex_tree;
-use sdrk_core::C32;
 use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_proto::pulses::{self, Header, MAX_PAIRS, Modulation, Pair};
 use sdrk_proto::sensors::JsonBuf;
@@ -66,7 +66,7 @@ const OUTPUTS: &[&str] = &["records", "pulses"];
 /// Description of the `burst_detect` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "burst_detect",
-    summary: "Detects bursts in a c32 stream by their energy against a noise estimate (CFAR with hysteresis) and reports start, length, level, SNR and frequency of each.",
+    summary: "Detects bursts in a c32 stream by energy over a noise estimate (CFAR) with start, length, level, SNR and frequency.",
     details: "Per sample the energy e is the mean power of the last window samples (mag_sq and \
         moving_sum). The noise Nz is the smallest of the means of the last 16 segments of \
         S = window max(1, round(noise_window_s fs / (16 window))) samples, times \
@@ -76,8 +76,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         10^(threshold_db / 10) and ends at the first sample below Nz 10^((threshold_db - \
         hysteresis_db) / 10), unless e reaches the start level again within max(min_gap, \
         window) samples (the gap then belongs to the burst). Start and length come from the \
-        crossings of the middle between the noise and the largest energy on the rise and the \
-        fall of the moving mean; a burst shorter than window shows the length window. A burst \
+        crossings on the rise and the fall of the moving mean of the middle between the noise \
+        and the largest energy, and then of the middle between the noise and the mean energy \
+        over that length; a burst shorter than window shows the length window. A burst \
         of max_duration_s is cut (truncated true) and a new one starts at the next sample \
         while the energy stays above the end level. output records: one JSON record per burst \
         at its end {type burst, len, dur_s, level_dbfs (the mean energy over the burst), \
@@ -89,8 +90,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         mean frequency of the bursts, the level and noise of the strongest, rate round(fs)), \
         split into CONTINUED fragments, TRUNCATED after max_pulses pairs or a cut burst. Bursts \
         shorter than min_duration_s are dropped. The rate is 1 Hz to 2^32 - 1 Hz. Storage: \
-        16 KiB for the chunk buffers, 4 (5 window + 3) bytes for the history and the edges, \
-        8 max_pulses bytes for a train.",
+        16 KiB for the chunk buffers, 4 (8 window + 3) + 8 bytes for the state, the history \
+        and the edges, 8 max_pulses bytes for a train.",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32],
@@ -310,7 +311,11 @@ impl Default for BurstDetectConfig {
 /// `round(seconds fs)` in samples, saturating.
 fn samples(seconds: f64, fs: f64) -> u64 {
     let v = libm::round(seconds * fs);
-    if v >= 1.8e19 { u64::MAX } else { v.max(0.0) as u64 }
+    if v >= 1.8e19 {
+        u64::MAX
+    } else {
+        v.max(0.0) as u64
+    }
 }
 
 impl BurstDetectConfig {
@@ -996,10 +1001,10 @@ impl<S: Storage> BurstDetectBlock<S> {
         // The edges at the middle between the noise and the largest energy, then once more at
         // the middle between the noise and the mean energy over that length
         // (B-burst_detect-4).
-        let first = self.edges(n, cut, (r.nz + max_e) / 2.0);
+        let first = self.edges(n, cut, f64::midpoint(r.nz, max_e));
         let top = sum_e / first.1.max(1) as f64;
         let (start, len) = if top.is_finite() {
-            self.edges(n, cut, (r.nz + top) / 2.0)
+            self.edges(n, cut, f64::midpoint(r.nz, top))
         } else {
             first
         };
@@ -1049,6 +1054,11 @@ impl<S: Storage> BurstDetectBlock<S> {
     }
 
     /// The detector at sample `n` with energy `e` and lag product `y` (zero while idle).
+    #[allow(
+        clippy::many_single_char_names,
+        clippy::too_many_lines,
+        reason = "the names of the specification; the state machine of one sample"
+    )]
     fn step(&mut self, n: u64, e: f32, y: C32) {
         let d = self.d;
         let l = d.l as u64;
@@ -1133,7 +1143,7 @@ impl<S: Storage> BurstDetectBlock<S> {
         if n % l == l - 1 {
             self.seg_sum += ev;
         }
-        if (n + 1) % d.seg == 0 {
+        if (n + 1).is_multiple_of(d.seg) {
             let mean = self.seg_sum / (d.seg / l) as f64;
             self.seg_sum = 0.0;
             let at = (n / d.seg) as usize % BURST_DETECT_SEGMENTS;
@@ -1156,7 +1166,7 @@ impl<S: Storage> BurstDetectBlock<S> {
                 f64::NAN
             };
             let span = BURST_DETECT_SEGMENTS as u64 * d.seg;
-            if self.config.output == BurstDetectOutput::Records && (n + 1) % span == 0 {
+            if self.config.output == BurstDetectOutput::Records && (n + 1).is_multiple_of(span) {
                 let fig = NoiseFigures {
                     index: n + 1 - span,
                     n: span,
@@ -1201,6 +1211,73 @@ fn fall_crossing(f: &[f32], mid: f64) -> Option<f64> {
     })
 }
 
+impl<S: Storage> BurstDetectBlock<S>
+where
+    Sdrk: MagSq<C32> + MovingSum<f32> + DifferentialDetect<C32>,
+{
+    /// The detector over the piece `x` whose kernels have run (`p` and `e` hold its values),
+    /// from input position `consumed`: `Some` progress when it stopped for the output room.
+    #[allow(
+        clippy::many_single_char_names,
+        reason = "the names of the specification"
+    )]
+    fn scan(
+        &mut self,
+        x: &[C32],
+        consumed: usize,
+        output: &mut [Packet],
+        produced: &mut usize,
+    ) -> Result<Option<Progress>> {
+        let m = x.len();
+        let mut have_y = false;
+        for i in 0..m {
+            let ev = self.e.as_ref().get(i).copied().ok_or_else(internal)?;
+            let busy =
+                self.run.active || (self.segs_n > 0 && f64::from(ev) >= self.nz * self.d.t_on);
+            if busy && !have_y {
+                let y = self.y.as_mut().get_mut(..m).ok_or_else(internal)?;
+                Sdrk.differential_detect(&mut self.diff, x, y)?;
+                have_y = true;
+            }
+            let y = if have_y {
+                self.y.as_ref().get(i).copied().unwrap_or_default()
+            } else {
+                C32::default()
+            };
+            self.step(self.pos, ev, y);
+            self.pos += 1;
+            if self.pending() {
+                *produced += self.flush(output.get_mut(*produced..).unwrap_or_default())?;
+                if self.pending() && i + 1 < m {
+                    // Stop after this sample: the kernel states go back to it.
+                    self.restore();
+                    let e = self.e.as_mut().get_mut(..=i).ok_or_else(internal)?;
+                    let p = self.p.as_ref().get(..=i).unwrap_or_default();
+                    Sdrk.moving_sum(&mut self.sum, p, e)?;
+                    self.diff.load(x.get(i..=i).ok_or_else(internal)?)?;
+                    return Ok(Some(Progress {
+                        consumed: consumed + i + 1,
+                        produced: *produced,
+                    }));
+                }
+                if self.pending() {
+                    if !have_y {
+                        self.diff.load(x.get(m - 1..m).ok_or_else(internal)?)?;
+                    }
+                    return Ok(Some(Progress {
+                        consumed: consumed + m,
+                        produced: *produced,
+                    }));
+                }
+            }
+        }
+        if !have_y {
+            self.diff.load(x.get(m - 1..m).ok_or_else(internal)?)?;
+        }
+        Ok(None)
+    }
+}
+
 impl<S: Storage> Block for BurstDetectBlock<S>
 where
     Sdrk: MagSq<C32> + MovingSum<f32> + DifferentialDetect<C32>,
@@ -1229,51 +1306,13 @@ where
             Sdrk.mag_sq(x, p)?;
             self.save();
             let e = self.e.as_mut().get_mut(..m).ok_or_else(internal)?;
-            Sdrk.moving_sum(&mut self.sum, self.p.as_ref().get(..m).unwrap_or_default(), e)?;
-            let mut have_y = false;
-            for i in 0..m {
-                let ev = self.e.as_ref().get(i).copied().ok_or_else(internal)?;
-                let busy =
-                    self.run.active || (self.segs_n > 0 && f64::from(ev) >= self.nz * self.d.t_on);
-                if busy && !have_y {
-                    let y = self.y.as_mut().get_mut(..m).ok_or_else(internal)?;
-                    Sdrk.differential_detect(&mut self.diff, x, y)?;
-                    have_y = true;
-                }
-                let y = if have_y {
-                    self.y.as_ref().get(i).copied().unwrap_or_default()
-                } else {
-                    C32::default()
-                };
-                self.step(self.pos, ev, y);
-                self.pos += 1;
-                if self.pending() {
-                    produced += self.flush(output.get_mut(produced..).unwrap_or_default())?;
-                    if self.pending() && i + 1 < m {
-                        // Stop after this sample: the kernel states go back to it.
-                        self.restore();
-                        let e = self.e.as_mut().get_mut(..=i).ok_or_else(internal)?;
-                        let p = self.p.as_ref().get(..=i).unwrap_or_default();
-                        Sdrk.moving_sum(&mut self.sum, p, e)?;
-                        self.diff.load(x.get(i..=i).ok_or_else(internal)?)?;
-                        return Ok(Progress {
-                            consumed: consumed + i + 1,
-                            produced,
-                        });
-                    }
-                    if self.pending() {
-                        if !have_y {
-                            self.diff.load(x.get(m - 1..m).ok_or_else(internal)?)?;
-                        }
-                        return Ok(Progress {
-                            consumed: consumed + m,
-                            produced,
-                        });
-                    }
-                }
-            }
-            if !have_y {
-                self.diff.load(x.get(m - 1..m).ok_or_else(internal)?)?;
+            Sdrk.moving_sum(
+                &mut self.sum,
+                self.p.as_ref().get(..m).unwrap_or_default(),
+                e,
+            )?;
+            if let Some(progress) = self.scan(x, consumed, output, &mut produced)? {
+                return Ok(progress);
             }
             consumed += m;
         }
@@ -1393,7 +1432,11 @@ mod tests {
         let mut j = JsonBuf::new();
         b.write(&mut j, 1).unwrap();
         assert!(j.as_bytes().windows(14).any(|w| w == b"\"freq_hz\":null"));
-        assert!(j.as_bytes().windows(17).any(|w| w == b"\"level_dbfs\":null"));
+        assert!(
+            j.as_bytes()
+                .windows(17)
+                .any(|w| w == b"\"level_dbfs\":null")
+        );
         let n = NoiseFigures {
             index: 0,
             n: 160_000,

@@ -494,7 +494,7 @@ const fn spec_own(name: &'static str, family: Family, own: &'static str) -> Kern
 /// and eight `channel_select` blocks, and `channel_bank_ddc`, eight `ddc` blocks for the same eight
 /// channels, one input sample each; the comparison is between the two banks) and the band pulse
 /// detector (`band_pulse_detect_block`, one lane value; no non-GPL library has it,
-/// B-band_pulse_detect-7). The QAM slicer (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`,
+/// B-band_pulse_detect-7) and the burst detector (`burst_detect_block`, one input sample). The QAM slicer (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`,
 /// and `symbol_demap_qam256_block`, one input symbol each) is the block around the kernel
 /// `qam_soft_bits`, whose soft bits no library computes the same way (K-qam_soft_bits-1):
 /// information too, as are the QAM blocks `qam_mod_block` and `qam_mod_qam256_block` (one output
@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 365] = [
+pub static KERNELS: [KernelSpec; 366] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1035,6 +1035,8 @@ pub static KERNELS: [KernelSpec; 365] = [
     spec("iq_moments_cq15_scalar", Family::ScalarOwn),
     // The block of the signal statistics (`info`), per input sample, which no library has.
     proto("signal_stats_block", Family::Own),
+    // The burst detector (`info`), per input sample, which no library has.
+    proto("burst_detect_block", Family::Own),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -4210,6 +4212,7 @@ mod tests {
             "noise_floor_block",
             "emission_detect_block",
             "signal_stats_block",
+            "burst_detect_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {

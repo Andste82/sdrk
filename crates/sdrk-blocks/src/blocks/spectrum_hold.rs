@@ -183,6 +183,10 @@ impl<S: Storage> Block for SpectrumHoldBlock<S> {
         // is taken became a masked store or a branch per lane, and a store into the state in
         // the same loop a chain through its address at `neon`.
         let hold = self.hold.as_mut();
+        #[allow(
+            clippy::needless_bitwise_bool,
+            reason = "both sides are compares; `&` and `|` keep the select free of branches"
+        )]
         for ((&o, &v), out) in hold.iter().zip(x).zip(y.iter_mut()) {
             let take = (v.abs() < f32::INFINITY) & (o.is_nan() | (v > o));
             *out = if take { v } else { o };

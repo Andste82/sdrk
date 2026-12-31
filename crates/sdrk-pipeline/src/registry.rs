@@ -12,7 +12,7 @@ use crate::error::{Error, Result};
 use crate::kinds::{
     AddKind, AdditiveDescrambleKind, AdditiveScrambleKind, AdsbDecodeKind, AdsbParseKind, AfcKind,
     AgcKind, AmDemodKind, AmModKind, AutoNotchKind, BandPulseDetectKind, BiquadKind,
-    BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, ChannelSelectKind,
+    BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, BurstDetectKind, ChannelSelectKind,
     ChannelizeKind, ConvertKind, ConvertOutKind, CorrelateKind, CostasKind, DcBlockKind, DdcKind,
     DecimateKind, DeemphasisKind, DelayKind, DepunctureKind, DifferentialDemodKind,
     DifferentialModKind, DucKind, EmissionDetectKind, EqualizeKind, Factory, FftKind, FirKind,
@@ -271,7 +271,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 108);
+/// assert_eq!(registry.descriptions().count(), 109);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -326,6 +326,7 @@ impl Registry {
         register::<SpectrumSmoothKind>(&mut factories);
         register::<NoiseFloorKind>(&mut factories);
         register::<EmissionDetectKind>(&mut factories);
+        register::<BurstDetectKind>(&mut factories);
         register::<SquelchKind>(&mut factories);
         register::<AgcKind>(&mut factories);
         register::<AmDemodKind>(&mut factories);

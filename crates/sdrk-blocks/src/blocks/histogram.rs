@@ -46,6 +46,8 @@ const FOLD: u64 = 1 << 31;
 const QUEUE: usize = 1 + HISTOGRAM_MAX_MODES;
 /// A mode is valid from this many counts of `h` in its region.
 const MODE_MIN_COUNTS: f64 = 100.0;
+/// `2^23`: an `f32` in `[0, 2^23)` plus it has its nearest integer in the low mantissa bits.
+const MAGIC: f32 = 8_388_608.0;
 /// No valley on a side of a peak (a peak at the edge of the range).
 const NONE: u32 = u32::MAX;
 /// The largest finite `f32`, the range of `min` and `max`.
@@ -626,7 +628,11 @@ fn bin_indices<T: HistogramSample>(x: &[T], lo: f32, k: f32, bins: u16, idx: &mu
         let t = (v.value() - lo) * k;
         let c = if t > 0.0 { t } else { 0.0 };
         let c = if c < top { c } else { top };
-        let i = c as u16;
+        // floor(c) for `c` in `[0, B]` without a float-to-integer conversion, which no level
+        // has in SIMD with the saturation of `as`: `c + 2^23` rounds `c` to an integer in
+        // its low mantissa bits, minus 1 where that rounded up (B-histogram-4).
+        let m = c + MAGIC;
+        let i = (m.to_bits() as u16).wrapping_sub(u16::from(m - MAGIC > c));
         let i = if t < 0.0 { bins + 1 } else { i };
         *o = if t.is_nan() { bins + 2 } else { i };
     }
@@ -635,24 +641,34 @@ fn bin_indices<T: HistogramSample>(x: &[T], lo: f32, k: f32, bins: u16, idx: &mu
 /// The increments of a chunk, four samples to the four count arrays in turn.
 #[inline]
 fn count(idx: &[u16], counts: &mut [u32], stride: usize) {
-    let (c0, rest) = counts.split_at_mut(stride.min(counts.len()));
-    let (c1, rest) = rest.split_at_mut(stride.min(rest.len()));
-    let (c2, c3) = rest.split_at_mut(stride.min(rest.len()));
+    // Every index is at most `B + 2 = stride - 1`; the clamp to it costs a conditional move
+    // and proves the bound, so the increments are stores without a branch.
+    let Some(last) = stride.checked_sub(1) else {
+        return;
+    };
+    let Some(counts) = counts.get_mut(..4 * stride) else {
+        return;
+    };
+    let (c0, rest) = counts.split_at_mut(stride);
+    let (c1, rest) = rest.split_at_mut(stride);
+    let (c2, c3) = rest.split_at_mut(stride);
+    let bump = |arr: &mut [u32], i: u16| {
+        // At most 2^31 increments between two folds (B-histogram-2).
+        if let Some(v) = arr.get_mut(usize::from(i).min(last)) {
+            *v = v.wrapping_add(1);
+        }
+    };
     let mut quads = idx.chunks_exact(4);
     for q in &mut quads {
         if let [a, b, c, d] = *q {
-            for (arr, i) in [(&mut *c0, a), (&mut *c1, b), (&mut *c2, c), (&mut *c3, d)] {
-                // At most 2^31 increments between two folds (B-histogram-2).
-                if let Some(v) = arr.get_mut(usize::from(i)) {
-                    *v = v.wrapping_add(1);
-                }
-            }
+            bump(c0, a);
+            bump(c1, b);
+            bump(c2, c);
+            bump(c3, d);
         }
     }
     for &i in quads.remainder() {
-        if let Some(v) = c0.get_mut(usize::from(i)) {
-            *v = v.wrapping_add(1);
-        }
+        bump(c0, i);
     }
 }
 
@@ -890,11 +906,24 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
             m.index = self.start;
         }
         let modes_found = modes.get_mut(..found).unwrap_or_default();
-        modes_found.sort_unstable_by(|a, b| {
-            nan(a.center)
-                .total_cmp(&nan(b.center))
-                .then(a.peak.cmp(&b.peak))
-        });
+        // By centre: an insertion sort of at most 16, without the scratch of the library sort.
+        for i in 1..modes_found.len() {
+            let mut j = i;
+            while j > 0 {
+                let (Some(a), Some(b)) = (modes_found.get(j - 1), modes_found.get(j)) else {
+                    break;
+                };
+                let after = nan(a.center)
+                    .total_cmp(&nan(b.center))
+                    .then(a.peak.cmp(&b.peak))
+                    .is_gt();
+                if !after {
+                    break;
+                }
+                modes_found.swap(j - 1, j);
+                j -= 1;
+            }
+        }
         for (k, m) in modes_found.iter_mut().enumerate() {
             m.k = k;
         }

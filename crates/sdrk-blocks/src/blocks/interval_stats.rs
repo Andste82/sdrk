@@ -374,25 +374,47 @@ impl IntervalClassFigures {
     }
 }
 
-/// A class while the scan builds it: the count, the mean and the sum of the squared
-/// deviations (Welford).
+/// A class: its count, mean and population standard deviation in µs.
 #[derive(Debug, Clone, Copy, Default)]
 struct Class {
     n: u64,
     mean: f64,
-    m2: f64,
+    spread: f64,
 }
 
-impl Class {
-    fn add(&mut self, x: f64) {
+/// A class while the scan builds it, in samples and exact (B-interval_stats-1): the count, the
+/// sum and the sum of the squares of its widths.
+#[derive(Debug, Clone, Copy, Default)]
+struct Acc {
+    n: u64,
+    sum: u64,
+    squares: u128,
+}
+
+impl Acc {
+    fn add(&mut self, w: u32) {
+        let w = u64::from(w);
         self.n += 1;
-        let d = x - self.mean;
-        self.mean += d / self.n as f64;
-        self.m2 += d * (x - self.mean);
+        self.sum += w;
+        self.squares += u128::from(w * w);
     }
 
-    fn spread(&self) -> f64 {
-        libm::sqrt((self.m2 / self.n.max(1) as f64).max(0.0))
+    /// Whether `w` joins the class: `w <= (1 + tol) mean`, as `w n <= (1 + tol) sum` (`w n`
+    /// and the sum exact in `f64`), without a division per width.
+    fn takes(&self, w: u32, tol: f64) -> bool {
+        self.n > 0 && f64::from(w) * self.n as f64 <= (1.0 + tol) * self.sum as f64
+    }
+
+    /// The class in µs, `us` µs per sample: the variance `(n squares - sum^2) / n^2` from its
+    /// exact numerator.
+    fn class(&self, us: f64) -> Class {
+        let n = self.n.max(1);
+        let num = u128::from(n) * self.squares - u128::from(self.sum) * u128::from(self.sum);
+        Class {
+            n: self.n,
+            mean: self.sum as f64 / n as f64 * us,
+            spread: libm::sqrt(num as f64) / n as f64 * us,
+        }
     }
 }
 
@@ -454,28 +476,35 @@ impl Classes {
 fn classify(widths: &mut [u32], us: f64, tol: f64, min_count: u64) -> Classes {
     widths.sort_unstable();
     let mut out = Classes::default();
-    let mut cur: Option<Class> = None;
+    let mut cur = Acc::default();
     for &w in widths.iter() {
-        let x = f64::from(w) * us;
-        match cur.as_mut() {
-            Some(c) if x <= (1.0 + tol) * c.mean => c.add(x),
-            _ => {
-                if let Some(c) = cur {
-                    out.end(c, min_count);
-                }
-                let mut c = Class::default();
-                c.add(x);
-                cur = Some(c);
+        if !cur.takes(w, tol) {
+            if cur.n > 0 {
+                out.end(cur.class(us), min_count);
             }
+            cur = Acc::default();
         }
+        cur.add(w);
     }
-    if let Some(c) = cur {
-        out.end(c, min_count);
+    if cur.n > 0 {
+        out.end(cur.class(us), min_count);
     }
     // Numbered by ascending mean.
     let len = out.len;
     if let Some(kept) = out.kept.get_mut(..len) {
-        kept.sort_unstable_by(|a, b| a.mean.total_cmp(&b.mean));
+        // An insertion sort of at most 8, without the scratch of the library sort.
+        for i in 1..kept.len() {
+            let mut j = i;
+            while j > 0
+                && kept
+                    .get(j - 1)
+                    .zip(kept.get(j))
+                    .is_some_and(|(a, b)| a.mean.total_cmp(&b.mean).is_gt())
+            {
+                kept.swap(j - 1, j);
+                j -= 1;
+            }
+        }
     }
     out
 }
@@ -597,7 +626,7 @@ fn analyse(
     unit_figures(&mut summary, kept, found.as_ref());
     if n as u64 >= MIN_WIDTHS {
         let units = found.as_ref().map(|(_, k)| k);
-        summary.coding = Some(coding(&pc, &gc, units, train, p, us, c.tolerance));
+        summary.coding = Some(coding(&pc, &gc, units, train, p, c.tolerance));
     }
     class_figures(out, kept, pc.len, found.as_ref().map(|(_, k)| k), index);
     summary
@@ -646,7 +675,7 @@ fn class_figures(
             of,
             k,
             width_us: finite(q.mean),
-            spread_us: finite(q.spread()),
+            spread_us: finite(q.spread),
             count: q.n,
             units: units.and_then(|u| u.get(i).copied()),
         };
@@ -661,7 +690,6 @@ fn coding(
     units: Option<&[u32; RECORDS]>,
     train: &PulseTrain<'_>,
     buf: &mut [u32],
-    us: f64,
     tol: f64,
 ) -> IntervalCoding {
     let n = train.len();
@@ -674,7 +702,7 @@ fn coding(
             .chain(gc.significant(ng).map(|(i, _)| pc.len + i))
             .all(|i| matches!(k.get(i), Some(1 | 2)))
     });
-    if big_p == 2 && (big_g == 1 || (big_g == 2 && sums_in_one_class(train, buf, us, tol))) {
+    if big_p == 2 && (big_g == 1 || (big_g == 2 && sums_in_one_class(train, buf, tol))) {
         IntervalCoding::Pwm
     } else if big_p == 1 && big_g >= 2 {
         IntervalCoding::Ppm
@@ -689,7 +717,7 @@ fn coding(
 
 /// Whether the sums pulse plus gap of at least 90 % of the pairs with a gap lie in one class
 /// by `tol` (sorted and scanned as a set, in `buf`).
-fn sums_in_one_class(train: &PulseTrain<'_>, buf: &mut [u32], us: f64, tol: f64) -> bool {
+fn sums_in_one_class(train: &PulseTrain<'_>, buf: &mut [u32], tol: f64) -> bool {
     let m = train.len().saturating_sub(1);
     let Some(sums) = buf.get_mut(..m) else {
         return false;
@@ -698,15 +726,12 @@ fn sums_in_one_class(train: &PulseTrain<'_>, buf: &mut [u32], us: f64, tol: f64)
         *s = pair.pulse.saturating_add(pair.gap);
     }
     sums.sort_unstable();
-    let (mut best, mut cur) = (0u64, Class::default());
+    let (mut best, mut cur) = (0u64, Acc::default());
     for &w in sums.iter() {
-        let x = f64::from(w) * us;
-        if cur.n > 0 && x <= (1.0 + tol) * cur.mean {
-            cur.add(x);
-        } else {
-            cur = Class::default();
-            cur.add(x);
+        if !cur.takes(w, tol) {
+            cur = Acc::default();
         }
+        cur.add(w);
         best = best.max(cur.n);
     }
     m > 0 && best as f64 >= PWM_SUM_SHARE * m as f64
@@ -1097,7 +1122,11 @@ mod tests {
         assert_eq!(c.kept[0].mean, 100.0);
         // The unit of 250 and 500 is 250; of 300 and 500 within 5 % it is 100 (j = 3; within
         // 15 % the fit of j = 2, 161.5, is accepted first).
-        let cl = |mean: f64, n: u64| Class { n, mean, m2: 0.0 };
+        let cl = |mean: f64, n: u64| Class {
+            n,
+            mean,
+            spread: 0.0,
+        };
         let (t, k) = unit(&[cl(250.0, 4), cl(500.0, 4)], 0.15).unwrap();
         assert_eq!((t, k[0], k[1]), (250.0, 1, 2));
         let (t, k) = unit(&[cl(300.0, 4), cl(500.0, 4)], 0.15).unwrap();

@@ -173,6 +173,11 @@ pub use blocks::sensor_decode::{
 pub use blocks::sensor_encode::{
     SENSOR_ENCODE_MAX_REPEATS, SENSOR_ENCODE_PACKETS, SensorEncodeBlock, SensorEncodeConfig,
 };
+pub use blocks::signal_stats::{
+    SIGNAL_STATS_MAX_INTERVAL, SIGNAL_STATS_MAX_POINTS, SIGNAL_STATS_MIN_INTERVAL,
+    SIGNAL_STATS_MIN_LEVEL, SignalLevelFigures, SignalPowerFigures, SignalShapeFigures,
+    SignalStatsBlock, SignalStatsConfig, SignalStatsSample,
+};
 pub use blocks::snr_estimate::{
     SNR_ESTIMATE_FLOOR_DB, SNR_ESTIMATE_MAX_WINDOW, SNR_ESTIMATE_MIN_WINDOW, SnrEstimateBlock,
     SnrEstimateConfig,

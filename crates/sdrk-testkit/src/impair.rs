@@ -1,6 +1,6 @@
 //! The sample-stream impairments of the digital-mode tests.
 //!
-//! [`Awgn`], [`FrequencyOffset`], [`ClockDrift`] and [`Multipath`] work on `Complex64`
+//! [`Awgn`], [`FrequencyOffset`], [`IqImbalance`], [`ClockDrift`] and [`Multipath`] work on `Complex64`
 //! sample streams through the trait [`Impairment`]; [`ChannelChain`] applies a list of them in
 //! order. Each keeps its state between calls, so a stream processed in chunks gives the same
 //! samples as processed at once, and all randomness comes from a seeded [`Pcg32`]. A real
@@ -180,6 +180,63 @@ impl Impairment for FrequencyOffset {
             output.push(*x * Complex64::new(libm::cos(phase), libm::sin(phase)));
             self.index = self.index.wrapping_add(1);
         }
+    }
+}
+
+/// An IQ imbalance of the receiver: `I = Re(s)`, `Q = g (Im(s) cos phi + Re(s) sin phi)` with
+/// `g = 10^(gain_db / 20)` and `phi = phase_deg` degrees, the model of `signal_stats`
+/// (`iq_amp_db = 20 log10 g`, `iq_phase_deg = phi` for a proper signal `s`). Stateless.
+///
+/// ```
+/// use num_complex::Complex64;
+/// use sdrk_testkit::impair::{Impairment, IqImbalance};
+/// let mut m = IqImbalance::new(6.0206, 90.0)?;
+/// let mut out = Vec::new();
+/// m.process(&[Complex64::new(1.0, 0.0), Complex64::new(0.0, 1.0)], &mut out);
+/// assert!((out[0] - Complex64::new(1.0, 2.0)).norm() < 1e-4);
+/// assert!(out[1].norm() < 1e-12);
+/// # Ok::<(), sdrk_core::Error>(())
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub struct IqImbalance {
+    /// `g cos phi`, the factor of `Im(s)` in `Q`.
+    q_from_q: f64,
+    /// `g sin phi`, the factor of `Re(s)` in `Q`.
+    q_from_i: f64,
+}
+
+impl IqImbalance {
+    /// The imbalance of a gain of `gain_db` and a phase of `phase_deg` of Q against I.
+    ///
+    /// # Errors
+    /// `InvalidParameter` if either is not finite.
+    ///
+    /// ```
+    /// use sdrk_testkit::impair::IqImbalance;
+    /// assert!(IqImbalance::new(f64::NAN, 0.0).is_err());
+    /// ```
+    pub fn new(gain_db: f64, phase_deg: f64) -> Result<Self, Error> {
+        if !(gain_db.is_finite() && phase_deg.is_finite()) {
+            return Err(Error::InvalidParameter(
+                "the gain and the phase of an IQ imbalance must be finite",
+            ));
+        }
+        let g = libm::pow(10.0, gain_db / 20.0);
+        let phi = phase_deg.to_radians();
+        Ok(Self {
+            q_from_q: g * libm::cos(phi),
+            q_from_i: g * libm::sin(phi),
+        })
+    }
+}
+
+impl Impairment for IqImbalance {
+    fn process(&mut self, input: &[Complex64], output: &mut Vec<Complex64>) {
+        output.extend(
+            input
+                .iter()
+                .map(|x| Complex64::new(x.re, self.q_from_q * x.im + self.q_from_i * x.re)),
+        );
     }
 }
 

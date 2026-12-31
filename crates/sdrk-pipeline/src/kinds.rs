@@ -16,46 +16,47 @@ use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, AmModBlock, AmModConfig, AutoNotchConfig, AutoNotchRealBlock,
     BandPulseDetectBlock, BandPulseDetectConfig, BiquadBlock, BiquadConfig, BiquadRealBlock,
     BitDeinterleaveBlock, BitDescrambleBlock, BitInterleaveBlock, BitInterleaveConfig,
-    BitScrambleBlock, BitScrambleConfig, Block, BlockDescription, BlockSample, CarrierRange,
-    ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, ConvertBlock,
-    ConvertConfig, ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock, ConvertRealBlock,
-    CorrelateBlock, CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig,
-    DcBlockRealBlock, DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock,
-    DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
-    BurstDetectBlock, BurstDetectConfig, DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
-    DifferentialDemodConfig, DifferentialDemodLanesBlock, DifferentialModBlock,
-    DifferentialModConfig, DifferentialStart, DucBlock, DucConfig, EmissionDetectBlock,
-    EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig, FirBlock, FirConfig,
-    FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig,
-    FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig,
-    FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameRotations,
-    FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig, FskModBlock,
-    FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock,
-    HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, IfftBlock, IfftConfig,
-    ImagPartBlock, InterpolateBlock, InterpolateConfig, InterpolateRealBlock, IqOffsetBlock,
-    IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig,
-    MorseEncodeBlock, MorseEncodeConfig, MovingSumBlock, MovingSumConfig, MulBlock, MulRealBlock,
-    NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
-    NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig,
-    OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation, OokDemodBlock, OokDemodConfig,
-    OokModBlock, OokModConfig, ParamKind, ParamValue, PortType, PreemphLimitBlock,
-    PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PskVariant,
-    PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock,
-    PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock, QamAcquireConfig,
-    QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock,
-    QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig,
-    RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig,
-    RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
-    ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig, ScrambleBlock,
-    ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
-    SensorEncodeConfig, SnrEstimateBlock, SnrEstimateConfig, SpectrumBlock, SpectrumConfig,
-    SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock, SpectrumReduceConfig,
-    SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig, SsbDemodBlock,
-    SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig,
-    SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock,
-    SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
-    SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolSyncBlock, SymbolSyncConfig,
-    ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock, ViterbiConfig,
+    BitScrambleBlock, BitScrambleConfig, Block, BlockDescription, BlockSample, BurstDetectBlock,
+    BurstDetectConfig, CarrierRange, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock,
+    ChannelizeConfig, ConvertBlock, ConvertConfig, ConvertOutBlock, ConvertOutConfig,
+    ConvertOutRealBlock, ConvertRealBlock, CorrelateBlock, CorrelateConfig, CostasBlock,
+    CostasConfig, DcBlockBlock, DcBlockConfig, DcBlockRealBlock, DdcBlock, DdcConfig,
+    DecimateBlock, DecimateConfig, DecimateRealBlock, DeemphasisBlock, DeemphasisConfig,
+    DeemphasisRealBlock, DelayBlock, DelayConfig, DelayRealBlock, DemapOutput, DepunctureBlock,
+    DesignSpec, DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
+    DifferentialModBlock, DifferentialModConfig, DifferentialStart, DucBlock, DucConfig,
+    EmissionDetectBlock, EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig,
+    FirBlock, FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock,
+    FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock,
+    FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig,
+    FrameRotations, FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig,
+    FskModBlock, FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig,
+    HalfbandDecimateRealBlock, HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock,
+    HdlcEncodeConfig, IfftBlock, IfftConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig,
+    InterpolateRealBlock, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock,
+    MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig, MovingSumBlock,
+    MovingSumConfig, MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
+    NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock,
+    OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation,
+    OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamValue, PortType,
+    PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
+    PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig,
+    PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock,
+    QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig,
+    QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
+    QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
+    RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
+    ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
+    ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
+    SensorEncodeBlock, SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig, SnrEstimateBlock,
+    SnrEstimateConfig, SpectrumBlock, SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig,
+    SpectrumReduceBlock, SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig,
+    SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig,
+    StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
+    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock, SubcarrierMapConfig,
+    SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig,
+    SymbolMapConstellation, SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock,
+    ToLanesConfig, ViterbiBlock, ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -2811,6 +2812,65 @@ impl Kind for BurstDetectKind {
         Ok(Box::new(PacketOutNode::new(BurstDetectBlock::new(
             cfg, rate, st,
         )?)))
+    }
+}
+
+// ---------------------------------------------------------------- signal_stats
+
+pub(crate) struct SignalStatsKind;
+
+impl Kind for SignalStatsKind {
+    type Cfg = SignalStatsConfig;
+
+    const KIND: &'static str = "signal_stats";
+    fn kernels() -> &'static [&'static str] {
+        &["iq_moments", "dot"]
+    }
+    fn default_cfg() -> SignalStatsConfig {
+        SignalStatsConfig::default()
+    }
+    fn set(cfg: &mut SignalStatsConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &SignalStatsConfig,
+        input: PortType,
+        rate: Rate,
+        p: Precision,
+    ) -> BlockResult<Figures> {
+        if !is_complex(input) {
+            return Err(mismatch("signal_stats needs complex samples"));
+        }
+        with_complex!(
+            p,
+            T,
+            Ok(Figures {
+                rate_out: SignalStatsBlock::<T, VecStorage>::rate_out(cfg, rate)?,
+                memory_bytes: SignalStatsBlock::<T, VecStorage>::storage_bytes(cfg, rate)?,
+                // Relative to `rotate` (6): `iq_moments` per input sample (about 15 operations)
+                // and the autocorrelation of the envelope once per interval.
+                cost: 8.0,
+                taps: 0,
+                delay: Delay::ZERO,
+                min_input: 1,
+                output: stream(PortType::Packets),
+            })
+        )
+    }
+    fn build(
+        cfg: &SignalStatsConfig,
+        _input: PortType,
+        rate: Rate,
+        p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        with_complex!(
+            p,
+            T,
+            Ok(Box::new(PacketOutNode::new(SignalStatsBlock::<T, _>::new(
+                cfg, rate, st
+            )?)))
+        )
     }
 }
 

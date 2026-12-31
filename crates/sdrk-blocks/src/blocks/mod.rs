@@ -94,6 +94,7 @@ pub mod scale;
 pub mod scramble;
 pub mod sensor_decode;
 pub mod sensor_encode;
+pub mod signal_stats;
 pub mod snr_estimate;
 pub mod spectrum;
 pub mod spectrum_hold;

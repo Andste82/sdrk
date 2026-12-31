@@ -1825,6 +1825,119 @@
           },
           {
             "additionalProperties": false,
+            "description": "Detects bursts in a c32 stream by their energy against a noise estimate (CFAR with hysteresis) and reports start, length, level, SNR and frequency of each.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "burst_detect"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "center_hz": {
+                    "default": 0.0,
+                    "description": "The RF centre of the capture, metadata of the flow: it changes no packet, which carry the offset from it. Unit: Hz. Typical: 433920000. Build-time.",
+                    "maximum": 1000000000000.0,
+                    "minimum": -1000000000000.0,
+                    "type": "number"
+                  },
+                  "hysteresis_db": {
+                    "default": 3.0,
+                    "description": "A burst ends below threshold_db - hysteresis_db, 0 to threshold_db. Unit: dB. Typical: 3. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "max_duration_s": {
+                    "default": 1.0,
+                    "description": "A longer burst is cut (truncated) and a new one starts, 1 us to 3600 s, at most 2^40 samples. Unit: s. Typical: 1. Build-time.",
+                    "maximum": 3600.0,
+                    "minimum": 1e-6,
+                    "type": "number"
+                  },
+                  "max_pulses": {
+                    "default": 1200,
+                    "description": "pulses: the most pairs of a train, 1 to 65536; a longer one ends flagged TRUNCATED. Typical: 1200. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "min_duration_s": {
+                    "default": 0.0,
+                    "description": "Shorter bursts are dropped, 0 to 3600 s. Unit: s. Typical: 0. Runtime.",
+                    "maximum": 3600.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "min_gap_s": {
+                    "default": 0.0,
+                    "description": "Shorter gaps join their bursts, 0 to 3600 s; the effective gap is at least window samples. Unit: s. Typical: 0. Runtime.",
+                    "maximum": 3600.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "noise_window_s": {
+                    "default": 0.1,
+                    "description": "Span of the noise estimate (16 segments), 1 ms to 60 s. Unit: s. Typical: 0.1. Build-time.",
+                    "maximum": 60.0,
+                    "minimum": 0.001,
+                    "type": "number"
+                  },
+                  "output": {
+                    "default": "records",
+                    "description": "records: burst and noise records; pulses: pulse trains of sdrk_proto::pulses for interval_stats. Typical: records. Build-time.",
+                    "enum": [
+                      "records",
+                      "pulses"
+                    ],
+                    "type": "string"
+                  },
+                  "threshold_db": {
+                    "default": 10.0,
+                    "description": "A burst starts when the energy is this far above the noise, 1 to 60 dB. Unit: dB. Typical: 10. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 1.0,
+                    "type": "number"
+                  },
+                  "train_gap_s": {
+                    "default": 0.01,
+                    "description": "pulses: a gap longer than this ends a train, 1 us to 10 s. Unit: s. Typical: 0.01. Build-time.",
+                    "maximum": 10.0,
+                    "minimum": 1e-6,
+                    "type": "number"
+                  },
+                  "window": {
+                    "default": 16,
+                    "description": "Length L of the moving mean of the power, 1 to 1024 samples. Unit: samples. Typical: 16. Build-time.",
+                    "maximum": 1024,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Copies one channel of a lane stream into an ordinary complex stream.",
             "properties": {
               "align": {
@@ -7181,6 +7294,75 @@
                     "description": "Copies of the message in one train; 0 takes the figure of the device. More than fit 1200 pairs reject the reading (too_long). Typical: 0 (the figure of the device); 22 for bresser_3ch, 3 for wh2. Build-time.",
                     "maximum": 64,
                     "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Level statistics of a c32 or cq15 stream per interval (mean, spread, extremes, PAPR, DC, kurtosis, IQ imbalance, duty cycle, period) and a fast level record.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "signal_stats"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "clip_level": {
+                    "default": 0.99,
+                    "description": "A sample is clipped when |re| or |im| is at least this, 0.5 to 1. Unit: ratio. Typical: 0.99 for 8-bit inputs (both extremes of cu8, ±0.996; -1.0 and ±0.992 of cs8), 0.9999 for 16-bit. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.5,
+                    "type": "number"
+                  },
+                  "duty_db": {
+                    "default": 10.0,
+                    "description": "An envelope point is on when it is at most this far below the largest point of the interval, 0.1 to 60 dB. Unit: dB. Typical: 10. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 0.1,
+                    "type": "number"
+                  },
+                  "interval_s": {
+                    "default": 1.0,
+                    "description": "Length of a statistics interval, 0 (none) or 1 ms to 86400 s; 1024 to 2^40 samples. Unit: s. Typical: 1. Build-time.",
+                    "maximum": 86400.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "level_rate_hz": {
+                    "default": 25.0,
+                    "description": "Rate of the level records, 0 (none) or 0.1 to 1000 Hz; at least 16 samples per record. Unit: Hz. Typical: 25: a level bar. Build-time.",
+                    "maximum": 1000.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "period_points": {
+                    "default": 1024,
+                    "description": "The most points of the envelope series of an interval, 64 to 4096. Typical: 1024. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 64,
                     "type": "integer"
                   }
                 },

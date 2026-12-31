@@ -277,6 +277,7 @@ fn validate_schema_and_backends() {
         "noise_floor",
         "emission_detect",
         "burst_detect",
+        "signal_stats",
     ] {
         assert!(Engine::schema().contains(&format!("\"const\": \"{kind}\"")));
     }

@@ -2681,8 +2681,11 @@ impl Kind for NoiseFloorKind {
         }
         Ok(Figures {
             rate_out: NoiseFloorBlock::<VecStorage>::rate_out(cfg, rate)?,
-            // The tracker, the selections and the interpolation per bin.
-            cost: 4.0,
+            // Relative to `rotate` (6), from the simulated cycles per bin of
+            // `noise_floor_block` on the reference models: about 28 times `rotate` at `avx2`
+            // (18.6 against 0.66 on `znver3`), per bin, one bin per input sample when a frame
+            // follows every `fft_size` samples.
+            cost: 170.0,
             ..frame_figures(
                 rate,
                 NoiseFloorBlock::<VecStorage>::storage_bytes(cfg, rate)?,
@@ -2735,8 +2738,10 @@ impl Kind for EmissionDetectKind {
         Ok(Figures {
             rate_out: rate.scale(per_frame)?,
             memory_bytes: EmissionDetectBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The floor, the detection and the figures per bin.
-            cost: 6.0,
+            // Relative to `rotate` (6), from the simulated cycles per bin of
+            // `emission_detect_block` on the reference models: about 110 times `rotate` at
+            // `avx2` (72.8 against 0.66 on `znver3`), per bin as for `noise_floor`.
+            cost: 660.0,
             taps: 0,
             delay: Delay::ZERO,
             min_input: 1,

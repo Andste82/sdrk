@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# Optional first argument "rebuild" forces a fresh image build and replaces any
-# existing container (even if one already exists).
+# Options, in any order:
+#   rebuild     forces a fresh image build and replaces any existing container
+#               (even if one already exists).
+#   --no-cache  builds without Docker's layer cache, so every layer is built
+#               again, for example to get the current stable Rust; implies rebuild.
 REBUILD=0
-if [[ "${1:-}" == "rebuild" ]]; then
-  REBUILD=1
-fi
+build_args=()
+for arg in "$@"; do
+  case "$arg" in
+    rebuild) REBUILD=1 ;;
+    --no-cache) REBUILD=1; build_args+=(--no-cache) ;;
+    *) echo "error: unknown option '$arg' (expected: rebuild, --no-cache)" >&2; exit 2 ;;
+  esac
+done
 
 # Define the container image name
 IMAGE_NAME="sdrk-devcontainer"
@@ -31,8 +39,8 @@ fi
 
 # Build image if missing (or unconditionally when rebuild was requested).
 if [[ "$REBUILD" == "1" ]]; then
-  echo "Rebuilding image '$IMAGE_NAME' from $SCRIPT_DIR"
-  docker build -t "$IMAGE_NAME" -f "$SCRIPT_DIR/Dockerfile" "$PROJECT_ROOT"
+  echo "Rebuilding image '$IMAGE_NAME' from $SCRIPT_DIR ${build_args[*]}"
+  docker build "${build_args[@]}" -t "$IMAGE_NAME" -f "$SCRIPT_DIR/Dockerfile" "$PROJECT_ROOT"
 elif ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
   echo "Image '$IMAGE_NAME' not found — building from $SCRIPT_DIR"
   docker build -t "$IMAGE_NAME" -f "$SCRIPT_DIR/Dockerfile" "$PROJECT_ROOT"

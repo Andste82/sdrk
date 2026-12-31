@@ -364,6 +364,7 @@ fn reset_node_clears_one_node() {
     assert_eq!(after, frame(&mut fresh));
     assert!(after[32] < held_loud[32] - 40.0);
     assert_eq!(e.reset_node("nope").unwrap_err().kind, "InvalidArgument");
+    assert_eq!(e.reset_node("fft").unwrap_err().kind, "InvalidState");
 }
 
 #[test]

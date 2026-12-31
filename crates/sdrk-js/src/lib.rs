@@ -749,8 +749,8 @@ impl Pipeline {
         self.engine.reset();
     }
 
-    /// Resets the state of one node, for example a max hold after a retune; the other nodes,
-    /// the queued data and the events are kept.
+    /// Resets the state of one node that reads frames, for example a max hold after a retune;
+    /// the other nodes, the queued data and the events are kept.
     ///
     /// ```js
     /// pipeline.resetNode("hold");

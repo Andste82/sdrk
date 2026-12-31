@@ -15,7 +15,7 @@
 
 ## Decisions
 
-- **B-interval_stats-1 The widths sorted as samples.** The sets hold the widths as `u32` samples and sort them as integers; the µs are a monotonic function of the samples, so the order and the classes are those of the µs, without a float comparison in the sort. The sums of the `pwm` check take the pulse buffer once its classes are known.
+- **B-interval_stats-1 The widths sorted and summed as samples.** The sets hold the widths as `u32` samples and sort them as integers; the µs are a monotonic function of the samples, so the order and the classes are those of the µs, without a float comparison in the sort. A class sums its widths and their squares exactly in integers (`u64`, `u128`), and a width joins while `w n <= (1 + tolerance) sum`, the rule on the mean without a division per width; the mean and the standard deviation (from the exact numerator `n sum(w^2) - sum(w)^2`) are converted to µs once per class. The sums of the `pwm` check take the pulse buffer once its classes are known.
 - **B-interval_stats-2 No input rate.** The widths carry the rate of their train in its header, so the block takes none (`new(config, storage)`, as `sensor_decode`).
 - **B-interval_stats-3 Other packets pass a train.** A packet that does not decode as a pulse train is counted and skipped before the assembler, so a text packet in the same stream does not cut a train; the tail of a train whose head was lost cannot be told from a whole train and is analysed as one.
 

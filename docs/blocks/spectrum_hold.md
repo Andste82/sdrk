@@ -9,7 +9,7 @@
 
 - **B-spectrum_hold-1 +inf and -inf are no value.** A bin of +inf would hold for ever, and a bin that sees only -inf (`spectrum` gives it for a bin of power zero) would hold -inf instead of showing that it has no value. Both are skipped like NaN, so the state holds only finite values or NaN.
 
-- **B-spectrum_hold-2 A select, and the state stored unconditionally.** Per bin the value taken (`x` where it is finite and the state is NaN or below it, else the state) goes to the output, and the output back into the state, in every bin: the same bits as the definition, with no store that depends on a value. On AArch64 the loop writes the output only and the state is copied from it afterwards, as in `spectrum_smooth` (`step_bins`): a store into the state in the loop that loads it shares the address register with a post-increment, which the simulation of `neon` turns into a chain from one iteration to the next. Elsewhere one loop stores both and saves the second pass.
+- **B-spectrum_hold-2 A select, and the state stored unconditionally.** Per bin the value taken (`x` where it is finite and the state is NaN or below it, else the state) goes to the output, and the output back into the state, in every bin: the same bits as the definition, with no store that depends on a value. On AArch64 the loop writes the output only and the state is copied from it afterwards, as in `spectrum_smooth`: a store into the state in the loop that loads it shares the address register with a post-increment, which the simulation of `neon` turns into a chain from one iteration to the next. Elsewhere one loop stores both and saves the second pass.
 
 ## Forms tried
 

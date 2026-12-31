@@ -2122,20 +2122,28 @@ impl Pipeline {
         &self.stats
     }
 
-    /// Resets the block of one node, for example `spectrum_hold` or `spectrum_smooth` after a
-    /// retune: its state starts again as after the build. The streams, queues, indices and
-    /// pending parameter changes of the pipeline and the state of every other node are kept,
-    /// so the next output follows on without a gap. The call does not allocate when it
-    /// succeeds.
+    /// Resets the block of a node that reads frames, for example `spectrum_hold` or
+    /// `spectrum_smooth` after a retune: its state starts again as after the build. The
+    /// streams, queues, indices and pending parameter changes of the pipeline and the state of
+    /// every other node are kept, so the next output follows on without a gap. The call does
+    /// not allocate when it succeeds.
+    ///
+    /// A node that reads samples counts its indices from its last reset, so its reset would
+    /// move the indices of everything behind it; such a node is reset with [`Pipeline::reset`].
     ///
     /// # Errors
-    /// `UnknownNode`.
+    /// `UnknownNode`; `InvalidState` for a node that does not read frames.
     pub fn reset_node(&mut self, node: &str) -> Result<()> {
         let ni = *self
             .node_index
             .get(node)
             .ok_or_else(|| Error::UnknownNode(node.to_string()))?;
         let n = at_mut(&mut self.nodes, ni)?;
+        if !n.frames_in() {
+            return Err(Error::InvalidState(format!(
+                "`{node}` does not read frames; reset_node resets only nodes that read frames, Pipeline::reset the whole pipeline"
+            )));
+        }
         n.node.reset();
         update_readings(&*n.node, at_mut(&mut self.stats, ni)?);
         Ok(())

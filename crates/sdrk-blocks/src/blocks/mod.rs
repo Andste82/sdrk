@@ -297,8 +297,9 @@ pub(crate) fn step_bins(
         for ((&s, &v), o) in state.iter().zip(x).zip(out.iter_mut()) {
             *o = step(s, v);
         }
-        if let Some(head) = out.get(..state.len()) {
-            state.copy_from_slice(head);
+        let len = state.len().min(out.len());
+        if let (Some(dst), Some(src)) = (state.get_mut(..len), out.get(..len)) {
+            dst.copy_from_slice(src);
         }
     } else {
         for ((s, &v), o) in state.iter_mut().zip(x).zip(out.iter_mut()) {

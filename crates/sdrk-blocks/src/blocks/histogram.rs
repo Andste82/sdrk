@@ -440,13 +440,6 @@ fn finite(v: f64) -> Option<f64> {
     v.is_finite().then_some(v)
 }
 
-/// A record waiting for room in the output.
-#[derive(Debug, Clone, Copy)]
-enum Rec {
-    Summary(HistogramFigures),
-    Mode(HistogramModeFigures),
-}
-
 /// The constants of the binning.
 #[derive(Debug, Clone, Copy)]
 struct Derived {
@@ -538,6 +531,10 @@ fn ranks_before(a: &Peak, b: &Peak) -> bool {
 /// The modes of `s` (B-histogram-3): the peaks with their regions, the `max_modes` most
 /// prominent in `out` (ranked); returns how many. `scratch` holds `2 B` positions: the valleys
 /// of every bin and a stack.
+#[allow(
+    clippy::many_single_char_names,
+    reason = "the names of the specification"
+)]
 fn search(
     s: &[f32],
     scratch: &mut [u32],
@@ -619,6 +616,10 @@ fn insert(out: &mut [Peak; HISTOGRAM_MAX_MODES], found: &mut usize, max: usize, 
 /// The binning of a chunk: per sample of `x` its bin into `idx`, with `B` for `t >= B`,
 /// `B + 1` for `t < 0` and `B + 2` for NaN (B-histogram-4).
 #[inline]
+#[allow(
+    clippy::many_single_char_names,
+    reason = "the names of the specification"
+)]
 fn bin_indices<T: HistogramSample>(x: &[T], lo: f32, k: f32, bins: u16, idx: &mut [u16]) {
     let top = f32::from(bins);
     for (o, v) in idx.iter_mut().zip(x) {
@@ -695,7 +696,10 @@ pub struct HistogramRealBlock<T: HistogramSample, S: Storage> {
     below: u64,
     above: u64,
     bad: u64,
-    queue: [Option<Rec>; QUEUE],
+    /// The records of the last window, the summary and its modes, and how many of them are
+    /// written; they are written from `last` and `modes`, which stay until they are.
+    records: usize,
+    sent: usize,
     last: Option<HistogramFigures>,
     modes: [HistogramModeFigures; HISTOGRAM_MAX_MODES],
     _t: core::marker::PhantomData<T>,
@@ -736,7 +740,8 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
             below: 0,
             above: 0,
             bad: 0,
-            queue: [None; QUEUE],
+            records: 0,
+            sent: 0,
             last: None,
             modes: [HistogramModeFigures::default(); HISTOGRAM_MAX_MODES],
             _t: core::marker::PhantomData,
@@ -783,31 +788,34 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
     }
 
     fn pending(&self) -> bool {
-        self.queue.iter().any(Option::is_some)
+        self.sent < self.records
     }
 
     /// Writes the pending records into `out` in order; returns the number written.
     fn flush(&mut self, out: &mut [Packet]) -> Result<usize> {
         let mut produced = 0usize;
-        for q in &mut self.queue {
-            let Some(rec) = *q else {
-                continue;
-            };
+        while self.sent < self.records {
             let Some(slot) = out.get_mut(produced) else {
                 return Ok(produced);
             };
             let mut j = JsonBuf::new();
             // Cannot fail: the longest record is 172 bytes (tested).
-            let (index, fits) = match rec {
-                Rec::Summary(r) => (r.index, r.write(&mut j).is_ok()),
-                Rec::Mode(r) => (r.index, r.write(&mut j).is_ok()),
+            let (index, fits) = match self.sent.checked_sub(1) {
+                None => {
+                    let r = self.last.as_ref().ok_or_else(internal)?;
+                    (r.index, r.write(&mut j).is_ok())
+                }
+                Some(k) => {
+                    let r = self.modes.get(k).ok_or_else(internal)?;
+                    (r.index, r.write(&mut j).is_ok())
+                }
             };
             if !fits {
                 return Err(internal());
             }
             *slot = Packet::new(index, PacketFlags::NONE, j.as_bytes()).map_err(Error::Proto)?;
             produced += 1;
-            *q = None;
+            self.sent += 1;
         }
         Ok(produced)
     }
@@ -853,52 +861,18 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
 
     /// The records of the window that ends now.
     #[allow(
-        clippy::too_many_lines,
-        reason = "the figures of one window in the order of the specification"
+        clippy::many_single_char_names,
+        reason = "the names of the specification"
     )]
     fn finish(&mut self) {
         self.fold(true);
-        let n = self.d.bins;
         let w = self.d.w;
         let lo = self.config.min;
         let x = |b: usize| lo + (b as f64 + 0.5) * w;
-        // The smoothed histogram.
-        {
-            let (h, s) = (self.h.as_ref(), self.s.as_mut());
-            s.copy_from_slice(h);
-            for _ in 0..self.config.smooth {
-                let mut prev = at(s, 0);
-                for b in 0..n {
-                    let cur = at(s, b);
-                    let next = if b + 1 < n { at(s, b + 1) } else { cur };
-                    if let Some(v) = s.get_mut(b) {
-                        *v = (prev + 2.0 * cur + next) * 0.25;
-                    }
-                    prev = cur;
-                }
-            }
-        }
+        smooth(self.h.as_ref(), self.s.as_mut(), self.config.smooth);
         let h = self.h.as_ref();
         let s = self.s.as_ref();
-        // The in-range sums, mean and standard deviation.
-        let total: f64 = h.iter().map(|&v| f64::from(v)).sum();
-        let (mean, std) = if total >= 1.0 {
-            let m = h
-                .iter()
-                .enumerate()
-                .map(|(b, &v)| f64::from(v) * x(b))
-                .sum::<f64>()
-                / total;
-            let var = h
-                .iter()
-                .enumerate()
-                .map(|(b, &v)| f64::from(v) * (x(b) - m) * (x(b) - m))
-                .sum::<f64>()
-                / total;
-            (finite(m), finite(libm::sqrt(var)))
-        } else {
-            (None, None)
-        };
+        let (total, mean, std) = moments(h, &x);
         // The modes, ranked by prominence; the scratch is the count arrays, clear after the
         // fold.
         let mut peaks = [Peak::default(); HISTOGRAM_MAX_MODES];
@@ -909,7 +883,8 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
         };
         let found = search(s, self.counts.as_mut(), p, &mut peaks);
         self.counts.as_mut().fill(0);
-        let mut modes = [HistogramModeFigures::default(); HISTOGRAM_MAX_MODES];
+        // The figures in place: no copy of the 16 modes on the stack (R061).
+        let modes = &mut self.modes;
         for (m, pk) in modes.iter_mut().zip(peaks.iter().take(found)) {
             *m = mode_figures(s, h, pk, total, w, &x);
             m.index = self.start;
@@ -923,27 +898,7 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
         for (k, m) in modes_found.iter_mut().enumerate() {
             m.k = k;
         }
-        // The spacing of the valid modes.
-        let mut dist = [0.0f64; HISTOGRAM_MAX_MODES];
-        let mut nd = 0usize;
-        let mut prev: Option<f64> = None;
-        for m in modes_found.iter().filter(|m| m.width.is_some()) {
-            if let (Some(p), Some(c)) = (prev, m.center) {
-                if let Some(d) = dist.get_mut(nd) {
-                    *d = c - p;
-                    nd += 1;
-                }
-            }
-            prev = m.center.or(prev);
-        }
-        let spacing = if nd >= 1 {
-            let ds = dist.get(..nd).unwrap_or_default();
-            let mean = ds.iter().sum::<f64>() / nd as f64;
-            let var = ds.iter().map(|d| (d - mean) * (d - mean)).sum::<f64>() / nd as f64;
-            finite(mean).filter(|&m| libm::sqrt(var) <= 0.1 * m)
-        } else {
-            None
-        };
+        let spacing = spacing(modes_found);
         let fig = HistogramFigures {
             index: self.start,
             n: self.in_window,
@@ -956,13 +911,8 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
             spacing,
         };
         self.last = Some(fig);
-        self.modes = modes;
-        if let Some(q) = self.queue.first_mut() {
-            *q = Some(Rec::Summary(fig));
-        }
-        for (q, m) in self.queue.iter_mut().skip(1).zip(modes.iter().take(found)) {
-            *q = Some(Rec::Mode(*m));
-        }
+        self.records = 1 + found;
+        self.sent = 0;
         self.below = 0;
         self.above = 0;
         self.bad = 0;
@@ -973,7 +923,73 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
     }
 }
 
+/// `h` smoothed `passes` times by `[1, 2, 1] / 4` into `s`, the edges repeated.
+fn smooth(h: &[f32], s: &mut [f32], passes: usize) {
+    s.copy_from_slice(h);
+    let n = s.len();
+    for _ in 0..passes {
+        let mut prev = at(s, 0);
+        for b in 0..n {
+            let cur = at(s, b);
+            let next = if b + 1 < n { at(s, b + 1) } else { cur };
+            if let Some(v) = s.get_mut(b) {
+                *v = (prev + 2.0 * cur + next) * 0.25;
+            }
+            prev = cur;
+        }
+    }
+}
+
+/// The in-range sum of `h` and its mean and standard deviation at the bin centres `x`.
+fn moments(h: &[f32], x: &dyn Fn(usize) -> f64) -> (f64, Option<f64>, Option<f64>) {
+    let total: f64 = h.iter().map(|&v| f64::from(v)).sum();
+    if total < 1.0 {
+        return (total, None, None);
+    }
+    let mean = h
+        .iter()
+        .enumerate()
+        .map(|(b, &v)| f64::from(v) * x(b))
+        .sum::<f64>()
+        / total;
+    let var = h
+        .iter()
+        .enumerate()
+        .map(|(b, &v)| f64::from(v) * (x(b) - mean) * (x(b) - mean))
+        .sum::<f64>()
+        / total;
+    (total, finite(mean), finite(libm::sqrt(var)))
+}
+
+/// The mean distance of consecutive centres of the modes with a width (`modes` by centre),
+/// when their standard deviation is at most a tenth of it.
+fn spacing(modes: &[HistogramModeFigures]) -> Option<f64> {
+    let mut dist = [0.0f64; HISTOGRAM_MAX_MODES];
+    let mut nd = 0usize;
+    let mut prev: Option<f64> = None;
+    for m in modes.iter().filter(|m| m.width.is_some()) {
+        if let (Some(p), Some(c)) = (prev, m.center)
+            && let Some(d) = dist.get_mut(nd)
+        {
+            *d = c - p;
+            nd += 1;
+        }
+        prev = m.center.or(prev);
+    }
+    if nd == 0 {
+        return None;
+    }
+    let ds = dist.get(..nd).unwrap_or_default();
+    let mean = ds.iter().sum::<f64>() / nd as f64;
+    let var = ds.iter().map(|d| (d - mean) * (d - mean)).sum::<f64>() / nd as f64;
+    finite(mean).filter(|&m| libm::sqrt(var) <= 0.1 * m)
+}
+
 /// The figures of the mode at `pk` (its index and number are set by the caller).
+#[allow(
+    clippy::many_single_char_names,
+    reason = "the names of the specification"
+)]
 fn mode_figures(
     s: &[f32],
     h: &[f32],
@@ -1106,7 +1122,8 @@ impl<T: HistogramSample, S: Storage> Block for HistogramRealBlock<T, S> {
         self.below = 0;
         self.above = 0;
         self.bad = 0;
-        self.queue = [None; QUEUE];
+        self.records = 0;
+        self.sent = 0;
         self.last = None;
     }
 
@@ -1229,8 +1246,8 @@ mod tests {
         let mut b =
             HistogramRealBlock::<f32, _>::new(&cfg, rate, &mut crate::ArenaStorage::new(&mut m2))
                 .unwrap();
-        let mut oa = [Packet::default(); 17];
-        let mut ob = [Packet::default(); 17];
+        let mut oa = std::vec![Packet::default(); 17];
+        let mut ob = std::vec![Packet::default(); 17];
         for w in x.chunks(4096) {
             let pa = a.process(w, &mut oa).unwrap();
             let mut at = 0;

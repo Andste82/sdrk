@@ -111,7 +111,10 @@ pub const FAMILIES: [(&str, &[&str]); 37] = [
             "window",
         ],
     ),
-    ("stats", &["iq_moments", "signal_stats"]),
+    (
+        "stats",
+        &["iq_moments", "signal_stats", "interval_stats", "histogram"],
+    ),
     ("stereo", &["stereo_matrix", "stereo_pll"]),
     ("stereo_tx", &["preemph_limit_stereo", "stereo_encode"]),
     ("symbol", &["symbol_sync"]),

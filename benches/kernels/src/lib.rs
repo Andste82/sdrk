@@ -436,7 +436,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 366] = [
+pub const KERNELS: [&str; 368] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -810,6 +810,8 @@ pub const KERNELS: [&str; 366] = [
     "iq_moments_scalar",
     "iq_moments_cq15_scalar",
     "signal_stats_block",
+    "interval_stats_block",
+    "histogram_block",
     // The burst detector.
     "burst_detect_block",
 ];
@@ -1024,6 +1026,12 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         ),
         "signal_stats_block" => {
             family!("stats", stats_family::SignalStatsBlockK::new(rng, layout))
+        }
+        "interval_stats_block" => {
+            family!("stats", stats_family::IntervalStatsBlockK::new(rng, layout))
+        }
+        "histogram_block" => {
+            family!("stats", stats_family::HistogramBlockK::new(rng, layout))
         }
         "halfband_decimate" | "halfband_decimate_scalar" => {
             family!("halfband", HalfbandK::<C32>::new(rng, layout, entry))

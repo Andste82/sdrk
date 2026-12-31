@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 366] = [
+pub static KERNELS: [KernelSpec; 368] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1035,6 +1035,10 @@ pub static KERNELS: [KernelSpec; 366] = [
     spec("iq_moments_cq15_scalar", Family::ScalarOwn),
     // The block of the signal statistics (`info`), per input sample, which no library has.
     proto("signal_stats_block", Family::Own),
+    // The interval classes of pulse trains (`info`), per input pair, and the histogram of a
+    // real stream (`info`), per input sample, which no library has.
+    proto("interval_stats_block", Family::Own),
+    proto("histogram_block", Family::Own),
     // The burst detector (`info`), per input sample, which no library has.
     proto("burst_detect_block", Family::Own),
 ];
@@ -4212,6 +4216,8 @@ mod tests {
             "noise_floor_block",
             "emission_detect_block",
             "signal_stats_block",
+            "interval_stats_block",
+            "histogram_block",
             "burst_detect_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();

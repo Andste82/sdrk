@@ -374,13 +374,6 @@ impl IntervalClassFigures {
     }
 }
 
-/// A record waiting for room in the output.
-#[derive(Debug, Clone, Copy)]
-enum Rec {
-    Summary(IntervalFigures),
-    Class(IntervalClassFigures),
-}
-
 /// A class while the scan builds it: the count, the mean and the sum of the squared
 /// deviations (Welford).
 #[derive(Debug, Clone, Copy, Default)]
@@ -535,17 +528,14 @@ fn unit(c: &[Class], ut: f64) -> Option<(f64, [u32; RECORDS])> {
     None
 }
 
-/// The analysis of one train: the summary and the classes, pulses first.
-struct Analysis {
-    summary: IntervalFigures,
-    classes: [IntervalClassFigures; 2 * INTERVAL_STATS_MAX_CLASSES],
-    len: usize,
-}
+/// The classes of a train, pulses first.
+type ClassFigures = [IntervalClassFigures; 2 * INTERVAL_STATS_MAX_CLASSES];
 
-/// Analyses `train` (B-interval_stats-1); `pulses` and `gaps` hold at least its pairs.
+/// Analyses `train` (B-interval_stats-1) into its summary and its classes in `classes` (in
+/// place: no copy of them on the stack, R061); `pulses` and `gaps` hold at least its pairs.
 #[allow(
-    clippy::too_many_lines,
-    reason = "the steps of the specification for one train"
+    clippy::many_single_char_names,
+    reason = "the names of the specification"
 )]
 fn analyse(
     c: &IntervalStatsConfig,
@@ -554,7 +544,8 @@ fn analyse(
     truncated: bool,
     pulses: &mut [u32],
     gaps: &mut [u32],
-) -> Analysis {
+    out: &mut ClassFigures,
+) -> IntervalFigures {
     let rate = train.header().rate_hz;
     let us = 1e6 / f64::from(rate.max(1));
     let n = train.len();
@@ -571,17 +562,12 @@ fn analyse(
         residual: None,
         coding: None,
     };
-    let mut out = Analysis {
-        summary,
-        classes: [IntervalClassFigures::default(); 2 * INTERVAL_STATS_MAX_CLASSES],
-        len: 0,
-    };
     if n < 2 {
-        return out;
+        return summary;
     }
     let ng = n - 1;
     let (Some(p), Some(g)) = (pulses.get_mut(..n), gaps.get_mut(..ng)) else {
-        return out;
+        return summary;
     };
     // The gaps without the last one.
     for (k, pair) in train.pairs().enumerate() {
@@ -604,70 +590,101 @@ fn analyse(
     };
     let nk = pc.len + gc.len;
     let kept = all.get(..nk).unwrap_or_default();
-    let classed: u64 = kept.iter().map(|q| q.n).sum();
     let found = unit(kept, c.unit_tolerance);
     summary.pulse_classes = pc.len;
     summary.gap_classes = gc.len;
     summary.unclassed = pc.unclassed + gc.unclassed;
-    if let Some((t, k)) = found.filter(|_| classed >= MIN_WIDTHS) {
-        let dev: f64 = kept
-            .iter()
-            .zip(k.iter())
-            .map(|(q, &ki)| {
-                let e = (q.mean - f64::from(ki) * t) / t;
-                q.n as f64 * e * e
-            })
-            .sum();
-        summary.unit_us = finite(t);
-        summary.rate_hz = finite(1e6 / t);
-        summary.residual = finite(libm::sqrt(dev / classed as f64));
+    unit_figures(&mut summary, kept, found.as_ref());
+    if n as u64 >= MIN_WIDTHS {
+        let units = found.as_ref().map(|(_, k)| k);
+        summary.coding = Some(coding(&pc, &gc, units, train, p, us, c.tolerance));
     }
-    // The coding over the classes of at least a tenth of their set.
+    class_figures(out, kept, pc.len, found.as_ref().map(|(_, k)| k), index);
+    summary
+}
+
+/// `unit_us`, `rate_hz` and `residual` of the unit `found` of the classes `kept`, valid from
+/// [`MIN_WIDTHS`] classed widths.
+fn unit_figures(
+    summary: &mut IntervalFigures,
+    kept: &[Class],
+    found: Option<&(f64, [u32; RECORDS])>,
+) {
+    let classed: u64 = kept.iter().map(|q| q.n).sum();
+    let Some((t, k)) = found.filter(|_| classed >= MIN_WIDTHS) else {
+        return;
+    };
+    let dev: f64 = kept
+        .iter()
+        .zip(k.iter())
+        .map(|(q, &ki)| {
+            let e = (q.mean - f64::from(ki) * t) / t;
+            q.n as f64 * e * e
+        })
+        .sum();
+    summary.unit_us = finite(*t);
+    summary.rate_hz = finite(1e6 / t);
+    summary.residual = finite(libm::sqrt(dev / classed as f64));
+}
+
+/// The figures of the classes `kept` (the first `pulses` of them pulse classes) into `out`.
+fn class_figures(
+    out: &mut ClassFigures,
+    kept: &[Class],
+    pulses: usize,
+    units: Option<&[u32; RECORDS]>,
+    index: u64,
+) {
+    for (i, (slot, q)) in out.iter_mut().zip(kept).enumerate() {
+        let (of, k) = if i < pulses {
+            (IntervalSet::Pulse, i)
+        } else {
+            (IntervalSet::Gap, i - pulses)
+        };
+        *slot = IntervalClassFigures {
+            index,
+            of,
+            k,
+            width_us: finite(q.mean),
+            spread_us: finite(q.spread()),
+            count: q.n,
+            units: units.and_then(|u| u.get(i).copied()),
+        };
+    }
+}
+
+/// The coding of a train of the classes `pc` and `gc` and the multiples `units` of an accepted
+/// unit, over the classes of at least a tenth of their set; `buf` holds the pulses.
+fn coding(
+    pc: &Classes,
+    gc: &Classes,
+    units: Option<&[u32; RECORDS]>,
+    train: &PulseTrain<'_>,
+    buf: &mut [u32],
+    us: f64,
+    tol: f64,
+) -> IntervalCoding {
+    let n = train.len();
+    let ng = n.saturating_sub(1);
     let big_p = pc.significant(n).count();
     let big_g = gc.significant(ng).count();
-    let pwm =
-        big_p == 2 && (big_g == 1 || (big_g == 2 && sums_in_one_class(train, p, us, c.tolerance)));
-    let manchester = found.is_some_and(|(_, k)| {
+    let manchester = units.is_some_and(|k| {
         pc.significant(n)
             .map(|(i, _)| i)
             .chain(gc.significant(ng).map(|(i, _)| pc.len + i))
             .all(|i| matches!(k.get(i), Some(1 | 2)))
     });
-    if n as u64 >= MIN_WIDTHS {
-        summary.coding = Some(if pwm {
-            IntervalCoding::Pwm
-        } else if big_p == 1 && big_g >= 2 {
-            IntervalCoding::Ppm
-        } else if manchester {
-            IntervalCoding::Manchester
-        } else if big_p == 1 && big_g == 1 {
-            IntervalCoding::Constant
-        } else {
-            IntervalCoding::Other
-        });
+    if big_p == 2 && (big_g == 1 || (big_g == 2 && sums_in_one_class(train, buf, us, tol))) {
+        IntervalCoding::Pwm
+    } else if big_p == 1 && big_g >= 2 {
+        IntervalCoding::Ppm
+    } else if manchester {
+        IntervalCoding::Manchester
+    } else if big_p == 1 && big_g == 1 {
+        IntervalCoding::Constant
+    } else {
+        IntervalCoding::Other
     }
-    out.summary = summary;
-    let units = found.map(|(_, k)| k);
-    for (i, q) in kept.iter().enumerate() {
-        let (of, kk) = if i < pc.len {
-            (IntervalSet::Pulse, i)
-        } else {
-            (IntervalSet::Gap, i - pc.len)
-        };
-        if let Some(slot) = out.classes.get_mut(i) {
-            *slot = IntervalClassFigures {
-                index,
-                of,
-                k: kk,
-                width_us: finite(q.mean),
-                spread_us: finite(q.spread()),
-                count: q.n,
-                units: units.and_then(|k| k.get(i).copied()),
-            };
-        }
-    }
-    out.len = nk;
-    out
 }
 
 /// Whether the sums pulse plus gap of at least 90 % of the pairs with a gap lie in one class
@@ -728,7 +745,10 @@ pub struct IntervalStatsBlock<S: Storage> {
     asm: Assembler<S::Buf<u8>>,
     pulses: S::Buf<u32>,
     gaps: S::Buf<u32>,
-    queue: [Option<Rec>; RECORDS],
+    /// The records of the last train, the summary and its classes, and how many of them are
+    /// written; they are written from `last` and `classes`, which stay until they are.
+    records: usize,
+    sent: usize,
     last: Option<IntervalFigures>,
     classes: [IntervalClassFigures; 2 * INTERVAL_STATS_MAX_CLASSES],
     ignored: u64,
@@ -760,7 +780,8 @@ impl<S: Storage> IntervalStatsBlock<S> {
             asm: Assembler::with_header(storage.alloc::<u8>(train)?, HEADER_BYTES),
             pulses: storage.alloc::<u32>(config.max_pairs)?,
             gaps: storage.alloc::<u32>(config.max_pairs)?,
-            queue: [None; RECORDS],
+            records: 0,
+            sent: 0,
             last: None,
             classes: [IntervalClassFigures::default(); 2 * INTERVAL_STATS_MAX_CLASSES],
             ignored: 0,
@@ -812,23 +833,21 @@ impl<S: Storage> IntervalStatsBlock<S> {
     }
 
     fn pending(&self) -> bool {
-        self.queue.iter().any(Option::is_some)
+        self.sent < self.records
     }
 
     /// Writes the pending records into `out` in order; returns the number written.
     fn flush(&mut self, out: &mut [Packet]) -> Result<usize> {
         let mut produced = 0usize;
-        for q in &mut self.queue {
-            let Some(rec) = *q else {
-                continue;
-            };
+        while self.sent < self.records {
             let Some(slot) = out.get_mut(produced) else {
                 return Ok(produced);
             };
             let mut j = JsonBuf::new();
             // Cannot fail: the longest record is 191 bytes (tested).
-            let (index, flags, fits) = match rec {
-                Rec::Summary(r) => {
+            let (index, flags, fits) = match self.sent.checked_sub(1) {
+                None => {
+                    let r = self.last.as_ref().ok_or_else(internal)?;
                     let flags = if r.truncated {
                         PacketFlags::TRUNCATED
                     } else {
@@ -836,14 +855,17 @@ impl<S: Storage> IntervalStatsBlock<S> {
                     };
                     (r.index, flags, r.write(&mut j).is_ok())
                 }
-                Rec::Class(r) => (r.index, PacketFlags::NONE, r.write(&mut j).is_ok()),
+                Some(k) => {
+                    let r = self.classes.get(k).ok_or_else(internal)?;
+                    (r.index, PacketFlags::NONE, r.write(&mut j).is_ok())
+                }
             };
             if !fits {
                 return Err(internal());
             }
             *slot = Packet::new(index, flags, j.as_bytes()).map_err(Error::Proto)?;
             produced += 1;
-            *q = None;
+            self.sent += 1;
         }
         Ok(produced)
     }
@@ -866,27 +888,18 @@ impl<S: Storage> IntervalStatsBlock<S> {
                 return;
             }
         };
-        let a = analyse(
+        let summary = analyse(
             &self.config,
             &train,
             index,
             truncated,
             self.pulses.as_mut(),
             self.gaps.as_mut(),
+            &mut self.classes,
         );
-        self.last = Some(a.summary);
-        self.classes = a.classes;
-        if let Some(q) = self.queue.first_mut() {
-            *q = Some(Rec::Summary(a.summary));
-        }
-        for (q, c) in self
-            .queue
-            .iter_mut()
-            .skip(1)
-            .zip(a.classes.iter().take(a.len))
-        {
-            *q = Some(Rec::Class(*c));
-        }
+        self.last = Some(summary);
+        self.records = 1 + summary.pulse_classes + summary.gap_classes;
+        self.sent = 0;
     }
 }
 
@@ -940,7 +953,8 @@ impl<S: Storage> Block for IntervalStatsBlock<S> {
 
     fn reset(&mut self) {
         self.asm.reset();
-        self.queue = [None; RECORDS];
+        self.records = 0;
+        self.sent = 0;
         self.last = None;
         self.ignored = 0;
     }

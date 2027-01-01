@@ -651,8 +651,11 @@ impl SymLanes {
 
     /// The lanes from the storage (zero where it is short).
     fn load(v: &[f32]) -> SymLanes {
+        // One copy of eight values per sum.
         let at = |k: usize| -> [f32; LANES] {
-            core::array::from_fn(|j| v.get(k * LANES + j).copied().unwrap_or(0.0))
+            v.get(k * LANES..(k + 1) * LANES)
+                .and_then(|s| <[f32; LANES]>::try_from(s).ok())
+                .unwrap_or([0.0; LANES])
         };
         SymLanes {
             d: at(0),

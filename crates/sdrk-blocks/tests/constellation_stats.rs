@@ -12,7 +12,9 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    clippy::many_single_char_names,
+    clippy::large_stack_frames
 )]
 
 mod common;
@@ -196,7 +198,7 @@ fn below_the_reliable_level() {
         assert!(f.mer_db.unwrap() > 15.0, "{f:?}");
         assert_eq!(f.phase_noise_deg, None);
         assert_eq!(f.clusters, 0);
-        assert!(clusters.is_empty());
+        assert_eq!(clusters, []);
     }
 }
 
@@ -290,7 +292,7 @@ fn the_cluster_index_is_the_point() {
         // the point of every symbol by the index of its cluster
         let levels = |v: f32, m: usize| -> usize {
             let s = ((2 * (m * m - 1)) as f64 / 3.0).sqrt() as f32;
-            ((v * s + (m as f32 - 1.0)) / 2.0).round() as usize
+            f32::midpoint(v * s, m as f32 - 1.0).round() as usize
         };
         let last = &points[2 * W..];
         let mut want = vec![0u64; m];
@@ -549,14 +551,14 @@ fn the_extremes() {
     assert_eq!(r[0].1["reliable"], true);
     // an empty capture gives no record; a full output waits without taking input
     let mut b = block(&cf);
-    assert!(
+    assert_eq!(
         run_packets(
             &mut b,
             &[],
             &mut std::iter::repeat(1),
             &mut std::iter::repeat(1)
-        )
-        .is_empty()
+        ),
+        []
     );
     let mut none: [Packet; 0] = [];
     assert_eq!(b.process(&x, &mut none).unwrap().consumed, 128);
@@ -938,10 +940,6 @@ const OFDM_ACTIVE: [sdrk_blocks::CarrierRange; 1] = [sdrk_blocks::CarrierRange {
 /// 25 dB per carrier, cut by `to_lanes` with `window_offset` -8 (each carrier turned by a
 /// constant phase) and transformed by `fft`: the lanes of `steps` steps.
 fn ofdm_lanes(steps: usize, seed: u64) -> (Vec<C32>, Vec<u32>) {
-    ofdm_lanes_at(steps, seed, 25.0)
-}
-
-fn ofdm_lanes_at(steps: usize, seed: u64, snr_db: f64) -> (Vec<C32>, Vec<u32>) {
     use sdrk_blocks::{
         FftBlock, FftConfig, FromLanesConfig, LanesMut, OfdmModBlock, OfdmModConfig,
         OfdmModulation, SubcarrierMapConfig, SymbolMapConfig, ToLanesBlock, ToLanesConfig,
@@ -974,7 +972,7 @@ fn ofdm_lanes_at(steps: usize, seed: u64, snr_db: f64) -> (Vec<C32>, Vec<u32>) {
     // Per carrier: the power of a sample times N over the 200 carriers, against the noise power
     // of a sample (both per bin of a unitary transform).
     let p = x.iter().map(Complex64::norm_sqr).sum::<f64>() / x.len() as f64;
-    let sigma = (p * n as f64 / 200.0 / 10f64.powf(snr_db / 10.0) / 2.0).sqrt();
+    let sigma = (p * n as f64 / 200.0 / 10f64.powf(2.5) / 2.0).sqrt();
     let mut y = Vec::new();
     Awgn::new(sigma, seed).unwrap().process(&x, &mut y);
     let y = to_c32(&y);

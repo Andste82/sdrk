@@ -11,7 +11,8 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    clippy::many_single_char_names
 )]
 
 mod common;
@@ -445,14 +446,14 @@ fn the_extremes() {
         assert_eq!(r["bad"], 2);
         // an empty capture gives no record
         let mut b = block(&c);
-        assert!(
+        assert_eq!(
             run_packets(
                 &mut b,
                 &[],
                 &mut std::iter::repeat(1),
                 &mut std::iter::repeat(1)
-            )
-            .is_empty()
+            ),
+            []
         );
         let mut out = [Packet::default(); 1];
         let p = b.process(&x[..span - 1], &mut out).unwrap();

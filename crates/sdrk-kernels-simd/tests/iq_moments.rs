@@ -1,6 +1,7 @@
 //! `iq_moments` against the scalar, bit for bit (a NaN is a NaN) at the level of the machine,
-//! `C32` and `CQ15`: every length up to 80 and the longest slice, offsets into the input, shifts,
-//! clipping thresholds, special values in every position of a block, and the corners of `CQ15`.
+//! `C32` and `CQ15`: every length up to 80, around the runs of the paths and the longest slice,
+//! offsets into the input, shifts, clipping thresholds, special values in every position of a
+//! block, and the corners of `CQ15`.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -83,7 +84,7 @@ fn c32_is_the_scalar() {
     ];
     for p in params.map(|(shift, scale, clip)| IqMomentsParams::<C32> { shift, scale, clip }) {
         for off in [0usize, 1, 3] {
-            for n in (0..=80).chain([255, 1023, IQ_MOMENTS_MAX_LEN]) {
+            for n in (0..=80).chain([127, 129, 255, 256, 257, 264, 300, 1023, IQ_MOMENTS_MAX_LEN]) {
                 check_c32(&x[off..off + n], &p, "noise");
             }
         }
@@ -135,7 +136,9 @@ fn cq15_is_the_scalar() {
         for (shift, scale) in [(0.0f32, 1.0f32), (0.6, 1.0 / 0.6), (2.0, -3.0)] {
             let p = IqMomentsParams::<CQ15> { shift, scale, clip };
             for off in [0usize, 1, 5] {
-                for n in (0..=80).chain([255, 1023, IQ_MOMENTS_MAX_LEN]) {
+                for n in
+                    (0..=80).chain([127, 129, 255, 256, 257, 264, 300, 1023, IQ_MOMENTS_MAX_LEN])
+                {
                     check_cq15(&x[off..off + n], &p, "noise");
                 }
             }

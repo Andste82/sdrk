@@ -260,7 +260,7 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `viterbi` | Soft-decision Viterbi decoder: blocks of soft bits of a convolutional code to packets of bytes. | `in`: f32 | `out`: packets | - |
 | `additive_scramble` | Adds the sequence of a shift register (LFSR) to byte packets or soft bits. | `in`: packets, f32 | `out`: packets, f32 | - |
 | `additive_descramble` | Undoes additive_scramble on byte packets or soft bits. | `in`: packets, f32 | `out`: packets, f32 | - |
-| `symbol_rate_estimate` | Estimates the symbol rate of a c32 stream from the spectral lines of |x|^2 or of a delay product. | `in`: c32 | `out`: packets | - |
+| `symbol_rate_estimate` | Estimates the symbol rate of a c32 stream from the spectral lines of the power or of a delay product. | `in`: c32 | `out`: packets | - |
 | `carrier_estimate` | Estimates the carrier offset of a c32 stream from the spectral line of x^p or of a known tone. | `in`: c32 | `out`: packets | - |
 | `constellation_stats` | Measures a constellation after a demodulator: MER, EVM, level, drift, phase noise, clusters. | `in`: c32, lanes&lt;c32&gt; | `out`: packets | - |
 

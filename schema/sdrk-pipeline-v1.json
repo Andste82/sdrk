@@ -8738,7 +8738,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Estimates the symbol rate of a c32 stream from the spectral lines of |x|^2 or of a delay product.",
+            "description": "Estimates the symbol rate of a c32 stream from the spectral lines of the power or of a delay product.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"

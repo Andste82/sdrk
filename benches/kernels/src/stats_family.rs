@@ -43,12 +43,12 @@ use sdrk_blocks::{
     ArenaStorage, Block, HistogramConfig, HistogramRealBlock, IntervalCoding, IntervalStatsBlock,
     IntervalStatsConfig, Packet, SignalStatsBlock, SignalStatsConfig,
 };
+use sdrk_proto::PacketFlags;
+use sdrk_proto::pulses::{self, Header, Modulation, Pair};
 use sdrk_kernels::kernels::iq_moments::{
     IQ_MOMENTS_MAX_LEN, IqMoments, IqMomentsParams, IqMomentsSample, IqMomentsSums,
 };
 use sdrk_kernels::{C32, CQ15, Q15, Rate, Scalar, Sdrk};
-use sdrk_proto::PacketFlags;
-use sdrk_proto::pulses::{self, Header, Modulation, Pair};
 
 use super::{Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32};
 

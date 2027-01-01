@@ -20,6 +20,7 @@ use sdrk_proto::sensors::JsonBuf;
 use sdrk_proto::{Packet, PacketFlags};
 
 use super::decision::decide_axis;
+use super::line_spectrum::check_rate;
 use super::noise_floor::check_f64;
 use super::record::{db, num, power_db, sci};
 use super::symbol_map::{CONSTELLATION_OPTIONS, SymbolMapConstellation};
@@ -320,9 +321,20 @@ trait Decide: Copy {
     fn decide(self, z: C32) -> (C32, C32);
     /// `Re(e d*)^2 / |d|^2` from `c = Re(e d*)` and `dd = |d|^2`.
     fn radial(self, c: f32, dd: f32) -> f32;
-    /// The index of the point of a decision.
-    fn point(self, d: C32) -> usize;
+    /// The index of the point of a decision as an `f32` (an integer below 64 for the grids with
+    /// cluster sums), by selects and exact arithmetic, so that it vectorises.
+    fn index(self, d: C32) -> f32;
+    /// The index of the point of a decision: the integer of [`Decide::index`] from the low
+    /// mantissa bits of `index + 2^23`, without a conversion.
+    #[inline]
+    fn point(self, d: C32) -> usize {
+        (self.index(d) + INDEX_ROUND).to_bits() as usize & INDEX_MASK
+    }
 }
+
+/// `2^23`: an integer `k` below `2^23` is the low mantissa bits of `k + 2^23`.
+const INDEX_ROUND: f32 = 8_388_608.0;
+const INDEX_MASK: usize = 0x007F_FFFF;
 
 /// `z^2` in `f32`.
 #[inline]
@@ -356,8 +368,9 @@ impl Decide for Bpsk {
     fn radial(self, c: f32, _dd: f32) -> f32 {
         c * c
     }
-    fn point(self, d: C32) -> usize {
-        usize::from(d.re >= 0.0)
+    #[inline]
+    fn index(self, d: C32) -> f32 {
+        if d.re >= 0.0 { 1.0 } else { 0.0 }
     }
 }
 
@@ -382,17 +395,21 @@ impl Decide for Psk8 {
     fn radial(self, c: f32, _dd: f32) -> f32 {
         c * c
     }
-    fn point(self, d: C32) -> usize {
+    /// Counter-clockwise from the octant above the positive real axis: in the upper half
+    /// 0, 1 (right) and 3, 2 (left), in the lower half 4, 5 (left) and 7, 6 (right), the first
+    /// of each pair where `|Re| > |Im|`.
+    #[inline]
+    fn index(self, d: C32) -> f32 {
         let big = d.re.abs() > d.im.abs();
-        match (d.re >= 0.0, d.im >= 0.0, big) {
-            (true, true, true) => 0,
-            (true, true, false) => 1,
-            (false, true, false) => 2,
-            (false, true, true) => 3,
-            (false, false, true) => 4,
-            (false, false, false) => 5,
-            (true, false, false) => 6,
-            (true, false, true) => 7,
+        let right = d.re >= 0.0;
+        let upper = d.im >= 0.0;
+        let (near, far) = if big { (0.0, 3.0) } else { (1.0, 2.0) };
+        let half = if right { near } else { far };
+        if upper {
+            half
+        } else {
+            // 0 -> 7, 1 -> 6, 2 -> 5, 3 -> 4
+            7.0 - half
         }
     }
 }
@@ -423,10 +440,16 @@ impl Decide for Square {
         clippy::cast_sign_loss,
         reason = "levels 0 .. m - 1 of at most 32"
     )]
-    fn point(self, d: C32) -> usize {
-        let i = ((d.re + self.top) as usize) >> 1;
-        let q = ((d.im + self.top) as usize) >> 1;
-        self.m as usize * q + i
+    /// `m q + i` of the levels `i = (d_re + top) / 2` and `q = (d_im + top) / 2`, exact.
+    #[inline]
+    #[allow(
+        clippy::manual_midpoint,
+        reason = "small integers, exact in f32; the f64 form of midpoint would not vectorise"
+    )]
+    fn index(self, d: C32) -> f32 {
+        let i = (d.re + self.top) * 0.5;
+        let q = (d.im + self.top) * 0.5;
+        self.m * q + i
     }
 }
 
@@ -610,7 +633,8 @@ fn terms<G: Decide, const BLIND: bool>(x: C32, u: C32, g: G) -> Terms {
         m4: p * p,
         qr: q.re,
         qi: q.im,
-        bad: if p.is_finite() { 0.0 } else { 1.0 },
+        // `p` is a sum of squares: finite exactly when below infinity (NaN compares false).
+        bad: if p < f32::INFINITY { 0.0 } else { 1.0 },
     }
 }
 
@@ -711,21 +735,41 @@ fn groups<G: Decide, const BLIND: bool>(l: &mut SymLanes, x: &[C32], u: C32, g: 
     *l = lanes;
 }
 
+/// Symbols of a piece of [`scatter`].
+const SCATTER_PIECE: usize = 128;
+
 /// The cluster sums of the symbols `x` decided at `u`: per point its count and `sum e`,
-/// `sum |e|^2` (three `f64` per point), a scatter by the index of the point.
+/// `sum |e|^2` (three `f64` per point), a scatter by the index of the point. Per piece the
+/// decisions, their points and errors in a loop that vectorises, then the scatter, the index
+/// clamped to the last point so that the stores need no branch.
 #[inline(never)]
+#[allow(
+    clippy::indexing_slicing,
+    reason = "points is the length of both, and every index is clamped to the last"
+)]
 fn scatter<G: Decide>(counts: &mut [u32], sums: &mut [f64], x: &[C32], u: C32, g: G) {
-    for &v in x {
-        let z = C32::new(v.re * u.re - v.im * u.im, v.re * u.im + v.im * u.re);
-        let (d, e) = g.decide(z);
-        let k = g.point(d);
-        if let (Some(c), Some(t)) = (counts.get_mut(k), sums.get_mut(3 * k..3 * k + 3)) {
-            *c += 1;
-            if let [a, b, q] = t {
-                *a += f64::from(e.re);
-                *b += f64::from(e.im);
-                *q += f64::from(e.re * e.re + e.im * e.im);
-            }
+    let (clusters, _) = sums.as_chunks_mut::<3>();
+    let points = clusters.len().min(counts.len());
+    let Some(last) = points.checked_sub(1) else {
+        return;
+    };
+    let (counts, clusters) = (&mut counts[..points], &mut clusters[..points]);
+    let mut ks = [0usize; SCATTER_PIECE];
+    let mut es = [C32::new(0.0, 0.0); SCATTER_PIECE];
+    for piece in x.chunks(SCATTER_PIECE) {
+        for ((&v, k), e) in piece.iter().zip(&mut ks).zip(&mut es) {
+            let z = C32::new(v.re * u.re - v.im * u.im, v.re * u.im + v.im * u.re);
+            let (d, err) = g.decide(z);
+            *k = g.point(d);
+            *e = err;
+        }
+        for (&k, e) in ks.iter().zip(&es).take(piece.len()) {
+            let k = k.min(last);
+            counts[k] += 1;
+            let [a, b, q] = &mut clusters[k];
+            *a += f64::from(e.re);
+            *b += f64::from(e.im);
+            *q += f64::from(e.re * e.re + e.im * e.im);
         }
     }
 }
@@ -1125,9 +1169,11 @@ impl<S: Storage> ConstellationStatsBlock<S> {
     /// Creates the block.
     ///
     /// # Errors
-    /// See [`ConstellationStatsConfig::validate`]; `Storage` if the storage is too small.
-    pub fn new(config: &ConstellationStatsConfig, _rate_in: Rate, storage: &mut S) -> Result<Self> {
+    /// See [`ConstellationStatsConfig::validate`]; `InvalidParameter` for a rate above 2^32 Hz;
+    /// `Storage` if the storage is too small.
+    pub fn new(config: &ConstellationStatsConfig, rate_in: Rate, storage: &mut S) -> Result<Self> {
         config.validate()?;
+        check_rate(rate_in)?;
         let grid = Grid::of(config.constellation);
         let points = if grid.clustered() { grid.points } else { 0 };
         Ok(Self {
@@ -1154,8 +1200,9 @@ impl<S: Storage> ConstellationStatsBlock<S> {
     ///
     /// # Errors
     /// See [`ConstellationStatsConfig::validate`].
-    pub fn storage_bytes(config: &ConstellationStatsConfig, _rate_in: Rate) -> Result<usize> {
+    pub fn storage_bytes(config: &ConstellationStatsConfig, rate_in: Rate) -> Result<usize> {
         config.validate()?;
+        check_rate(rate_in)?;
         let grid = Grid::of(config.constellation);
         let mut plan = Plan::default();
         plan.add::<f32>(SymLanes::VALUES)?;
@@ -1171,6 +1218,7 @@ impl<S: Storage> ConstellationStatsBlock<S> {
     /// See [`ConstellationStatsConfig::validate`]; `Core` if the rate does not fit.
     pub fn rate_out(config: &ConstellationStatsConfig, rate_in: Rate) -> Result<Rate> {
         config.validate()?;
+        check_rate(rate_in)?;
         Ok(rate_in.scale(Self::bound(config)?)?)
     }
 
@@ -1322,8 +1370,7 @@ impl<S: Storage> ConstellationStatsBlock<S> {
             self.next = Some(0);
         }
         self.fit = fit;
-        // A first window with a bad symbol keeps measuring.
-        self.first = first && s.bad > 0.0;
+        self.first = false;
         self.gamma = next_gain(
             fit.as_ref(),
             &s,
@@ -1457,42 +1504,79 @@ fn lane_sums(all: &[f64], w: usize, l: usize) -> Sums {
     }
 }
 
-/// One step of `w` lanes into the `f64` sums of the lanes: the loop runs over the lanes.
+/// Lanes of a tile of [`lanes_steps`]: the ten sums of a tile stay in registers.
+const TILE: usize = 4;
+
+/// The terms of one symbol of a lane into its ten sums `acc` (`Q` only with `BLIND`).
+#[inline]
+fn add_terms<G: Decide, const BLIND: bool>(acc: &mut [f64; SUMS], x: C32, u: C32, g: G) {
+    let t = terms::<G, BLIND>(x, u, g);
+    let [d, cr, ci, e0, r0, m2, m4, qr, qi, bad] = acc;
+    *d += f64::from(t.d);
+    *cr += f64::from(t.cr);
+    *ci += f64::from(t.ci);
+    *e0 += f64::from(t.e0);
+    *r0 += f64::from(t.r0);
+    *m2 += f64::from(t.m2);
+    *m4 += f64::from(t.m4);
+    if BLIND {
+        *qr += f64::from(t.qr);
+        *qi += f64::from(t.qi);
+    }
+    *bad += f64::from(t.bad);
+}
+
+/// The steps `x` of `w` lanes each into the `f64` sums of the lanes. Per tile of [`TILE`]
+/// lanes the sums are loaded, the steps added in order and the sums stored, so each sum of a
+/// lane takes the symbols of the lane in step order as one step at a time would; the lanes
+/// past the last whole tile one by one.
 #[inline(never)]
 #[allow(
     clippy::indexing_slicing,
-    reason = "every slice is cut to the width first, so the bounds are those of the loop"
+    reason = "the lanes of a tile are below w, the steps below x.len() / w, the sums SUMS * w"
 )]
-fn lanes_step<G: Decide, const BLIND: bool>(x: &[C32], u: &[C32], sums: &mut [f64], g: G) {
-    let w = x.len().min(u.len());
-    if sums.len() < SUMS * w {
+fn lanes_steps<G: Decide, const BLIND: bool>(
+    x: &[C32],
+    w: usize,
+    u: &[C32],
+    sums: &mut [f64],
+    g: G,
+) {
+    if w == 0 || u.len() < w || sums.len() < SUMS * w {
         return;
     }
-    let (d, rest) = sums.split_at_mut(w);
-    let (cr, rest) = rest.split_at_mut(w);
-    let (ci, rest) = rest.split_at_mut(w);
-    let (e0, rest) = rest.split_at_mut(w);
-    let (r0, rest) = rest.split_at_mut(w);
-    let (m2, rest) = rest.split_at_mut(w);
-    let (m4, rest) = rest.split_at_mut(w);
-    let (qr, rest) = rest.split_at_mut(w);
-    let (qi, rest) = rest.split_at_mut(w);
-    let bad = &mut rest[..w];
-    let (x, u) = (&x[..w], &u[..w]);
-    for l in 0..w {
-        let t = terms::<G, BLIND>(x[l], u[l], g);
-        d[l] += f64::from(t.d);
-        cr[l] += f64::from(t.cr);
-        ci[l] += f64::from(t.ci);
-        e0[l] += f64::from(t.e0);
-        r0[l] += f64::from(t.r0);
-        m2[l] += f64::from(t.m2);
-        m4[l] += f64::from(t.m4);
-        if BLIND {
-            qr[l] += f64::from(t.qr);
-            qi[l] += f64::from(t.qi);
+    let steps = x.len() / w;
+    let x = &x[..steps * w];
+    let mut l0 = 0;
+    while l0 + TILE <= w {
+        let mut acc = [[0.0f64; SUMS]; TILE];
+        for (j, a) in acc.iter_mut().enumerate() {
+            for (s, v) in a.iter_mut().enumerate() {
+                *v = sums[s * w + l0 + j];
+            }
         }
-        bad[l] += f64::from(t.bad);
+        let uu: [C32; TILE] = core::array::from_fn(|j| u[l0 + j]);
+        for row in x.chunks_exact(w) {
+            let row = &row[l0..l0 + TILE];
+            for j in 0..TILE {
+                add_terms::<G, BLIND>(&mut acc[j], row[j], uu[j], g);
+            }
+        }
+        for (j, a) in acc.iter().enumerate() {
+            for (s, &v) in a.iter().enumerate() {
+                sums[s * w + l0 + j] = v;
+            }
+        }
+        l0 += TILE;
+    }
+    for l in l0..w {
+        let mut acc: [f64; SUMS] = core::array::from_fn(|s| sums[s * w + l]);
+        for row in x.chunks_exact(w) {
+            add_terms::<G, BLIND>(&mut acc, row[l], u[l], g);
+        }
+        for (s, &v) in acc.iter().enumerate() {
+            sums[s * w + l] = v;
+        }
     }
 }
 
@@ -1634,6 +1718,7 @@ impl<S: Storage> ConstellationStatsLanesBlock<S> {
         rate_in: Rate,
     ) -> Result<Rate> {
         let (_, groups) = Self::shape(config, width)?;
+        check_rate(rate_in)?;
         Ok(rate_in.scale(Self::bound(config, groups, width)?)?)
     }
 
@@ -1842,17 +1927,19 @@ impl<S: Storage> ConstellationStatsLanesBlock<S> {
         Ok(produced)
     }
 
-    fn step(&mut self, x: &[C32]) {
+    /// The steps `x` (whole steps of the width) into the sums of the lanes.
+    fn steps(&mut self, x: &[C32]) {
         let blind = self.config.blind_phase;
+        let w = self.width;
         let u = self.u.as_ref();
         let s = self.sums.as_mut();
         match (self.grid.kind, blind) {
-            (GridKind::Bpsk, false) => lanes_step::<Bpsk, false>(x, u, s, Bpsk),
-            (GridKind::Bpsk, true) => lanes_step::<Bpsk, true>(x, u, s, Bpsk),
-            (GridKind::Psk8, false) => lanes_step::<Psk8, false>(x, u, s, Psk8),
-            (GridKind::Psk8, true) => lanes_step::<Psk8, true>(x, u, s, Psk8),
-            (GridKind::Square(q), false) => lanes_step::<Square, false>(x, u, s, q),
-            (GridKind::Square(q), true) => lanes_step::<Square, true>(x, u, s, q),
+            (GridKind::Bpsk, false) => lanes_steps::<Bpsk, false>(x, w, u, s, Bpsk),
+            (GridKind::Bpsk, true) => lanes_steps::<Bpsk, true>(x, w, u, s, Bpsk),
+            (GridKind::Psk8, false) => lanes_steps::<Psk8, false>(x, w, u, s, Psk8),
+            (GridKind::Psk8, true) => lanes_steps::<Psk8, true>(x, w, u, s, Psk8),
+            (GridKind::Square(q), false) => lanes_steps::<Square, false>(x, w, u, s, q),
+            (GridKind::Square(q), true) => lanes_steps::<Square, true>(x, w, u, s, q),
         }
     }
 }
@@ -1878,10 +1965,16 @@ impl<S: Storage> Block for ConstellationStatsLanesBlock<S> {
             if self.done {
                 self.finish();
             }
-            let x = input.step(consumed).ok_or_else(internal)?;
-            self.step(x);
-            consumed += 1;
-            self.seen += 1;
+            // The steps up to the end of the window at once.
+            let n = (input.steps() - consumed).min(self.config.window - self.seen);
+            let w = self.width;
+            let x = input
+                .data()
+                .get(consumed * w..(consumed + n) * w)
+                .ok_or_else(internal)?;
+            self.steps(x);
+            consumed += n;
+            self.seen += n;
             if self.seen == self.config.window {
                 self.window_end();
                 produced += self.flush(output.get_mut(produced..).ok_or_else(internal)?)?;

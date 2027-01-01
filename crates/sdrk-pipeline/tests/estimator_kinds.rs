@@ -298,9 +298,22 @@ fn the_parameters_are_checked() {
         assert!(e.path.ends_with(path), "{kind} {params}: {}", e.path);
     }
     // the rate above 2^32 Hz
-    let mut doc = single("carrier_estimate", "c32", &json!({}));
-    doc["inputs"]["in"]["rate_hz"] = json!(8_589_934_592u64);
-    assert!(!validate(&doc).is_ok());
+    for (kind, params) in [
+        ("symbol_rate_estimate", json!({})),
+        ("carrier_estimate", json!({})),
+        ("constellation_stats", json!({})),
+        ("snr_estimate", json!({ "constellation": "blind" })),
+    ] {
+        let mut doc = single(kind, "c32", &params);
+        doc["inputs"]["in"]["rate_hz"] = json!(4_294_967_297u64);
+        assert!(!validate(&doc).is_ok(), "{kind}");
+        doc["inputs"]["in"]["rate_hz"] = json!(4_294_967_296u64);
+        assert!(
+            validate(&doc).is_ok(),
+            "{kind}: {}",
+            validate(&doc).to_json()
+        );
+    }
 }
 
 #[test]

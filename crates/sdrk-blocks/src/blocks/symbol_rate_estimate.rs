@@ -48,7 +48,7 @@ const NONLINEARITIES: &[&str] = &["power", "delay_product"];
 /// Description of the `symbol_rate_estimate` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "symbol_rate_estimate",
-    summary: "Estimates the symbol rate of a c32 stream from the spectral lines of |x|^2 or of a delay product.",
+    summary: "Estimates the symbol rate of a c32 stream from the spectral lines of the power or of a delay product.",
     details: "A sink of the stream. Segment s holds the samples s N .. (s + 1) N - 1 (N = \
         fft_size, counted from the start); an estimate averages A = averages segments. The \
         transform of a segment is y = |x|^2 (nonlinearity power) or y = x[n] conj(x[n - lag]) \
@@ -73,8 +73,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         precision_hz without a line, precision_hz also above one bin, every real figure but \
         bin_hz when no segment was added). Frequencies have max(0, ceil(log10(1e5 / fs))) \
         decimals. The rate is at most 2^32 Hz. Storage: 24 N bytes for the FFT, the spectrum, \
-        the periodogram and the window, 4 N for the twiddles, and for delay_product 8 N for the \
-        products of a segment and 8 lag for the history (96 KiB, 128 KiB at the defaults).",
+        the periodogram, the window and the twiddles, 256 bytes for the lines, and for \
+        delay_product 8 N for the products of a segment and 8 lag for the history (96 KiB and \
+        256 bytes at the defaults).",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32],

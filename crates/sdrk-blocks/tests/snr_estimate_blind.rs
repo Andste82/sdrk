@@ -10,7 +10,8 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    clippy::many_single_char_names
 )]
 
 mod common;
@@ -312,14 +313,14 @@ fn the_extremes() {
     assert_eq!(b.snr_db().to_bits(), good.to_bits());
     // an empty capture gives no record; a full output waits without taking input
     let mut b = block(64);
-    assert!(
+    assert_eq!(
         run_packets(
             &mut b,
             &[],
             &mut std::iter::repeat(1),
             &mut std::iter::repeat(1)
-        )
-        .is_empty()
+        ),
+        []
     );
     let mut none: [Packet; 0] = [];
     assert_eq!(b.process(&y, &mut none).unwrap().consumed, 64);

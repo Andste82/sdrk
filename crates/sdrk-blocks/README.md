@@ -252,7 +252,7 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `scramble` | Multiplies a complex stream by unit phasors from a PRBS key, or removes them (inverse). | `in`: c32, cq15 | `out`: c32, cq15 | - |
 | `bit_scramble` | Scrambles a soft-bit stream with a self-synchronizing (multiplicative) scrambler so that it looks random on the air. | `in`: f32 | `out`: f32 | - |
 | `bit_descramble` | Undoes bit_scramble: the self-synchronizing (multiplicative) descrambler of a soft-bit stream. | `in`: f32 | `out`: f32 | - |
-| `snr_estimate` | Estimates Es/N0 of square QAM symbols (4-QAM to 1024-QAM) from the symbols alone; they pass unchanged. | `in`: c32 | `out`: c32 | - |
+| `snr_estimate` | Estimates Es/N0 of square QAM symbols (they pass unchanged) or, blind, of a constant-modulus signal. | `in`: c32 | `out`: c32, packets | - |
 | `correlate` | Sliding correlation of a complex stream with a PRBS code by FFT fast convolution; the peak marks the end of the code. | `in`: c32 | `out`: c32 | - |
 | `puncture` | Punctures the bits of a mother code by a profile of bit patterns or by an index rule. | `in`: f32 | `out`: f32 | - |
 | `depuncture` | Puts received soft bits back at their mother-code positions, with 0.0 at every punctured one. | `in`: f32 | `out`: f32 | - |
@@ -261,6 +261,9 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `viterbi` | Soft-decision Viterbi decoder: blocks of soft bits of a convolutional code to packets of bytes. | `in`: f32 | `out`: packets | - |
 | `additive_scramble` | Adds the sequence of a shift register (LFSR) to byte packets or soft bits. | `in`: packets, f32 | `out`: packets, f32 | - |
 | `additive_descramble` | Undoes additive_scramble on byte packets or soft bits. | `in`: packets, f32 | `out`: packets, f32 | - |
+| `symbol_rate_estimate` | Estimates the symbol rate of a c32 stream from the spectral lines of |x|^2 or of a delay product. | `in`: c32 | `out`: packets | - |
+| `carrier_estimate` | Estimates the carrier offset of a c32 stream from the spectral line of x^p or of a known tone. | `in`: c32 | `out`: packets | - |
+| `constellation_stats` | Measures a constellation after a demodulator: MER, EVM, level, drift, phase noise, clusters. | `in`: c32, lanes&lt;c32&gt; | `out`: packets | - |
 
 | Block | Parameter | Unit | When | Type, range, default | Typical |
 | --- | --- | --- | --- | --- | --- |
@@ -677,7 +680,7 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `bit_scramble` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024, default bpsk | bpsk for a plain bit stream; the constellation of the modulator after it |
 | `bit_descramble` | `polynomial` | - | build | choice x23_x18 / x23_x5 / x17_x12 / x58_x39, default x23_x18 | x23_x18 (ITU-T V.32 to V.34); x17_x12 for G3RUH packet radio |
 | `bit_descramble` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024, default bpsk | bpsk for a plain bit stream; the constellation of the modulator after it |
-| `snr_estimate` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024, default qam16 | qam16; qam64 to qam1024 for a good SNR, qpsk for a weak one (bpsk and 8psk are refused: psk_mod) |
+| `snr_estimate` | `constellation` | - | build | choice qpsk / qam16 / qam64 / qam256 / qam1024 / blind, default qam16 | qam16; qam64 to qam1024 for a good SNR, qpsk for a weak one; blind for BPSK, QPSK, 8PSK symbols and constant-envelope signals |
 | `snr_estimate` | `window` | - | build | integer, 64 to 1048576, default 4096 | 4096; more for a steadier estimate, fewer to follow a fading signal |
 | `correlate` | `code` | - | build | choice prbs5 / prbs7 / prbs9 / prbs10 / prbs11 / prbs15, default prbs7 | prbs7 (127 chips); prbs10 (1023 chips) for more processing gain |
 | `correlate` | `seed` | - | build | integer, 1 to 32767, default 1 | 1; the seed of the transmitter |
@@ -794,5 +797,26 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `additive_descramble` | `block_bits` | - | build | integer, 0 to 1073741824, default 0 | the bits of a frame of the stream |
 | `additive_descramble` | `skip_bytes` | - | build | integer, 0 to 1073741824, default 0 | 0; 1 for a sync byte per packet |
 | `additive_descramble` | `skip_period` | - | build | integer, 1 to 1073741824, default 188 | the bytes of a packet, 188 |
+| `symbol_rate_estimate` | `fft_size` | samples | build | integer, 64 to 65536, default 4096 | 4096; more for a finer bin |
+| `symbol_rate_estimate` | `averages` | - | build | integer, 1 to 4096, default 16 | 16 |
+| `symbol_rate_estimate` | `nonlinearity` | - | build | choice power / delay_product, default power | power; delay_product for small roll-offs and constant-envelope signals |
+| `symbol_rate_estimate` | `lag` | samples | build | integer, 1 to 4096, default 1 | near half a symbol for the strongest line |
+| `symbol_rate_estimate` | `min_rate_hz` | Hz | runtime | f64, 0 to 2147483648, default 0 | 0 |
+| `symbol_rate_estimate` | `max_rate_hz` | Hz | runtime | f64, 0 to 2147483648, default 0 | 0: fs / 2 |
+| `symbol_rate_estimate` | `min_strength_db` | dB | runtime | f64, 1 to 60, default 6 | 6 |
+| `symbol_rate_estimate` | `max_lines` | - | runtime | integer, 1 to 16, default 4 | 4 |
+| `carrier_estimate` | `fft_size` | samples | build | integer, 64 to 65536, default 4096 | 4096; more for a finer bin |
+| `carrier_estimate` | `averages` | - | build | integer, 1 to 4096, default 16 | 16 |
+| `carrier_estimate` | `power` | - | build | integer, 1 to 8, default 4 | 1 a residual carrier or a tone (CW, AM, a pilot), 2 BPSK, 4 QPSK and square QAM, 8 8PSK and pi/4-QPSK |
+| `carrier_estimate` | `tone_hz` | Hz | build | f64, -2147483648 to 2147483648, default 0 | 0; the offset of a pilot from the carrier |
+| `carrier_estimate` | `max_offset_hz` | Hz | runtime | f64, 0 to 2147483648, default 0 | 0: any offset |
+| `carrier_estimate` | `min_strength_db` | dB | runtime | f64, 1 to 60, default 6 | 6 |
+| `constellation_stats` | `constellation` | - | build | choice bpsk / qpsk / 8psk / qam16 / qam64 / qam256 / qam1024, default qpsk | qpsk; the grid of the modulation |
+| `constellation_stats` | `window` | - | build | integer, 64 to 1048576, default 1024 | 1024; 4096 for the phase noise |
+| `constellation_stats` | `blind_phase` | - | build | flag, default false | true behind fft without equalisation, false behind a carrier loop |
+| `constellation_stats` | `max_clusters` | - | runtime | integer, 0 to 64, default 16 | 16 |
+| `constellation_stats` | `group_lanes` | - | build | integer, 0 to 65536, default 0 | 0; the carriers of a group |
+| `constellation_stats` | `lane_records` | - | build | flag, default false | false |
+| `constellation_stats` | `min_lane_db` | dB | runtime | f64, 0 to 60, default 20 | 20 |
 
 <!-- blocks-table:end -->

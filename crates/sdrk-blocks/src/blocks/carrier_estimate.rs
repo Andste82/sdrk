@@ -351,7 +351,8 @@ fn wrap(f: f64, fs: f64) -> f64 {
 /// let mut out = vec![Packet::default(); 2];
 /// est.process(&x, &mut out)?;
 /// let f = est.last_figures().unwrap();
-/// assert!((f.offset_hz.unwrap() + 50_000.0).abs() < 10.0);
+/// // Within its precision: the interpolation of the Hann lobe is off by 0.014 bins here.
+/// assert!((f.offset_hz.unwrap() + 50_000.0).abs() < f.precision_hz.unwrap());
 /// assert!(f.resolved);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```

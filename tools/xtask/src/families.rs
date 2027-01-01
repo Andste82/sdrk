@@ -100,7 +100,15 @@ pub const FAMILIES: [(&str, &[&str]); 37] = [
     ("rds_tx", &["rds_shape", "stereo_encode_rds"]),
     ("rotate", &["rotate"]),
     ("scramble", &["scramble"]),
-    ("snr_estimate", &["snr_estimate"]),
+    (
+        "snr_estimate",
+        &[
+            "snr_estimate",
+            "symbol_rate_estimate",
+            "carrier_estimate",
+            "constellation_stats",
+        ],
+    ),
     (
         "spectrum",
         &[

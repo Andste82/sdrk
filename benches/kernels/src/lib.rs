@@ -436,7 +436,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 369] = [
+pub const KERNELS: [&str; 374] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -815,6 +815,12 @@ pub const KERNELS: [&str; 369] = [
     "histogram_block",
     // The burst detector.
     "burst_detect_block",
+    // The estimators of signal analysis.
+    "snr_estimate_blind_block",
+    "symbol_rate_estimate_block",
+    "carrier_estimate_block",
+    "constellation_stats_block",
+    "constellation_stats_lanes_block",
 ];
 
 /// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
@@ -1501,6 +1507,42 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         "scramble_block" => family!(
             "scramble",
             scramble_family::ScrambleBlockK::new(rng, layout)
+        ),
+        "snr_estimate_blind_block" => family!(
+            "snr_estimate",
+            snr_estimate_family::EstimatorBlockK::new(
+                rng,
+                layout,
+                snr_estimate_family::Estimator::Blind
+            )
+        ),
+        "symbol_rate_estimate_block" => family!(
+            "snr_estimate",
+            snr_estimate_family::EstimatorBlockK::new(
+                rng,
+                layout,
+                snr_estimate_family::Estimator::SymbolRate
+            )
+        ),
+        "carrier_estimate_block" => family!(
+            "snr_estimate",
+            snr_estimate_family::EstimatorBlockK::new(
+                rng,
+                layout,
+                snr_estimate_family::Estimator::Carrier
+            )
+        ),
+        "constellation_stats_block" => family!(
+            "snr_estimate",
+            snr_estimate_family::EstimatorBlockK::new(
+                rng,
+                layout,
+                snr_estimate_family::Estimator::Constellation
+            )
+        ),
+        "constellation_stats_lanes_block" => family!(
+            "snr_estimate",
+            snr_estimate_family::ConstellationStatsLanesBlockK::new(rng, layout)
         ),
         "snr_estimate_block" => family!(
             "snr_estimate",

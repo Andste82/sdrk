@@ -5079,20 +5079,38 @@ impl Kind for ConstellationStatsKind {
         _p: Precision,
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
-        Ok(if input.is_lanes() {
-            Box::new(PacketOutNode::new(ConstellationStatsLanesBlock::new(
-                &cfg.config,
-                cfg.width,
-                st,
-            )?))
+        if input.is_lanes() {
+            constellation_stats_lanes_node(cfg, st)
         } else {
-            Box::new(PacketOutNode::new(ConstellationStatsBlock::new(
-                &cfg.config,
-                rate,
-                st,
-            )?))
-        })
+            constellation_stats_node(cfg, rate, st)
+        }
     }
+}
+
+/// The node of `constellation_stats` on a stream (one function per block keeps the frame of
+/// `build` below the stack limit).
+#[inline(never)]
+fn constellation_stats_node(
+    cfg: &ConstellationStatsCfg,
+    rate: Rate,
+    st: &mut VecStorage,
+) -> BlockResult<Box<dyn Node>> {
+    Ok(Box::new(PacketOutNode::new(ConstellationStatsBlock::new(
+        &cfg.config,
+        rate,
+        st,
+    )?)))
+}
+
+/// The node of `constellation_stats` on lanes.
+#[inline(never)]
+fn constellation_stats_lanes_node(
+    cfg: &ConstellationStatsCfg,
+    st: &mut VecStorage,
+) -> BlockResult<Box<dyn Node>> {
+    Ok(Box::new(PacketOutNode::new(
+        ConstellationStatsLanesBlock::new(&cfg.config, cfg.width, st)?,
+    )))
 }
 
 // -------------------------------------------------------------------- qam_demod

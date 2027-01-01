@@ -323,3 +323,44 @@ pub fn records(packets: &[Packet]) -> Vec<(u64, serde_json::Value)> {
         .map(|p| (p.index, serde_json::from_slice(p.data()).unwrap()))
         .collect()
 }
+
+/// `n` points of `symbol_map` of the constellation (the grid of `psk_mod` and `qam_mod`, unit
+/// mean power) from the random bits of `seed`.
+pub fn map_points(
+    c: sdrk_blocks::SymbolMapConstellation,
+    n: usize,
+    seed: u64,
+) -> Vec<sdrk_kernels::C32> {
+    let cfg = sdrk_blocks::SymbolMapConfig {
+        constellation: c,
+        ..sdrk_blocks::SymbolMapConfig::default()
+    };
+    let mut m = sdrk_blocks::SymbolMapBlock::new(&cfg, rate(1000), &mut VecStorage).unwrap();
+    let mut rng = Pcg32::new(seed, 17);
+    let bits: Vec<f32> = (0..n * cfg.bits_per_symbol())
+        .map(|_| if rng.next_u32() & 1 == 1 { 1.0 } else { -1.0 })
+        .collect();
+    let out = run_block(&mut m, &bits, None);
+    assert_eq!(out.len(), n);
+    out
+}
+
+/// `n` samples of the points shaped by the root-raised-cosine pulse of the testkit at `sps`
+/// samples per symbol (16 symbols per side), full from the first sample.
+pub fn shape(points: &[sdrk_kernels::C32], sps: f64, rolloff: f64, n: usize) -> Vec<Complex64> {
+    use sdrk_testkit::r#gen::{Pulse, pulse};
+    let span = 16.0;
+    let offset = -(span + 1.0) * sps;
+    (0..n)
+        .map(|i| {
+            let u = (i as f64 - offset) / sps;
+            let lo = (u - span).ceil().max(0.0) as usize;
+            let hi = ((u + span).floor() as usize).min(points.len() - 1);
+            (lo..=hi).fold(Complex64::new(0.0, 0.0), |acc, k| {
+                let p = points[k];
+                acc + Complex64::new(f64::from(p.re), f64::from(p.im))
+                    * pulse(Pulse::RootRaisedCosine, rolloff, u - k as f64)
+            })
+        })
+        .collect()
+}

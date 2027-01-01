@@ -1,6 +1,9 @@
 //! `snr_estimate`: a blind estimate of the signal-to-noise ratio Es/N0 of square QAM symbols (a
 //! quality meter): decisions on the grid with a fitted gain per window, the error of
-//! the decisions, and the inverse of what that estimate reads over white Gaussian noise.
+//! the decisions, and the inverse of what that estimate reads over white Gaussian noise
+//! ([`SnrEstimateBlock`]); with the constellation `blind` the M2M4 estimate of a signal of
+//! constant modulus in Gaussian noise from the moments alone, as JSON records
+//! ([`SnrEstimateBlindBlock`]).
 
 use core::fmt::Write as _;
 use core::marker::PhantomData;
@@ -1174,6 +1177,38 @@ impl<S: Storage> Block for SnrEstimateBlindBlock<S> {
 )]
 mod tests {
     use super::*;
+
+    #[test]
+    #[allow(clippy::float_cmp, reason = "exact figures of exact moments")]
+    fn the_longest_blind_record_fits_and_parses() {
+        let f = BlindSnrFigures {
+            index: 0,
+            n: 1 << 20,
+            snr_db: Some(-999.9),
+            signal_dbfs: Some(-999.9),
+            noise_dbfs: Some(-999.9),
+            kurt: Some(-1.2345e-30),
+            bad: 1 << 20,
+        };
+        let mut j = JsonBuf::new();
+        f.write(&mut j).unwrap();
+        assert_eq!(j.as_bytes().len(), 116);
+        let v: serde_json::Value = serde_json::from_slice(j.as_bytes()).unwrap();
+        assert_eq!(v["type"], "snr");
+        // A constant modulus of power 1 with noise of power 0.1: M2 = 1.1, M4 = 1 + 4 0.1 +
+        // 2 0.01 (the moments of |s + n|^2).
+        let f = BlindSnrFigures::of(7, 4096, 1.1, 1.42, 0);
+        assert!((f.snr_db.unwrap() - 10.0).abs() < 1e-12);
+        assert!(f.signal_dbfs.unwrap().abs() < 1e-12);
+        assert!((f.noise_dbfs.unwrap() + 10.0).abs() < 1e-12);
+        assert!((f.kurt.unwrap() - 1.42 / 1.21).abs() < 1e-12);
+        // Below -3 dB and for a bad sample the figures are null.
+        let f = BlindSnrFigures::of(0, 4096, 1.0 + 2.0, 1.0 + 4.0 * 2.0 + 2.0 * 4.0, 0);
+        assert_eq!((f.snr_db, f.signal_dbfs, f.noise_dbfs), (None, None, None));
+        assert!(f.kurt.is_some());
+        let f = BlindSnrFigures::of(0, 4096, 1.1, 1.42, 1);
+        assert_eq!((f.snr_db, f.kurt, f.bad), (None, None, 1));
+    }
 
     /// The standard normal distribution function, from the complementary error function so
     /// that both tails keep their precision.

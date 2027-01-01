@@ -124,8 +124,9 @@ fn c32_special_values_in_every_lane() {
     check_c32(&x, &p, "pairs");
 }
 
-/// A special value in every lane of the first and the last block of every run of 256 samples and
-/// in the samples after the last one, where the values of the runs before it are already summed.
+/// A special value in every lane of the first and the last block of every run of 256 samples, and
+/// in each of the 13 samples after the last whole run: a block of a short run, then five samples
+/// that the path adds one by one.
 #[test]
 fn c32_special_values_in_every_run() {
     let mut rng = Rng::new(SEED + 3);
@@ -138,7 +139,7 @@ fn c32_special_values_in_every_run() {
         };
         for &v in &SPECIAL {
             for run in 0..4 {
-                for pos in (0..8).chain(248..256) {
+                for pos in (0..13).chain(248..256) {
                     let at = run * 256 + pos;
                     if at >= x.len() {
                         continue;

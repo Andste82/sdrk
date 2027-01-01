@@ -22,8 +22,7 @@
 - **B-constellation_stats-2 The cluster sums are sized by the grid.** `28` bytes per point of the grid in use, not the 64 points of the largest grid with records.
 - **B-constellation_stats-3 The gain of a lane is updated after its records.** At the end of a window the records are written from the fits of the window; the gains of the lanes and the clearing of their sums follow in the next call, before it takes input, so the figures of the window stay readable until the next window takes its first step.
 - **B-constellation_stats-4 The cluster sums in two loops.** Per piece of 128 symbols one loop forms the decisions, the indices of their points (as exact `f32` values, taken from the mantissa bits of `index + 2^23` without a conversion) and the errors, which vectorises; a second one adds them to the sums of their points, the index clamped to the last point so that the stores need no branch. The sums of each point take its symbols in input order.
-- **B-constellation_stats-5 The lane sums per tile over the steps of a call.** The steps of a call up to the end of the window are added per tile of four lanes, whose ten sums stay in registers over the steps, instead of ten loads and stores per lane value; each sum of a lane still takes its symbols in step order.
 
 ## Forms tried
 
-None recorded.
+- **The lane sums per tile of four lanes over the steps of a call**, the ten sums of a tile in registers instead of ten loads and stores per lane value: 337 185 instructions per call of the bench entry `constellation_stats_lanes_block` (256 lanes) against 251 885 one step at a time over all lanes, at `sse2` (x86-64 baseline), counted by callgrind on the host, no CI run; the terms of four lanes do not vectorise as the loop over all lanes does. Rejected.

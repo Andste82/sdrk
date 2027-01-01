@@ -17,40 +17,42 @@ use sdrk_blocks::{
     BandPulseDetectBlock, BandPulseDetectConfig, BiquadBlock, BiquadConfig, BiquadRealBlock,
     BitDeinterleaveBlock, BitDescrambleBlock, BitInterleaveBlock, BitInterleaveConfig,
     BitScrambleBlock, BitScrambleConfig, Block, BlockDescription, BlockSample, BurstDetectBlock,
-    BurstDetectConfig, CarrierRange, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock,
-    ChannelizeConfig, ConvertBlock, ConvertConfig, ConvertOutBlock, ConvertOutConfig,
-    ConvertOutRealBlock, ConvertRealBlock, CorrelateBlock, CorrelateConfig, CostasBlock,
-    CostasConfig, DcBlockBlock, DcBlockConfig, DcBlockRealBlock, DdcBlock, DdcConfig,
-    DecimateBlock, DecimateConfig, DecimateRealBlock, DeemphasisBlock, DeemphasisConfig,
-    DeemphasisRealBlock, DelayBlock, DelayConfig, DelayRealBlock, DemapOutput, DepunctureBlock,
-    DesignSpec, DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
-    DifferentialModBlock, DifferentialModConfig, DifferentialStart, DucBlock, DucConfig,
-    EmissionDetectBlock, EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig,
-    FirBlock, FirConfig, FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock,
-    FmStereoDemodConfig, FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock,
-    FmStereoRdsModConfig, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig,
-    FrameRotations, FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig,
-    FskModBlock, FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig,
-    HalfbandDecimateRealBlock, HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock,
-    HdlcEncodeConfig, HistogramConfig, HistogramRealBlock, IfftBlock, IfftConfig, ImagPartBlock,
-    InterpolateBlock, InterpolateConfig, InterpolateRealBlock, IntervalStatsBlock,
-    IntervalStatsConfig, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock,
-    MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig, MovingSumBlock,
-    MovingSumConfig, MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
-    NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock,
-    OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation,
-    OfdmSyncBlock, OfdmSyncConfig, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig,
-    ParamKind, ParamValue, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock,
-    PskDemodConfig, PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig,
-    PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock,
-    PunctureConfig, QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig,
-    QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig,
-    QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES,
-    RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock,
-    RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
-    ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig, ScrambleBlock,
-    ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
-    SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig, SnrEstimateBlock, SnrEstimateConfig,
+    BurstDetectConfig, CarrierEstimateBlock, CarrierEstimateConfig, CarrierRange,
+    ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig,
+    ConstellationStatsBlock, ConstellationStatsConfig, ConstellationStatsLanesBlock, ConvertBlock,
+    ConvertConfig, ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock, ConvertRealBlock,
+    CorrelateBlock, CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig,
+    DcBlockRealBlock, DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock,
+    DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
+    DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
+    DifferentialDemodConfig, DifferentialDemodLanesBlock, DifferentialModBlock,
+    DifferentialModConfig, DifferentialStart, DucBlock, DucConfig, EmissionDetectBlock,
+    EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig, FirBlock, FirConfig,
+    FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig,
+    FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig,
+    FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameRotations,
+    FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig, FskModBlock,
+    FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock,
+    HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, HistogramConfig,
+    HistogramRealBlock, IfftBlock, IfftConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig,
+    InterpolateRealBlock, IntervalStatsBlock, IntervalStatsConfig, IqOffsetBlock, IqOffsetConfig,
+    MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
+    MorseEncodeConfig, MovingSumBlock, MovingSumConfig, MulBlock, MulRealBlock, NcoBlock,
+    NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
+    NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig,
+    OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation, OfdmSyncBlock, OfdmSyncConfig,
+    OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamValue, PortType,
+    PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
+    PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig,
+    PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock,
+    QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig,
+    QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
+    QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
+    RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
+    ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
+    ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
+    SensorEncodeBlock, SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig,
+    SnrEstimateBlindBlock, SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation,
     SpectrumBlock, SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock,
     SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig,
     SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock,
@@ -60,6 +62,7 @@ use sdrk_blocks::{
     SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock,
     ViterbiConfig,
 };
+use sdrk_blocks::{SymbolRateEstimateBlock, SymbolRateEstimateConfig};
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
 use serde_json::{Map, Value};
@@ -4856,6 +4859,18 @@ impl Kind for SnrEstimateKind {
         if input != PortType::C32 {
             return Err(mismatch("snr_estimate needs c32 symbols"));
         }
+        if cfg.constellation == SnrEstimateConstellation::Blind {
+            return Ok(Figures {
+                rate_out: SnrEstimateBlindBlock::<VecStorage>::rate_out(cfg, rate)?,
+                memory_bytes: SnrEstimateBlindBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+                // The power, its square and the bad count per sample.
+                cost: 3.0,
+                taps: 0,
+                delay: Delay::ZERO,
+                min_input: 1,
+                output: stream(PortType::Packets),
+            });
+        }
         Ok(Figures {
             rate_out: SnrEstimateBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: SnrEstimateBlock::<VecStorage>::storage_bytes(cfg, rate)?,
@@ -4875,9 +4890,208 @@ impl Kind for SnrEstimateKind {
         _p: Precision,
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
-        Ok(Box::new(StreamNode::new(SnrEstimateBlock::new(
+        Ok(if cfg.constellation == SnrEstimateConstellation::Blind {
+            Box::new(PacketOutNode::new(SnrEstimateBlindBlock::new(
+                cfg, rate, st,
+            )?))
+        } else {
+            Box::new(StreamNode::new(SnrEstimateBlock::new(cfg, rate, st)?))
+        })
+    }
+}
+
+// --------------------------------------------------------- symbol_rate_estimate
+
+pub(crate) struct SymbolRateEstimateKind;
+
+impl Kind for SymbolRateEstimateKind {
+    type Cfg = SymbolRateEstimateConfig;
+
+    const KIND: &'static str = "symbol_rate_estimate";
+    fn kernels() -> &'static [&'static str] {
+        &["mag_sq", "differential_detect", "fft"]
+    }
+    fn default_cfg() -> SymbolRateEstimateConfig {
+        SymbolRateEstimateConfig::default()
+    }
+    fn set(cfg: &mut SymbolRateEstimateConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &SymbolRateEstimateConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        // `cq15` is refused: the powers of Q15 values lose their range.
+        if input != PortType::C32 {
+            return Err(mismatch("symbol_rate_estimate needs c32 samples"));
+        }
+        Ok(Figures {
+            rate_out: SymbolRateEstimateBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: SymbolRateEstimateBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): `mag_sq` or `differential_detect`, the forming loop,
+            // the FFT and the power per sample.
+            cost: 30.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &SymbolRateEstimateConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(SymbolRateEstimateBlock::new(
             cfg, rate, st,
         )?)))
+    }
+}
+
+// ------------------------------------------------------------- carrier_estimate
+
+pub(crate) struct CarrierEstimateKind;
+
+impl Kind for CarrierEstimateKind {
+    type Cfg = CarrierEstimateConfig;
+
+    const KIND: &'static str = "carrier_estimate";
+    fn kernels() -> &'static [&'static str] {
+        &["fft", "mag_sq"]
+    }
+    fn default_cfg() -> CarrierEstimateConfig {
+        CarrierEstimateConfig::default()
+    }
+    fn set(cfg: &mut CarrierEstimateConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &CarrierEstimateConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        // `cq15` is refused: the powers of Q15 values lose their range.
+        if input != PortType::C32 {
+            return Err(mismatch("carrier_estimate needs c32 samples"));
+        }
+        Ok(Figures {
+            rate_out: CarrierEstimateBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: CarrierEstimateBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): the copy, the sums, the power of the forming loop, the
+            // FFT and the power per sample.
+            cost: 35.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &CarrierEstimateConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(CarrierEstimateBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------- constellation_stats
+
+/// The configuration of `constellation_stats` with the width of a lane input (0: a stream).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ConstellationStatsCfg {
+    config: ConstellationStatsConfig,
+    width: usize,
+}
+
+pub(crate) struct ConstellationStatsKind;
+
+impl Kind for ConstellationStatsKind {
+    type Cfg = ConstellationStatsCfg;
+
+    const KIND: &'static str = "constellation_stats";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> ConstellationStatsCfg {
+        ConstellationStatsCfg {
+            config: ConstellationStatsConfig::default(),
+            width: 0,
+        }
+    }
+    fn set(cfg: &mut ConstellationStatsCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn input_width(cfg: &mut ConstellationStatsCfg, width: usize) -> BlockResult<()> {
+        cfg.width = width;
+        Ok(())
+    }
+    fn plan(
+        cfg: &ConstellationStatsCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        let c = &cfg.config;
+        let (rate_out, memory_bytes, width) = if input.is_lanes() {
+            (
+                ConstellationStatsLanesBlock::<VecStorage>::rate_out(c, cfg.width, rate)?,
+                ConstellationStatsLanesBlock::<VecStorage>::storage_bytes(c, cfg.width)?,
+                cfg.width,
+            )
+        } else if input == PortType::C32 {
+            (
+                ConstellationStatsBlock::<VecStorage>::rate_out(c, rate)?,
+                ConstellationStatsBlock::<VecStorage>::storage_bytes(c, rate)?,
+                1,
+            )
+        } else {
+            return Err(mismatch("constellation_stats needs c32 symbols or lanes"));
+        };
+        Ok(Figures {
+            rate_out,
+            memory_bytes,
+            // Relative to `rotate` (6): the decision, the error and nine sums per value, as
+            // `snr_estimate`, and the cluster sums of a stream.
+            cost: 12.0 * width as f64,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        width_mismatch(e, d);
+    }
+    fn build(
+        cfg: &ConstellationStatsCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(if input.is_lanes() {
+            Box::new(PacketOutNode::new(ConstellationStatsLanesBlock::new(
+                &cfg.config,
+                cfg.width,
+                st,
+            )?))
+        } else {
+            Box::new(PacketOutNode::new(ConstellationStatsBlock::new(
+                &cfg.config,
+                rate,
+                st,
+            )?))
+        })
     }
 }
 

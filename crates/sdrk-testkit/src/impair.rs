@@ -1,6 +1,6 @@
 //! The sample-stream impairments of the digital-mode tests.
 //!
-//! [`Awgn`], [`FrequencyOffset`], [`IqImbalance`], [`ClockDrift`] and [`Multipath`] work on `Complex64`
+//! [`Awgn`], [`FrequencyOffset`], [`PhaseNoise`], [`IqImbalance`], [`ClockDrift`] and [`Multipath`] work on `Complex64`
 //! sample streams through the trait [`Impairment`]; [`ChannelChain`] applies a list of them in
 //! order. Each keeps its state between calls, so a stream processed in chunks gives the same
 //! samples as processed at once, and all randomness comes from a seeded [`Pcg32`]. A real
@@ -218,6 +218,60 @@ impl Impairment for FrequencyOffset {
             let phase = 2.0 * core::f64::consts::PI * frac;
             output.push(*x * Complex64::new(libm::cos(phase), libm::sin(phase)));
             self.index = self.index.wrapping_add(1);
+        }
+    }
+}
+
+/// PCG32 stream of [`PhaseNoise`].
+const PHASE_NOISE_STREAM: u64 = 0x7068_6e7a;
+
+/// White Gaussian phase noise: each sample is turned by an independent normal phase of the
+/// standard deviation `sigma_deg` degrees (drawn from a [`Pcg32`] with the seed).
+///
+/// ```
+/// use num_complex::Complex64;
+/// use sdrk_testkit::impair::{Impairment, PhaseNoise};
+/// let mut p = PhaseNoise::new(2.0, 7)?;
+/// let mut out = Vec::new();
+/// p.process(&[Complex64::new(1.0, 0.0); 4], &mut out);
+/// assert!(out.iter().all(|z| (z.norm() - 1.0).abs() < 1e-12 && z.arg().abs() < 0.2));
+/// # Ok::<(), sdrk_core::Error>(())
+/// ```
+#[derive(Debug, Clone)]
+pub struct PhaseNoise {
+    sigma_rad: f64,
+    rng: Pcg32,
+}
+
+impl PhaseNoise {
+    /// Phase noise of the standard deviation `sigma_deg` degrees per sample.
+    ///
+    /// # Errors
+    /// `InvalidParameter` if `sigma_deg` is negative or not finite.
+    ///
+    /// ```
+    /// use sdrk_testkit::impair::PhaseNoise;
+    /// assert!(PhaseNoise::new(-1.0, 1).is_err());
+    /// ```
+    pub fn new(sigma_deg: f64, seed: u64) -> Result<Self, Error> {
+        if !(sigma_deg.is_finite() && sigma_deg >= 0.0) {
+            return Err(Error::InvalidParameter(
+                "the phase noise sigma must be finite and not negative",
+            ));
+        }
+        Ok(Self {
+            sigma_rad: sigma_deg.to_radians(),
+            rng: Pcg32::new(seed, PHASE_NOISE_STREAM),
+        })
+    }
+}
+
+impl Impairment for PhaseNoise {
+    fn process(&mut self, input: &[Complex64], output: &mut Vec<Complex64>) {
+        output.reserve(input.len());
+        for x in input {
+            let phase = self.rng.normal() * self.sigma_rad;
+            output.push(*x * Complex64::new(libm::cos(phase), libm::sin(phase)));
         }
     }
 }

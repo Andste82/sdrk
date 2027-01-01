@@ -71,6 +71,11 @@ use sdrk_blocks::{
     BurstDetectBlock, BurstDetectConfig, HistogramConfig, HistogramRealBlock, IntervalStatsBlock,
     IntervalStatsConfig, SignalStatsBlock, SignalStatsConfig,
 };
+use sdrk_blocks::{
+    CarrierEstimateBlock, CarrierEstimateConfig, ConstellationStatsBlock, ConstellationStatsConfig,
+    ConstellationStatsLanesBlock, SnrEstimateBlindBlock, SnrEstimateConstellation,
+    SymbolRateEstimateBlock, SymbolRateEstimateConfig,
+};
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{
     DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
@@ -99,8 +104,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 113);
-    assert_eq!(all_descriptions().len(), 113);
+    assert_eq!(kinds.len(), 116);
+    assert_eq!(all_descriptions().len(), 116);
     for kind in [
         "convert",
         "convert_out",
@@ -204,6 +209,9 @@ fn every_kind_is_described_once() {
         "scramble",
         "snr_estimate",
         "correlate",
+        "symbol_rate_estimate",
+        "carrier_estimate",
+        "constellation_stats",
     ] {
         assert!(kinds.contains(kind), "missing kind {kind}");
     }
@@ -528,6 +536,21 @@ fn config_defaults_match_the_descriptions() {
     defaults_match("iq_offset", |n| IqOffsetConfig::default().get(n), &[]);
     defaults_match("qam_acquire", |n| QamAcquireConfig::default().get(n), &[]);
     defaults_match("snr_estimate", |n| SnrEstimateConfig::default().get(n), &[]);
+    defaults_match(
+        "symbol_rate_estimate",
+        |n| SymbolRateEstimateConfig::default().get(n),
+        &[],
+    );
+    defaults_match(
+        "carrier_estimate",
+        |n| CarrierEstimateConfig::default().get(n),
+        &[],
+    );
+    defaults_match(
+        "constellation_stats",
+        |n| ConstellationStatsConfig::default().get(n),
+        &[],
+    );
     defaults_match("pulse_shape", |n| PulseShapeConfig::default().get(n), &[]);
     defaults_match("pulse_match", |n| PulseMatchConfig::default().get(n), &[]);
     defaults_match(
@@ -713,6 +736,9 @@ fn configs_accept_every_described_parameter() {
     round_trip!("iq_offset", IqOffsetConfig);
     round_trip!("qam_acquire", QamAcquireConfig);
     round_trip!("snr_estimate", SnrEstimateConfig);
+    round_trip!("symbol_rate_estimate", SymbolRateEstimateConfig);
+    round_trip!("carrier_estimate", CarrierEstimateConfig);
+    round_trip!("constellation_stats", ConstellationStatsConfig);
     round_trip!("pulse_shape", PulseShapeConfig);
     round_trip!("pulse_match", PulseMatchConfig);
 }
@@ -1226,6 +1252,38 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params(
         "snr_estimate",
         &mut SnrEstimateBlock::new(&SnrEstimateConfig::default(), rate(9600), &mut s).unwrap(),
+    );
+    let blind = SnrEstimateConfig {
+        constellation: SnrEstimateConstellation::Blind,
+        ..SnrEstimateConfig::default()
+    };
+    check_block_params(
+        "snr_estimate",
+        &mut SnrEstimateBlindBlock::new(&blind, rate(9600), &mut s).unwrap(),
+    );
+    check_block_params(
+        "symbol_rate_estimate",
+        &mut SymbolRateEstimateBlock::new(
+            &SymbolRateEstimateConfig::default(),
+            rate(1_000_000),
+            &mut s,
+        )
+        .unwrap(),
+    );
+    check_block_params(
+        "carrier_estimate",
+        &mut CarrierEstimateBlock::new(&CarrierEstimateConfig::default(), rate(1_000_000), &mut s)
+            .unwrap(),
+    );
+    check_block_params(
+        "constellation_stats",
+        &mut ConstellationStatsBlock::new(&ConstellationStatsConfig::default(), rate(9600), &mut s)
+            .unwrap(),
+    );
+    check_block_params(
+        "constellation_stats",
+        &mut ConstellationStatsLanesBlock::new(&ConstellationStatsConfig::default(), 64, &mut s)
+            .unwrap(),
     );
     check_block_params(
         "pulse_shape",

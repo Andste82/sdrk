@@ -885,7 +885,8 @@ impl BlindLanes {
     #[inline]
     fn add(&mut self, j: usize, v: C32) {
         let p = v.re * v.re + v.im * v.im;
-        let bad = if p.is_finite() { 0.0 } else { 1.0 };
+        // `p` is a sum of squares: finite exactly when below infinity (NaN compares false).
+        let bad = if p < f32::INFINITY { 0.0 } else { 1.0 };
         if let (Some(w), Some(f), Some(b)) = (
             self.power.get_mut(j),
             self.fourth.get_mut(j),
@@ -978,8 +979,8 @@ impl<S: Storage> SnrEstimateBlindBlock<S> {
     /// # Errors
     /// As [`SnrEstimateConfig::validate`]; `InvalidParameter` of `constellation` for a grid
     /// constellation ([`SnrEstimateBlock`]).
-    pub fn new(config: &SnrEstimateConfig, _rate_in: Rate, _storage: &mut S) -> Result<Self> {
-        Self::check(config)?;
+    pub fn new(config: &SnrEstimateConfig, rate_in: Rate, _storage: &mut S) -> Result<Self> {
+        Self::check(config, rate_in)?;
         Ok(Self {
             config: *config,
             seen: 0,
@@ -993,8 +994,9 @@ impl<S: Storage> SnrEstimateBlindBlock<S> {
         })
     }
 
-    fn check(config: &SnrEstimateConfig) -> Result<()> {
+    fn check(config: &SnrEstimateConfig, rate_in: Rate) -> Result<()> {
         config.validate()?;
+        super::line_spectrum::check_rate(rate_in)?;
         if config.constellation != SnrEstimateConstellation::Blind {
             return Err(Error::InvalidParameter {
                 name: "constellation",
@@ -1008,8 +1010,8 @@ impl<S: Storage> SnrEstimateBlindBlock<S> {
     ///
     /// # Errors
     /// As [`SnrEstimateBlindBlock::new`].
-    pub fn storage_bytes(config: &SnrEstimateConfig, _rate_in: Rate) -> Result<usize> {
-        Self::check(config)?;
+    pub fn storage_bytes(config: &SnrEstimateConfig, rate_in: Rate) -> Result<usize> {
+        Self::check(config, rate_in)?;
         Ok(Plan::default().bytes())
     }
 
@@ -1018,7 +1020,7 @@ impl<S: Storage> SnrEstimateBlindBlock<S> {
     /// # Errors
     /// As [`SnrEstimateBlindBlock::new`]; `Core` if the rate does not fit.
     pub fn rate_out(config: &SnrEstimateConfig, rate_in: Rate) -> Result<Rate> {
-        Self::check(config)?;
+        Self::check(config, rate_in)?;
         Ok(rate_in.scale(Self::bound(config.window)?)?)
     }
 

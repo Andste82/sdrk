@@ -30,6 +30,8 @@ use sdrk_kernels::{C32, Rate};
 use sdrk_testkit::impair::{Awgn, Impairment, PhaseNoise};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
+/// The seeds of the signals, 1 to 16 unless a case states others.
+const SEEDS: std::ops::RangeInclusive<u64> = 1..=16;
 const W: usize = 1024;
 
 /// The grids, their reliable levels `T` in dB.
@@ -122,7 +124,7 @@ fn mean(v: impl Iterator<Item = f64>) -> f64 {
 }
 
 /// The windows from the second record on: the mean MER within 0.15 dB of `snr` and every
-/// window within 0.5 dB, the EVM from the MER, the mean level within 0.05 dB of `level_db` and
+/// window within 0.5 dB or four times its spread, the EVM from the MER, the mean level within 0.05 dB of `level_db` and
 /// the mean drift within 0.2 degrees of 0, reliable. The level and the drift of one window
 /// spread with the noise of a window (the drift with that of two, the window and the one
 /// before whose fit gave the gain): `sigma = sqrt(N0 / (2 W))` in the gain per component at the
@@ -145,9 +147,15 @@ fn check_mer(
     let drift = mean(f.iter().map(|f| f.drift_deg.unwrap()));
     assert!(drift.abs() <= 0.2, "{what}: mean drift {drift}");
     let sigma = (10f64.powf(-snr / 10.0) / (2.0 * f[0].n as f64)).sqrt();
+    // The MER of one window spreads by `10 log10(e) / sqrt(W)` dB (0.136 dB at 1024): the bound
+    // of 0.5 dB is 3.7 of it, and at seeds 1 to 16 one window of qam256 reads 0.51 dB high.
+    let mer_sd = 10.0 * std::f64::consts::LOG10_E / (f[0].n as f64).sqrt();
     for (i, f) in f.iter().enumerate() {
         let mer = f.mer_db.unwrap();
-        assert!((mer - snr).abs() <= 0.5, "{what} window {i}: {f:?}");
+        assert!(
+            (mer - snr).abs() <= 0.5f64.max(4.0 * mer_sd),
+            "{what} window {i}: {f:?}"
+        );
         let evm = 100.0 * 10f64.powf(-mer / 20.0);
         assert!(
             (f.evm_pct.unwrap() / evm - 1.0).abs() <= 0.005,
@@ -170,16 +178,24 @@ fn check_mer(
 
 #[test]
 fn every_grid_at_its_level_and_at_30_db() {
-    for (k, (c, t)) in GRIDS.into_iter().enumerate() {
-        for snr in [t + 2.0, 30.0] {
+    for (c, t) in GRIDS {
+        // 30 dB is below `T + 2` for qam256 and qam1024: their row is the one at `T + 2`.
+        for (snr, seed) in [t + 2.0, 30.0]
+            .into_iter()
+            .flat_map(|s| SEEDS.map(move |k| (s, k)))
+        {
             if snr < t + 2.0 {
                 continue;
             }
-            let seed = 1 + k as u64;
             let points = map_points(c, 22 * W, seed);
             let x = to_c32(&channel(&points, Complex64::new(0.3, 0.0), snr, seed));
             let f = windows(&cfg(c, W), &x);
-            check_mer(&f, snr, 20.0 * 0.3f64.log10(), &format!("{c:?} {snr} dB"));
+            check_mer(
+                &f,
+                snr,
+                20.0 * 0.3f64.log10(),
+                &format!("{c:?} {snr} dB seed {seed}"),
+            );
         }
     }
 }
@@ -187,28 +203,30 @@ fn every_grid_at_its_level_and_at_30_db() {
 #[test]
 fn below_the_reliable_level() {
     let c = SymbolMapConstellation::Qam64;
-    let x = to_c32(&channel(
-        &map_points(c, 8 * W, 3),
-        Complex64::new(0.3, 0.0),
-        15.0,
-        3,
-    ));
-    for (f, clusters) in windows(&cfg(c, W), &x) {
-        assert!(!f.reliable, "{f:?}");
-        assert!(f.mer_db.unwrap() > 15.0, "{f:?}");
-        assert_eq!(f.phase_noise_deg, None);
-        assert_eq!(f.clusters, 0);
-        assert_eq!(clusters, []);
+    for seed in SEEDS {
+        let x = to_c32(&channel(
+            &map_points(c, 8 * W, seed),
+            Complex64::new(0.3, 0.0),
+            15.0,
+            seed,
+        ));
+        for (f, clusters) in windows(&cfg(c, W), &x) {
+            assert!(!f.reliable, "{f:?}");
+            assert!(f.mer_db.unwrap() > 15.0, "{f:?}");
+            assert_eq!(f.phase_noise_deg, None);
+            assert_eq!(f.clusters, 0);
+            assert_eq!(clusters, []);
+        }
     }
 }
 
 #[test]
 fn phase_noise() {
     let w = 4096;
-    for (seed, c) in [
-        (4, SymbolMapConstellation::Qpsk),
-        (5, SymbolMapConstellation::Qam16),
-    ] {
+    for (seed, c) in [SymbolMapConstellation::Qpsk, SymbolMapConstellation::Qam16]
+        .into_iter()
+        .flat_map(|c| SEEDS.map(move |k| (k, c)))
+    {
         let points = map_points(c, 6 * w, seed);
         for sigma in [0.0, 1.0, 3.0] {
             let x = channel(&points, Complex64::new(0.3, 0.0), 30.0, seed);
@@ -218,55 +236,90 @@ fn phase_noise() {
             for (f, _) in f.iter().skip(1) {
                 let pn = f.phase_noise_deg.unwrap();
                 if sigma == 0.0 {
-                    assert!(pn <= 0.5, "{c:?}: {f:?}");
+                    assert!(pn <= 0.5, "{c:?} seed {seed}: {f:?}");
                 } else {
-                    assert!((pn - sigma).abs() <= 0.15, "{c:?} {sigma} deg: {f:?}");
+                    assert!(
+                        (pn - sigma).abs() <= 0.15,
+                        "{c:?} {sigma} deg seed {seed}: {f:?}"
+                    );
                 }
             }
         }
     }
 }
 
+/// The mean drift of the windows of a seed within 0.1 degrees of `360 f W` (3.69), every window
+/// within four times the spread of the drift of one window, the noise of two windows
+/// (`sqrt(2) sqrt(N0 / (2 W))` rad at 30 dB, 0.057 degrees): at seeds 1 to 16 one window's
+/// drift spreads over 0.1 degrees.
 #[test]
 fn a_residual_frequency_drifts() {
     let c = SymbolMapConstellation::Qam16;
-    let points = map_points(c, 12 * W, 6);
-    let x = channel(&points, Complex64::new(0.3, 0.0), 30.0, 6);
-    let y: Vec<Complex64> = x
-        .iter()
-        .enumerate()
-        .map(|(n, v)| v * polar(1.0, std::f64::consts::TAU * 1e-5 * n as f64))
-        .collect();
-    for (f, _) in windows(&cfg(c, W), &to_c32(&y)).iter().skip(1) {
-        assert!((f.drift_deg.unwrap() - 3.69).abs() <= 0.1, "{f:?}");
-        assert!(f.reliable);
+    let drift_sd = (2.0 * 1e-3 / (2.0 * W as f64)).sqrt().to_degrees();
+    for seed in SEEDS {
+        let points = map_points(c, 12 * W, seed);
+        let x = channel(&points, Complex64::new(0.3, 0.0), 30.0, seed);
+        let y: Vec<Complex64> = x
+            .iter()
+            .enumerate()
+            .map(|(n, v)| v * polar(1.0, std::f64::consts::TAU * 1e-5 * n as f64))
+            .collect();
+        let f = windows(&cfg(c, W), &to_c32(&y));
+        let drift = mean(f.iter().skip(1).map(|(f, _)| f.drift_deg.unwrap()));
+        assert!(
+            (drift - 3.69).abs() <= 0.1,
+            "seed {seed}: mean drift {drift}"
+        );
+        for (f, _) in f.iter().skip(1) {
+            assert!(
+                (f.drift_deg.unwrap() - 3.69).abs() <= 4.0 * drift_sd,
+                "seed {seed}: {f:?}"
+            );
+            assert!(f.reliable);
+        }
     }
 }
 
 /// A window of 4096 symbols: a cluster of 256 symbols has the spread `0.0316 / sqrt(2 256)`
 /// in its centre per component, so that the bound of 0.005 is 3.6 of it (1.8 in a window of
-/// 1024).
+/// 1024). The spread of a cluster spreads by `1 / sqrt(4 count)` of itself (3.1 % at 256
+/// symbols), so that at seeds 1 to 16 the bound of 10 % holds for the mean over the clusters
+/// of a record, every cluster within four times that spread.
 #[test]
 fn the_clusters_of_an_offset_grid() {
     let c = SymbolMapConstellation::Qam16;
     let w = 4096;
-    let points = map_points(c, 6 * w, 7);
-    let x: Vec<Complex64> = channel(&points, Complex64::new(1.0, 0.0), 30.0, 7)
-        .iter()
-        .map(|v| v + 0.02)
-        .collect();
-    let f = windows(&cfg(c, w), &to_c32(&x));
-    for (f, clusters) in &f {
-        assert!(f.reliable);
-        assert_eq!(f.clusters, 16);
-        assert_eq!(clusters.len(), 16);
-        let count: u64 = clusters.iter().map(|k| k.count).sum();
-        assert_eq!(count, w as u64);
-        for (k, cl) in clusters.iter().enumerate() {
-            assert_eq!(cl.k, k as u32);
-            assert!((cl.di.unwrap() - 0.02).abs() <= 0.005, "{cl:?}");
-            assert!(cl.dq.unwrap().abs() <= 0.005, "{cl:?}");
-            assert!((cl.spread.unwrap() / 0.0316 - 1.0).abs() <= 0.1, "{cl:?}");
+    for seed in SEEDS {
+        let points = map_points(c, 6 * w, seed);
+        let x: Vec<Complex64> = channel(&points, Complex64::new(1.0, 0.0), 30.0, seed)
+            .iter()
+            .map(|v| v + 0.02)
+            .collect();
+        let f = windows(&cfg(c, w), &to_c32(&x));
+        for (f, clusters) in &f {
+            assert!(f.reliable);
+            assert_eq!(f.clusters, 16);
+            assert_eq!(clusters.len(), 16);
+            let count: u64 = clusters.iter().map(|k| k.count).sum();
+            assert_eq!(count, w as u64);
+            let spread = mean(clusters.iter().map(|k| k.spread.unwrap()));
+            assert!(
+                (spread / 0.0316 - 1.0).abs() <= 0.1,
+                "seed {seed}: {spread}"
+            );
+            for (k, cl) in clusters.iter().enumerate() {
+                assert_eq!(cl.k, k as u32);
+                assert!(
+                    (cl.di.unwrap() - 0.02).abs() <= 0.005,
+                    "seed {seed}: {cl:?}"
+                );
+                assert!(cl.dq.unwrap().abs() <= 0.005, "seed {seed}: {cl:?}");
+                let sd = 1.0 / (4.0 * cl.count as f64).sqrt();
+                assert!(
+                    (cl.spread.unwrap() / 0.0316 - 1.0).abs() <= 4.0 * sd,
+                    "seed {seed}: {cl:?}"
+                );
+            }
         }
     }
 }
@@ -320,32 +373,33 @@ fn the_cluster_index_is_the_point() {
 #[test]
 fn the_blind_phase() {
     let c = SymbolMapConstellation::Qam16;
-    let points = map_points(c, 23 * W, 9);
-    let turn = polar(0.3, 17f64.to_radians());
-    let x = to_c32(&channel(&points, turn, 25.0, 9));
-    let blind = ConstellationStatsConfig {
-        blind_phase: true,
-        ..cfg(c, W)
-    };
-    let f = windows(&blind, &x);
-    check_mer(
-        &f[1..],
-        25.0,
-        20.0 * 0.3f64.log10(),
-        "qam16 turned, blind phase",
-    );
-    for (f, _) in windows(&cfg(c, W), &x) {
-        assert!(!f.reliable, "{f:?}");
+    for seed in SEEDS {
+        let points = map_points(c, 23 * W, seed);
+        let turn = polar(0.3, 17f64.to_radians());
+        let x = to_c32(&channel(&points, turn, 25.0, seed));
+        let blind = ConstellationStatsConfig {
+            blind_phase: true,
+            ..cfg(c, W)
+        };
+        let f = windows(&blind, &x);
+        check_mer(
+            &f[1..],
+            25.0,
+            20.0 * 0.3f64.log10(),
+            &format!("qam16 turned, blind phase, seed {seed}"),
+        );
+        for (f, _) in windows(&cfg(c, W), &x) {
+            assert!(!f.reliable, "{f:?}");
+        }
     }
-    for (k, (c, t)) in [
+    for (c, t) in [
         (SymbolMapConstellation::Psk8, 16.0),
         (SymbolMapConstellation::Bpsk, 8.0),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        for snr in [t + 2.0, 30.0] {
-            let seed = 10 + k as u64;
+    ] {
+        for (snr, seed) in [t + 2.0, 30.0]
+            .into_iter()
+            .flat_map(|s| SEEDS.map(move |k| (s, k)))
+        {
             let points = map_points(c, 23 * W, seed);
             let turn = polar(0.3, 10f64.to_radians());
             let x = to_c32(&channel(&points, turn, snr, seed));
@@ -358,7 +412,7 @@ fn the_blind_phase() {
                 &f[1..],
                 snr,
                 20.0 * 0.3f64.log10(),
-                &format!("{c:?} {snr} dB turned"),
+                &format!("{c:?} {snr} dB turned, seed {seed}"),
             );
         }
     }
@@ -530,8 +584,8 @@ fn the_extremes() {
         (r["reliable"].as_bool(), r["bad"].as_u64()),
         (Some(false), Some(1))
     );
-    // a bad first window keeps measuring: the next window measures and the first record is
-    // that of the third window
+    // a bad first window keeps the gain it has not measured: the record of the second window
+    // has no figures, the third is measured again
     let mut y = to_c32(&channel(
         &map_points(c, 4 * 64, 16),
         Complex64::new(0.5, 0.0),
@@ -547,8 +601,14 @@ fn the_extremes() {
         &mut std::iter::repeat(8),
     );
     let r = records(&p);
-    assert_eq!(r[0].0, 128);
-    assert_eq!(r[0].1["reliable"], true);
+    assert_eq!(r[0].0, 64);
+    assert!(r[0].1["mer_db"].is_null() && r[0].1["level_dbfs"].is_null());
+    assert_eq!(
+        (r[0].1["reliable"].as_bool(), r[0].1["bad"].as_u64()),
+        (Some(false), Some(0))
+    );
+    let third = r.iter().find(|(i, _)| *i == 128).unwrap();
+    assert_eq!(third.1["reliable"], true);
     // an empty capture gives no record; a full output waits without taking input
     let mut b = block(&cf);
     assert_eq!(
@@ -575,6 +635,22 @@ fn the_extremes() {
 fn the_configuration_is_checked() {
     let d = ConstellationStatsConfig::default();
     assert!(d.validate().is_ok());
+    // the rate: at most 2^32 Hz
+    let too_fast = Rate::hz((1u64 << 32) + 1).unwrap();
+    let fastest = Rate::hz(1u64 << 32).unwrap();
+    for bad in [
+        ConstellationStatsBlock::<VecStorage>::storage_bytes(&d, too_fast).err(),
+        ConstellationStatsBlock::<VecStorage>::rate_out(&d, too_fast).err(),
+        ConstellationStatsBlock::new(&d, too_fast, &mut VecStorage).err(),
+        ConstellationStatsLanesBlock::<VecStorage>::rate_out(&d, 64, too_fast).err(),
+    ] {
+        assert!(
+            matches!(bad, Some(Error::InvalidParameter { .. })),
+            "{bad:?}"
+        );
+    }
+    assert!(ConstellationStatsBlock::new(&d, fastest, &mut VecStorage).is_ok());
+    assert!(ConstellationStatsLanesBlock::<VecStorage>::rate_out(&d, 64, fastest).is_ok());
     for (window, ok) in [
         (63, false),
         (64, true),

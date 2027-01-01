@@ -1130,9 +1130,9 @@ impl Kernel for OfdmSyncBlockK {
         self.block.reset();
         self.at = 0;
         let frame = MODE_I.frame_len() as u64;
-        // The output lags the input by the group delay of the resampler, rounded down.
+        // The output lags the input by the group delay of the resampler, to the nearest sample.
         let delay = self.block.timing().delay;
-        let lag = delay.num() / delay.den();
+        let lag = (2 * delay.num() + delay.den()) / (2 * delay.den());
         let mut got = Vec::new();
         for _ in 0..8 * MODE_I.frame_len().div_ceil(self.out.len()) {
             let frames: Vec<OfdmSyncFrame> =

@@ -10506,6 +10506,36 @@
       "info_reason": "`ofdm_demod_block` is the composite `ofdm_demod` with the numbers of DAB transmission mode I, calls of 4096 samples, per input sample: `to_lanes`, the kernels `fft` (2048 points) and `differential_detect`, `subcarrier_demap` and the planar soft bits of `symbol_demap`, a scalar loop of the block without a kernel; the SIMD paths of `fft` and `differential_detect` are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
   },
+  "ofdm_sync_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
   "differential_detect_scalar": {
     "sse2": {
       "status": "info",

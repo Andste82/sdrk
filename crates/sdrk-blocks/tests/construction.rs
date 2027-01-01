@@ -41,7 +41,7 @@ use sdrk_blocks::{
 use sdrk_blocks::{
     CostasBlock, CostasConfig, FrameRotations, FskDemodBlock, IqOffsetBlock, IqOffsetConfig,
     IqPart, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
-    OfdmDemodBlock, OfdmModBlock, OokDemodBlock, PskDemodBlock, PskDemodConfig, PskModBlock,
+    OfdmDemodBlock, OfdmModBlock, OfdmSyncBlock, OfdmSyncConfig, OokDemodBlock, PskDemodBlock, PskDemodConfig, PskModBlock,
     PskModConfig, PskVariant, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig,
     QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock,
     QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig,
@@ -804,6 +804,7 @@ fn no_composite_block_is_larger_than_2048_bytes() {
         FskDemodBlock,
         OfdmDemodBlock,
         OfdmModBlock,
+        OfdmSyncBlock,
         OokDemodBlock
     );
 }
@@ -893,6 +894,11 @@ fn public_types_are_send() {
     assert_sync::<QamModBlock<A<'static>>>();
     assert_send::<QamModConfig>();
     assert_sync::<QamModConfig>();
+    assert_send::<OfdmSyncBlock<A<'static>>>();
+    assert_send::<OfdmSyncBlock<common::VecStorage>>();
+    assert_sync::<OfdmSyncBlock<A<'static>>>();
+    assert_send::<OfdmSyncConfig<'static>>();
+    assert_sync::<OfdmSyncConfig<'static>>();
     assert_send::<QamDemodBlock<A<'static>>>();
     assert_send::<QamDemodBlock<common::VecStorage>>();
     assert_sync::<QamDemodBlock<A<'static>>>();

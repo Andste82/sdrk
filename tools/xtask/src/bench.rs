@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 368] = [
+pub static KERNELS: [KernelSpec; 373] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1041,6 +1041,14 @@ pub static KERNELS: [KernelSpec; 368] = [
     proto("histogram_block", Family::Own),
     // The burst detector (`info`), per input sample, which no library has.
     proto("burst_detect_block", Family::Own),
+    // The estimators of signal analysis (`info`): the blind SNR, the symbol rate and the
+    // carrier per input sample, the constellation per input symbol and per input lane value,
+    // which no library has.
+    proto("snr_estimate_blind_block", Family::Own),
+    proto("symbol_rate_estimate_block", Family::Own),
+    proto("carrier_estimate_block", Family::Own),
+    proto("constellation_stats_block", Family::Own),
+    proto("constellation_stats_lanes_block", Family::Own),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -4219,6 +4227,11 @@ mod tests {
             "interval_stats_block",
             "histogram_block",
             "burst_detect_block",
+            "snr_estimate_blind_block",
+            "symbol_rate_estimate_block",
+            "carrier_estimate_block",
+            "constellation_stats_block",
+            "constellation_stats_lanes_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {

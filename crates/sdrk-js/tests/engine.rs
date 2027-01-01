@@ -280,6 +280,9 @@ fn validate_schema_and_backends() {
         "signal_stats",
         "interval_stats",
         "histogram",
+        "symbol_rate_estimate",
+        "carrier_estimate",
+        "constellation_stats",
     ] {
         assert!(Engine::schema().contains(&format!("\"const\": \"{kind}\"")));
     }

@@ -9218,6 +9218,44 @@
             "ours": 137.74
           }
         },
+        "ofdm_sync_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9915317034993076,
+              "cycles_per_sample": 174.08691389854232,
+              "efficiency": 0.7333230736958168
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9915317034993076,
+              "cycles_per_sample": 174.08691389854232,
+              "efficiency": 0.7333230736958168
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9915317034993076,
+              "cycles_per_sample": 207.31711568247275,
+              "efficiency": 0.7961880815106815
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9915317034993076,
+              "cycles_per_sample": 207.31711568247275,
+              "efficiency": 0.7961880815106815
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "oscillate": {
           "compared_with": "SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (advsimd, benches/refs/sleef-ops.c, -O3 -ffp-contract=off)",
           "comparison_kind": "library",
@@ -18875,6 +18913,9 @@
         "ofdm_mod_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
+        "ofdm_sync_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "oscillate": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -25089,6 +25130,9 @@
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "ofdm_mod_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "ofdm_sync_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "oscillate": {

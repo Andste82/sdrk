@@ -31,6 +31,7 @@
 
 - **B-symbol_rate_estimate-1 A local maximum compares with the real neighbouring bins.** At the ends of the search range the neighbours of a bin are the adjacent bins of the folded spectrum outside the range, not the range edge, so a slope that rises out of the range is not taken for a line.
 - **B-symbol_rate_estimate-2 The line figures live in the storage.** The figures of up to 16 lines would take the block beyond the size a pipeline node moves on the stack; they are kept in the storage and read through `line_figures(k)`.
+- **B-symbol_rate_estimate-3 A maximum that cannot enter the full list has no median.** Once the list holds its `max_lines` maxima (one for `carrier_estimate`), a maximum with fewer than `floor((M - 1) / 2) + 1` of its floor bins below `S[k] x_K / r_last` (with a relative margin of `1e-9`) has a floor at least that high, so its strength ranks strictly below the last kept one and its offer changes nothing; a count of the 60 values, which vectorises, replaces the selection for it. The lines are those of the full search, bit for bit.
 
 ## Forms tried
 

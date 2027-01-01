@@ -1,6 +1,6 @@
 //! The number formats of the JSON records of the measurement blocks (`emission_detect`,
-//! `burst_detect`, `signal_stats`, the estimators): fixed decimals written from an exact integer, `-0` as `0`, `null` for a
-//! value that is not finite, and the exponent form `{:.4e}`.
+//! `burst_detect`, `signal_stats`, the estimators): fixed decimals written from an exact
+//! integer, `-0` as `0`, `null` for a value that is not finite, and the exponent form `{:.4e}`.
 
 use core::fmt::Write as _;
 

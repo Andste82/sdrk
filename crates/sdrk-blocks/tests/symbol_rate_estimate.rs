@@ -197,7 +197,7 @@ fn fsk(n: usize, snr_db: f64, seed: u64) -> Vec<C32> {
 #[test]
 fn fsk_by_the_delay_product_not_by_the_power() {
     let rate = FS as f64 / 8.7;
-    for seed in 1..=4 {
+    for seed in 1..=16 {
         let x = fsk(EST, 20.0, seed);
         let f = estimates(&delay(4), &x)[0];
         let e = err_bins(&f, rate);
@@ -221,33 +221,40 @@ fn noise_alone_and_a_tone_have_no_line() {
             assert!(f.strength_db.unwrap() < 5.0, "seed {seed}: {f:?}");
         }
     }
-    let mut x = vec![Complex64::new(0.0, 0.0); EST];
-    signals::tone(&mut x, 0.0371, 0.3, 0.2, 0);
-    add_noise(&mut x, 0.09, 20.0, 3);
-    let f = estimates(&power(), &c32(&x))[0];
-    assert_eq!(f.lines, 0, "{f:?}");
+    for seed in 1..=16 {
+        let mut x = vec![Complex64::new(0.0, 0.0); EST];
+        signals::tone(&mut x, 0.0371, 0.3, 0.2, 0);
+        add_noise(&mut x, 0.09, 20.0, seed);
+        let f = estimates(&power(), &c32(&x))[0];
+        assert_eq!(f.lines, 0, "seed {seed}: {f:?}");
+    }
 }
 
 #[test]
 fn the_search_range_leaves_out_the_rate() {
-    let x = qpsk(EST, Pulse::RootRaisedCosine, 0.35, 20.0, 1);
     let cfg = SymbolRateEstimateConfig {
         min_rate_hz: 150_000.0,
         ..power()
     };
-    let f = estimates(&cfg, &x)[0];
-    let mut b = block(&cfg);
-    let mut out = vec![Packet::default(); 17];
-    b.process(&x, &mut out).unwrap();
-    for k in 0..f.lines as usize {
-        let l = b.line_figures(k).unwrap();
-        assert!(l.freq_hz >= 150_000.0 - f.bin_hz, "{l:?}");
-        assert!((l.freq_hz - rs()).abs() > 4.0 * f.bin_hz, "{l:?}");
+    for seed in 1..=16 {
+        let x = qpsk(EST, Pulse::RootRaisedCosine, 0.35, 20.0, seed);
+        let f = estimates(&cfg, &x)[0];
+        let mut b = block(&cfg);
+        let mut out = vec![Packet::default(); 17];
+        b.process(&x, &mut out).unwrap();
+        for k in 0..f.lines as usize {
+            let l = b.line_figures(k).unwrap();
+            assert!(l.freq_hz >= 150_000.0 - f.bin_hz, "seed {seed}: {l:?}");
+            assert!(
+                (l.freq_hz - rs()).abs() > 4.0 * f.bin_hz,
+                "seed {seed}: {l:?}"
+            );
+        }
+        assert!(f.rate_hz.is_none_or(|r| (r - rs()).abs() > 4.0 * f.bin_hz));
+        // Without the limit the rate line is the first.
+        let f = estimates(&power(), &x)[0];
+        assert!(err_bins(&f, rs()).abs() < 0.05, "seed {seed}");
     }
-    assert!(f.rate_hz.is_none_or(|r| (r - rs()).abs() > 4.0 * f.bin_hz));
-    // Without the limit the rate line is the first.
-    let f = estimates(&power(), &x)[0];
-    assert!(err_bins(&f, rs()).abs() < 0.05);
 }
 
 /// The spread of the errors in Hz over seeds 1 ..= 32, about the true rate (their RMS, which
@@ -429,7 +436,7 @@ fn the_extremes() {
             (None, None, None)
         );
         assert_eq!(f[0].bin_hz, FS as f64 / 256.0);
-        assert!(f[1].bad <= 1);
+        assert_eq!(f[1].bad, 1);
         assert_eq!(f[2].bad, 0);
         assert!(f[2].strength_db.is_some());
         let mut b = block(&c);
@@ -589,7 +596,7 @@ fn the_configuration_is_checked() {
     }
     // the rate: above 2^32 Hz
     assert!(matches!(
-        d.validate(Rate::hz(1u64 << 33).unwrap()),
+        d.validate(Rate::hz((1u64 << 32) + 1).unwrap()),
         Err(Error::InvalidParameter { .. })
     ));
     assert!(d.validate(Rate::hz(1u64 << 32).unwrap()).is_ok());

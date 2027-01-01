@@ -164,7 +164,7 @@ fn psk8_and_qam16() {
 #[test]
 fn an_offset_beyond_a_candidate_spacing() {
     // 0.2 fs is beyond fs / (2 p): the line of x^4 wraps, the centroid picks the candidate.
-    for seed in 1..=4 {
+    for seed in 1..=16 {
         let f = estimates(&cfg(4), &psk(Psk::Qpsk, EST, 200_000.0, 20.0, seed))[0];
         let e = line_bins(&f, 200_000.0);
         assert!(e.abs() <= 0.05, "seed {seed}: {f:?}");
@@ -176,7 +176,7 @@ fn an_offset_beyond_a_candidate_spacing() {
         max_offset_hz: FS as f64 / 8.0,
         ..cfg(4)
     };
-    for seed in 1..=4 {
+    for seed in 1..=16 {
         let f = estimates(&c, &psk(Psk::Qpsk, EST, 100_000.0, 20.0, seed))[0];
         assert!(line_bins(&f, 100_000.0).abs() <= 0.05, "seed {seed}: {f:?}");
         assert!(f.resolved);
@@ -185,7 +185,7 @@ fn an_offset_beyond_a_candidate_spacing() {
 
 #[test]
 fn a_lost_line_and_noise_alone() {
-    for seed in 1..=8 {
+    for seed in 1..=16 {
         let f = estimates(&cfg(4), &psk(Psk::Qpsk, EST, f0(seed), 3.0, seed))[0];
         assert_eq!(f.offset_hz, None, "seed {seed}: {f:?}");
         assert_eq!(f.precision_hz, None);
@@ -212,7 +212,7 @@ fn a_known_tone() {
         tone_hz: tone,
         ..CarrierEstimateConfig::default()
     };
-    for seed in 1..=8 {
+    for seed in 1..=16 {
         let mut x = vec![Complex64::new(0.0, 0.0); EST];
         signals::tone(
             &mut x,
@@ -507,9 +507,10 @@ fn the_configuration_is_checked() {
         );
     }
     assert!(matches!(
-        d.validate(Rate::hz(1u64 << 33).unwrap()),
+        d.validate(Rate::hz((1u64 << 32) + 1).unwrap()),
         Err(Error::InvalidParameter { .. })
     ));
+    assert!(d.validate(Rate::hz(1u64 << 32).unwrap()).is_ok());
     let mut b = block(&d);
     b.set_param("max_offset_hz", ParamValue::F64(1000.0))
         .unwrap();

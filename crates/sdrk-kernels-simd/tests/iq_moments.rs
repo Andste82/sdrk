@@ -81,6 +81,9 @@ fn c32_is_the_scalar() {
         (0.98, 1.0 / 0.98, 0.5),
         (1e-3, 1e3, 0.0),
         (-1.0, -2.0, f32::INFINITY),
+        (0.5, 2.0, f32::NAN),
+        (0.5, 2.0, -0.5),
+        (0.5, 2.0, -0.0),
     ];
     for p in params.map(|(shift, scale, clip)| IqMomentsParams::<C32> { shift, scale, clip }) {
         for off in [0usize, 1, 3] {
@@ -119,6 +122,36 @@ fn c32_special_values_in_every_lane() {
         .flat_map(|&a| SPECIAL.iter().map(move |&b| C32::new(a, b)))
         .collect();
     check_c32(&x, &p, "pairs");
+}
+
+/// A special value in every lane of the first and the last block of every run of 256 samples and
+/// in the samples after the last one, where the values of the runs before it are already summed.
+#[test]
+fn c32_special_values_in_every_run() {
+    let mut rng = Rng::new(SEED + 3);
+    let x = c32_noise(&mut rng, 3 * 256 + 13, 0.5);
+    for clip in [0.99f32, f32::NAN, -0.5] {
+        let p = IqMomentsParams::<C32> {
+            shift: 0.5,
+            scale: 2.0,
+            clip,
+        };
+        for &v in &SPECIAL {
+            for run in 0..4 {
+                for pos in (0..8).chain(248..256) {
+                    let at = run * 256 + pos;
+                    if at >= x.len() {
+                        continue;
+                    }
+                    let (mut re, mut im) = (x.clone(), x.clone());
+                    re[at].re = v;
+                    im[at].im = v;
+                    check_c32(&re, &p, "special in re");
+                    check_c32(&im, &p, "special in im");
+                }
+            }
+        }
+    }
 }
 
 #[test]

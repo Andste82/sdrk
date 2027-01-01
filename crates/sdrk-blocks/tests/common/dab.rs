@@ -5,7 +5,7 @@
 use sdrk_blocks::{
     BitOrder, CarrierRange, DifferentialModConfig, DifferentialStart, FftConfig, FrameSegment,
     FromLanesConfig, Guard, IfftConfig, Lcg, OfdmDemodConfig, OfdmEqualize, OfdmModConfig,
-    OfdmModulation, Permutation, SubcarrierDemapConfig, SubcarrierMapConfig, SymbolDemapConfig,
+    OfdmModulation, OfdmSyncConfig, Permutation, SubcarrierDemapConfig, SubcarrierMapConfig, SymbolDemapConfig,
     SymbolDemapConstellation, SymbolMapConfig, SymbolMapConstellation, ToLanesConfig,
 };
 use sdrk_kernels::C32;
@@ -145,5 +145,16 @@ pub fn ofdm_mod() -> OfdmModConfig<'static> {
         differential_mod: differential_mod(),
         ifft: IfftConfig::default(),
         from_lanes: from_lanes(),
+    }
+}
+
+/// The synchronisation of the transmission frame with the default thresholds and gains.
+pub fn ofdm_sync() -> OfdmSyncConfig<'static> {
+    OfdmSyncConfig {
+        fft_size: MODE_I.fft_size,
+        guard_len: MODE_I.guard_len,
+        frame: &FRAME,
+        reference: &REFERENCE,
+        ..OfdmSyncConfig::default()
     }
 }

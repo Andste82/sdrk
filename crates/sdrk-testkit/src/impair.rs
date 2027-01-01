@@ -143,6 +143,8 @@ impl Impairment for Awgn {
 #[derive(Debug, Clone)]
 pub struct FrequencyOffset {
     offset_hz: f64,
+    /// The slope of the offset in Hz per second.
+    drift_hz_per_s: f64,
     fs: f64,
     index: u64,
 }
@@ -165,8 +167,39 @@ impl FrequencyOffset {
         }
         Ok(Self {
             offset_hz,
+            drift_hz_per_s: 0.0,
             fs,
             index: 0,
+        })
+    }
+
+    /// An offset that starts at `offset_hz` and changes linearly by `drift_hz_per_s` hertz per
+    /// second: sample `n` is multiplied by `exp(j 2 pi (frac(offset_hz t) + frac(drift_hz_per_s
+    /// t^2 / 2)))` with `t = n / fs`, each fraction computed in f64 from the index, so the
+    /// instantaneous frequency at sample `n` is `offset_hz + drift_hz_per_s t`. A drift of 0 gives
+    /// the samples of [`new`](FrequencyOffset::new).
+    ///
+    /// # Errors
+    /// As [`new`](FrequencyOffset::new); `InvalidParameter` if `drift_hz_per_s` is not finite.
+    ///
+    /// ```
+    /// use num_complex::Complex64;
+    /// use sdrk_testkit::impair::{FrequencyOffset, Impairment};
+    /// // From 0 Hz up by 1 Hz per second at 1 Hz: the phase is pi t^2 turns.
+    /// let mut f = FrequencyOffset::with_drift(0.0, 1.0, 1.0)?;
+    /// let mut out = Vec::new();
+    /// f.process(&[Complex64::new(1.0, 0.0); 2], &mut out);
+    /// assert!((out[1] - Complex64::new(-1.0, 0.0)).norm() < 1e-12);
+    /// assert!(FrequencyOffset::with_drift(0.0, f64::NAN, 1.0).is_err());
+    /// # Ok::<(), sdrk_core::Error>(())
+    /// ```
+    pub fn with_drift(offset_hz: f64, drift_hz_per_s: f64, fs: f64) -> Result<Self, Error> {
+        if !drift_hz_per_s.is_finite() {
+            return Err(Error::InvalidParameter("the drift must be finite"));
+        }
+        Ok(Self {
+            drift_hz_per_s,
+            ..Self::new(offset_hz, fs)?
         })
     }
 }
@@ -176,7 +209,13 @@ impl Impairment for FrequencyOffset {
         output.reserve(input.len());
         for x in input {
             let turns = self.offset_hz * self.index as f64 / self.fs;
-            let phase = 2.0 * core::f64::consts::PI * (turns - libm::floor(turns));
+            let mut frac = turns - libm::floor(turns);
+            if self.drift_hz_per_s != 0.0 {
+                let t = self.index as f64 / self.fs;
+                let sweep = 0.5 * self.drift_hz_per_s * t * t;
+                frac += sweep - libm::floor(sweep);
+            }
+            let phase = 2.0 * core::f64::consts::PI * frac;
             output.push(*x * Complex64::new(libm::cos(phase), libm::sin(phase)));
             self.index = self.index.wrapping_add(1);
         }
@@ -428,6 +467,9 @@ fn polar(m: f64, ph: f64) -> Complex64 {
     Complex64::new(m * libm::cos(ph), m * libm::sin(ph))
 }
 
+/// PCG32 stream of [`Multipath::single_frequency_network`].
+const SFN_STREAM: u64 = 0x7366_6e;
+
 /// Largest delay of a [`Multipath`] tap, in samples.
 pub const MULTIPATH_MAX_DELAY: f64 = 65_536.0;
 
@@ -597,6 +639,53 @@ impl Multipath {
     /// ```
     pub fn severe(sps: f64) -> Result<Self, Error> {
         Self::preset(&Self::SEVERE, sps)
+    }
+
+    /// The largest number of taps of [`single_frequency_network`](Multipath::single_frequency_network).
+    pub const SFN_MAX_TAPS: usize = 8;
+
+    /// A single-frequency network: the direct path `1` and `taps - 1` echoes of other transmitters
+    /// at whole-sample delays drawn uniformly from 1 to `max_delay` samples (the guard interval
+    /// of the transmission), each with a magnitude drawn uniformly from 0.2 to 1 and a phase
+    /// uniformly from 0 to 2 pi, in this order per echo from a [`Pcg32`] with the seed. The
+    /// delays are whole samples, so the channel has lag 0 and costs one product per tap.
+    ///
+    /// # Errors
+    /// `InvalidParameter` for `taps` outside 1 to [`SFN_MAX_TAPS`](Multipath::SFN_MAX_TAPS), or a
+    /// `max_delay` of 0 with echoes or above [`MULTIPATH_MAX_DELAY`].
+    ///
+    /// ```
+    /// use sdrk_testkit::impair::Multipath;
+    /// let ch = Multipath::single_frequency_network(8, 410, 944)?;
+    /// let h = ch.response();
+    /// assert_eq!((ch.lag(), h[0].re), (0, 1.0));
+    /// assert!(h.len() <= 411 && h.iter().filter(|g| g.norm() > 0.0).count() <= 8);
+    /// assert!(Multipath::single_frequency_network(9, 410, 1).is_err());
+    /// # Ok::<(), sdrk_core::Error>(())
+    /// ```
+    pub fn single_frequency_network(
+        taps: usize,
+        max_delay: usize,
+        seed: u64,
+    ) -> Result<Self, Error> {
+        if !(1..=Self::SFN_MAX_TAPS).contains(&taps)
+            || (taps > 1 && max_delay == 0)
+            || max_delay as f64 > MULTIPATH_MAX_DELAY
+        {
+            return Err(Error::InvalidParameter(
+                "a single-frequency network has 1 to 8 taps and echoes from 1 to 65536 samples",
+            ));
+        }
+        let mut rng = Pcg32::new(seed, SFN_STREAM);
+        let mut list = vec![(0.0, Complex64::new(1.0, 0.0))];
+        let span = u32::try_from(max_delay).unwrap_or(u32::MAX);
+        for _ in 1..taps {
+            let delay = f64::from(rng.below(span) + 1);
+            let magnitude = 0.2 + 0.8 * rng.next_f64();
+            let phase = core::f64::consts::TAU * rng.next_f64();
+            list.push((delay, polar(magnitude, phase)));
+        }
+        Self::new(&list)
     }
 
     /// The processing lag: output `n` is produced once input `n + lag` has arrived (0 when all

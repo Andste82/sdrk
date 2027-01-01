@@ -900,3 +900,119 @@ def dab_prs(rng):
         notes="the phase reference symbol of EN 300 401 clause 14.3.2, tables 23 and 24: phi_k = pi / 2 "
         "quarter_turns; lanes: exp(j phi_k) on lane k mod 2048, +0 + j0 on the others; nothing is random",
     )
+
+
+# ----------------------------------------------------------------------- ofdm_sync
+
+# A small OFDM frame of its own for the synchronisation: a null symbol and four symbols, the first
+# the reference, no DAB numbers.
+SYNC_N = 256
+SYNC_G = 64
+SYNC_NULL = 320
+SYNC_SYMBOLS = 4
+SYNC_HALF = 64  # the carriers -64 .. 64 without 0
+SYNC_RATE = 256_000  # a carrier spacing of 1000 Hz
+SYNC_FRAMES = 4
+SYNC_MARGIN = 32  # the default guard_margin of the block
+SYNC_SYMBOL = SYNC_N + SYNC_G
+SYNC_FRAME = SYNC_NULL + SYNC_SYMBOLS * SYNC_SYMBOL
+
+
+def sync_carriers():
+    return np.array([k for k in range(-SYNC_HALF, SYNC_HALF + 1) if k != 0])
+
+
+def sync_qpsk(rng):
+    """A QPSK point of magnitude 1 per carrier on the lanes ``k mod N``, zeros elsewhere."""
+    lanes = np.zeros(SYNC_N, dtype=np.complex128)
+    q = rng.integers(0, 4, len(sync_carriers()))
+    lanes[sync_carriers() % SYNC_N] = np.exp(0.5j * math.pi * q + 0.25j * math.pi)
+    return lanes
+
+
+def sync_signal(rng, reference):
+    """``SYNC_FRAMES`` frames: per frame the null symbol (zeros), the reference symbol and random
+    QPSK symbols, each with the last ``SYNC_G`` samples of its useful part in front."""
+    frames = []
+    for _ in range(SYNC_FRAMES):
+        frame = [np.zeros(SYNC_NULL, dtype=np.complex128)]
+        for s in range(SYNC_SYMBOLS):
+            lanes = reference if s == 0 else sync_qpsk(rng)
+            useful = np.fft.ifft(lanes)
+            frame += [useful[-SYNC_G:], useful]
+        frames.append(np.concatenate(frame))
+    return np.concatenate(frames)
+
+
+def sync_products(y):
+    """``y[l + 1] conj(y[l])`` of the lanes, the last one wrapping to lane 0."""
+    return np.roll(y, -1) * np.conj(y)
+
+
+def sync_case(shift, fraction, echoes, rng):
+    reference = sync_qpsk(rng)
+    signal = sync_signal(rng, reference)
+    # The channel: whole-sample echoes, then the frequency offset from sample 0 on.
+    x = signal.copy()
+    for delay, gain in echoes:
+        x[delay:] += gain * signal[: len(signal) - delay]
+    n = np.arange(len(x))
+    x = x * np.exp(2j * math.pi * (shift + fraction) * n / SYNC_N)
+    # The integer search of the block in float64: the differential products of the lanes of the
+    # first reference symbol, its fraction taken out, against those of the reference, shifted by
+    # -32 .. 32 lanes; the largest magnitude is at `shift`, far above the others.
+    at = SYNC_NULL + SYNC_G - SYNC_MARGIN
+    window = x[at : at + SYNC_N] * np.exp(-2j * math.pi * fraction * np.arange(SYNC_N) / SYNC_N)
+    d_y = sync_products(np.fft.fft(window))
+    d_p = sync_products(reference)
+    metric = [abs(np.sum(np.roll(d_y, -m) * np.conj(d_p))) for m in range(-32, 33)]
+    assert int(np.argmax(metric)) - 32 == shift
+    assert sorted(metric)[-2] < 0.5 * max(metric)
+    # The first path: the impulse response of the channel lies `SYNC_MARGIN` samples behind the
+    # start of the window, its first path is the direct one at lag 0.
+    y = np.fft.fft(window)
+    h = np.roll(y, -shift) * np.conj(reference)
+    ir = np.abs(np.fft.ifft(h)) ** 2
+    assert int(np.argmax(ir)) == SYNC_MARGIN + max((d for d, g in echoes if abs(g) > 1), default=0)
+    assert ir[SYNC_MARGIN] > 0.1 * ir.max()
+    return dict(
+        params={
+            "fft_size": SYNC_N,
+            "guard_len": SYNC_G,
+            "null_len": SYNC_NULL,
+            "symbols_per_frame": SYNC_SYMBOLS,
+            "frames": SYNC_FRAMES,
+            "sample_rate_hz": SYNC_RATE,
+            "guard_margin": SYNC_MARGIN,
+            "shift": shift,
+            "fraction": fraction,
+            "cfo_hz": (shift + fraction) * SYNC_RATE / SYNC_N,
+            # The first sample of the window of the reference symbol of frame 0 in the input.
+            "window": at,
+        },
+        arrays={
+            "reference": Array("cf32", reference.astype(np.complex64)),
+            "input": Array("cf32", x.astype(np.complex64)),
+        },
+        tolerance={"class": "bit_exact"},
+        notes=f"{SYNC_FRAMES} frames of a null symbol of {SYNC_NULL} zeros and {SYNC_SYMBOLS} symbols "
+        f"of N = {SYNC_N} with a cyclic prefix of {SYNC_G}, symbol 0 the reference (QPSK on the carriers "
+        f"-{SYNC_HALF} .. {SYNC_HALF} without 0, magnitude 1, on the lanes k mod N), the others random "
+        "QPSK; useful parts ifft(lanes); echoes "
+        + (", ".join(f"{g} at {d} samples" for d, g in echoes) or "none")
+        + f"; then exp(j 2 pi (shift + fraction) n / N). window: the first sample of the window of the "
+        f"first reference symbol, guard_margin samples inside its guard interval; the integer "
+        "search over -32 .. 32 in float64 finds shift, the impulse response has its first path at "
+        "guard_margin",
+    )
+
+
+@case(kernel="ofdm_sync", name="integer_offset", seed=940)
+def ofdm_sync_integer_offset(rng):
+    return sync_case(shift=-11, fraction=0.3125, echoes=(), rng=rng)
+
+
+@case(kernel="ofdm_sync", name="two_path", seed=941)
+def ofdm_sync_two_path(rng):
+    # The echo is stronger than the direct path: the window follows the first path, not the peak.
+    return sync_case(shift=0, fraction=0.0, echoes=((20, 1.5),), rng=rng)

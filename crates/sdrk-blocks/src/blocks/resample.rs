@@ -534,6 +534,25 @@ impl<E: TunedElem, S: Storage> TunedCore<E, S> {
         (self.step >> 32) as usize + 3
     }
 
+    /// The input samples that the next `outputs` outputs need beyond the ones held: the window of
+    /// the last of them ends at `pos + (outputs - 1) step`, one sample later at the last phase
+    /// (B-resample-4), and the samples still to be skipped come first.
+    fn input_for(&self, outputs: usize) -> u64 {
+        let Some(before) = (outputs as u128).checked_sub(1) else {
+            return 0;
+        };
+        let last = u128::from(self.pos) + before * u128::from(self.step);
+        let phase = ((last & 0xFFFF_FFFF) >> 25) as usize;
+        let wrap = u128::from(phase + 1 == RESAMPLE_TUNED_PHASES);
+        let need = (last >> 32) + 1 + wrap;
+        let held = self.filled as u128;
+        if need > held {
+            u64::try_from(need - held + self.skip as u128).unwrap_or(u64::MAX)
+        } else {
+            0
+        }
+    }
+
     /// Number of outputs `j` whose position `j * step` lies before `rel_in * 2^32`.
     fn map_index(&self, rel_in: u64) -> u64 {
         let v = (u128::from(rel_in) << 32).div_ceil(u128::from(self.step.max(1)));
@@ -634,6 +653,16 @@ impl<T: BlockSample, S: Storage> ResampleBlock<T, S> {
     /// Nominal output rate (`rate_out_hz`; `ppm` is not included).
     pub fn rate_out(config: &ResampleConfig, rate_in: Rate) -> Result<Rate> {
         Ok(config.plan(rate_in)?.rate_out)
+    }
+
+    /// In the tunable mode, the input samples that the next `outputs` outputs need beyond the
+    /// ones the block holds: given exactly these, the block writes the outputs and keeps no input
+    /// that a later output alone needs. `None` in the rational mode.
+    pub(crate) fn input_for(&self, outputs: usize) -> Option<u64> {
+        match &self.engine {
+            Engine::Tuned(core) => Some(core.input_for(outputs)),
+            Engine::Rational(_) => None,
+        }
     }
 }
 

@@ -21,7 +21,7 @@ use crate::kinds::{
     HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind, HistogramKind, IfftKind, ImagPartKind,
     InterpolateKind, IntervalStatsKind, IqOffsetKind, Kind, MagKind, MakeComplexKind,
     MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind, NoiseBlankKind,
-    NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind, OokDemodKind, OokModKind,
+    NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind, OfdmSyncKind, OokDemodKind, OokModKind,
     PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind, PulseMatchKind, PulseShapeKind,
     PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind, QamFrameEncodeKind, QamModKind,
     QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind, RealPartKind, RealToIqKind,
@@ -388,6 +388,7 @@ impl Registry {
         register::<IfftKind>(&mut factories);
         register::<FromLanesKind>(&mut factories);
         register::<OfdmModKind>(&mut factories);
+        register::<OfdmSyncKind>(&mut factories);
         register::<BandPulseDetectKind>(&mut factories);
         register::<AdsbParseKind>(&mut factories);
         register::<SensorDecodeKind>(&mut factories);

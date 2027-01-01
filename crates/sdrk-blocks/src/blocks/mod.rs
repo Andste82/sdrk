@@ -69,6 +69,7 @@ pub mod noise_blank;
 pub mod noise_floor;
 pub mod ofdm_demod;
 pub mod ofdm_mod;
+pub mod ofdm_sync;
 pub mod ook_demod;
 pub mod ook_mod;
 pub mod preemph_limit;

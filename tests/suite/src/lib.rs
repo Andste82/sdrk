@@ -8,6 +8,7 @@
 //!
 //! - `storage` (feature `std`): `VecStorage`, the `Vec`-backed block storage for host tests,
 //! - `baseline` (feature `std`): digests of block outputs recorded before a refactoring, for its bit-identity tests,
+//! - `dab` (feature `std`): the OFDM blocks configured for DAB transmission mode I and `FrameSource`, random frames through `ofdm_mod`,
 //! - [`e2e`]: the streaming FM receive and transmit chains of the end-to-end tests,
 //! - [`e2e_nfm`]: the end-to-end narrowband FM receive with squelch,
 //! - [`e2e_ssb`]: the end-to-end SSB receive with squelch and AGC,
@@ -32,6 +33,8 @@ extern crate std;
 
 #[cfg(feature = "std")]
 pub mod baseline;
+#[cfg(feature = "std")]
+pub mod dab;
 pub mod e2e;
 pub mod e2e_am;
 pub mod e2e_nfm;

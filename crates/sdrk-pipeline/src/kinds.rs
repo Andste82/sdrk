@@ -47,7 +47,7 @@ use sdrk_blocks::{
     QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
     QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
     RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
-    ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
+    ResampleConfig, ResampleRealBlock, OfdmSyncBlock, OfdmSyncConfig, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
     ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
     SensorEncodeBlock, SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig, SnrEstimateBlock,
     SnrEstimateConfig, SpectrumBlock, SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig,
@@ -6890,6 +6890,111 @@ impl Kind for OfdmModKind {
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
         Ok(Box::new(StreamNode::new(OfdmModBlock::new(
+            &cfg.view(),
+            rate,
+            st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------- ofdm_sync
+
+/// The configuration of `ofdm_sync` with lists of its own.
+#[derive(Debug, Clone)]
+pub(crate) struct OfdmSyncCfg {
+    config: OfdmSyncConfig<'static>,
+    frame: Vec<FrameSegment>,
+    reference: Vec<C32>,
+}
+
+impl OfdmSyncCfg {
+    fn view(&self) -> OfdmSyncConfig<'_> {
+        OfdmSyncConfig {
+            frame: &self.frame,
+            reference: &self.reference,
+            ..self.config
+        }
+    }
+}
+
+pub(crate) struct OfdmSyncKind;
+
+impl Kind for OfdmSyncKind {
+    type Cfg = OfdmSyncCfg;
+
+    const KIND: &'static str = "ofdm_sync";
+    fn kernels() -> &'static [&'static str] {
+        &[
+            "rotate",
+            "resample",
+            "mag_sq",
+            "moving_sum",
+            "differential_detect",
+            "dot_complex",
+            "fft",
+            "mul",
+        ]
+    }
+    fn default_cfg() -> OfdmSyncCfg {
+        OfdmSyncCfg {
+            config: OfdmSyncConfig::default(),
+            frame: Vec::new(),
+            reference: Vec::new(),
+        }
+    }
+    fn set(cfg: &mut OfdmSyncCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(cfg: &mut OfdmSyncCfg, name: &str, value: Structured) -> BlockResult<()> {
+        match (name, value) {
+            ("frame", Structured::Segments(v)) => cfg.frame = v,
+            ("reference", Structured::Complex(v)) => cfg.reference = v,
+            _ => return Err(sdrk_blocks::Error::WrongParamType),
+        }
+        Ok(())
+    }
+    /// One per frame.
+    fn packet_rate(cfg: &OfdmSyncCfg, rate: Rate) -> BlockResult<Option<Rate>> {
+        let frame = cfg.view().frame_len().max(1);
+        Ok(Some(rate.scale(Ratio::new(1, frame as u64)?)?))
+    }
+    fn plan(cfg: &OfdmSyncCfg, input: PortType, rate: Rate, p: Precision) -> BlockResult<Figures> {
+        if input != PortType::C32 {
+            return Err(mismatch("ofdm_sync needs c32 samples"));
+        }
+        let config = cfg.view();
+        let block = OfdmSyncBlock::new(&config, rate, &mut VecStorage)?;
+        let resample = ResampleKind::plan(&OfdmSyncConfig::resample(rate), input, rate, p)?;
+        let n = config.fft_size;
+        // Per frame the guard correlation of its symbols and the analysis of the reference: two
+        // transforms, the integer search and the products of the channel and the clock.
+        let shifts = 2 * config.max_integer_offset + 1;
+        let frame = config.symbols() as f64 * config.guard_len as f64
+            + 2.0 * transform_cost(n)
+            + (shifts * n) as f64
+            + 12.0 * n as f64;
+        Ok(Figures {
+            rate_out: OfdmSyncBlock::<VecStorage>::rate_out(&config, rate)?,
+            memory_bytes: OfdmSyncBlock::<VecStorage>::storage_bytes(&config, rate)?,
+            // The rotation, the resampler and the work of a frame over its samples.
+            cost: 4.0 + resample.cost + frame / config.frame_len() as f64,
+            taps: resample.taps,
+            delay: block.timing().delay,
+            min_input: block.min_input(),
+            output: stream(PortType::C32),
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        ToLanesKind::adjust(e, d);
+    }
+    fn build(
+        cfg: &OfdmSyncCfg,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(StreamPacketsNode::new(OfdmSyncBlock::new(
             &cfg.view(),
             rate,
             st,

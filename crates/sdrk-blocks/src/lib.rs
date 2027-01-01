@@ -124,6 +124,10 @@ pub use blocks::noise_blank::{NoiseBlankBlock, NoiseBlankConfig};
 pub use blocks::noise_floor::{NoiseFloorBias, NoiseFloorBlock, NoiseFloorConfig};
 pub use blocks::ofdm_demod::{OFDM_DEMOD_PARAMS, OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize};
 pub use blocks::ofdm_mod::{OFDM_MOD_PARAMS, OfdmModBlock, OfdmModConfig, OfdmModulation};
+pub use blocks::ofdm_sync::{
+    OFDM_SYNC_CHUNK, OFDM_SYNC_PACKET_BYTES, OfdmSyncBlock, OfdmSyncConfig, OfdmSyncFrame,
+    OfdmSyncState,
+};
 pub use blocks::ook_demod::{
     OOK_DEMOD_CHUNK, OOK_LOW_RATIO, OOK_MIN_SWING, OOK_THRESHOLD, OokDemodBlock, OokDemodConfig,
     TED_GAIN_OOK,

@@ -271,6 +271,7 @@ fn validate_schema_and_backends() {
         "ifft",
         "from_lanes",
         "ofdm_mod",
+        "ofdm_sync",
         "spectrum_reduce",
         "spectrum_hold",
         "spectrum_smooth",

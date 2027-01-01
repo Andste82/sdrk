@@ -660,6 +660,9 @@ enum Event {
     /// The first reference symbol, found by the null symbol: at the end of the guard run of its
     /// frame, with the fractional offset of the run.
     Acquire,
+    /// The end of the guard run of the search without a null symbol: the fractional offset,
+    /// then the symbols behind the run are tried as the reference.
+    Guard,
     /// A symbol that may be the reference (no null symbol), with the fractional offset of the
     /// guard run before it; `left` symbols remain to try.
     Hunt { left: u64 },
@@ -1137,7 +1140,7 @@ impl<S: Storage> OfdmSyncBlock<S> {
             run.start += self.geometry.ts;
             if run.left == 0 {
                 self.ctl.guard_run = None;
-                self.guard_done(run.start);
+                self.ctl.sum_valid = true;
                 return Ok(());
             }
             if run.start >= end {
@@ -1147,27 +1150,11 @@ impl<S: Storage> OfdmSyncBlock<S> {
         }
     }
 
-    /// The end of a guard run, `next` the start of the symbol behind it: without a null symbol
-    /// in the search, the fractional offset and the first symbol to try as the reference;
-    /// otherwise the sum waits for its event.
-    fn guard_done(&mut self, next: u64) {
-        self.ctl.sum_valid = true;
-        if self.ctl.state == OfdmSyncState::Fractional && self.geometry.null == 0 {
-            let start = next + (self.geometry.g - self.tuning.guard_margin) as u64;
-            self.ctl.fraction = self.fraction();
-            self.ctl.state = OfdmSyncState::Integer;
-            self.schedule_window(
-                start,
-                Event::Hunt {
-                    left: self.geometry.symbols - 1,
-                },
-            );
-        }
-    }
-
-    /// The fractional offset of the summed guard correlation, in carriers.
+    /// The fractional offset of the summed guard correlation, in carriers; 0 for a sum that is
+    /// not finite (a NaN or an infinity in the input).
     fn fraction(&self) -> f64 {
-        libm::atan2(self.ctl.sum.1, self.ctl.sum.0) / core::f64::consts::TAU
+        let f = libm::atan2(self.ctl.sum.1, self.ctl.sum.0) / core::f64::consts::TAU;
+        if f.is_finite() { f } else { 0.0 }
     }
 
     fn schedule_window(&mut self, start: u64, event: Event) {
@@ -1179,7 +1166,6 @@ impl<S: Storage> OfdmSyncBlock<S> {
         self.ctl.window_at = start;
         self.ctl.event = Some((w.end(), event));
     }
-
 
     /// The detectors of the search over a chunk of `out` from the sample `t0` on.
     fn search_chunk(&mut self, chunk: &[C32], t0: u64) -> Result<()> {
@@ -1223,7 +1209,7 @@ impl<S: Storage> OfdmSyncBlock<S> {
                     }
                     if let Some(c) = ctl.candidate {
                         if t >= c.at + confirm {
-                            found = Some(c.at);
+                            found = Some((c.at, t + 1));
                             break;
                         }
                     }
@@ -1270,7 +1256,7 @@ impl<S: Storage> OfdmSyncBlock<S> {
                     if t + 1 == ctl.block_end {
                         match ctl.candidate.take() {
                             Some(b) if b.value >= threshold => {
-                                found = Some(b.at);
+                                found = Some((b.at, t + 1));
                                 break;
                             }
                             _ => ctl.block_end += geometry.ts,
@@ -1281,8 +1267,8 @@ impl<S: Storage> OfdmSyncBlock<S> {
             }
         };
         match (found, geometry.null) {
-            (Some(end), 0) => self.found_symbol(end, t0 + len as u64),
-            (Some(end), _) => self.found_null(end),
+            (Some((end, at)), 0) => self.found_symbol(end, at),
+            (Some((end, _)), _) => self.found_null(end),
             (None, _) => {}
         }
         Ok(())
@@ -1309,28 +1295,39 @@ impl<S: Storage> OfdmSyncBlock<S> {
         self.ctl.event = Some((first + (g.symbols - 1) * g.ts, Event::Acquire));
     }
 
-    /// The guard correlation peaks at the sample `end`, the last one of a symbol; `next` is the
-    /// first sample not yet read. The guard run over a frame of symbols from the next one on.
-    fn found_symbol(&mut self, end: u64, next: u64) {
+    /// The guard correlation peaks at the sample `end`, the last one of a symbol, found at the
+    /// sample `at`: the guard run over a frame of symbols from the first one that begins behind
+    /// `at`, and the event at its end.
+    fn found_symbol(&mut self, end: u64, at: u64) {
         let g = self.geometry;
-        let start = end + 1 - (g.n + g.g) as u64;
-        let behind = next.saturating_sub(start).div_ceil(g.ts);
+        let next = end + 1;
+        let start = next + at.saturating_sub(next).div_ceil(g.ts) * g.ts;
         self.ctl.state = OfdmSyncState::Fractional;
+        self.ctl.candidate = None;
         self.ctl.sum = (0.0, 0.0);
         self.ctl.sum_valid = false;
         self.ctl.guard_run = Some(GuardRun {
-            start: start + behind * g.ts,
+            start,
             left: g.symbols - 1,
         });
+        self.ctl.event = Some((start + (g.symbols - 1) * g.ts, Event::Guard));
     }
 
     /// Carries out the event at the current sample; a packet goes to the first of `frames`.
     fn run_event(&mut self, event: Event, frames: &mut [Packet]) -> Result<()> {
         self.ctl.event = None;
+        if event == Event::Guard {
+            let g = self.geometry;
+            self.ctl.fraction = self.fraction();
+            self.ctl.state = OfdmSyncState::Integer;
+            let start = self.ctl.t + (g.g - self.tuning.guard_margin) as u64;
+            self.schedule_window(start, Event::Hunt { left: g.symbols - 1 });
+            return Ok(());
+        }
         let acquire = match event {
             Event::Acquire => Some(self.fraction()),
             Event::Hunt { .. } => Some(self.ctl.fraction),
-            Event::Reference => None,
+            Event::Reference | Event::Guard => None,
         };
         let found = self.analyse(acquire)?;
         match (event, found) {
@@ -1417,7 +1414,7 @@ impl<S: Storage> OfdmSyncBlock<S> {
             let spacing = self.ctl.window_at.saturating_sub(previous_at) as f64;
             let frame = self.geometry.frame as f64;
             let nominal = libm::round(spacing / frame).max(1.0) * frame;
-            drift = Some((spacing - delta - nominal) / nominal);
+            drift = Some((spacing - delta - nominal) / nominal).filter(|d| d.is_finite());
         }
         for (p, h) in self.previous.as_mut().iter_mut().zip(window.iter()) {
             *p = h.conj();
@@ -1437,13 +1434,14 @@ impl<S: Storage> OfdmSyncBlock<S> {
         } else {
             peak as i64 - n as i64
         };
+        // A path is a local maximum of the power: the samples on the flank of a path (the
+        // carriers fill only part of the band, so a path is wider than a sample) are not paths.
         let threshold = strongest * self.tuning.path_threshold;
+        let at = |d: i64| power.get(d.rem_euclid(n as i64) as usize).copied();
         let mut first = peak;
-        for d in (peak - self.geometry.g as i64)..=peak {
-            let p = *power
-                .get(d.rem_euclid(n as i64) as usize)
-                .ok_or(internal())?;
-            if p >= threshold {
+        for d in (peak - self.geometry.g as i64)..peak {
+            let p = at(d).ok_or(internal())?;
+            if p >= threshold && p >= at(d + 1).ok_or(internal())? {
                 first = d;
                 break;
             }

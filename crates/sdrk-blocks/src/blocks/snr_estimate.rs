@@ -2,20 +2,24 @@
 //! quality meter): decisions on the grid with a fitted gain per window, the error of
 //! the decisions, and the inverse of what that estimate reads over white Gaussian noise.
 
+use core::fmt::Write as _;
 use core::marker::PhantomData;
 
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::Qam;
-use sdrk_kernels::{Progress, Rate};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_proto::sensors::JsonBuf;
+use sdrk_proto::{Packet, PacketFlags};
 
-use super::qam_mod::{QAM_CONSTELLATION_PARAM, qam_constellation_of_value, qam_of};
-use super::symbol_map::SymbolMapConstellation;
-use super::{head, head_mut, unit_timing, unknown};
+use super::decision::decide_axis;
+use super::record::{db, sci};
+use super::{head, head_mut, tail, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
 use crate::describe::{
     BlockDescription, Mutability, ParamDesc, ParamKind, PortDesc, PortType, Unit,
 };
 use crate::error::{Error, Result};
+use crate::ports::Packets;
 use crate::storage::{Plan, Storage};
 
 /// Smallest `window` in symbols.
@@ -154,14 +158,80 @@ const fn row(q: Qam) -> usize {
     q.bits_per_axis() - 1
 }
 
+/// The choices of `constellation`: the square QAM grids and the blind estimate of a
+/// constant-modulus signal.
+const CONSTELLATION_OPTIONS: &[&str] = &["qpsk", "qam16", "qam64", "qam256", "qam1024", "blind"];
+
+/// The constellation of `snr_estimate`: a square QAM grid for the decision estimate of
+/// [`SnrEstimateBlock`], or `Blind` for the moment estimate of [`SnrEstimateBlindBlock`].
+///
+/// ```
+/// use sdrk_blocks::SnrEstimateConstellation;
+/// assert_eq!(SnrEstimateConstellation::default(), SnrEstimateConstellation::Qam16);
+/// assert!(SnrEstimateConstellation::Blind.qam().is_none());
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
+pub enum SnrEstimateConstellation {
+    /// 4-QAM, the QPSK grid.
+    Qpsk,
+    /// 16-QAM.
+    #[default]
+    Qam16,
+    /// 64-QAM.
+    Qam64,
+    /// 256-QAM.
+    Qam256,
+    /// 1024-QAM.
+    Qam1024,
+    /// No grid: the M2M4 estimate of a constant-modulus signal, with records.
+    Blind,
+}
+
+impl SnrEstimateConstellation {
+    /// The square QAM of a grid constellation, `None` for `Blind`.
+    pub const fn qam(self) -> Option<Qam> {
+        match self {
+            Self::Qpsk => Some(Qam::Qpsk),
+            Self::Qam16 => Some(Qam::Qam16),
+            Self::Qam64 => Some(Qam::Qam64),
+            Self::Qam256 => Some(Qam::Qam256),
+            Self::Qam1024 => Some(Qam::Qam1024),
+            Self::Blind => None,
+        }
+    }
+
+    const fn index(self) -> u16 {
+        match self {
+            Self::Qpsk => 0,
+            Self::Qam16 => 1,
+            Self::Qam64 => 2,
+            Self::Qam256 => 3,
+            Self::Qam1024 => 4,
+            Self::Blind => 5,
+        }
+    }
+
+    const fn from_index(i: u16) -> Self {
+        match i {
+            0 => Self::Qpsk,
+            2 => Self::Qam64,
+            3 => Self::Qam256,
+            4 => Self::Qam1024,
+            5 => Self::Blind,
+            _ => Self::Qam16,
+        }
+    }
+}
+
 /// Description of the `snr_estimate` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "snr_estimate",
-    summary: "Estimates Es/N0 of square QAM symbols (4-QAM to 1024-QAM) from the symbols alone; they pass \
-        unchanged.",
-    details: "The input is one complex sample per symbol after the equalizer and the carrier \
-        loop (the input of the decision, the points at any amplitude and turned by at most a \
-        fraction of the grid spacing). The estimate is made per window of window symbols, \
+    summary: "Estimates Es/N0 of square QAM symbols (they pass unchanged) or, blind, of a constant-modulus signal.",
+    details: "With a grid constellation (qpsk to qam1024) the input is one complex sample per \
+        symbol after the equalizer and the carrier loop (the input of the decision, the points \
+        at any amplitude and turned by at most a fraction of the grid spacing), and the output \
+        is the input, unchanged. The estimate is made per window of window symbols, \
         counted from the start: each symbol is decided on the grid of the constellation at the \
         amplitude a of the previous window, and the window gives the error power of the \
         decisions after the least-squares gain g of the window (N = sum |e|^2 - (sum Re(e d*))^2 \
@@ -178,21 +248,46 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         estimate comes after two windows. Residual intersymbol interference and phase jitter \
         count as noise: after an equalizer the estimate is the signal-to-noise ratio at its \
         output. A window with a NaN or infinite symbol (or a part above about 4e9, whose fourth \
-        power overflows) or of zero power keeps the estimate and the amplitude. The block \
-        reports snr_db, NaN before the first estimate and -10 at or below the floor, as a \
-        reading in the pipeline statistics. No delay, ratio 1.",
+        power overflows) or of zero power keeps the estimate and the amplitude. \
+        With constellation blind the input is any sample stream of a constant-modulus signal \
+        (PSK symbols at the symbol instants, or every sample of FSK, GMSK, FM or CW) in \
+        complex Gaussian noise, and the output is packets: per window of window samples, \
+        counted from the start, M2 = mean |x|^2 and M4 = mean |x|^4, with D = 2 M2^2 - M4 the \
+        signal S = sqrt(D), the noise M2 - S and the record {type snr, n, snr_db, signal_dbfs, \
+        noise_dbfs, kurt (M4 / M2^2: about 1 for a constant modulus at a good SNR, 2 for noise, \
+        1.32 for 16-QAM, whose estimate reads low), bad (samples with a NaN or infinite \
+        power)} with the index of the first sample of the window; snr_db, signal_dbfs and \
+        noise_dbfs are null with a bad sample, for D or the noise not above 0 or an estimate \
+        below -3 dB, kurt below M2 = 1e-30. Either way the block reports snr_db, the last \
+        estimate (NaN before the first; -10 at or below the floor of the grid estimate), as a \
+        reading in the pipeline statistics. No delay, ratio 1 (blind: one packet per window).",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32],
-        description: "Symbols, one sample per symbol (after equalize and costas).",
+        description: "Symbols, one sample per symbol (after equalize and costas); blind: also \
+            every sample of a constant-modulus signal.",
     }],
     outputs: &[PortDesc {
         name: "out",
-        types: &[PortType::C32],
-        description: "The input, unchanged.",
+        types: &[PortType::C32, PortType::Packets],
+        description: "The input, unchanged (c32); with blind the snr records as JSON text \
+            packets.",
     }],
     params: &[
-        QAM_CONSTELLATION_PARAM,
+        ParamDesc {
+            name: "constellation",
+            unit: Unit::None,
+            kind: ParamKind::Choice {
+                options: CONSTELLATION_OPTIONS,
+                default: 1,
+            },
+            typical: "qam16; qam64 to qam1024 for a good SNR, qpsk for a weak one; blind for \
+                BPSK, QPSK, 8PSK symbols and constant-envelope signals",
+            mutability: Mutability::Build,
+            description: "The square constellation: qpsk (4-QAM, 2 bits per symbol), qam16 (4 \
+                bits), qam64 (6 bits), qam256 (8 bits) or qam1024 (10 bits); or blind, the \
+                moment estimate of a constant-modulus signal with snr records.",
+        },
         ParamDesc {
             name: "window",
             unit: Unit::None,
@@ -203,31 +298,32 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
             },
             typical: "4096; more for a steadier estimate, fewer to follow a fading signal",
             mutability: Mutability::Build,
-            description: "Symbols per estimate (the spread falls with the square root of the \
-                window).",
+            description: "Symbols (blind: input samples) per estimate (the spread falls with \
+                the square root of the window).",
         },
     ],
     required: &[],
 };
 
-/// Configuration of [`SnrEstimateBlock`].
+/// Configuration of [`SnrEstimateBlock`] and [`SnrEstimateBlindBlock`].
 ///
 /// ```
-/// use sdrk_blocks::{ParamValue, SnrEstimateConfig, SymbolMapConstellation};
+/// use sdrk_blocks::{ParamValue, SnrEstimateConfig, SnrEstimateConstellation};
 /// let mut cfg = SnrEstimateConfig::default();
-/// assert_eq!(cfg.constellation, SymbolMapConstellation::Qam16);
+/// assert_eq!(cfg.constellation, SnrEstimateConstellation::Qam16);
 /// assert_eq!(cfg.window, 4096);
 /// cfg.set("window", ParamValue::I64(1024))?;
 /// assert_eq!(cfg.get("window")?, ParamValue::I64(1024));
-/// // only the square QAM: bpsk and 8psk are refused
-/// assert!(cfg.set("constellation", ParamValue::Choice(0)).is_err());
+/// cfg.set("constellation", ParamValue::Choice(5))?;
+/// assert_eq!(cfg.constellation, SnrEstimateConstellation::Blind);
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SnrEstimateConfig {
-    /// The square constellation of the symbols (`qpsk` to `qam1024`; default `qam16`).
-    pub constellation: SymbolMapConstellation,
-    /// Symbols per estimate (64 to 1048576, default 4096).
+    /// The square constellation of the symbols (`qpsk` to `qam1024`) or `blind` (default
+    /// `qam16`).
+    pub constellation: SnrEstimateConstellation,
+    /// Symbols (blind: samples) per estimate (64 to 1048576, default 4096).
     pub window: usize,
 }
 
@@ -235,7 +331,7 @@ impl Default for SnrEstimateConfig {
     /// `qam16`, a window of 4096 symbols.
     fn default() -> Self {
         Self {
-            constellation: SymbolMapConstellation::Qam16,
+            constellation: SnrEstimateConstellation::Qam16,
             window: DEFAULT_WINDOW,
         }
     }
@@ -245,10 +341,8 @@ impl SnrEstimateConfig {
     /// Checks the configuration.
     ///
     /// # Errors
-    /// `InvalidParameter` of `constellation` for `bpsk` and `8psk`; `OutOfRange` of `window`
-    /// outside 64 to 1048576.
+    /// `OutOfRange` of `window` outside 64 to 1048576.
     pub fn validate(&self) -> Result<()> {
-        qam_of(self.constellation)?;
         if !(SNR_ESTIMATE_MIN_WINDOW..=SNR_ESTIMATE_MAX_WINDOW).contains(&self.window) {
             return Err(Error::OutOfRange {
                 name: "window",
@@ -263,13 +357,14 @@ impl SnrEstimateConfig {
     /// Sets a parameter by its description name; checks kind and range.
     ///
     /// # Errors
-    /// `UnknownParameter`, `WrongParamType`, `OutOfRange`; `InvalidParameter` for a
-    /// constellation that is not a square QAM (`bpsk`, `8psk`).
+    /// `UnknownParameter`, `WrongParamType`, `OutOfRange`.
     pub fn set(&mut self, name: &str, value: ParamValue) -> Result<()> {
         let p = DESCRIPTION.param(name).ok_or(Error::UnknownParameter)?;
         p.check(&value)?;
         match p.name {
-            "constellation" => self.constellation = qam_constellation_of_value(&value)?,
+            "constellation" => {
+                self.constellation = SnrEstimateConstellation::from_index(value.as_choice()?);
+            }
             "window" => self.window = value.as_usize()?,
             _ => return unknown(),
         }
@@ -286,6 +381,15 @@ impl SnrEstimateConfig {
             "window" => Ok(ParamValue::I64(self.window as i64)),
             _ => unknown(),
         }
+    }
+
+    /// The square QAM of a grid constellation; `InvalidParameter` of `constellation` for
+    /// `blind`, which is [`SnrEstimateBlindBlock`].
+    fn grid(&self) -> Result<Qam> {
+        self.constellation.qam().ok_or(Error::InvalidParameter {
+            name: "constellation",
+            reason: "blind is the block SnrEstimateBlindBlock",
+        })
     }
 }
 
@@ -349,45 +453,6 @@ impl Lanes {
         sums.fourth += total(&self.fourth);
         *self = Lanes::default();
     }
-}
-
-/// `2^23`: adding and subtracting it rounds an `f32` in `0 ..= 2^23` to an integer (to nearest,
-/// ties to even).
-const ROUND: f32 = 8_388_608.0;
-
-/// `t` clamped to `0 ..= top`, NaN to 0. On AArch64 by `f32::max` and `f32::min` (`fmaxnm` and
-/// `fminnm`, which return the other operand for NaN); elsewhere by two selects, which give the
-/// same values (NaN and `-0.0` to `+0.0` in effect: the floor below takes the level `+0` for both
-/// zeros) and vectorise on every target, where `f32::max` and `f32::min` have no lane form on
-/// `simd128` and were extracted lane by lane (B-snr_estimate-5).
-#[inline]
-fn clamp_level(t: f32, top: f32) -> f32 {
-    if cfg!(target_arch = "aarch64") {
-        t.max(0.0).min(top)
-    } else {
-        let low = if t > 0.0 { t } else { 0.0 };
-        if low < top { low } else { top }
-    }
-}
-
-/// The decision of one axis value `v`: with `t = v k + half` the level `i = floor(t)` clamped to
-/// `0 .. m - 1` (`top = m - 1`, [`clamp_level`]), the decision `2 i - top` and the error
-/// `2 (t - i) - 1` in grid units. NaN takes level 0 (its error stays NaN). The floor of the
-/// clamped value `c` is computed in `f32` without a conversion to an integer (which `as` makes
-/// saturating, element by element): `r = (c + 2^23) - 2^23` is `c` rounded to an integer, and
-/// the floor is `r - 1` where `r > c`, else `r`; exact for `0 <= c < 2^23`. So the decisions of
-/// a group of symbols vectorise (B-snr_estimate-4).
-#[inline]
-fn decide_axis(value: f32, gain: f32, half: f32, top: f32) -> (f32, f32) {
-    let t = value * gain + half;
-    let clamped = clamp_level(t, top);
-    let rounded = (clamped + ROUND) - ROUND;
-    let level = if rounded > clamped {
-        rounded - 1.0
-    } else {
-        rounded
-    };
-    (2.0 * level - top, 2.0 * (t - level) - 1.0)
 }
 
 /// Whole groups of [`LANES`] symbols into the lanes, lane `j` taking symbol `j` of every group:
@@ -471,12 +536,13 @@ impl<S: Storage> SnrEstimateBlock<S> {
     /// Creates the block; it needs no storage.
     ///
     /// # Errors
-    /// As [`SnrEstimateConfig::validate`].
+    /// As [`SnrEstimateConfig::validate`]; `InvalidParameter` of `constellation` for `blind`
+    /// ([`SnrEstimateBlindBlock`]).
     pub fn new(config: &SnrEstimateConfig, _rate_in: Rate, _storage: &mut S) -> Result<Self> {
         config.validate()?;
         Ok(Self {
             config: *config,
-            qam: qam_of(config.constellation)?,
+            qam: config.grid()?,
             amplitude: 0.0,
             half_gain: 0.0,
             seen: 0,
@@ -491,18 +557,20 @@ impl<S: Storage> SnrEstimateBlock<S> {
     /// Exact bytes of storage the block needs (zero).
     ///
     /// # Errors
-    /// As [`SnrEstimateConfig::validate`].
+    /// As [`SnrEstimateBlock::new`].
     pub fn storage_bytes(config: &SnrEstimateConfig, _rate_in: Rate) -> Result<usize> {
         config.validate()?;
+        config.grid()?;
         Ok(Plan::default().bytes())
     }
 
     /// Output rate (equal to the input rate).
     ///
     /// # Errors
-    /// As [`SnrEstimateConfig::validate`].
+    /// As [`SnrEstimateBlock::new`].
     pub fn rate_out(config: &SnrEstimateConfig, rate_in: Rate) -> Result<Rate> {
         config.validate()?;
+        config.grid()?;
         Ok(rate_in)
     }
 
@@ -724,6 +792,380 @@ impl<S: Storage> Block for SnrEstimateBlock<S> {
     }
 }
 
+// ------------------------------------------------------------------ blind
+
+/// The least `snr_db` of a valid blind estimate: below it the spread of the estimate exceeds
+/// 1.5 dB at the default window.
+const BLIND_MIN_DB: f64 = -3.0;
+/// The least `M2` of a valid `kurt`.
+const BLIND_MIN_POWER: f64 = 1e-30;
+
+/// The figures of an `snr` record of [`SnrEstimateBlindBlock`], unrounded; `None` for a figure
+/// that is not valid or not finite (written `null`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BlindSnrFigures {
+    /// The first sample of the window (the packet index).
+    pub index: u64,
+    /// The samples of the window, `W`.
+    pub n: u64,
+    /// `10 log10(S / N)` of the signal `S = sqrt(2 M2^2 - M4)` and the noise `N = M2 - S`.
+    pub snr_db: Option<f64>,
+    /// `10 log10 S`, in dBFS.
+    pub signal_dbfs: Option<f64>,
+    /// `10 log10 N`, in dBFS.
+    pub noise_dbfs: Option<f64>,
+    /// The kurtosis `M4 / M2^2`.
+    pub kurt: Option<f64>,
+    /// The samples whose power is NaN or infinite.
+    pub bad: u64,
+}
+
+impl BlindSnrFigures {
+    /// The figures of a window of `n` samples from its moments `M2`, `M4` and its bad samples.
+    fn of(index: u64, n: u64, m2: f64, m4: f64, bad: u64) -> Self {
+        let mut f = Self {
+            index,
+            n,
+            snr_db: None,
+            signal_dbfs: None,
+            noise_dbfs: None,
+            kurt: None,
+            bad,
+        };
+        if bad > 0 {
+            return f;
+        }
+        let d = 2.0 * m2 * m2 - m4;
+        if d > 0.0 {
+            let signal = libm::sqrt(d);
+            let noise = m2 - signal;
+            let snr = 10.0 * libm::log10(signal / noise);
+            if noise > 0.0 && snr.is_finite() && snr >= BLIND_MIN_DB {
+                f.snr_db = Some(snr);
+                f.signal_dbfs = super::record::power_db(signal);
+                f.noise_dbfs = super::record::power_db(noise);
+            }
+        }
+        let kurt = m4 / (m2 * m2);
+        if m2 >= BLIND_MIN_POWER && kurt.is_finite() {
+            f.kurt = Some(kurt);
+        }
+        f
+    }
+
+    fn write(&self, j: &mut JsonBuf) -> core::fmt::Result {
+        let nan = |v: Option<f64>| v.unwrap_or(f64::NAN);
+        write!(j, "{{\"type\":\"snr\",\"n\":{},", self.n)?;
+        db(j, "snr_db", nan(self.snr_db))?;
+        j.write_char(',')?;
+        db(j, "signal_dbfs", nan(self.signal_dbfs))?;
+        j.write_char(',')?;
+        db(j, "noise_dbfs", nan(self.noise_dbfs))?;
+        j.write_char(',')?;
+        sci(j, "kurt", nan(self.kurt))?;
+        write!(j, ",\"bad\":{}}}", self.bad)
+    }
+}
+
+/// The partial sums of the blind estimate of the current group of [`FOLD`] samples, one per
+/// lane by the position of the sample in its window: the power, its square and the bad samples.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct BlindLanes {
+    power: [f32; LANES],
+    fourth: [f32; LANES],
+    bad: [f32; LANES],
+}
+
+impl BlindLanes {
+    /// Adds sample `v` to lane `j`: the power `p`, `p^2` and 1 to the bad samples where `p` is
+    /// NaN or infinite, as a select that vectorises.
+    #[inline]
+    fn add(&mut self, j: usize, v: C32) {
+        let p = v.re * v.re + v.im * v.im;
+        let bad = if p.is_finite() { 0.0 } else { 1.0 };
+        if let (Some(w), Some(f), Some(b)) = (
+            self.power.get_mut(j),
+            self.fourth.get_mut(j),
+            self.bad.get_mut(j),
+        ) {
+            *w += p;
+            *f += p * p;
+            *b += bad;
+        }
+    }
+
+    /// Adds the lanes to `sums` (power, fourth power, bad samples) in lane order and clears
+    /// them.
+    fn fold_into(&mut self, sums: &mut [f64; 3]) {
+        let total = |v: &[f32; LANES]| v.iter().fold(0.0f64, |a, &x| a + f64::from(x));
+        sums[0] += total(&self.power);
+        sums[1] += total(&self.fourth);
+        sums[2] += total(&self.bad);
+        *self = BlindLanes::default();
+    }
+}
+
+/// Whole groups of [`LANES`] samples into the blind lanes, held in local arrays over all groups.
+#[inline]
+fn blind_groups(l: &mut BlindLanes, x: &[C32]) {
+    let mut lanes = *l;
+    for g in x.chunks_exact(LANES) {
+        for (j, &v) in g.iter().enumerate().take(LANES) {
+            lanes.add(j, v);
+        }
+    }
+    *l = lanes;
+}
+
+/// The blind estimate of `snr_estimate` (`constellation` `blind`): `C32` in, `snr` records out.
+///
+/// Per window of `window` samples, counted from construction or `reset`: `M2 = sum |x|^2 / W`
+/// and `M4 = sum |x|^4 / W` (eight `f32` lanes by the position of the sample, added to `f64`
+/// every 1024 samples and at the end of the window), and with `D = 2 M2^2 - M4` the signal
+/// `S = sqrt(D)`, the noise `M2 - S`, their ratio and `kurt = M4 / M2^2`, the M2M4 estimate of
+/// a constant-modulus signal in complex Gaussian noise. One record per window with the index of
+/// its first sample; no storage, delay 0.
+///
+/// ```
+/// use sdrk_blocks::{
+///     ArenaStorage, Block, SnrEstimateBlindBlock, SnrEstimateConfig, SnrEstimateConstellation,
+/// };
+/// use sdrk_kernels::{C32, Rate};
+/// use sdrk_proto::Packet;
+/// let cfg = SnrEstimateConfig { constellation: SnrEstimateConstellation::Blind, window: 1024 };
+/// let mut est = SnrEstimateBlindBlock::new(&cfg, Rate::hz(10_000)?, &mut ArenaStorage::new(&mut []))?;
+/// // A constant-modulus signal without noise: a kurtosis of 1 and no valid noise.
+/// let x: Vec<C32> = (0..2048).map(|n| C32::new((n as f32).cos(), (n as f32).sin())).collect();
+/// let mut out = vec![Packet::default(); 4];
+/// let p = est.process(&x, &mut out)?;
+/// assert_eq!((p.consumed, p.produced), (2048, 2));
+/// assert!(out[1].data().starts_with(b"{\"type\":\"snr\",\"n\":1024,"));
+/// assert!((est.last_figures().unwrap().kurt.unwrap() - 1.0).abs() < 1e-5);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub struct SnrEstimateBlindBlock<S: Storage> {
+    config: SnrEstimateConfig,
+    /// Samples of the current window so far.
+    seen: usize,
+    /// The first sample of the current window.
+    start: u64,
+    /// The power, the fourth power and the bad samples of the window, `f64`.
+    sums: [f64; 3],
+    lanes: BlindLanes,
+    /// The last valid estimate in dB, NaN before the first.
+    snr_db: f64,
+    last: Option<BlindSnrFigures>,
+    /// The record of the last window while it waits for room.
+    pending: bool,
+    _marker: PhantomData<fn() -> S>,
+}
+
+impl<S: Storage> core::fmt::Debug for SnrEstimateBlindBlock<S> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("SnrEstimateBlindBlock")
+            .field("config", &self.config)
+            .field("snr_db", &self.snr_db)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<S: Storage> SnrEstimateBlindBlock<S> {
+    /// Creates the block; it needs no storage.
+    ///
+    /// # Errors
+    /// As [`SnrEstimateConfig::validate`]; `InvalidParameter` of `constellation` for a grid
+    /// constellation ([`SnrEstimateBlock`]).
+    pub fn new(config: &SnrEstimateConfig, _rate_in: Rate, _storage: &mut S) -> Result<Self> {
+        Self::check(config)?;
+        Ok(Self {
+            config: *config,
+            seen: 0,
+            start: 0,
+            sums: [0.0; 3],
+            lanes: BlindLanes::default(),
+            snr_db: f64::NAN,
+            last: None,
+            pending: false,
+            _marker: PhantomData,
+        })
+    }
+
+    fn check(config: &SnrEstimateConfig) -> Result<()> {
+        config.validate()?;
+        if config.constellation != SnrEstimateConstellation::Blind {
+            return Err(Error::InvalidParameter {
+                name: "constellation",
+                reason: "a grid constellation is the block SnrEstimateBlock",
+            });
+        }
+        Ok(())
+    }
+
+    /// Exact bytes of storage the block needs (zero).
+    ///
+    /// # Errors
+    /// As [`SnrEstimateBlindBlock::new`].
+    pub fn storage_bytes(config: &SnrEstimateConfig, _rate_in: Rate) -> Result<usize> {
+        Self::check(config)?;
+        Ok(Plan::default().bytes())
+    }
+
+    /// The rate of the packet stream: the input rate over `window`.
+    ///
+    /// # Errors
+    /// As [`SnrEstimateBlindBlock::new`]; `Core` if the rate does not fit.
+    pub fn rate_out(config: &SnrEstimateConfig, rate_in: Rate) -> Result<Rate> {
+        Self::check(config)?;
+        Ok(rate_in.scale(Self::bound(config.window)?)?)
+    }
+
+    fn bound(window: usize) -> Result<Ratio> {
+        Ok(Ratio::new(1, window as u64)?)
+    }
+
+    /// The configuration.
+    pub fn config(&self) -> SnrEstimateConfig {
+        self.config
+    }
+
+    /// The last valid estimate of the SNR in dB, NaN before the first.
+    pub fn snr_db(&self) -> f64 {
+        self.snr_db
+    }
+
+    /// The figures of the last record, unrounded.
+    pub fn last_figures(&self) -> Option<&BlindSnrFigures> {
+        self.last.as_ref()
+    }
+
+    /// The sums of the samples, which lie in the current window from its sample `self.seen` on.
+    fn accumulate(&mut self, x: &[C32]) {
+        let mut pos = self.seen;
+        let mut rest = x;
+        while let Some((&v, tail)) = rest.split_first() {
+            let lane = pos % LANES;
+            let to_fold = FOLD - pos % FOLD;
+            if lane == 0 && rest.len() >= LANES && to_fold >= LANES {
+                let n = LANES * (rest.len() / LANES).min(to_fold / LANES);
+                let (now, later) = rest.split_at(n);
+                blind_groups(&mut self.lanes, now);
+                pos += n;
+                rest = later;
+            } else {
+                self.lanes.add(lane, v);
+                pos += 1;
+                rest = tail;
+            }
+            if pos.is_multiple_of(FOLD) {
+                self.lanes.fold_into(&mut self.sums);
+            }
+        }
+    }
+
+    /// Ends a window: its figures and its record.
+    #[cold]
+    #[inline(never)]
+    fn window_end(&mut self) {
+        self.lanes.fold_into(&mut self.sums);
+        let [power, fourth, bad] = core::mem::take(&mut self.sums);
+        let w = self.config.window;
+        let n = w as f64;
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a count of at most 2^20 samples, exact in f64"
+        )]
+        let bad = bad as u64;
+        let f = BlindSnrFigures::of(self.start, w as u64, power / n, fourth / n, bad);
+        if let Some(v) = f.snr_db {
+            self.snr_db = v;
+        }
+        self.last = Some(f);
+        self.pending = true;
+        self.seen = 0;
+        self.start += w as u64;
+    }
+
+    /// Writes the waiting record into `out`; returns the packets written.
+    fn flush(&mut self, out: &mut [Packet]) -> Result<usize> {
+        let (true, Some(f), Some(slot)) = (self.pending, self.last, out.first_mut()) else {
+            return Ok(0);
+        };
+        let mut j = JsonBuf::new();
+        // Cannot fail: the longest record is 116 bytes (tested).
+        f.write(&mut j)
+            .map_err(|_| Error::Core(sdrk_core::Error::Internal("snr_estimate")))?;
+        *slot = Packet::new(f.index, PacketFlags::NONE, j.as_bytes()).map_err(Error::Proto)?;
+        self.pending = false;
+        Ok(1)
+    }
+}
+
+impl<S: Storage> Block for SnrEstimateBlindBlock<S> {
+    type In = C32;
+    type Out = Packets;
+
+    fn description(&self) -> &'static BlockDescription {
+        &DESCRIPTION
+    }
+
+    fn process(&mut self, input: &[C32], output: &mut [Packet]) -> Result<Progress> {
+        let mut produced = self.flush(output)?;
+        let mut consumed = 0usize;
+        while !self.pending && consumed < input.len() {
+            let n = (input.len() - consumed).min(self.config.window - self.seen);
+            let x = head(tail(input, consumed)?, n)?;
+            self.accumulate(x);
+            self.seen += n;
+            consumed += n;
+            if self.seen == self.config.window {
+                self.window_end();
+                produced += self.flush(output.get_mut(produced..).unwrap_or_default())?;
+            }
+        }
+        Ok(Progress { consumed, produced })
+    }
+
+    fn timing(&self) -> BlockTiming {
+        let r = Self::bound(self.config.window).unwrap_or(Ratio::ONE);
+        BlockTiming {
+            ratio: r,
+            kind: RatioKind::Packets { max_per_input: r },
+            delay: Delay::ZERO,
+        }
+    }
+
+    fn reset(&mut self) {
+        self.seen = 0;
+        self.start = 0;
+        self.sums = [0.0; 3];
+        self.lanes = BlindLanes::default();
+        self.snr_db = f64::NAN;
+        self.last = None;
+        self.pending = false;
+    }
+
+    fn set_param(&mut self, name: &str, value: ParamValue) -> Result<()> {
+        runtime_param(&DESCRIPTION, name, &value)?;
+        unknown()
+    }
+
+    fn param(&self, name: &str) -> Result<ParamValue> {
+        self.config.get(name)
+    }
+
+    fn min_input(&self) -> usize {
+        1
+    }
+
+    fn reading(&self, index: usize) -> Option<(&'static str, f64)> {
+        match index {
+            0 => Some(("snr_db", self.snr_db)),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 #[allow(
     clippy::unwrap_used,
@@ -829,11 +1271,11 @@ mod tests {
         for q in Qam::ALL {
             let cfg = SnrEstimateConfig {
                 constellation: match q {
-                    Qam::Qpsk => SymbolMapConstellation::Qpsk,
-                    Qam::Qam16 => SymbolMapConstellation::Qam16,
-                    Qam::Qam64 => SymbolMapConstellation::Qam64,
-                    Qam::Qam256 => SymbolMapConstellation::Qam256,
-                    _ => SymbolMapConstellation::Qam1024,
+                    Qam::Qpsk => SnrEstimateConstellation::Qpsk,
+                    Qam::Qam16 => SnrEstimateConstellation::Qam16,
+                    Qam::Qam64 => SnrEstimateConstellation::Qam64,
+                    Qam::Qam256 => SnrEstimateConstellation::Qam256,
+                    _ => SnrEstimateConstellation::Qam1024,
                 },
                 window: 64,
             };

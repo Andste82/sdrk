@@ -13,23 +13,23 @@ use crate::kinds::{
     AddKind, AdditiveDescrambleKind, AdditiveScrambleKind, AdsbDecodeKind, AdsbParseKind, AfcKind,
     AgcKind, AmDemodKind, AmModKind, AutoNotchKind, BandPulseDetectKind, BiquadKind,
     BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, BurstDetectKind,
-    ChannelSelectKind, ChannelizeKind, ConvertKind, ConvertOutKind, CorrelateKind, CostasKind,
-    DcBlockKind, DdcKind, DecimateKind, DeemphasisKind, DelayKind, DepunctureKind,
-    DifferentialDemodKind, DifferentialModKind, DucKind, EmissionDetectKind, EqualizeKind, Factory,
-    FftKind, FirKind, FmDemodKind, FmModKind, FmStereoDemodKind, FmStereoModKind,
-    FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind, FromLanesKind, FskDemodKind, FskModKind,
-    HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind, HistogramKind, IfftKind, ImagPartKind,
-    InterpolateKind, IntervalStatsKind, IqOffsetKind, Kind, MagKind, MakeComplexKind,
-    MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind, NoiseBlankKind,
-    NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind, OfdmSyncKind, OokDemodKind, OokModKind,
-    PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind, PulseMatchKind, PulseShapeKind,
-    PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind, QamFrameEncodeKind, QamModKind,
-    QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind, RealPartKind, RealToIqKind,
-    ResampleKind, RotateKind, ScaleKind, ScrambleKind, SensorDecodeKind, SensorEncodeKind,
-    SignalStatsKind, SnrEstimateKind, SpectrumHoldKind, SpectrumKind, SpectrumReduceKind,
-    SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind, StereoMatrixKind, StereoPllKind,
-    SubcarrierDemapKind, SubcarrierMapKind, SymbolDemapKind, SymbolMapKind, SymbolSyncKind,
-    ToComplexKind, ToLanesKind, ViterbiKind,
+    CarrierEstimateKind, ChannelSelectKind, ChannelizeKind, ConstellationStatsKind, ConvertKind,
+    ConvertOutKind, CorrelateKind, CostasKind, DcBlockKind, DdcKind, DecimateKind, DeemphasisKind,
+    DelayKind, DepunctureKind, DifferentialDemodKind, DifferentialModKind, DucKind,
+    EmissionDetectKind, EqualizeKind, Factory, FftKind, FirKind, FmDemodKind, FmModKind,
+    FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind,
+    FromLanesKind, FskDemodKind, FskModKind, HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind,
+    HistogramKind, IfftKind, ImagPartKind, InterpolateKind, IntervalStatsKind, IqOffsetKind, Kind,
+    MagKind, MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind,
+    NoiseBlankKind, NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind, OfdmSyncKind,
+    OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
+    PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
+    QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind,
+    RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind, ScrambleKind,
+    SensorDecodeKind, SensorEncodeKind, SignalStatsKind, SnrEstimateKind, SpectrumHoldKind,
+    SpectrumKind, SpectrumReduceKind, SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind,
+    StereoMatrixKind, StereoPllKind, SubcarrierDemapKind, SubcarrierMapKind, SymbolDemapKind,
+    SymbolMapKind, SymbolRateEstimateKind, SymbolSyncKind, ToComplexKind, ToLanesKind, ViterbiKind,
 };
 use crate::model::{PipelineSpec, PortName, Precision};
 use crate::node::Node;
@@ -272,7 +272,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 113);
+/// assert_eq!(registry.descriptions().count(), 116);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -414,6 +414,9 @@ impl Registry {
         register::<ViterbiKind>(&mut factories);
         register::<AdditiveScrambleKind>(&mut factories);
         register::<AdditiveDescrambleKind>(&mut factories);
+        register::<SymbolRateEstimateKind>(&mut factories);
+        register::<CarrierEstimateKind>(&mut factories);
+        register::<ConstellationStatsKind>(&mut factories);
         Self { factories }
     }
 

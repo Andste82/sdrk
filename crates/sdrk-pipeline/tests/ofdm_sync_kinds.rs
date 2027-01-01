@@ -9,14 +9,16 @@
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::panic,
-    clippy::cast_possible_truncation
+    clippy::cast_possible_truncation,
+    clippy::needless_pass_by_value,
+    clippy::large_stack_frames
 )]
 
 use sdrk_blocks::{Block, FrameSegment, OfdmSyncBlock, OfdmSyncConfig, Packet, PortType};
 use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, Report, VecStorage};
-use sdrk_testkit::golden::{self, Array};
 use sdrk_testkit::ChunkPlan;
+use sdrk_testkit::golden::{self, Array};
 use serde_json::{Value, json};
 
 const SEED: u64 = 949;
@@ -123,7 +125,11 @@ fn reference(cfg: &OfdmSyncConfig<'_>, x: &[C32]) -> (Vec<C32>, Vec<Tag>) {
     (out, tags)
 }
 
-fn run(p: &mut Pipeline, x: &[C32], sizes: &mut dyn Iterator<Item = usize>) -> (Vec<C32>, Vec<Tag>) {
+fn run(
+    p: &mut Pipeline,
+    x: &[C32],
+    sizes: &mut dyn Iterator<Item = usize>,
+) -> (Vec<C32>, Vec<Tag>) {
     let (mut out, mut tags) = (Vec::new(), Vec::new());
     let mut buf = vec![C32::default(); 20_000];
     let mut packets = vec![Packet::default(); 16];
@@ -192,15 +198,33 @@ fn every_parameter_is_listed_and_checked() {
     let (r, _) = case();
     let with = |v: Value| {
         let mut p = params(&r);
-        p.as_object_mut().unwrap().extend(v.as_object().unwrap().clone());
+        p.as_object_mut()
+            .unwrap()
+            .extend(v.as_object().unwrap().clone());
         flow(p)
     };
     let path = |name: &str| format!("nodes.sync.params.{name}");
     for (v, code, name) in [
-        (json!({ "guard_margin": 33 }), DiagCode::OutOfRange, "guard_margin"),
-        (json!({ "max_integer_offset": 128 }), DiagCode::OutOfRange, "max_integer_offset"),
-        (json!({ "lock_quality": 1.5 }), DiagCode::OutOfRange, "lock_quality"),
-        (json!({ "null_ratio_db": "low" }), DiagCode::WrongType, "null_ratio_db"),
+        (
+            json!({ "guard_margin": 33 }),
+            DiagCode::OutOfRange,
+            "guard_margin",
+        ),
+        (
+            json!({ "max_integer_offset": 128 }),
+            DiagCode::OutOfRange,
+            "max_integer_offset",
+        ),
+        (
+            json!({ "lock_quality": 1.5 }),
+            DiagCode::OutOfRange,
+            "lock_quality",
+        ),
+        (
+            json!({ "null_ratio_db": "low" }),
+            DiagCode::WrongType,
+            "null_ratio_db",
+        ),
         (json!({ "nothing": 1 }), DiagCode::UnknownParam, "nothing"),
     ] {
         assert_eq!(error_of(&with(v.clone())), (code, path(name)), "{v}");
@@ -227,7 +251,7 @@ fn runtime_parameters_reach_the_block() {
         ..OfdmSyncConfig::default()
     };
     let got = run(&mut p, &x, &mut std::iter::repeat(4096));
-    assert!(got == reference(&cfg, &x));
+    assert_eq!(got, reference(&cfg, &x));
     assert!(p.set_param("sync", "guard_margin", json!(40)).is_err());
     assert!(p.set_param("sync", "fft_size", json!(512)).is_err());
     p.set_param("sync", "clock_loop_gain", json!(0.25)).unwrap();

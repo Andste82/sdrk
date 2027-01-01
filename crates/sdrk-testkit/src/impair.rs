@@ -189,7 +189,7 @@ impl FrequencyOffset {
     /// let mut f = FrequencyOffset::with_drift(0.0, 1.0, 1.0)?;
     /// let mut out = Vec::new();
     /// f.process(&[Complex64::new(1.0, 0.0); 2], &mut out);
-    /// assert!((out[1] - Complex64::new(-1.0, 0.0)).norm() < 1e-12);
+    /// assert!((out[1] - Complex64::new(-1.0, 0.0)).norm_sqr() < 1e-24);
     /// assert!(FrequencyOffset::with_drift(0.0, f64::NAN, 1.0).is_err());
     /// # Ok::<(), sdrk_core::Error>(())
     /// ```
@@ -468,7 +468,7 @@ fn polar(m: f64, ph: f64) -> Complex64 {
 }
 
 /// PCG32 stream of [`Multipath::single_frequency_network`].
-const SFN_STREAM: u64 = 0x7366_6e;
+const SFN_STREAM: u64 = 0x0073_666e;
 
 /// Largest delay of a [`Multipath`] tap, in samples.
 pub const MULTIPATH_MAX_DELAY: f64 = 65_536.0;
@@ -508,6 +508,9 @@ pub struct Multipath {
     hist: std::collections::VecDeque<Complex64>,
     /// Inputs still to be taken before the first output.
     pending: usize,
+    /// The taps of `h` that are not zero, `(m, h[m])` ascending in `m`, where the channel sums
+    /// only them ([`single_frequency_network`](Multipath::single_frequency_network)).
+    sparse: Option<Vec<(usize, Complex64)>>,
 }
 
 impl Multipath {
@@ -591,6 +594,7 @@ impl Multipath {
             lag,
             hist,
             pending: lag,
+            sparse: None,
         })
     }
 
@@ -648,7 +652,8 @@ impl Multipath {
     /// at whole-sample delays drawn uniformly from 1 to `max_delay` samples (the guard interval
     /// of the transmission), each with a magnitude drawn uniformly from 0.2 to 1 and a phase
     /// uniformly from 0 to 2 pi, in this order per echo from a [`Pcg32`] with the seed. The
-    /// delays are whole samples, so the channel has lag 0 and costs one product per tap.
+    /// delays are whole samples, so the channel has lag 0; it sums only its paths, one product
+    /// per path (two echoes at the same delay add up to one path).
     ///
     /// # Errors
     /// `InvalidParameter` for `taps` outside 1 to [`SFN_MAX_TAPS`](Multipath::SFN_MAX_TAPS), or a
@@ -659,7 +664,7 @@ impl Multipath {
     /// let ch = Multipath::single_frequency_network(8, 410, 944)?;
     /// let h = ch.response();
     /// assert_eq!((ch.lag(), h[0].re), (0, 1.0));
-    /// assert!(h.len() <= 411 && h.iter().filter(|g| g.norm() > 0.0).count() <= 8);
+    /// assert!(h.len() <= 411 && h.iter().filter(|g| g.norm_sqr() > 0.0).count() <= 8);
     /// assert!(Multipath::single_frequency_network(9, 410, 1).is_err());
     /// # Ok::<(), sdrk_core::Error>(())
     /// ```
@@ -685,7 +690,14 @@ impl Multipath {
             let phase = core::f64::consts::TAU * rng.next_f64();
             list.push((delay, polar(magnitude, phase)));
         }
-        Self::new(&list)
+        let mut channel = Self::new(&list)?;
+        let taps = channel.h.iter().enumerate();
+        channel.sparse = Some(
+            taps.filter(|(_, g)| **g != Complex64::new(0.0, 0.0))
+                .map(|(m, g)| (m, *g))
+                .collect(),
+        );
+        Ok(channel)
     }
 
     /// The processing lag: output `n` is produced once input `n + lag` has arrived (0 when all
@@ -727,8 +739,19 @@ impl Impairment for Multipath {
                 continue;
             }
             let mut acc = Complex64::new(0.0, 0.0);
-            for (g, v) in self.h.iter().zip(self.hist.iter().rev()) {
-                acc += *g * *v;
+            if let Some(taps) = &self.sparse {
+                // `hist` holds `h.len()` inputs, the newest last, so input `n - m` is at
+                // `len - 1 - m`.
+                let newest = self.hist.len().saturating_sub(1);
+                for (m, g) in taps {
+                    if let Some(v) = newest.checked_sub(*m).and_then(|i| self.hist.get(i)) {
+                        acc += *g * *v;
+                    }
+                }
+            } else {
+                for (g, v) in self.h.iter().zip(self.hist.iter().rev()) {
+                    acc += *g * *v;
+                }
             }
             output.push(acc);
         }

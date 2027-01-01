@@ -15,6 +15,7 @@ use sdrk_proto::{Packet, PacketFlags};
 use super::resample::{ResampleBlock, ResampleConfig};
 use super::to_lanes::{FFT_SIZE_PARAM, GUARD_LEN_PARAM, ToLanesConfig};
 use super::{check_count, head, head_mut, hz, tail, tail_mut, unknown};
+use crate::FrameSegment;
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
 use crate::describe::{
     BlockDescription, Mutability, ParamDesc, ParamKind, ParamShape, PortDesc, PortType, Unit,
@@ -22,7 +23,6 @@ use crate::describe::{
 use crate::error::{Error, Result};
 use crate::ports::{Clocked, Packets};
 use crate::storage::{Plan, Storage};
-use crate::FrameSegment;
 
 /// Output samples per step of the chain and of the controller.
 pub const OFDM_SYNC_CHUNK: usize = 512;
@@ -356,6 +356,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// cfg.set("fft_size", ParamValue::I64(64))?;
 /// cfg.set("guard_len", ParamValue::I64(16))?;
 /// cfg.set("guard_margin", ParamValue::I64(4))?;
+/// // The integer search stays below fft_size / 2 carriers.
+/// assert!(cfg.validate().is_err());
+/// cfg.set("max_integer_offset", ParamValue::I64(8))?;
 /// assert!(cfg.validate().is_ok());
 /// assert_eq!(cfg.frame_len(), 400);
 /// // The margin is at most half the guard interval.
@@ -453,7 +456,7 @@ impl OfdmSyncConfig<'_> {
         self.frame.iter().filter(|s| s.keep).count()
     }
 
-    fn to_lanes(&self) -> ToLanesConfig<'_> {
+    fn lanes(&self) -> ToLanesConfig<'_> {
         ToLanesConfig {
             fft_size: self.fft_size,
             guard_len: self.guard_len,
@@ -486,7 +489,7 @@ impl OfdmSyncConfig<'_> {
     /// `fft_size / 2` on and a `guard_margin` above `guard_len / 2`.
     pub fn validate(&self) -> Result<()> {
         let invalid = |name, reason| Err(Error::InvalidParameter { name, reason });
-        self.to_lanes().validate()?;
+        self.lanes().validate()?;
         if self.guard_len == 0 {
             return invalid("guard_len", "the synchronisation needs a cyclic prefix");
         }
@@ -724,6 +727,7 @@ struct Candidate {
 ///     frame: &frame,
 ///     reference: &reference,
 ///     guard_margin: 4,
+///     max_integer_offset: 8,
 ///     ..OfdmSyncConfig::default()
 /// };
 /// let rate = Rate::hz(64_000)?;
@@ -848,6 +852,10 @@ impl<S: Storage> OfdmSyncBlock<S> {
     /// # Errors
     /// As [`OfdmSyncConfig::validate`]; as [`ResampleBlock::new`] for a rate that is not a whole
     /// number of Hz; `Storage` if the storage is too small.
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+    )]
     pub fn new(config: &OfdmSyncConfig<'_>, rate_in: Rate, storage: &mut S) -> Result<Self> {
         config.validate()?;
         let n = config.fft_size;
@@ -941,6 +949,10 @@ impl<S: Storage> OfdmSyncBlock<S> {
     ///
     /// # Errors
     /// As [`OfdmSyncBlock::new`].
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+    )]
     pub fn storage_bytes(config: &OfdmSyncConfig<'_>, rate_in: Rate) -> Result<usize> {
         config.validate()?;
         let n = config.fft_size;
@@ -1058,7 +1070,8 @@ impl<S: Storage> OfdmSyncBlock<S> {
     /// Sets the `ppm` of the resampler to the estimate.
     fn steer_clock(&mut self) -> Result<()> {
         self.ctl.ppm = self.ctl.ppm.clamp(-1000.0, 1000.0);
-        self.resample.set_param("ppm", ParamValue::F64(self.ctl.ppm))
+        self.resample
+            .set_param("ppm", ParamValue::F64(self.ctl.ppm))
     }
 
     /// The search from the current sample on: the detectors start from zero, the frequency and
@@ -1103,10 +1116,10 @@ impl<S: Storage> OfdmSyncBlock<S> {
         if self.ctl.state == OfdmSyncState::Search {
             self.search_chunk(chunk, t0)?;
         }
-        if let Some(w) = self.ctl.capture {
-            if w.copy(chunk, t0, self.window.as_mut(), false)? {
-                self.ctl.capture = None;
-            }
+        if let Some(w) = self.ctl.capture
+            && w.copy(chunk, t0, self.window.as_mut(), false)?
+        {
+            self.ctl.capture = None;
         }
         if let Some(run) = self.ctl.guard_run {
             self.guard_chunk(run, chunk, t0)?;
@@ -1168,11 +1181,12 @@ impl<S: Storage> OfdmSyncBlock<S> {
     }
 
     /// The detectors of the search over a chunk of `out` from the sample `t0` on.
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+    )]
     fn search_chunk(&mut self, chunk: &[C32], t0: u64) -> Result<()> {
-        let len = chunk.len();
-        let geometry = self.geometry;
-        let tuning = self.tuning;
-        let ctl = &mut self.ctl;
+        let (geometry, tuning) = (self.geometry, self.tuning);
         let found = match &mut self.search {
             Search::Null {
                 power,
@@ -1181,40 +1195,14 @@ impl<S: Storage> OfdmSyncBlock<S> {
                 short_out,
                 long_out,
             } => {
+                let len = chunk.len();
                 let power = head_mut(power.as_mut(), len)?;
                 Sdrk.mag_sq(chunk, power)?;
-                let a = head_mut(short_out.as_mut(), len)?;
-                Sdrk.moving_sum(short, power, a)?;
-                let b = head_mut(long_out.as_mut(), len)?;
-                Sdrk.moving_sum(long, power, b)?;
-                let ready = ctl.search_from + geometry.null + geometry.ts - 1;
-                let confirm = (geometry.g as u64 / 4).max(1);
-                let (null, ts) = (geometry.null as f32, geometry.ts as f32);
-                let mut found = None;
-                for (i, (&a, &b)) in a.iter().zip(b.iter()).enumerate() {
-                    let t = t0 + i as u64;
-                    if t < ready {
-                        continue;
-                    }
-                    let before = (b - a) / ts;
-                    let inside = a / null;
-                    if before > 0.0 && inside < tuning.null_ratio * before {
-                        let ratio = inside / before;
-                        if ctl.candidate.is_none_or(|c| ratio < c.value) {
-                            ctl.candidate = Some(Candidate {
-                                at: t,
-                                value: ratio,
-                            });
-                        }
-                    }
-                    if let Some(c) = ctl.candidate {
-                        if t >= c.at + confirm {
-                            found = Some((c.at, t + 1));
-                            break;
-                        }
-                    }
-                }
-                found
+                let inside = head_mut(short_out.as_mut(), len)?;
+                Sdrk.moving_sum(short, power, inside)?;
+                let both = head_mut(long_out.as_mut(), len)?;
+                Sdrk.moving_sum(long, power, both)?;
+                null_search(&mut self.ctl, geometry, tuning, inside, both, t0)
             }
             Search::Guard {
                 products,
@@ -1225,45 +1213,16 @@ impl<S: Storage> OfdmSyncBlock<S> {
                 power,
                 energy_out,
             } => {
-                let p = head_mut(prod_out.as_mut(), len)?;
-                Sdrk.differential_detect(products, chunk, p)?;
-                let c = head_mut(corr_out.as_mut(), len)?;
-                Sdrk.moving_sum(corr, p, c)?;
+                let len = chunk.len();
+                let lagged = head_mut(prod_out.as_mut(), len)?;
+                Sdrk.differential_detect(products, chunk, lagged)?;
+                let sums = head_mut(corr_out.as_mut(), len)?;
+                Sdrk.moving_sum(corr, lagged, sums)?;
                 let power = head_mut(power.as_mut(), len)?;
                 Sdrk.mag_sq(chunk, power)?;
-                let e = head_mut(energy_out.as_mut(), len)?;
-                Sdrk.moving_sum(energy, power, e)?;
-                let ready = ctl.search_from + (geometry.n + geometry.g) as u64 - 1;
-                if ctl.block_end == 0 {
-                    ctl.block_end = ready + geometry.ts;
-                }
-                let threshold = tuning.guard_threshold * tuning.guard_threshold;
-                let mut found = None;
-                for (i, (c, &e)) in c.iter().zip(e.iter()).enumerate() {
-                    let t = t0 + i as u64;
-                    if t < ready {
-                        continue;
-                    }
-                    if e > 0.0 {
-                        let metric = c.norm_sqr() / (e * e);
-                        if ctl.candidate.is_none_or(|b| metric > b.value) {
-                            ctl.candidate = Some(Candidate {
-                                at: t,
-                                value: metric,
-                            });
-                        }
-                    }
-                    if t + 1 == ctl.block_end {
-                        match ctl.candidate.take() {
-                            Some(b) if b.value >= threshold => {
-                                found = Some((b.at, t + 1));
-                                break;
-                            }
-                            _ => ctl.block_end += geometry.ts,
-                        }
-                    }
-                }
-                found
+                let energies = head_mut(energy_out.as_mut(), len)?;
+                Sdrk.moving_sum(energy, power, energies)?;
+                guard_search(&mut self.ctl, geometry, tuning, sums, energies, t0)
             }
         };
         match (found, geometry.null) {
@@ -1321,7 +1280,12 @@ impl<S: Storage> OfdmSyncBlock<S> {
             self.ctl.fraction = self.fraction();
             self.ctl.state = OfdmSyncState::Integer;
             let start = self.ctl.t + (g.g - self.tuning.guard_margin) as u64;
-            self.schedule_window(start, Event::Hunt { left: g.symbols - 1 });
+            self.schedule_window(
+                start,
+                Event::Hunt {
+                    left: g.symbols - 1,
+                },
+            );
             return Ok(());
         }
         let acquire = match event {
@@ -1346,15 +1310,39 @@ impl<S: Storage> OfdmSyncBlock<S> {
     /// first. `None` if the reference correlation is below `lock_quality`.
     fn analyse(&mut self, acquire: Option<f64>) -> Result<Option<Found>> {
         let n = self.geometry.n;
-        let (work, second) = self.work.as_mut().split_at_mut(n);
         if let Some(fraction) = acquire.filter(|f| *f != 0.0) {
             let mut nco = Nco::new(-fraction * self.geometry.spacing, self.rate)?;
+            let work = head_mut(self.work.as_mut(), n)?;
             work.copy_from_slice(self.window.as_ref());
             Sdrk.rotate(&mut nco, work, self.window.as_mut())?;
         }
-        let window = self.window.as_mut();
-        Sdrk.fft(&self.plan, window, Direction::Forward, Scaling::Default)?;
-        // The differential products of the neighbouring carriers, twice in a row.
+        Sdrk.fft(
+            &self.plan,
+            self.window.as_mut(),
+            Direction::Forward,
+            Scaling::Default,
+        )?;
+        let (shift, quality) = self.integer_search()?;
+        self.ctl.quality = quality;
+        if quality.is_nan() || quality < self.tuning.lock_quality {
+            return Ok(None);
+        }
+        let drift = self.channel(shift)?;
+        let first = self.first_path()?;
+        Ok(Some(Found {
+            shift,
+            first,
+            drift,
+        }))
+    }
+
+    /// The integer offset of the carriers of the window and the quality of its correlation: the
+    /// differential products of the neighbouring carriers, twice in a row in `work`, against those
+    /// of the reference, shifted by every offset up to `max_integer_offset`.
+    fn integer_search(&mut self) -> Result<(i64, f64)> {
+        let n = self.geometry.n;
+        let window = self.window.as_ref();
+        let (work, second) = self.work.as_mut().split_at_mut(n);
         let mut energy = 0.0;
         for (l, (d, d2)) in work.iter_mut().zip(second.iter_mut()).enumerate() {
             let x = *window.get(l).ok_or(internal())?;
@@ -1370,9 +1358,9 @@ impl<S: Storage> OfdmSyncBlock<S> {
             let at = m.rem_euclid(n as i64) as usize;
             let lanes = products.get(at..at + n).ok_or(internal())?;
             let c = Sdrk.dot_complex(lanes, self.differential.as_ref())?;
-            let p = norm2(f64::from(c.re), f64::from(c.im));
-            if p > best {
-                (shift, best) = (m, p);
+            let power = norm2(f64::from(c.re), f64::from(c.im));
+            if power > best {
+                (shift, best) = (m, power);
             }
         }
         let norm = energy * self.differential_energy;
@@ -1381,11 +1369,14 @@ impl<S: Storage> OfdmSyncBlock<S> {
         } else {
             0.0
         };
-        self.ctl.quality = quality;
-        if !(quality >= self.tuning.lock_quality) {
-            return Ok(None);
-        }
-        // The channel estimate: the received carrier `l + shift` against the reference carrier `l`.
+        Ok((shift, quality))
+    }
+
+    /// The channel estimate of the window (its carrier `l + shift` against the reference carrier
+    /// `l`) into `window`, its conjugate into `previous`; the relative error of the frame period
+    /// since the last reference symbol from the slope of the phase of `H conj(H_prev)`.
+    fn channel(&mut self, shift: i64) -> Result<Option<f64>> {
+        let n = self.geometry.n;
         let at = shift.rem_euclid(n as i64) as usize;
         let (work, rest) = self.work.as_mut().split_at_mut(n);
         let window = self.window.as_mut();
@@ -1393,7 +1384,6 @@ impl<S: Storage> OfdmSyncBlock<S> {
         head_mut(work, n - at)?.copy_from_slice(high);
         tail_mut(work, n - at)?.copy_from_slice(low);
         Sdrk.mul(work, self.reference.as_ref(), window)?;
-        // The sample clock: the slope of the phase of H times the conjugate of the last H.
         let mut drift = None;
         if let Some(previous_at) = self.ctl.previous_at {
             let a = head_mut(rest, n)?;
@@ -1419,7 +1409,14 @@ impl<S: Storage> OfdmSyncBlock<S> {
         for (p, h) in self.previous.as_mut().iter_mut().zip(window.iter()) {
             *p = h.conj();
         }
-        // The impulse response and its first path.
+        Ok(drift)
+    }
+
+    /// The lag of the first path of the impulse response of the channel in `window`, at most
+    /// `guard_len` samples before the strongest one.
+    fn first_path(&mut self) -> Result<i64> {
+        let n = self.geometry.n;
+        let window = self.window.as_mut();
         Sdrk.fft(&self.plan, window, Direction::Inverse, Scaling::Default)?;
         let power = self.power.as_mut();
         Sdrk.mag_sq(window, power)?;
@@ -1438,19 +1435,13 @@ impl<S: Storage> OfdmSyncBlock<S> {
         // carriers fill only part of the band, so a path is wider than a sample) are not paths.
         let threshold = strongest * self.tuning.path_threshold;
         let at = |d: i64| power.get(d.rem_euclid(n as i64) as usize).copied();
-        let mut first = peak;
         for d in (peak - self.geometry.g as i64)..peak {
             let p = at(d).ok_or(internal())?;
             if p >= threshold && p >= at(d + 1).ok_or(internal())? {
-                first = d;
-                break;
+                return Ok(d);
             }
         }
-        Ok(Some(Found {
-            shift,
-            first,
-            drift,
-        }))
+        Ok(peak)
     }
 
     /// The reference symbol was found: the estimates, the next window, the guard run over the
@@ -1458,28 +1449,25 @@ impl<S: Storage> OfdmSyncBlock<S> {
     fn update(&mut self, acquire: Option<f64>, found: Found, frames: &mut [Packet]) -> Result<()> {
         let g = self.geometry;
         let spacing = g.spacing;
-        match acquire {
-            Some(fraction) => {
-                self.ctl.cfo_hz = (fraction + found.shift as f64) * spacing;
-                self.ctl.state = OfdmSyncState::FineTiming;
-            }
-            None => {
-                let fraction = if self.ctl.sum_valid && self.ctl.last_hit {
-                    self.fraction()
+        if let Some(fraction) = acquire {
+            self.ctl.cfo_hz = (fraction + found.shift as f64) * spacing;
+            self.ctl.state = OfdmSyncState::FineTiming;
+        } else {
+            let fraction = if self.ctl.sum_valid && self.ctl.last_hit {
+                self.fraction()
+            } else {
+                0.0
+            };
+            self.ctl.cfo_hz +=
+                (self.tuning.freq_loop_gain * fraction + found.shift as f64) * spacing;
+            if let Some(drift) = found.drift {
+                let gain = if self.ctl.state == OfdmSyncState::Tracking {
+                    self.tuning.clock_loop_gain
                 } else {
-                    0.0
+                    1.0
                 };
-                self.ctl.cfo_hz +=
-                    (self.tuning.freq_loop_gain * fraction + found.shift as f64) * spacing;
-                if let Some(drift) = found.drift {
-                    let gain = if self.ctl.state == OfdmSyncState::Tracking {
-                        self.tuning.clock_loop_gain
-                    } else {
-                        1.0
-                    };
-                    self.ctl.ppm -= gain * drift * 1e6;
-                    self.ctl.state = OfdmSyncState::Tracking;
-                }
+                self.ctl.ppm -= gain * drift * 1e6;
+                self.ctl.state = OfdmSyncState::Tracking;
             }
         }
         self.steer_frequency()?;
@@ -1537,6 +1525,86 @@ impl<S: Storage> OfdmSyncBlock<S> {
     }
 }
 
+/// The null detector over the sums of the power over the null length (`inside`) and over the
+/// null length and the symbol before it (`both`) from the sample `t0` on: the last sample of the
+/// null symbol and the sample at which it is confirmed.
+fn null_search(
+    ctl: &mut Controller,
+    geometry: Geometry,
+    tuning: Tuning,
+    inside: &[f32],
+    both: &[f32],
+    t0: u64,
+) -> Option<(u64, u64)> {
+    let ready = ctl.search_from + geometry.null + geometry.ts - 1;
+    let confirm = (geometry.g as u64 / 4).max(1);
+    let (null, ts) = (geometry.null as f32, geometry.ts as f32);
+    for (i, (&a, &b)) in inside.iter().zip(both).enumerate() {
+        let t = t0 + i as u64;
+        if t < ready {
+            continue;
+        }
+        let before = (b - a) / ts;
+        let mean = a / null;
+        if before > 0.0 && mean < tuning.null_ratio * before {
+            let ratio = mean / before;
+            if ctl.candidate.is_none_or(|c| ratio < c.value) {
+                ctl.candidate = Some(Candidate {
+                    at: t,
+                    value: ratio,
+                });
+            }
+        }
+        if let Some(c) = ctl.candidate
+            && t >= c.at + confirm
+        {
+            return Some((c.at, t + 1));
+        }
+    }
+    None
+}
+
+/// The guard detector over the guard correlation (`sums`) and the energy over the guard length
+/// (`energies`) from the sample `t0` on: per block of a symbol length its largest normalised
+/// magnitude; the last sample of the symbol whose value reaches `guard_threshold` and the sample
+/// after the block.
+fn guard_search(
+    ctl: &mut Controller,
+    geometry: Geometry,
+    tuning: Tuning,
+    sums: &[C32],
+    energies: &[f32],
+    t0: u64,
+) -> Option<(u64, u64)> {
+    let ready = ctl.search_from + (geometry.n + geometry.g) as u64 - 1;
+    if ctl.block_end == 0 {
+        ctl.block_end = ready + geometry.ts;
+    }
+    let threshold = tuning.guard_threshold * tuning.guard_threshold;
+    for (i, (c, &e)) in sums.iter().zip(energies).enumerate() {
+        let t = t0 + i as u64;
+        if t < ready {
+            continue;
+        }
+        if e > 0.0 {
+            let metric = c.norm_sqr() / (e * e);
+            if ctl.candidate.is_none_or(|b| metric > b.value) {
+                ctl.candidate = Some(Candidate {
+                    at: t,
+                    value: metric,
+                });
+            }
+        }
+        if t + 1 == ctl.block_end {
+            match ctl.candidate.take() {
+                Some(b) if b.value >= threshold => return Some((b.at, t + 1)),
+                _ => ctl.block_end += geometry.ts,
+            }
+        }
+    }
+    None
+}
+
 /// What the analysis of a reference symbol found.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Found {
@@ -1567,7 +1635,8 @@ impl<S: Storage> Block for OfdmSyncBlock<S> {
                     return Err(internal());
                 };
                 let room = tail_mut(frames, self.packets)?;
-                if room.is_empty() {
+                // Every event but the end of a guard run may send a packet.
+                if room.is_empty() && event != Event::Guard {
                     break;
                 }
                 self.run_event(event, room)?;
@@ -1579,9 +1648,7 @@ impl<S: Storage> Block for OfdmSyncBlock<S> {
             if want == 0 {
                 break;
             }
-            let dst = out
-                .get_mut(produced..produced + want)
-                .ok_or(internal())?;
+            let dst = out.get_mut(produced..produced + want).ok_or(internal())?;
             let (c, p) = self.produce(tail(input, consumed)?, dst)?;
             consumed += c;
             if p > 0 {

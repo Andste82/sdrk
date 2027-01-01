@@ -118,25 +118,24 @@ pub fn ideal(frames: usize, lag: u64) -> Vec<OfdmSyncFrame> {
 pub fn receive(out: &[C32], frames: &[OfdmSyncFrame]) -> Vec<(u64, Vec<f32>)> {
     let mut demod = OfdmDemodBlock::new(&dab::ofdm_demod(), dab::rate(), &mut VecStorage).unwrap();
     let mut soft = vec![0.0f32; FRAME_BITS];
-    let mut tags = [Packet::default(); 200];
+    let mut tags = vec![Packet::default(); 200];
     let mut pos = 0usize;
     let mut result: Vec<(u64, Vec<f32>)> = Vec::new();
-    let mut feed = |demod: &mut OfdmDemodBlock<VecStorage>,
-                    to: usize,
-                    result: &mut Vec<(u64, Vec<f32>)>| {
-        while pos < to {
-            let p = demod
-                .process(&out[pos..to], (&mut soft, &mut tags))
-                .unwrap();
-            pos += p.consumed;
-            if let Some(last) = result.last_mut() {
-                last.1.extend_from_slice(&soft[..p.produced]);
+    let mut feed =
+        |demod: &mut OfdmDemodBlock<VecStorage>, to: usize, result: &mut Vec<(u64, Vec<f32>)>| {
+            while pos < to {
+                let p = demod
+                    .process(&out[pos..to], (&mut soft, &mut tags))
+                    .unwrap();
+                pos += p.consumed;
+                if let Some(last) = result.last_mut() {
+                    last.1.extend_from_slice(&soft[..p.produced]);
+                }
+                if p.consumed == 0 && p.produced == 0 {
+                    break;
+                }
             }
-            if p.consumed == 0 && p.produced == 0 {
-                break;
-            }
-        }
-    };
+        };
     for f in frames {
         if !matches!(f.state, OfdmSyncState::FineTiming | OfdmSyncState::Tracking) {
             continue;

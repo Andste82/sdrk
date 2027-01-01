@@ -39,25 +39,26 @@ use sdrk_blocks::{
     MovingSumConfig, MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
     NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock,
     OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation,
-    OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamValue, PortType,
-    PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
-    PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig,
-    PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock,
-    QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig,
-    QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
-    QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
-    RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
-    ResampleConfig, ResampleRealBlock, OfdmSyncBlock, OfdmSyncConfig, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
-    ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
-    SensorEncodeBlock, SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig, SnrEstimateBlock,
-    SnrEstimateConfig, SpectrumBlock, SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig,
-    SpectrumReduceBlock, SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig,
-    SquelchBlock, SquelchConfig, SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig,
-    StereoMatrixBlock, StereoPllBlock, StereoPllConfig, SubcarrierDemapBlock,
-    SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock, SubcarrierMapConfig,
-    SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig,
-    SymbolMapConstellation, SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock,
-    ToLanesConfig, ViterbiBlock, ViterbiConfig,
+    OfdmSyncBlock, OfdmSyncConfig, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig,
+    ParamKind, ParamValue, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock,
+    PskDemodConfig, PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig,
+    PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock,
+    PunctureConfig, QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig,
+    QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig,
+    QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES,
+    RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock,
+    RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
+    ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig, ScrambleBlock,
+    ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
+    SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig, SnrEstimateBlock, SnrEstimateConfig,
+    SpectrumBlock, SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock,
+    SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig,
+    SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock,
+    StereoPllConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock,
+    SubcarrierMapBlock, SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig,
+    SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
+    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock,
+    ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -6958,6 +6959,10 @@ impl Kind for OfdmSyncKind {
         let frame = cfg.view().frame_len().max(1);
         Ok(Some(rate.scale(Ratio::new(1, frame as u64)?)?))
     }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
     fn plan(cfg: &OfdmSyncCfg, input: PortType, rate: Rate, p: Precision) -> BlockResult<Figures> {
         if input != PortType::C32 {
             return Err(mismatch("ofdm_sync needs c32 samples"));
@@ -6987,6 +6992,10 @@ impl Kind for OfdmSyncKind {
     fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
         ToLanesKind::adjust(e, d);
     }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
     fn build(
         cfg: &OfdmSyncCfg,
         _input: PortType,

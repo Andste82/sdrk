@@ -24,7 +24,7 @@ pub const DATA_SYMBOLS: usize = MODE_I.symbols_per_frame - 1;
 /// The bits of a frame: two per carrier and data symbol (clause 14.5).
 pub const FRAME_BITS: usize = DATA_SYMBOLS * 2 * MODE_I.carriers;
 /// The PCG32 stream of the bits of [`FrameSource`].
-const BITS_STREAM: u64 = 0x6461_62;
+const BITS_STREAM: u64 = 0x0064_6162;
 
 /// The sample rate of mode I, `1 / T` (clause 14.2).
 ///

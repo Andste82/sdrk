@@ -18,7 +18,7 @@
 //! - [`arena`]: a bump allocator over a caller buffer (no heap),
 //! - [`encode`]: the independent raw-format encoder and decoder (oracle),
 //! - [`conformance`]: `check_rx` and `check_tx`, the conformance checks for stream implementations,
-//! - `impair` (feature `std`): the impairments `Awgn`, `FrequencyOffset`, `IqImbalance`, `ClockDrift` and `ChannelChain` and `Multipath`,
+//! - `impair` (feature `std`): the impairments `Awgn`, `FrequencyOffset` (also with a linear drift), `IqImbalance`, `ClockDrift` and `ChannelChain` and `Multipath` (also a single-frequency network),
 //! - [`failure`]: `Failure`, the error of a failed check.
 #![no_std]
 #![forbid(unsafe_code)]

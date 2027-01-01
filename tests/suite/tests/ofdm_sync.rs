@@ -35,11 +35,11 @@
 mod sync;
 
 use num_complex::Complex64;
-use sdrk_blocks::{Block, CorrelateBlock, OfdmSyncFrame, OfdmSyncState};
+use sdrk_blocks::{Block, CorrelateBlock, OfdmSyncBlock, OfdmSyncFrame, OfdmSyncState, Packet};
 use sdrk_kernels::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_kernels::{C32, Sdrk};
 use sdrk_suite::VecStorage;
-use sdrk_suite::dab;
+use sdrk_suite::dab::{self, FrameSource};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::impair::{Awgn, ChannelChain, ClockDrift, FrequencyOffset, Multipath};
 use sync::{
@@ -132,17 +132,8 @@ impl Channel {
     /// The received samples, and those of the same channel without offset and clock for the
     /// receiver with ideal synchronisation.
     fn run(&self, x: &[Complex64]) -> (Vec<C32>, Vec<C32>) {
-        let h = self.network();
-        let power: f64 = h.response().iter().map(Complex64::norm_sqr).sum();
-        let noise = sigma(self.es_n0_db, power);
-        let mut real = ChannelChain::new().with(self.network());
-        // The resampler of the clock is the slowest part of the channel: only where asked.
-        if self.ppm != 0.0 {
-            real = real.with(ClockDrift::new(self.ppm).unwrap());
-        }
-        let mut real = real
-            .with(FrequencyOffset::with_drift(self.cfo_hz, self.drift_hz_per_s, FS).unwrap())
-            .with(Awgn::new(noise, self.seed).unwrap());
+        let noise = self.noise();
+        let mut real = self.real();
         let mut perfect = ChannelChain::new()
             .with(self.network())
             .with(Awgn::new(noise, self.seed).unwrap());
@@ -150,6 +141,25 @@ impl Channel {
             narrow(&through(x, &mut real)),
             narrow(&through(x, &mut perfect)),
         )
+    }
+
+    /// The standard deviation of the noise for the Es/N0 behind the network.
+    fn noise(&self) -> f64 {
+        let h = self.network();
+        let power: f64 = h.response().iter().map(Complex64::norm_sqr).sum();
+        sigma(self.es_n0_db, power)
+    }
+
+    /// The channel with offset and clock.
+    fn real(&self) -> ChannelChain {
+        let noise = self.noise();
+        let mut real = ChannelChain::new().with(self.network());
+        // The resampler of the clock is the slowest part of the channel: only where asked.
+        if self.ppm != 0.0 {
+            real = real.with(ClockDrift::new(self.ppm).unwrap());
+        }
+        real.with(FrequencyOffset::with_drift(self.cfo_hz, self.drift_hz_per_s, FS).unwrap())
+            .with(Awgn::new(noise, self.seed).unwrap())
     }
 }
 
@@ -210,20 +220,20 @@ fn noise_and_echoes_cost_at_most_half_the_ideal_bit_errors_more() {
     }
 }
 
-/// At 8 dB behind a network of 8 paths, the offset drifting by 20 Hz per second, every packet
-/// after the first one is a tracking packet, one per frame, the counter without a gap.
-fn lock_holds(frames: usize) {
-    let ch = Channel {
-        es_n0_db: 8.0,
-        taps: 8,
-        cfo_hz: 5_000.0,
-        drift_hz_per_s: 20.0,
-        ppm: 0.0,
-        seed: 943,
-    };
-    let (got, want, packets) = against_ideal(&ch, frames);
-    eprintln!("8 dB over {frames} frames: BER {got:.3e}, ideal {want:.3e}");
-    assert!(got <= 1.5 * want, "{got} against {want}");
+/// The channel of the lock: 8 dB behind a network of 8 paths, the offset drifting by 20 Hz per
+/// second.
+const HOLD: Channel = Channel {
+    es_n0_db: 8.0,
+    taps: 8,
+    cfo_hz: 5_000.0,
+    drift_hz_per_s: 20.0,
+    ppm: 0.0,
+    seed: 943,
+};
+
+/// Every packet after the first one is a tracking packet, one per frame, the counter without a
+/// gap; at most three frames without a packet (the acquisition).
+fn check_hold(packets: &[OfdmSyncFrame], frames: usize) {
     for (k, p) in packets.iter().enumerate() {
         assert_eq!(p.counter, k as u32);
         if k > 0 {
@@ -235,66 +245,150 @@ fn lock_holds(frames: usize) {
     assert!(packets.len() + 3 >= frames, "{} packets", packets.len());
 }
 
+/// At 8 dB the bits behind the synchroniser against the ideal over 12 frames, and the lock.
 #[test]
 fn lock_holds_at_8_db() {
-    lock_holds(12);
+    let (got, want, packets) = against_ideal(&HOLD, 12);
+    eprintln!("8 dB over 12 frames: BER {got:.3e}, ideal {want:.3e}");
+    assert!(got <= 1.5 * want, "{got} against {want}");
+    check_hold(&packets, 12);
 }
 
+/// The lock over 1000 frames, the signal made, sent and synchronised ten frames at a time.
 #[test]
 #[ignore = "1000 frames (96 s of signal): the soak job of the nightly CI runs it optimised"]
 fn lock_holds_over_1000_frames() {
-    lock_holds(1000);
+    const FRAMES: usize = 1000;
+    let mut source = FrameSource::new(HOLD.seed);
+    let mut channel = HOLD.real();
+    let mut s = synchroniser(&dab::ofdm_sync());
+    let mut packets = Vec::new();
+    let mut stream = Streamer::new();
+    for _ in 0..FRAMES / 10 {
+        let mut x = Vec::with_capacity(10 * FRAME);
+        for _ in 0..10 {
+            x.extend(wide(&source.next_frame().samples));
+        }
+        let y = narrow(&through(&x, &mut channel));
+        packets.extend(stream.feed(&mut s, &y));
+    }
+    let misses = packets.iter().filter(|p| p.quality < 0.25).count();
+    eprintln!(
+        "8 dB over {FRAMES} frames: {} packets, {misses} of a low quality",
+        packets.len()
+    );
+    check_hold(&packets, FRAMES);
 }
 
-/// OFDM of 512 points with a guard interval of 128, a null symbol of 640 and 76 symbols, QPSK on
-/// 384 carriers: another transform size than that of mode I.
-fn other_ofdm(samples: usize, seed: u64) -> Vec<C32> {
-    const OTHER: usize = 512;
-    let plan = FftPlan::<C32, Vec<C32>>::new(OTHER, vec![C32::default(); OTHER / 2]).unwrap();
-    let mut rng = Pcg32::new(seed, 7);
-    let mut x = Vec::with_capacity(samples + 50_000);
-    let mut lanes = vec![C32::default(); OTHER];
-    while x.len() < samples {
-        x.resize(x.len() + 640, C32::default());
-        for _ in 0..76 {
-            for (l, v) in lanes.iter_mut().enumerate() {
-                let k = if l < OTHER / 2 {
-                    l as i64
-                } else {
-                    l as i64 - OTHER as i64
-                };
-                *v = if k != 0 && k.abs() <= 192 {
-                    let q = rng.below(4) as f32 * core::f32::consts::FRAC_PI_2
-                        + core::f32::consts::FRAC_PI_4;
-                    C32::new(q.cos(), q.sin())
-                } else {
-                    C32::default()
-                };
-            }
-            Sdrk.fft(&plan, &mut lanes, Direction::Inverse, Scaling::Default)
-                .unwrap();
-            x.extend_from_slice(&lanes[OTHER - 128..]);
-            x.extend_from_slice(&lanes);
+/// Feeds a stream to the synchroniser piece by piece: the packets, the output dropped.
+struct Streamer {
+    out: Vec<C32>,
+    room: [Packet; 4],
+}
+
+impl Streamer {
+    fn new() -> Self {
+        Self {
+            out: vec![C32::default(); CHUNK],
+            room: [Packet::default(); 4],
         }
     }
-    x.truncate(samples);
-    x
+
+    fn feed(&mut self, s: &mut OfdmSyncBlock<VecStorage>, x: &[C32]) -> Vec<OfdmSyncFrame> {
+        let mut frames = Vec::new();
+        let mut at = 0;
+        loop {
+            let end = (at + CHUNK).min(x.len());
+            let p = s
+                .process(&x[at..end], (&mut self.out, &mut self.room))
+                .unwrap();
+            for pk in &self.room[..s.produced_packets()] {
+                frames.push(OfdmSyncFrame::from_packet(pk).unwrap());
+            }
+            at += p.consumed;
+            if at == x.len() && p.produced == 0 && s.produced_packets() == 0 {
+                return frames;
+            }
+        }
+    }
 }
 
+const OTHER: usize = 512;
+
+/// OFDM of 512 points with a guard interval of 128, a null symbol of 640 and 76 symbols, QPSK on
+/// 384 carriers: another transform size than that of mode I, a frame at a time.
+struct OtherOfdm {
+    plan: FftPlan<C32, Vec<C32>>,
+    rng: Pcg32,
+    lanes: Vec<C32>,
+}
+
+impl OtherOfdm {
+    fn new(seed: u64) -> Self {
+        Self {
+            plan: FftPlan::new(OTHER, vec![C32::default(); OTHER / 2]).unwrap(),
+            rng: Pcg32::new(seed, 7),
+            lanes: vec![C32::default(); OTHER],
+        }
+    }
+
+    /// At least `samples` samples: whole frames.
+    fn frames(&mut self, samples: usize) -> Vec<C32> {
+        let (plan, rng, lanes) = (&self.plan, &mut self.rng, &mut self.lanes);
+        let mut x = Vec::with_capacity(samples + 50_000);
+        while x.len() < samples {
+            x.resize(x.len() + 640, C32::default());
+            for _ in 0..76 {
+                for (l, v) in lanes.iter_mut().enumerate() {
+                    let k = if l < OTHER / 2 {
+                        l as i64
+                    } else {
+                        l as i64 - OTHER as i64
+                    };
+                    *v = if k != 0 && k.abs() <= 192 {
+                        let q = rng.below(4) as f32 * core::f32::consts::FRAC_PI_2
+                            + core::f32::consts::FRAC_PI_4;
+                        C32::new(q.cos(), q.sin())
+                    } else {
+                        C32::default()
+                    };
+                }
+                Sdrk.fft(plan, lanes, Direction::Inverse, Scaling::Default)
+                    .unwrap();
+                x.extend_from_slice(&lanes[OTHER - 128..]);
+                x.extend_from_slice(lanes);
+            }
+        }
+        x
+    }
+}
+
+/// `seconds` of noise, then `seconds` of the other OFDM, a second at a time: no packet.
 fn no_false_lock(seconds: usize) {
-    let samples = seconds * FS as usize;
+    let second = FS as usize;
     let mut rng = Pcg32::new(946, 3);
-    let noise: Vec<C32> = (0..samples)
-        .map(|_| C32::new(rng.normal() as f32 * 0.02, rng.normal() as f32 * 0.02))
-        .collect();
     let mut s = synchroniser(&dab::ofdm_sync());
-    let (_, frames) = synchronise(&mut s, &noise, CHUNK);
-    assert!(frames.is_empty(), "noise: {frames:?}");
-    let other = other_ofdm(samples, 946);
+    let mut stream = Streamer::new();
+    for _ in 0..seconds {
+        let noise: Vec<C32> = (0..second)
+            .map(|_| C32::new(rng.normal() as f32 * 0.02, rng.normal() as f32 * 0.02))
+            .collect();
+        let frames = stream.feed(&mut s, &noise);
+        assert!(frames.is_empty(), "noise: {frames:?}");
+    }
+    let mut other = OtherOfdm::new(946);
     let mut awgn = Awgn::new(0.002, 946).unwrap();
-    let other = narrow(&through(&wide(&other), &mut awgn));
-    let (_, frames) = synchronise(&mut s, &other, CHUNK);
-    assert!(frames.is_empty(), "other OFDM: {frames:?}");
+    let mut pending: Vec<C32> = Vec::new();
+    for _ in 0..seconds {
+        if pending.len() < second {
+            let more = other.frames(second - pending.len());
+            pending.extend(narrow(&through(&wide(&more), &mut awgn)));
+        }
+        let rest = pending.split_off(second);
+        let frames = stream.feed(&mut s, &pending);
+        assert!(frames.is_empty(), "other OFDM: {frames:?}");
+        pending = rest;
+    }
     assert_eq!(s.state(), OfdmSyncState::Search);
 }
 

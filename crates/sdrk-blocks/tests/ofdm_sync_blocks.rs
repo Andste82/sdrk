@@ -130,12 +130,7 @@ fn cis(phase: f64) -> Complex64 {
     Complex64::new(phase.cos(), phase.sin())
 }
 
-/// QPSK of magnitude 1 on the carriers -64 ..= 64 without 0, on the lanes `k mod N`.
-fn qpsk(rng: &mut Pcg32) -> Vec<Complex64> {
-    qpsk_of(WIDE, rng)
-}
-
-/// QPSK of magnitude 1 on the carriers `-half ..= half` without 0 of a shape.
+/// QPSK of magnitude 1 on the carriers `-half ..= half` without 0, on the lanes `k mod n`.
 fn qpsk_of(shape: Shape, rng: &mut Pcg32) -> Vec<Complex64> {
     let mut lanes = vec![Complex64::new(0.0, 0.0); shape.n];
     for k in (-shape.half..=shape.half).filter(|k| *k != 0) {
@@ -165,16 +160,6 @@ fn ifft(lanes: &[Complex64]) -> Vec<Complex64> {
 
 /// `frames` frames with the reference symbol first, with or without the null symbol, through
 /// `channel`.
-fn signal(
-    reference: &[Complex64],
-    frames: usize,
-    null: bool,
-    seed: u64,
-    channel: &mut dyn Impairment,
-) -> Vec<C32> {
-    signal_of(WIDE, reference, frames, null, seed, channel)
-}
-
 fn signal_of(
     shape: Shape,
     reference: &[Complex64],

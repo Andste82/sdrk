@@ -23,7 +23,8 @@
 
 use num_complex::Complex64;
 use sdrk_blocks::{
-    ArenaStorage, Block, DesignSpec, Error, Frame, FrameMeta, FrameOut, StreamElem, TunedElem,
+    ArenaStorage, Block, DesignSpec, Error, Frame, FrameMeta, FrameOut, Packet, Packets,
+    StreamElem, TunedElem,
 };
 use sdrk_kernels::{ComplexSample, Rate};
 use sdrk_testkit::{ChunkPlan, Pcg32};
@@ -277,5 +278,48 @@ pub fn taps_for<T: TunedElem>(spec: &DesignSpec, fs: f64, scale: f64) -> Vec<T::
     design
         .iter()
         .map(|v| <T as TunedElem>::tap(*v * scale).unwrap())
+        .collect()
+}
+
+/// Runs a block with a packet output over the stream `input` in the chunks of `chunks`, each
+/// call with the room of `room` packets (at least 1), then with empty input until it has written
+/// every record; returns the packets.
+pub fn run_packets<I: StreamElem, B: Block<In = I, Out = Packets>>(
+    block: &mut B,
+    input: &[I],
+    chunks: &mut dyn Iterator<Item = usize>,
+    room: &mut dyn Iterator<Item = usize>,
+) -> Vec<Packet> {
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    let mut idle = 0;
+    loop {
+        let n = if pos < input.len() {
+            chunks.next().unwrap().min(input.len() - pos)
+        } else {
+            0
+        };
+        let mut buf = vec![Packet::default(); room.next().unwrap().max(1)];
+        let p = block.process(&input[pos..pos + n], &mut buf).unwrap();
+        out.extend_from_slice(&buf[..p.produced]);
+        pos += p.consumed;
+        if pos == input.len() && n == 0 && p.produced == 0 {
+            break;
+        }
+        idle = if p.consumed == 0 && p.produced == 0 {
+            idle + 1
+        } else {
+            0
+        };
+        assert!(idle < 3, "no progress");
+    }
+    out
+}
+
+/// The packets as `(index, JSON)`.
+pub fn records(packets: &[Packet]) -> Vec<(u64, serde_json::Value)> {
+    packets
+        .iter()
+        .map(|p| (p.index, serde_json::from_slice(p.data()).unwrap()))
         .collect()
 }

@@ -1,6 +1,6 @@
 """Cases of OFDM with the numbers of DAB transmission mode I. The receive side: the kernels
 ``differential_detect`` and ``moving_sum`` and the blocks ``subcarrier_demap``, ``ofdm_demod`` and
-``symbol_demap`` (``planar``). The transmit side: the kernel ``differential_encode``, the blocks
+``symbol_demap`` (``planar``); the synchroniser ``ofdm_sync`` on a small frame of its own. The transmit side: the kernel ``differential_encode``, the blocks
 ``subcarrier_map``, ``from_lanes`` and ``ofdm_mod``, and the phase reference symbol of DAB.
 
 The DAB facts are written from ETSI EN 300 401 V2.1.1 alone (R126), each named by its clause:
@@ -126,6 +126,21 @@ Layout of the cases. "Sample ``n``" counts from the state after ``new`` or ``res
     768 without 0, ascending. Array ``quarter_turns`` (``u8``, K values): ``h_(i, k - k') + n`` modulo 4.
     Array ``lanes`` (``cf32``, N values, bit-exact): ``exp(j pi / 2 quarter_turns)`` on the lane ``k mod N``
     and ``+0 + j0`` elsewhere, no zero with a sign.
+
+``ofdm_sync/integer_offset``, ``/two_path``
+    A small frame, not DAB: ``frames`` (4) frames of a null symbol of ``null_len`` (320) zeros and
+    ``symbols_per_frame`` (4) symbols of ``fft_size`` (N = 256) with a cyclic prefix of ``guard_len``
+    (64) at ``sample_rate_hz`` (256 000, a carrier spacing of 1 kHz). Array ``reference`` (``cf32``,
+    N lanes): symbol 0 of every frame, QPSK of magnitude 1 on the carriers -64 .. 64 without 0 on
+    the lanes ``k mod N``, zero elsewhere; the other symbols random QPSK on the same carriers. Array
+    ``input`` (``cf32``): the frames behind whole-sample echoes, then ``exp(j 2 pi (shift +
+    fraction) n / N)`` from sample 0 on. Parameters ``shift`` (integer carriers), ``fraction``,
+    ``cfo_hz`` (their sum in Hz), ``guard_margin`` (32) and ``window``, the first sample of the
+    window of the first reference symbol, ``guard_margin`` samples inside its guard interval. The
+    generator checks in float64 that the integer search over -32 .. 32 of the differential products
+    finds ``shift`` and that the impulse response of the window has its first path at
+    ``guard_margin``. ``integer_offset`` (seed 940): ``shift`` -11, ``fraction`` 0.3125, no echo.
+    ``two_path`` (seed 941): no offset, an echo 1.5 times the direct path 20 samples behind it.
 """
 
 import math

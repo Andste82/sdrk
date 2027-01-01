@@ -1049,7 +1049,8 @@ pub(crate) struct OfdmSyncBlockK {
 }
 
 impl OfdmSyncBlockK {
-    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+    /// The calls take [`SYNC_CALL`] samples, the `samples` of the entry in the plan.
+    pub(crate) fn new(rng: &mut Pcg32, _: Layout) -> Self {
         let frame = MODE_I.frame_len();
         let rate = Rate::hz(2_048_000).expect("rate");
         let cfg = dab::ofdm_mod();
@@ -1057,7 +1058,7 @@ impl OfdmSyncBlockK {
         let mut modulator = OfdmModBlock::new(&cfg, rate, &mut arena(bytes)).expect("block");
         let mut bits = vec![0f32; (MODE_I.symbols_per_frame - 1) * 2 * CARRIERS];
         bits.fill_with(|| 1f32.copysign(rng.unit()));
-        let mut input = Aligned::new(frame + layout.n);
+        let mut input = Aligned::new(frame + SYNC_CALL);
         let (mut used, mut done) = (0, 0);
         while done < frame {
             let p = modulator
@@ -1066,14 +1067,14 @@ impl OfdmSyncBlockK {
             assert!(p.produced > 0, "ofdm_mod writes the frame");
             (used, done) = (used + p.consumed, done + p.produced);
         }
-        input.copy_within(..layout.n, frame);
+        input.copy_within(..SYNC_CALL, frame);
         let cfg = dab::ofdm_sync();
         let bytes = OfdmSyncBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
         let mut k = OfdmSyncBlockK {
             block: OfdmSyncBlock::new(&cfg, rate, &mut arena(bytes)).expect("block"),
             input,
             at: 0,
-            out: Aligned::new(layout.n),
+            out: Aligned::new(SYNC_CALL),
             frames: [Packet::default(); 2],
         };
         k.lock();

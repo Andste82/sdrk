@@ -5593,6 +5593,158 @@
           },
           {
             "additionalProperties": false,
+            "description": "OFDM synchronisation: corrects the frequency and the sample clock of an OFDM stream and finds the timing of its frames.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "ofdm_sync"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "clock_loop_gain": {
+                    "default": 0.5,
+                    "description": "The share of the sample-clock error measured between two reference symbols that the tracking corrects; the first measurement is taken whole. Unit: ratio. Typical: 0.5. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.01,
+                    "type": "number"
+                  },
+                  "fft_size": {
+                    "description": "Length of the useful part of a symbol and width of the lane stream, a power of two. Unit: samples. Typical: 2048. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 16,
+                    "type": "integer"
+                  },
+                  "frame": {
+                    "default": [],
+                    "description": "The transmission frame as the list of segments {len, keep} of to_lanes: an optional dropped null symbol first, then at least three kept symbols of guard_len + fft_size samples, the first of them the reference symbol. Required. Typical: a dropped null symbol, then the kept symbols; the first kept one is the reference. Build-time.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "keep": {
+                          "type": "boolean"
+                        },
+                        "len": {
+                          "maximum": 2147483647,
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "len",
+                        "keep"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "freq_loop_gain": {
+                    "default": 0.5,
+                    "description": "The share of the fractional frequency offset measured in a frame that the tracking corrects at the next one. Unit: ratio. Typical: 0.5. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.01,
+                    "type": "number"
+                  },
+                  "guard_len": {
+                    "default": 0,
+                    "description": "Length of the guard interval, 0 to fft_size. Unit: samples. Typical: fft_size / 4. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "guard_margin": {
+                    "default": 32,
+                    "description": "The window starts this many samples before the end of the guard interval of the first path, at most guard_len / 2; the frames packets carry its negative as the window offset. Unit: samples. Typical: 32. Runtime.",
+                    "maximum": 32768,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "guard_threshold": {
+                    "default": 0.5,
+                    "description": "Without a null symbol: the smallest magnitude of the guard correlation, normalised by the energy of its window, at which the largest one of a symbol length sets the symbol timing. Unit: ratio. Typical: 0.5. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.05,
+                    "type": "number"
+                  },
+                  "lock_quality": {
+                    "default": 0.25,
+                    "description": "The smallest quality of the reference correlation (0 to 1) that counts as a reference symbol; below it a frame is a miss. Unit: ratio. Typical: 0.25. Runtime.",
+                    "maximum": 0.99,
+                    "minimum": 0.01,
+                    "type": "number"
+                  },
+                  "max_integer_offset": {
+                    "default": 32,
+                    "description": "The largest shift in carriers that the integer frequency search tries in either direction; below fft_size / 2. Typical: 32 carriers. Runtime.",
+                    "maximum": 32767,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "max_misses": {
+                    "default": 3,
+                    "description": "The frames in a row without a reference symbol after which the lock is lost and the search starts again. Typical: 3. Runtime.",
+                    "maximum": 255,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "null_ratio_db": {
+                    "default": -3.0,
+                    "description": "The null symbol is found where the mean power over its length falls below this ratio to the mean power of the symbol before it; the minimum below it is the end of the null symbol. Unit: dB. Typical: -3. Runtime.",
+                    "maximum": -0.5,
+                    "minimum": -40.0,
+                    "type": "number"
+                  },
+                  "path_threshold_db": {
+                    "default": -10.0,
+                    "description": "A path of the impulse response counts from this power relative to the strongest one; the window follows the first of them. Unit: dB. Typical: -10. Runtime.",
+                    "maximum": 0.0,
+                    "minimum": -40.0,
+                    "type": "number"
+                  },
+                  "reference": {
+                    "default": [],
+                    "description": "The carriers of the reference symbol, fft_size values in the order of the lanes of fft (lane k is carrier k, the negative carriers in the upper half). Required. Typical: the phase reference symbol of the transmission, one value per lane. Build-time.",
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "fft_size",
+                  "frame",
+                  "reference"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Demodulates on-off keying to soft bits with an adaptive threshold.",
             "properties": {
               "align": {

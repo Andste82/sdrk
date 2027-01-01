@@ -5,8 +5,9 @@
 use sdrk_blocks::{
     BitOrder, CarrierRange, DifferentialModConfig, DifferentialStart, FftConfig, FrameSegment,
     FromLanesConfig, Guard, IfftConfig, Lcg, OfdmDemodConfig, OfdmEqualize, OfdmModConfig,
-    OfdmModulation, OfdmSyncConfig, Permutation, SubcarrierDemapConfig, SubcarrierMapConfig, SymbolDemapConfig,
-    SymbolDemapConstellation, SymbolMapConfig, SymbolMapConstellation, ToLanesConfig,
+    OfdmModulation, OfdmSyncConfig, Permutation, SubcarrierDemapConfig, SubcarrierMapConfig,
+    SymbolDemapConfig, SymbolDemapConstellation, SymbolMapConfig, SymbolMapConstellation,
+    ToLanesConfig,
 };
 use sdrk_kernels::C32;
 use sdrk_proto::dab::{MODE_I, PRS};

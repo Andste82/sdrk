@@ -58,6 +58,7 @@ pub const FAMILIES: [(&str, &[&str]); 37] = [
             "moving_sum",
             "ofdm_demod",
             "ofdm_mod",
+            "ofdm_sync",
             "subcarrier_demap",
             "subcarrier_map",
             "to_lanes",

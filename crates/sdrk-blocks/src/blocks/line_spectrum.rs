@@ -33,6 +33,9 @@ const FLOOR_MAX: usize = 2 * (FLOOR_HALF - FLOOR_GUARD);
 /// interpolation bias, 0.015 bins.
 const PRECISION_NOISE: f64 = 0.36;
 const PRECISION_BIAS: f64 = 0.015;
+/// The relative margin of the bound of a maximum that cannot enter a full list: far above the
+/// rounding of `S[k] x_K / F`, so a skipped one ranks strictly below the last.
+const PRUNE_MARGIN: f64 = 1e-9;
 
 /// The place of the search: a range of the folded spectrum (`symbol_rate_estimate`, the floor
 /// clipped to it) or of the circular spectrum (`carrier_estimate`, the floor and the
@@ -70,6 +73,14 @@ impl Peaks {
     /// The kept maxima by rank.
     pub(crate) fn as_slice(&self) -> &[Peak] {
         self.list.get(..self.len).unwrap_or_default()
+    }
+
+    /// The strength of the last kept maximum when the list holds `cap` of them.
+    fn full(&self, cap: usize) -> Option<f64> {
+        if self.len < cap {
+            return None;
+        }
+        self.as_slice().last().map(|p| p.r)
     }
 
     /// Whether `a` ranks above `b`: the larger strength, equal the lower bin.
@@ -235,18 +246,9 @@ impl<S: Storage> LineEngine<S> {
         self.pw.as_ref().get(k).copied().unwrap_or(0.0)
     }
 
-    /// The bin `k + d` modulo `N` for `d` in `-N .. N`.
+    /// The bin `k + d` modulo `N` (a power of two).
     fn wrap(&self, k: usize, d: isize) -> usize {
-        let n = self.n as isize;
-        #[allow(
-            clippy::cast_possible_wrap,
-            clippy::cast_sign_loss,
-            reason = "bins below 65536"
-        )]
-        let b = ((k as isize + d) % n + n) % n;
-        #[allow(clippy::cast_sign_loss, reason = "non-negative by the modulo")]
-        let b = b as usize;
-        b
+        k.wrapping_add_signed(d) & (self.n - 1)
     }
 
     /// The neighbours of bin `k` of the search.
@@ -261,9 +263,10 @@ impl<S: Storage> LineEngine<S> {
 
     /// The local floor of bin `k`: the lower median of the bins `k - 32 ..= k + 32` without
     /// `k - 2 ..= k + 2`, clipped to the range (folded) or modulo `N`, over the median `x_K` of
-    /// the gamma model: the mean noise power of a bin.
+    /// the gamma model: the mean noise power of a bin. With `bound`, infinity where the median
+    /// is at least `bound` (found by a count, without the selection).
     #[inline(never)]
-    fn floor(&self, k: usize, search: Search) -> f64 {
+    fn floor(&self, k: usize, search: Search, bound: Option<f64>) -> f64 {
         let mut scratch = [0u32; FLOOR_MAX];
         let mut m = 0usize;
         let mut take = |v: f32, m: &mut usize| {
@@ -299,6 +302,16 @@ impl<S: Storage> LineEngine<S> {
         if m == 0 {
             return 0.0;
         }
+        if let Some(t) = bound {
+            // Fewer than `(m - 1) / 2 + 1` values below `t`: the lower median is at least `t`.
+            let below = values
+                .iter()
+                .map(|&v| usize::from(f64::from(f32::from_bits(v)) < t))
+                .sum::<usize>();
+            if below <= (m - 1) / 2 {
+                return f64::INFINITY;
+            }
+        }
         let (_, median, _) = values.select_nth_unstable((m - 1) / 2);
         f64::from(f32::from_bits(*median)) / self.x_k
     }
@@ -307,6 +320,11 @@ impl<S: Storage> LineEngine<S> {
     /// its left neighbour and not below its right one, with a floor above 0 and a finite value;
     /// the strength `r = S[k] / F(k)`.
     pub(crate) fn search(&self, search: Search, cap: usize) -> Peaks {
+        self.search_with(search, cap, true)
+    }
+
+    /// [`Self::search`], with `prune` false every floor by the selection.
+    fn search_with(&self, search: Search, cap: usize, prune: bool) -> Peaks {
         let mut peaks = Peaks::EMPTY;
         let n = self.n;
         let dist = |a: usize, b: usize| match search {
@@ -322,7 +340,14 @@ impl<S: Storage> LineEngine<S> {
             if !(s > left && s >= right && s.is_finite()) {
                 return;
             }
-            let f = self.floor(k, search);
+            // With the list full, a maximum that ranks below its last changes nothing: its floor
+            // is not needed when it is at least `S[k] x_K / r_last` (with a margin that keeps
+            // every skipped one strictly below).
+            let bound = peaks
+                .full(cap)
+                .filter(|_| prune)
+                .map(|last| f64::from(s) * self.x_k / last * (1.0 + PRUNE_MARGIN));
+            let f = self.floor(k, search, bound);
             if f > 0.0 && f.is_finite() {
                 let r = f64::from(s) / f;
                 peaks.offer(Peak { bin: k, r }, cap, dist);
@@ -396,6 +421,11 @@ pub(crate) fn hz_decimals(rate_hz: f64) -> Result<usize> {
     Ok(d as usize)
 }
 
+/// Checks the rate of the input, at most 2^32 Hz, which bounds the records of every estimator.
+pub(crate) fn check_rate(rate: sdrk_core::Rate) -> Result<()> {
+    hz_decimals(rate.as_f64()).map(|_| ())
+}
+
 /// The dB value of a strength ratio, `None` where it is not finite.
 pub(crate) fn strength_db(r: f64) -> Option<f64> {
     let v = 10.0 * libm::log10(r);
@@ -435,5 +465,55 @@ mod tests {
         // A weaker one within two bins of a kept one is dropped.
         p.offer(Peak { bin: 7, r: 1.0 }, 4, lin);
         assert_eq!(p.as_slice().len(), 2);
+    }
+
+    #[test]
+    #[allow(
+        clippy::large_stack_arrays,
+        reason = "the storage of a test engine on the host"
+    )]
+    fn the_pruned_search_finds_what_the_full_one_finds() {
+        use crate::storage::ArenaStorage;
+        const N: usize = 1024;
+        let mut mem = [0u8; 24 * N + 64];
+        let mut st = ArenaStorage::new(&mut mem);
+        let e = LineEngine::new(N, 4, &mut st).unwrap();
+        // Noise of exponential power with ties and lines, from a fixed sequence.
+        let mut x = 0x9e37_79b9_u32;
+        for (i, v) in e.pw.as_mut().iter_mut().enumerate() {
+            x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let u = (f64::from(x >> 8) + 0.5) / 16_777_216.0;
+            *v = (-libm::log(u)) as f32;
+            if i % 97 == 0 {
+                *v = 1.0;
+            }
+            if i % 131 == 7 {
+                *v *= 30.0;
+            }
+        }
+        let same = |a: &Peaks, b: &Peaks| {
+            a.as_slice().len() == b.as_slice().len()
+                && a.as_slice()
+                    .iter()
+                    .zip(b.as_slice())
+                    .all(|(p, q)| p.bin == q.bin && p.r.to_bits() == q.r.to_bits())
+        };
+        for search in [
+            Search::Folded {
+                lo: 3,
+                hi: N / 2 - 2,
+            },
+            Search::Circular,
+            Search::Around { k: 100 },
+        ] {
+            for cap in [1, 2, 4, 16] {
+                let full = e.search_with(search, cap, false);
+                assert_eq!(full.as_slice().len(), cap);
+                assert!(
+                    same(&e.search_with(search, cap, true), &full),
+                    "{search:?} {cap}"
+                );
+            }
+        }
     }
 }

@@ -69,7 +69,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         line, centroid_hz for R1 zero or not finite, every real figure but bin_hz when no \
         segment was added). Frequencies have max(0, ceil(log10(1e5 / fs))) decimals. The rate \
         is at most 2^32 Hz. Storage: 32 N bytes for the FFT, the spectrum, the periodogram, the \
-        window and the samples of a segment, 4 N for the twiddles (128 KiB at the defaults).",
+        window, the twiddles and the samples of a segment (128 KiB at the defaults).",
     inputs: &[PortDesc {
         name: "in",
         types: &[PortType::C32],

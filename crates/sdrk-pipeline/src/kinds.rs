@@ -59,10 +59,9 @@ use sdrk_blocks::{
     StereoPllConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock,
     SubcarrierMapBlock, SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig,
     SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
-    SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock,
-    ViterbiConfig,
+    SymbolRateEstimateBlock, SymbolRateEstimateConfig, SymbolSyncBlock, SymbolSyncConfig,
+    ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock, ViterbiConfig,
 };
-use sdrk_blocks::{SymbolRateEstimateBlock, SymbolRateEstimateConfig};
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
 use serde_json::{Map, Value};

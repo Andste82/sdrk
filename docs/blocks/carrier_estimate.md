@@ -19,6 +19,7 @@ The segments, the spectrum, the floor, the lines, the refinement and the precisi
 
 - **B-carrier_estimate-1 The boundary pair needs a finite sample.** The last sample of a segment is kept for the lag-one pair of the next only when it is finite, so that one bad sample does not make the next segment bad as well.
 - **B-carrier_estimate-2 `R1` counts only the added segments.** A silent or bad segment adds neither to the spectrum nor to `R1`, so the centroid is that of the segments the line comes from.
+- **B-carrier_estimate-3 The restricted search gives its candidate directly.** With the search cut to `|f| <= p max_offset_hz`, the line leaves one candidate, `f_p / p`; it is taken without the check against `max_offset_hz`, so the refinement may put it up to half a bin of the line beyond the limit, where a check would lose the line.
 
 ## Forms tried
 

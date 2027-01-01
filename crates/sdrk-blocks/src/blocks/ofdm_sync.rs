@@ -1639,13 +1639,11 @@ fn guard_search(
             continue;
         }
         let metric = c.norm_sqr() / (e * e);
-        if e > 0.0 && metric.is_finite() {
-            if ctl.candidate.is_none_or(|b| metric > b.value) {
-                ctl.candidate = Some(Candidate {
-                    at: t,
-                    value: metric,
-                });
-            }
+        if e > 0.0 && metric.is_finite() && ctl.candidate.is_none_or(|b| metric > b.value) {
+            ctl.candidate = Some(Candidate {
+                at: t,
+                value: metric,
+            });
         }
         if t + 1 == ctl.block_end {
             match ctl.candidate.take() {

@@ -1,7 +1,8 @@
 //! The SIMD128 paths of `iq_moments` (K-iq_moments-2). `C32` reads the slice
-//! twice (the sums of the components, then the power moments), the parts split by `i32x4.shuffle`; `f32x4.pmin(m, p)` and `f32x4.pmax(m, p)` are the select of the
-//! contract (`p < m ? p : m`, `m < p ? p : m`). `CQ15` multiplies with `i32x4.dot_i16x8_s`
-//! (`pmaddwd`) as `x86` does, with the same splits, thresholds and corner of the power.
+//! twice (the sums of the components, then the power moments), the parts split by
+//! `i32x4.shuffle`; `f32x4.pmin(m, p)` and `f32x4.pmax(m, p)` are the select of the contract
+//! (`p < m ? p : m`, `m < p ? p : m`). `CQ15` multiplies with `i32x4.dot_i16x8_s` (`pmaddwd`) as
+//! `x86` does, with the same splits, thresholds and corner of the power.
 
 #![allow(
     clippy::large_stack_frames,

@@ -23,7 +23,7 @@ use common::{rate, run_block, twenty_plans};
 use num_complex::Complex64;
 use sdrk_blocks::{
     Block, ParamValue, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig,
-    SNR_ESTIMATE_FLOOR_DB, SnrEstimateBlock, SnrEstimateConfig, SymbolMapConstellation,
+    SNR_ESTIMATE_FLOOR_DB, SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation,
 };
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_kernels::C32;
@@ -44,13 +44,13 @@ const MILD_ESTIMATES: usize = 24;
 /// Es/N0 of the bias and spread tests in dB.
 const ES_N0: [f64; 9] = [5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0];
 
-fn constellation(q: Qam) -> SymbolMapConstellation {
+fn constellation(q: Qam) -> SnrEstimateConstellation {
     match q {
-        Qam::Qpsk => SymbolMapConstellation::Qpsk,
-        Qam::Qam16 => SymbolMapConstellation::Qam16,
-        Qam::Qam64 => SymbolMapConstellation::Qam64,
-        Qam::Qam256 => SymbolMapConstellation::Qam256,
-        _ => SymbolMapConstellation::Qam1024,
+        Qam::Qpsk => SnrEstimateConstellation::Qpsk,
+        Qam::Qam16 => SnrEstimateConstellation::Qam16,
+        Qam::Qam64 => SnrEstimateConstellation::Qam64,
+        Qam::Qam256 => SnrEstimateConstellation::Qam256,
+        _ => SnrEstimateConstellation::Qam1024,
     }
 }
 
@@ -474,7 +474,8 @@ fn reset_parameters_and_reading() {
         again.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
     );
     assert_eq!(est.param("window").unwrap(), ParamValue::I64(512));
-    assert_eq!(est.param("constellation").unwrap(), ParamValue::Choice(5));
+    // qam256 in the options qpsk, qam16, qam64, qam256, qam1024, blind
+    assert_eq!(est.param("constellation").unwrap(), ParamValue::Choice(3));
     assert!(est.set_param("window", ParamValue::I64(1024)).is_err());
     assert!(est.set_param("nope", ParamValue::I64(1)).is_err());
     // observe takes the symbols as process does
@@ -482,18 +483,23 @@ fn reset_parameters_and_reading() {
     assert!(!obs.observe(&x[..100]));
     assert!(obs.observe(&x[100..]));
     assert_eq!(obs.snr_db().to_bits(), first[2].to_bits());
-    // the configuration
+    // the configuration: blind is a valid choice that SnrEstimateBlock refuses (the pipeline
+    // builds SnrEstimateBlindBlock for it)
     for (c, ok) in [
-        (SymbolMapConstellation::Bpsk, false),
-        (SymbolMapConstellation::Psk8, false),
-        (SymbolMapConstellation::Qpsk, true),
-        (SymbolMapConstellation::Qam1024, true),
+        (SnrEstimateConstellation::Qpsk, true),
+        (SnrEstimateConstellation::Qam1024, true),
+        (SnrEstimateConstellation::Blind, false),
     ] {
         let cfg = SnrEstimateConfig {
             constellation: c,
             window: 4096,
         };
-        assert_eq!(cfg.validate().is_ok(), ok, "{c:?}");
+        assert!(cfg.validate().is_ok(), "{c:?}");
+        assert_eq!(
+            SnrEstimateBlock::<VecStorage>::new(&cfg, rate(1), &mut VecStorage).is_ok(),
+            ok,
+            "{c:?}"
+        );
     }
     for (window, ok) in [
         (63, false),

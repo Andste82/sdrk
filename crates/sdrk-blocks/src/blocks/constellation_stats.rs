@@ -1504,79 +1504,42 @@ fn lane_sums(all: &[f64], w: usize, l: usize) -> Sums {
     }
 }
 
-/// Lanes of a tile of [`lanes_steps`]: the ten sums of a tile stay in registers.
-const TILE: usize = 4;
-
-/// The terms of one symbol of a lane into its ten sums `acc` (`Q` only with `BLIND`).
-#[inline]
-fn add_terms<G: Decide, const BLIND: bool>(acc: &mut [f64; SUMS], x: C32, u: C32, g: G) {
-    let t = terms::<G, BLIND>(x, u, g);
-    let [d, cr, ci, e0, r0, m2, m4, qr, qi, bad] = acc;
-    *d += f64::from(t.d);
-    *cr += f64::from(t.cr);
-    *ci += f64::from(t.ci);
-    *e0 += f64::from(t.e0);
-    *r0 += f64::from(t.r0);
-    *m2 += f64::from(t.m2);
-    *m4 += f64::from(t.m4);
-    if BLIND {
-        *qr += f64::from(t.qr);
-        *qi += f64::from(t.qi);
-    }
-    *bad += f64::from(t.bad);
-}
-
-/// The steps `x` of `w` lanes each into the `f64` sums of the lanes. Per tile of [`TILE`]
-/// lanes the sums are loaded, the steps added in order and the sums stored, so each sum of a
-/// lane takes the symbols of the lane in step order as one step at a time would; the lanes
-/// past the last whole tile one by one.
+/// One step of `w` lanes into the `f64` sums of the lanes: the loop runs over the lanes.
 #[inline(never)]
 #[allow(
     clippy::indexing_slicing,
-    reason = "the lanes of a tile are below w, the steps below x.len() / w, the sums SUMS * w"
+    reason = "every slice is cut to the width first, so the bounds are those of the loop"
 )]
-fn lanes_steps<G: Decide, const BLIND: bool>(
-    x: &[C32],
-    w: usize,
-    u: &[C32],
-    sums: &mut [f64],
-    g: G,
-) {
-    if w == 0 || u.len() < w || sums.len() < SUMS * w {
+fn lanes_step<G: Decide, const BLIND: bool>(x: &[C32], u: &[C32], sums: &mut [f64], g: G) {
+    let w = x.len().min(u.len());
+    if sums.len() < SUMS * w {
         return;
     }
-    let steps = x.len() / w;
-    let x = &x[..steps * w];
-    let mut l0 = 0;
-    while l0 + TILE <= w {
-        let mut acc = [[0.0f64; SUMS]; TILE];
-        for (j, a) in acc.iter_mut().enumerate() {
-            for (s, v) in a.iter_mut().enumerate() {
-                *v = sums[s * w + l0 + j];
-            }
+    let (d, rest) = sums.split_at_mut(w);
+    let (cr, rest) = rest.split_at_mut(w);
+    let (ci, rest) = rest.split_at_mut(w);
+    let (e0, rest) = rest.split_at_mut(w);
+    let (r0, rest) = rest.split_at_mut(w);
+    let (m2, rest) = rest.split_at_mut(w);
+    let (m4, rest) = rest.split_at_mut(w);
+    let (qr, rest) = rest.split_at_mut(w);
+    let (qi, rest) = rest.split_at_mut(w);
+    let bad = &mut rest[..w];
+    let (x, u) = (&x[..w], &u[..w]);
+    for l in 0..w {
+        let t = terms::<G, BLIND>(x[l], u[l], g);
+        d[l] += f64::from(t.d);
+        cr[l] += f64::from(t.cr);
+        ci[l] += f64::from(t.ci);
+        e0[l] += f64::from(t.e0);
+        r0[l] += f64::from(t.r0);
+        m2[l] += f64::from(t.m2);
+        m4[l] += f64::from(t.m4);
+        if BLIND {
+            qr[l] += f64::from(t.qr);
+            qi[l] += f64::from(t.qi);
         }
-        let uu: [C32; TILE] = core::array::from_fn(|j| u[l0 + j]);
-        for row in x.chunks_exact(w) {
-            let row = &row[l0..l0 + TILE];
-            for j in 0..TILE {
-                add_terms::<G, BLIND>(&mut acc[j], row[j], uu[j], g);
-            }
-        }
-        for (j, a) in acc.iter().enumerate() {
-            for (s, &v) in a.iter().enumerate() {
-                sums[s * w + l0 + j] = v;
-            }
-        }
-        l0 += TILE;
-    }
-    for l in l0..w {
-        let mut acc: [f64; SUMS] = core::array::from_fn(|s| sums[s * w + l]);
-        for row in x.chunks_exact(w) {
-            add_terms::<G, BLIND>(&mut acc, row[l], u[l], g);
-        }
-        for (s, &v) in acc.iter().enumerate() {
-            sums[s * w + l] = v;
-        }
+        bad[l] += f64::from(t.bad);
     }
 }
 
@@ -1927,19 +1890,17 @@ impl<S: Storage> ConstellationStatsLanesBlock<S> {
         Ok(produced)
     }
 
-    /// The steps `x` (whole steps of the width) into the sums of the lanes.
-    fn steps(&mut self, x: &[C32]) {
+    fn step(&mut self, x: &[C32]) {
         let blind = self.config.blind_phase;
-        let w = self.width;
         let u = self.u.as_ref();
         let s = self.sums.as_mut();
         match (self.grid.kind, blind) {
-            (GridKind::Bpsk, false) => lanes_steps::<Bpsk, false>(x, w, u, s, Bpsk),
-            (GridKind::Bpsk, true) => lanes_steps::<Bpsk, true>(x, w, u, s, Bpsk),
-            (GridKind::Psk8, false) => lanes_steps::<Psk8, false>(x, w, u, s, Psk8),
-            (GridKind::Psk8, true) => lanes_steps::<Psk8, true>(x, w, u, s, Psk8),
-            (GridKind::Square(q), false) => lanes_steps::<Square, false>(x, w, u, s, q),
-            (GridKind::Square(q), true) => lanes_steps::<Square, true>(x, w, u, s, q),
+            (GridKind::Bpsk, false) => lanes_step::<Bpsk, false>(x, u, s, Bpsk),
+            (GridKind::Bpsk, true) => lanes_step::<Bpsk, true>(x, u, s, Bpsk),
+            (GridKind::Psk8, false) => lanes_step::<Psk8, false>(x, u, s, Psk8),
+            (GridKind::Psk8, true) => lanes_step::<Psk8, true>(x, u, s, Psk8),
+            (GridKind::Square(q), false) => lanes_step::<Square, false>(x, u, s, q),
+            (GridKind::Square(q), true) => lanes_step::<Square, true>(x, u, s, q),
         }
     }
 }
@@ -1965,16 +1926,10 @@ impl<S: Storage> Block for ConstellationStatsLanesBlock<S> {
             if self.done {
                 self.finish();
             }
-            // The steps up to the end of the window at once.
-            let n = (input.steps() - consumed).min(self.config.window - self.seen);
-            let w = self.width;
-            let x = input
-                .data()
-                .get(consumed * w..(consumed + n) * w)
-                .ok_or_else(internal)?;
-            self.steps(x);
-            consumed += n;
-            self.seen += n;
+            let x = input.step(consumed).ok_or_else(internal)?;
+            self.step(x);
+            consumed += 1;
+            self.seen += 1;
             if self.seen == self.config.window {
                 self.window_end();
                 produced += self.flush(output.get_mut(produced..).ok_or_else(internal)?)?;

@@ -13,7 +13,7 @@ use sdrk_kernels::{Progress, Rate, RatioKind, Sdrk};
 use sdrk_proto::{Packet, PacketFlags};
 
 use super::resample::{ResampleBlock, ResampleConfig};
-use super::to_lanes::{FFT_SIZE_PARAM, GUARD_LEN_PARAM, ToLanesConfig};
+use super::to_lanes::{FFT_SIZE_PARAM, MAX_FFT, ToLanesConfig};
 use super::{check_count, head, head_mut, hz, tail, tail_mut, unknown};
 use crate::FrameSegment;
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -25,7 +25,7 @@ use crate::ports::{Clocked, Packets};
 use crate::storage::{Plan, Storage};
 
 /// Output samples per step of the chain and of the controller.
-pub const OFDM_SYNC_CHUNK: usize = 512;
+pub const OFDM_SYNC_CHUNK: usize = 2048;
 
 /// Bytes of the data of a `frames` packet.
 pub const OFDM_SYNC_PACKET_BYTES: usize = 19;
@@ -172,7 +172,19 @@ const REFERENCE_PARAM: ParamDesc = ParamDesc {
 
 const PARAMS: &[ParamDesc] = &[
     FFT_SIZE_PARAM,
-    GUARD_LEN_PARAM,
+    ParamDesc {
+        name: "guard_len",
+        unit: Unit::Samples,
+        kind: ParamKind::I64 {
+            min: 1,
+            max: MAX_FFT as i64,
+            default: None,
+        },
+        typical: "fft_size / 4",
+        mutability: Mutability::Build,
+        description: "Length of the guard interval, 1 to fft_size: the search and the fractional \
+            offset correlate it.",
+    },
     FRAME_PARAM,
     REFERENCE_PARAM,
     ParamDesc {
@@ -207,7 +219,7 @@ const PARAMS: &[ParamDesc] = &[
         name: "max_integer_offset",
         unit: Unit::None,
         kind: ParamKind::I64 {
-            min: 0,
+            min: 1,
             max: 32_767,
             default: Some(32),
         },
@@ -270,17 +282,18 @@ const PARAMS: &[ParamDesc] = &[
             that the tracking corrects; the first measurement is taken whole.",
     },
     ParamDesc {
-        name: "lock_quality",
-        unit: Unit::Ratio,
+        name: "lock_ratio_db",
+        unit: Unit::Decibel,
         kind: ParamKind::F64 {
-            min: 0.01,
-            max: 0.99,
-            default: Some(0.25),
+            min: 0.0,
+            max: 40.0,
+            default: Some(12.0),
         },
-        typical: "0.25",
+        typical: "12",
         mutability: Mutability::Runtime,
-        description: "The smallest quality of the reference correlation (0 to 1) that counts as \
-            a reference symbol; below it a frame is a miss.",
+        description: "The smallest ratio of the peak of the reference correlation over the carrier \
+            shifts to its mean (in dB of the magnitude) that counts as a reference symbol; below \
+            it a frame is a miss.",
     },
     ParamDesc {
         name: "max_misses",
@@ -313,7 +326,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         timing from the impulse response (the first path above path_threshold_db, guard_margin \
         samples inside the guard interval), and from the next reference symbol on the \
         sample-clock error from the slope of the phase difference over the carriers. A frame \
-        whose reference correlation stays below lock_quality is a miss; max_misses in a row \
+        whose reference correlation peaks less than lock_ratio_db above its mean over the \
+        shifts is a miss; max_misses in a row \
         lose the lock. The output out is the corrected stream at the input rate; frames sends \
         one packet per frame ahead of it: its index is the sample of out at which the window of \
         the first kept symbol starts, its data (little endian) the offset in Hz (f32), the clock \
@@ -340,7 +354,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         },
     ],
     params: PARAMS,
-    required: &["fft_size", "frame", "reference"],
+    required: &["fft_size", "guard_len", "frame", "reference"],
 };
 
 /// Configuration of [`OfdmSyncBlock`].
@@ -390,8 +404,8 @@ pub struct OfdmSyncConfig<'a> {
     pub freq_loop_gain: f64,
     /// The gain of the sample-clock loop.
     pub clock_loop_gain: f64,
-    /// The smallest quality of a reference symbol.
-    pub lock_quality: f64,
+    /// The smallest ratio of the peak of the reference correlation to its mean, in dB.
+    pub lock_ratio_db: f64,
     /// The misses in a row that lose the lock.
     pub max_misses: usize,
 }
@@ -410,7 +424,7 @@ impl Default for OfdmSyncConfig<'_> {
             guard_margin: 32,
             freq_loop_gain: 0.5,
             clock_loop_gain: 0.5,
-            lock_quality: 0.25,
+            lock_ratio_db: 12.0,
             max_misses: 3,
         }
     }
@@ -426,7 +440,7 @@ struct Tuning {
     guard_margin: usize,
     freq_loop_gain: f64,
     clock_loop_gain: f64,
-    lock_quality: f64,
+    lock_ratio: f64,
     max_misses: usize,
 }
 
@@ -474,7 +488,7 @@ impl OfdmSyncConfig<'_> {
             guard_margin: self.guard_margin,
             freq_loop_gain: self.freq_loop_gain,
             clock_loop_gain: self.clock_loop_gain,
-            lock_quality: self.lock_quality,
+            lock_ratio: libm::pow(10.0, self.lock_ratio_db / 20.0),
             max_misses: self.max_misses,
         }
     }
@@ -527,10 +541,15 @@ impl OfdmSyncConfig<'_> {
         check_count(
             "max_integer_offset",
             max_integer_offset,
-            0,
+            1,
             (self.fft_size / 2).saturating_sub(1),
         )?;
-        check_count("guard_margin", guard_margin, 0, self.guard_len / 2)
+        check_count(
+            "guard_margin",
+            guard_margin,
+            0,
+            (self.guard_len / 2).min(i16::MAX as usize),
+        )
     }
 
     fn runtime_value(&self, name: &str) -> Option<ParamValue> {
@@ -543,7 +562,7 @@ impl OfdmSyncConfig<'_> {
             "guard_margin" => count(self.guard_margin),
             "freq_loop_gain" => ParamValue::F64(self.freq_loop_gain),
             "clock_loop_gain" => ParamValue::F64(self.clock_loop_gain),
-            "lock_quality" => ParamValue::F64(self.lock_quality),
+            "lock_ratio_db" => ParamValue::F64(self.lock_ratio_db),
             "max_misses" => count(self.max_misses),
             _ => return None,
         })
@@ -567,7 +586,7 @@ impl OfdmSyncConfig<'_> {
             "guard_margin" => self.guard_margin = value.as_usize()?,
             "freq_loop_gain" => self.freq_loop_gain = value.as_f64()?,
             "clock_loop_gain" => self.clock_loop_gain = value.as_f64()?,
-            "lock_quality" => self.lock_quality = value.as_f64()?,
+            "lock_ratio_db" => self.lock_ratio_db = value.as_f64()?,
             "max_misses" => self.max_misses = value.as_usize()?,
             "frame" | "reference" => return Err(Error::WrongParamType),
             _ => return unknown(),
@@ -712,8 +731,11 @@ struct Candidate {
 /// output and writes the frequency of `rotate` and the `ppm` of `resample` at fixed samples of
 /// the output (the end of a reference symbol), so the output does not depend on how the input is
 /// cut. The input is rotated only as far as the resampler needs it for the output up to the next
-/// such sample. Storage: the resampler, the transform of `fft_size` points and six buffers of
-/// `fft_size` values, two of `guard_len`, and the detectors of the search.
+/// such sample. Storage: the resampler, a chunk of [`OFDM_SYNC_CHUNK`] rotated samples, the
+/// transform of `fft_size` points, six buffers of `fft_size` complex values (the conjugate
+/// reference, its differential products, the window, two rounds of products, the last channel
+/// estimate) and one of `fft_size` powers (the impulse response), two of `guard_len`, and the
+/// detectors of the search with their buffers of one chunk.
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, FrameSegment, OfdmSyncBlock, OfdmSyncConfig, Packet};
@@ -1307,7 +1329,8 @@ impl<S: Storage> OfdmSyncBlock<S> {
     }
 
     /// Analyses the captured window: with `acquire` its fractional offset in carriers is taken out
-    /// first. `None` if the reference correlation is below `lock_quality`.
+    /// first. `None` if the peak of the reference correlation is less than `lock_ratio_db` above
+    /// its mean over the shifts.
     fn analyse(&mut self, acquire: Option<f64>) -> Result<Option<Found>> {
         let n = self.geometry.n;
         if let Some(fraction) = acquire.filter(|f| *f != 0.0) {
@@ -1322,9 +1345,9 @@ impl<S: Storage> OfdmSyncBlock<S> {
             Direction::Forward,
             Scaling::Default,
         )?;
-        let (shift, quality) = self.integer_search()?;
+        let (shift, quality, ratio) = self.integer_search()?;
         self.ctl.quality = quality;
-        if quality.is_nan() || quality < self.tuning.lock_quality {
+        if ratio.is_nan() || ratio < self.tuning.lock_ratio {
             return Ok(None);
         }
         let drift = self.channel(shift)?;
@@ -1336,29 +1359,40 @@ impl<S: Storage> OfdmSyncBlock<S> {
         }))
     }
 
-    /// The integer offset of the carriers of the window and the quality of its correlation: the
-    /// differential products of the neighbouring carriers, twice in a row in `work`, against those
-    /// of the reference, shifted by every offset up to `max_integer_offset`.
-    fn integer_search(&mut self) -> Result<(i64, f64)> {
+    /// The integer offset of the carriers of the window, the quality of its correlation and the
+    /// ratio of its peak to its mean over the shifts: the differential products of the
+    /// neighbouring carriers, twice in a row in `work`, against those of the reference, shifted by
+    /// every offset up to `max_integer_offset`.
+    fn integer_search(&mut self) -> Result<(i64, f64, f64)> {
         let n = self.geometry.n;
         let window = self.window.as_ref();
         let (work, second) = self.work.as_mut().split_at_mut(n);
+        let second = head_mut(second, n)?;
         let mut energy = 0.0;
-        for (l, (d, d2)) in work.iter_mut().zip(second.iter_mut()).enumerate() {
-            let x = *window.get(l).ok_or(internal())?;
-            let next = *window.get((l + 1) % n).ok_or(internal())?;
-            *d = next * x.conj();
-            *d2 = *d;
+        // Lane l + 1 against lane l; the last lane against lane 0 behind the loop.
+        for (d, (x, next)) in work
+            .iter_mut()
+            .zip(window.iter().zip(window.iter().skip(1)))
+        {
+            *d = *next * x.conj();
             energy += f64::from(d.norm_sqr());
         }
+        let (Some(&first), Some(&last), Some(d)) = (window.first(), window.last(), work.last_mut())
+        else {
+            return Err(internal());
+        };
+        *d = first * last.conj();
+        energy += f64::from(d.norm_sqr());
+        second.copy_from_slice(work);
         let products = self.work.as_ref();
         let limit = self.tuning.max_integer_offset as i64;
-        let (mut shift, mut best) = (0i64, -1.0f64);
+        let (mut shift, mut best, mut sum) = (0i64, -1.0f64, 0.0f64);
         for m in -limit..=limit {
             let at = m.rem_euclid(n as i64) as usize;
             let lanes = products.get(at..at + n).ok_or(internal())?;
             let c = Sdrk.dot_complex(lanes, self.differential.as_ref())?;
             let power = norm2(f64::from(c.re), f64::from(c.im));
+            sum += libm::sqrt(power);
             if power > best {
                 (shift, best) = (m, power);
             }
@@ -1369,7 +1403,13 @@ impl<S: Storage> OfdmSyncBlock<S> {
         } else {
             0.0
         };
-        Ok((shift, quality))
+        let mean = sum / (2 * limit + 1) as f64;
+        let ratio = if mean > 0.0 {
+            libm::sqrt(best) / mean
+        } else {
+            0.0
+        };
+        Ok((shift, quality, ratio))
     }
 
     /// The channel estimate of the window (its carrier `l + shift` against the reference carrier
@@ -1389,17 +1429,24 @@ impl<S: Storage> OfdmSyncBlock<S> {
             let a = head_mut(rest, n)?;
             Sdrk.mul(window, self.previous.as_ref(), a)?;
             let (mut re, mut im) = (0.0f64, 0.0f64);
-            for l in 0..n {
-                // Carrier n/2 - 1 and the carrier -n/2 behind it in the lanes are no neighbours.
-                if l + 1 == n / 2 {
-                    continue;
-                }
-                let x = *a.get(l).ok_or(internal())?;
-                let next = *a.get((l + 1) % n).ok_or(internal())?;
+            let mut add = |x: C32, next: C32| {
                 let z = next * x.conj();
                 re += f64::from(z.re);
                 im += f64::from(z.im);
+            };
+            // The neighbours in the order of the lanes: carrier n/2 - 1 and the carrier -n/2
+            // behind it are none, the last lane (carrier -1) and lane 0 are.
+            let (low, high) = a.split_at(n / 2);
+            for (x, next) in low.iter().zip(low.iter().skip(1)) {
+                add(*x, *next);
             }
+            for (x, next) in high.iter().zip(high.iter().skip(1)) {
+                add(*x, *next);
+            }
+            let (Some(&first), Some(&last)) = (a.first(), a.last()) else {
+                return Err(internal());
+            };
+            add(last, first);
             let delta = libm::atan2(im, re) / core::f64::consts::TAU * n as f64;
             let spacing = self.ctl.window_at.saturating_sub(previous_at) as f64;
             let frame = self.geometry.frame as f64;
@@ -1449,6 +1496,14 @@ impl<S: Storage> OfdmSyncBlock<S> {
     fn update(&mut self, acquire: Option<f64>, found: Found, frames: &mut [Packet]) -> Result<()> {
         let g = self.geometry;
         let spacing = g.spacing;
+        // The first path of the reference symbol starts its useful part at `window_at + first`; a
+        // guard interval before the first sample of the stream is no symbol.
+        let Some(useful) = (self.ctl.window_at)
+            .checked_add_signed(found.first)
+            .filter(|u| *u >= g.g as u64)
+        else {
+            return self.miss(frames);
+        };
         if let Some(fraction) = acquire {
             self.ctl.cfo_hz = (fraction + found.shift as f64) * spacing;
             self.ctl.state = OfdmSyncState::FineTiming;
@@ -1459,7 +1514,7 @@ impl<S: Storage> OfdmSyncBlock<S> {
                 0.0
             };
             self.ctl.cfo_hz +=
-                (self.tuning.freq_loop_gain * fraction + found.shift as f64) * spacing;
+                self.tuning.freq_loop_gain * (fraction + found.shift as f64) * spacing;
             if let Some(drift) = found.drift {
                 let gain = if self.ctl.state == OfdmSyncState::Tracking {
                     self.tuning.clock_loop_gain
@@ -1474,10 +1529,7 @@ impl<S: Storage> OfdmSyncBlock<S> {
         self.steer_clock()?;
         self.ctl.misses = 0;
         self.ctl.last_hit = true;
-        let at = self.ctl.window_at;
-        self.ctl.previous_at = Some(at);
-        // The first path of the reference symbol starts its useful part at `at + first`.
-        let useful = at.saturating_add_signed(found.first);
+        self.ctl.previous_at = Some(self.ctl.window_at);
         self.next_frame(useful, frames)
     }
 
@@ -1497,7 +1549,7 @@ impl<S: Storage> OfdmSyncBlock<S> {
     fn next_frame(&mut self, useful: u64, frames: &mut [Packet]) -> Result<()> {
         let g = self.geometry;
         let t = self.ctl.t;
-        let start = useful - g.g as u64;
+        let start = useful.checked_sub(g.g as u64).ok_or(internal())?;
         // The symbols whose guard interval has not begun.
         let first = (1..g.symbols).find(|s| start + s * g.ts >= t);
         self.ctl.sum = (0.0, 0.0);
@@ -1586,8 +1638,8 @@ fn guard_search(
         if t < ready {
             continue;
         }
-        if e > 0.0 {
-            let metric = c.norm_sqr() / (e * e);
+        let metric = c.norm_sqr() / (e * e);
+        if e > 0.0 && metric.is_finite() {
             if ctl.candidate.is_none_or(|b| metric > b.value) {
                 ctl.candidate = Some(Candidate {
                     at: t,
@@ -1642,8 +1694,16 @@ impl<S: Storage> Block for OfdmSyncBlock<S> {
                 self.run_event(event, room)?;
                 continue;
             }
+            // Without a pending event (the search) a chunk ends within a symbol: a detection sets
+            // its event at least two symbols less a quarter guard interval later (a frame has at
+            // least three kept symbols), so the event never lies inside the chunk that found it.
+            let limit = if self.ctl.event.is_none() {
+                OFDM_SYNC_CHUNK.min(self.geometry.ts as usize)
+            } else {
+                OFDM_SYNC_CHUNK
+            };
             let want = (out.len() - produced)
-                .min(OFDM_SYNC_CHUNK)
+                .min(limit)
                 .min(usize::try_from(until).unwrap_or(usize::MAX));
             if want == 0 {
                 break;

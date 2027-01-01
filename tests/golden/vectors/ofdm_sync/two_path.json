@@ -36,6 +36,8 @@
   },
   "seed": 941,
   "tolerance": {
-    "class": "bit_exact"
+    "class": "max_abs_err",
+    "max_abs_err": 10.0,
+    "skip": 0
   }
 }

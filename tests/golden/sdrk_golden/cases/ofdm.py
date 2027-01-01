@@ -139,7 +139,8 @@ Layout of the cases. "Sample ``n``" counts from the state after ``new`` or ``res
     window of the first reference symbol, ``guard_margin`` samples inside its guard interval. The
     generator checks in float64 that the integer search over -32 .. 32 of the differential products
     finds ``shift`` and that the impulse response of the window has its first path at
-    ``guard_margin``. ``integer_offset`` (seed 940): ``shift`` -11, ``fraction`` 0.3125, no echo.
+    ``guard_margin``. The tolerance (``max_abs_err``, a hundredth of a carrier in Hz) bounds the
+    offset the block estimates against ``cfo_hz``; its shift and its window are exact. ``integer_offset`` (seed 940): ``shift`` -11, ``fraction`` 0.3125, no echo.
     ``two_path`` (seed 941): no offset, an echo 1.5 times the direct path 20 samples behind it.
 """
 
@@ -1009,7 +1010,11 @@ def sync_case(shift, fraction, echoes, rng):
             "reference": Array("cf32", reference.astype(np.complex64)),
             "input": Array("cf32", x.astype(np.complex64)),
         },
-        tolerance={"class": "bit_exact"},
+        # The estimates of the block against the float64 model: the shift and the window exact,
+        # the offset in Hz within a hundredth of a carrier (the fraction comes from the guard
+        # intervals of two or three symbols of 64 samples, whose first samples hold the tail of
+        # the resampler over the symbol before).
+        tolerance={"class": "max_abs_err", "max_abs_err": 0.01 * SYNC_RATE / SYNC_N, "skip": 0},
         notes=f"{SYNC_FRAMES} frames of a null symbol of {SYNC_NULL} zeros and {SYNC_SYMBOLS} symbols "
         f"of N = {SYNC_N} with a cyclic prefix of {SYNC_G}, symbol 0 the reference (QPSK on the carriers "
         f"-{SYNC_HALF} .. {SYNC_HALF} without 0, magnitude 1, on the lanes k mod N), the others random "

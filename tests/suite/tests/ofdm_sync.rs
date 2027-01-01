@@ -4,14 +4,16 @@
 //! - Acquisition (seed 942): frequency offsets from -20 to +20 kHz in steps of 2.5 kHz, a sample
 //!   clock of -50 and +50 ppm, no noise: the first packet belongs to one of the first three
 //!   frames, no bit error from it on, the last estimate within 5 Hz and 0.5 ppm.
-//! - Noise and echoes (seeds 943 to 945): Es/N0 of 6, 10 and 15 dB, the last two behind a
-//!   single-frequency network of up to 8 paths with echoes up to 200 us: the bit error rate of the
+//! - Noise and echoes (seeds 943 to 945): Es/N0 of 6, 10 and 15 dB behind single-frequency
+//!   networks of 8, 8 and 4 paths with echoes up to 200 us: the bit error rate of the
 //!   hard decisions of the soft bits is at most 1.5 times that of a receiver with ideal
 //!   synchronisation on the same channel; at 8 dB, with an offset that drifts by 20 Hz per
 //!   second, the lock holds over 12 frames without a miss, over 1000 frames in the ignored
 //!   `lock_holds_over_1000_frames`.
 //! - False lock (seed 946): noise and OFDM of another transform size give no packet, 1 s each
 //!   here and 60 s each in the ignored `no_false_lock_over_two_minutes`.
+//! - The cross-check (seed 942): `correlate` in the time domain finds the reference symbol where
+//!   the packets put it.
 //! - Loss (seed 947): a gap of 2 s of noise loses the lock after `max_misses` frames, and the
 //!   block locks again within three frames of the signal.
 //! - A recording (ignored): `SDRK_DAB_RECORDING` names a file of interleaved little-endian `f32`
@@ -33,9 +35,10 @@
 mod sync;
 
 use num_complex::Complex64;
-use sdrk_blocks::{OfdmSyncFrame, OfdmSyncState};
+use sdrk_blocks::{Block, CorrelateBlock, OfdmSyncFrame, OfdmSyncState};
 use sdrk_kernels::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_kernels::{C32, Sdrk};
+use sdrk_suite::VecStorage;
 use sdrk_suite::dab;
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::impair::{Awgn, ChannelChain, ClockDrift, FrequencyOffset, Multipath};
@@ -170,7 +173,7 @@ fn noise_and_echoes_cost_at_most_half_the_ideal_bit_errors_more() {
     let channels = [
         Channel {
             es_n0_db: 6.0,
-            taps: 1,
+            taps: 8,
             cfo_hz: 3_300.0,
             drift_hz_per_s: 0.0,
             ppm: 0.0,
@@ -200,15 +203,15 @@ fn noise_and_echoes_cost_at_most_half_the_ideal_bit_errors_more() {
             ch.es_n0_db, ch.taps
         );
         assert!(
-            got <= 1.5 * want + 1e-5,
+            got <= 1.5 * want,
             "Es/N0 {} dB: {got} against {want}",
             ch.es_n0_db
         );
     }
 }
 
-/// At 8 dB behind a network of 8 paths, the offset drifting by 20 Hz per second, every packet from the lock on is a tracking packet with a
-/// quality above `lock_quality`, one per frame, the counter without a gap.
+/// At 8 dB behind a network of 8 paths, the offset drifting by 20 Hz per second, every packet
+/// after the first one is a tracking packet, one per frame, the counter without a gap.
 fn lock_holds(frames: usize) {
     let ch = Channel {
         es_n0_db: 8.0,
@@ -220,11 +223,9 @@ fn lock_holds(frames: usize) {
     };
     let (got, want, packets) = against_ideal(&ch, frames);
     eprintln!("8 dB over {frames} frames: BER {got:.3e}, ideal {want:.3e}");
-    assert!(got <= 1.5 * want + 1e-5, "{got} against {want}");
-    let lock_quality = dab::ofdm_sync().lock_quality as f32;
+    assert!(got <= 1.5 * want, "{got} against {want}");
     for (k, p) in packets.iter().enumerate() {
         assert_eq!(p.counter, k as u32);
-        assert!(p.quality >= lock_quality, "{p:?}");
         if k > 0 {
             assert_eq!(p.state, OfdmSyncState::Tracking, "{p:?}");
             let period = p.index - packets[k - 1].index;
@@ -240,7 +241,7 @@ fn lock_holds_at_8_db() {
 }
 
 #[test]
-#[ignore = "1000 frames (96 s of signal): run it in release"]
+#[ignore = "1000 frames (96 s of signal): the soak job of the nightly CI runs it optimised"]
 fn lock_holds_over_1000_frames() {
     lock_holds(1000);
 }
@@ -303,7 +304,7 @@ fn no_false_lock_on_noise_and_other_ofdm() {
 }
 
 #[test]
-#[ignore = "two minutes of signal: run it in release"]
+#[ignore = "two minutes of signal: the soak job of the nightly CI runs it optimised"]
 fn no_false_lock_over_two_minutes() {
     no_false_lock(60);
 }
@@ -326,17 +327,15 @@ fn a_gap_of_noise_loses_the_lock_and_it_comes_back() {
     let (out, frames) = synchronise(&mut s, &y, CHUNK);
     let gap_start = (before * FRAME) as u64;
     let back = gap_start + gap as u64;
-    // Into the gap the packets go on for max_misses - 1 frames with a low quality, then the
-    // search starts again.
+    // Into the gap the packets go on for max_misses - 1 frames with a low quality (noise against
+    // the reference gives about 1 / sqrt(1536), a reference symbol close to 1), then the search
+    // starts again.
     let lost: Vec<&OfdmSyncFrame> = frames
         .iter()
         .filter(|f| f.index > gap_start && f.index < back)
         .collect();
     assert!(!lost.is_empty() && lost.len() <= cfg.max_misses, "{lost:?}");
-    let misses = lost
-        .iter()
-        .filter(|f| f.quality < cfg.lock_quality as f32)
-        .count();
+    let misses = lost.iter().filter(|f| f.quality < 0.25).count();
     assert!(
         misses + 1 >= lost.len() && misses < cfg.max_misses,
         "{lost:?}"
@@ -398,4 +397,53 @@ fn a_recording_locks() {
         s.cfo_hz(),
         s.clock_ppm()
     );
+}
+
+/// The cross-check of the reference correlation in the frequency domain (seed 942): the
+/// correlation in the time domain (`correlate`) of the corrected stream with the useful part of
+/// the phase reference symbol peaks where the packets put it, the window offset behind the index.
+#[test]
+fn correlate_in_the_time_domain_finds_the_reference_where_the_packets_put_it() {
+    let (x, _) = transmit(942, 5);
+    let mut ch = FrequencyOffset::new(7_300.0, FS).unwrap();
+    let y = narrow(&through(&x, &mut ch));
+    let mut s = synchroniser(&dab::ofdm_sync());
+    let (out, frames) = synchronise(&mut s, &y, CHUNK);
+    // The useful part of the reference symbol: the inverse transform of its lanes.
+    let cfg = dab::ofdm_sync();
+    let mut prs = cfg.reference.to_vec();
+    let twiddles = vec![C32::default(); prs.len() / 2];
+    let plan = FftPlan::<C32, Vec<C32>>::new(prs.len(), twiddles).unwrap();
+    Sdrk.fft(&plan, &mut prs, Direction::Inverse, Scaling::Default)
+        .unwrap();
+    let mut corr = CorrelateBlock::with_reference(&prs, 0, &mut VecStorage).unwrap();
+    let delay = prs.len() as u64 - 1;
+    let mut c = vec![C32::default(); out.len()];
+    let (mut used, mut made) = (0, 0);
+    while used < out.len() {
+        let p = corr.process(&out[used..], &mut c[made..]).unwrap();
+        (used, made) = (used + p.consumed, made + p.produced);
+        if p.consumed == 0 {
+            break;
+        }
+    }
+    let tracking: Vec<&OfdmSyncFrame> = frames
+        .iter()
+        .filter(|f| f.state == OfdmSyncState::Tracking)
+        .filter(|f| (f.index + FRAME as u64 / 2) < made as u64)
+        .collect();
+    assert!(tracking.len() >= 2, "{frames:?}");
+    for f in tracking {
+        let useful = f
+            .index
+            .checked_add_signed(-i64::from(f.window_offset))
+            .unwrap();
+        // The strongest correlation within half a frame of the useful part.
+        let from = useful.saturating_sub(FRAME as u64 / 2) as usize;
+        let to = (useful + FRAME as u64 / 2) as usize;
+        let peak = (from..to)
+            .max_by(|a, b| c[*a].norm_sqr().total_cmp(&c[*b].norm_sqr()))
+            .unwrap();
+        assert_eq!(peak as u64, useful + delay, "{f:?}");
+    }
 }

@@ -5,10 +5,12 @@
 //! - The golden cases: the integer frequency search finds the exact shift (seed 940), the window
 //!   follows the first of two paths, not the stronger one (seed 941).
 //! - Block-size invariance: the output and the packets are the same bits for 20 chunk plans with
-//!   random output and packet room, 0 included (seed 948); `reset` gives the run of a new block.
+//!   random output and packet room, 0 included (seed 948), on this frame and on one of 64 points
+//!   whose symbols are shorter than a chunk of the block, with and without a null symbol; `reset`
+//!   gives the run of a new block.
 //! - Without a null symbol the guard correlation finds the frames.
-//! - Parameters: every runtime parameter is read back and changes the controller from the next
-//!   call on; every rejected value and configuration; exact storage.
+//! - Parameters: every runtime parameter is read back, `guard_margin` changes the packets of the
+//!   next call; every rejected value and configuration; exact storage.
 //! - Extremes: empty input, silence (no packet, the output is that of the resampler), NaN and
 //!   infinity in the input (no error, the block locks on the signal behind them).
 #![allow(
@@ -69,12 +71,46 @@ static NO_NULL: [FrameSegment; SYMBOLS] = [
     keep(SYMBOL as u32),
 ];
 
+/// The sizes of a test frame: the transform, the guard interval, the null symbol (when there is
+/// one) and the highest carrier.
+#[derive(Clone, Copy, Debug)]
+struct Shape {
+    n: usize,
+    g: usize,
+    null: usize,
+    half: i64,
+}
+
+/// The frame of the golden cases.
+const WIDE: Shape = Shape {
+    n: N,
+    g: G,
+    null: NULL,
+    half: 64,
+};
+/// A frame whose symbols are shorter than a chunk of the block.
+const SHORT: Shape = Shape {
+    n: 64,
+    g: 16,
+    null: 80,
+    half: 16,
+};
+static SHORT_FRAME: [FrameSegment; SYMBOLS + 1] =
+    [drop(80), keep(80), keep(80), keep(80), keep(80)];
+static SHORT_NO_NULL: [FrameSegment; SYMBOLS] = [keep(80), keep(80), keep(80), keep(80)];
+
 fn cfg<'a>(frame: &'a [FrameSegment], reference: &'a [C32]) -> OfdmSyncConfig<'a> {
+    cfg_of(WIDE, frame, reference)
+}
+
+fn cfg_of<'a>(shape: Shape, frame: &'a [FrameSegment], reference: &'a [C32]) -> OfdmSyncConfig<'a> {
     OfdmSyncConfig {
-        fft_size: N,
-        guard_len: G,
+        fft_size: shape.n,
+        guard_len: shape.g,
         frame,
         reference,
+        guard_margin: 32.min(shape.g / 2),
+        max_integer_offset: 32.min(shape.n / 2 - 1),
         ..OfdmSyncConfig::default()
     }
 }
@@ -96,27 +132,33 @@ fn cis(phase: f64) -> Complex64 {
 
 /// QPSK of magnitude 1 on the carriers -64 ..= 64 without 0, on the lanes `k mod N`.
 fn qpsk(rng: &mut Pcg32) -> Vec<Complex64> {
-    let mut lanes = vec![Complex64::new(0.0, 0.0); N];
-    for k in (-64i64..=64).filter(|k| *k != 0) {
+    qpsk_of(WIDE, rng)
+}
+
+/// QPSK of magnitude 1 on the carriers `-half ..= half` without 0 of a shape.
+fn qpsk_of(shape: Shape, rng: &mut Pcg32) -> Vec<Complex64> {
+    let mut lanes = vec![Complex64::new(0.0, 0.0); shape.n];
+    for k in (-shape.half..=shape.half).filter(|k| *k != 0) {
         let q = f64::from(rng.below(4));
-        lanes[k.rem_euclid(N as i64) as usize] =
+        lanes[k.rem_euclid(shape.n as i64) as usize] =
             cis(core::f64::consts::FRAC_PI_2 * q + core::f64::consts::FRAC_PI_4);
     }
     lanes
 }
 
-/// The inverse transform in `f64`, with the factor `1 / N`.
+/// The inverse transform in `f64`, with the factor `1 / N`, of the length of `lanes`.
 fn ifft(lanes: &[Complex64]) -> Vec<Complex64> {
-    (0..N)
+    let n = lanes.len();
+    (0..n)
         .map(|t| {
             lanes
                 .iter()
                 .enumerate()
                 .fold(Complex64::new(0.0, 0.0), |acc, (l, x)| {
-                    let turn = ((l * t) % N) as f64 / N as f64;
+                    let turn = ((l * t) % n) as f64 / n as f64;
                     acc + x * cis(core::f64::consts::TAU * turn)
                 })
-                / N as f64
+                / n as f64
         })
         .collect()
 }
@@ -130,20 +172,31 @@ fn signal(
     seed: u64,
     channel: &mut dyn Impairment,
 ) -> Vec<C32> {
+    signal_of(WIDE, reference, frames, null, seed, channel)
+}
+
+fn signal_of(
+    shape: Shape,
+    reference: &[Complex64],
+    frames: usize,
+    null: bool,
+    seed: u64,
+    channel: &mut dyn Impairment,
+) -> Vec<C32> {
     let mut rng = Pcg32::new(seed, 1);
     let mut x = Vec::new();
     for _ in 0..frames {
         if null {
-            x.resize(x.len() + NULL, Complex64::new(0.0, 0.0));
+            x.resize(x.len() + shape.null, Complex64::new(0.0, 0.0));
         }
         for s in 0..SYMBOLS {
             let lanes = if s == 0 {
                 reference.to_vec()
             } else {
-                qpsk(&mut rng)
+                qpsk_of(shape, &mut rng)
             };
             let useful = ifft(&lanes);
-            x.extend_from_slice(&useful[N - G..]);
+            x.extend_from_slice(&useful[shape.n - shape.g..]);
             x.extend_from_slice(&useful);
         }
     }
@@ -238,6 +291,10 @@ fn golden_integer_offset_is_exact() {
     let fraction = case.param_f64("fraction").unwrap();
     let want_hz = case.param_f64("cfo_hz").unwrap();
     let spacing = FS as f64 / N as f64;
+    let golden::Tolerance::MaxAbsErr { max: max_hz, .. } = case.tolerance else {
+        panic!("the case bounds the offset in Hz");
+    };
+    assert!(max_hz <= 0.01 * spacing, "{max_hz}");
     let mut b = block(&cfg(&FRAME, &reference));
     let (_, packets) = at_once(&mut b, &x);
     let frames = decode(&packets);
@@ -246,13 +303,9 @@ fn golden_integer_offset_is_exact() {
     for f in &frames {
         let carriers = f64::from(f.cfo_hz) / spacing;
         assert_eq!((carriers - fraction).round(), shift, "{f:?}");
-        // The fraction comes from the guard intervals of two or three symbols of 64 samples,
-        // whose first samples hold the tail of the resampler over the symbol before: its error
-        // is a few thousandths of a carrier.
-        assert!(
-            (f64::from(f.cfo_hz) - want_hz).abs() < 0.01 * spacing,
-            "{f:?}"
-        );
+        // The tolerance of the case: the fraction comes from the guard intervals of two or three
+        // short symbols, whose first samples hold the tail of the resampler.
+        assert!((f64::from(f.cfo_hz) - want_hz).abs() <= max_hz, "{f:?}");
         assert!(f.quality > 0.99, "{f:?}");
     }
     assert_eq!(frames[1].state, OfdmSyncState::Tracking);
@@ -281,24 +334,40 @@ fn golden_two_path_window_follows_the_first_path() {
 
 /// A reference and three frames behind a frequency offset and noise.
 fn noisy(null: bool, seed: u64) -> (Vec<C32>, Vec<C32>) {
+    noisy_of(WIDE, 6, null, seed)
+}
+
+/// `frames` frames of a shape at an offset of 3217 Hz with a little noise; the reference and the
+/// input.
+fn noisy_of(shape: Shape, frames: usize, null: bool, seed: u64) -> (Vec<C32>, Vec<C32>) {
     let mut rng = Pcg32::new(seed, 2);
-    let reference = qpsk(&mut rng);
+    let reference = qpsk_of(shape, &mut rng);
     let mut channel = ChannelChain::new()
         .with(FrequencyOffset::new(3_217.0, FS as f64).unwrap())
         .with(Awgn::new(0.002, seed).unwrap());
-    let x = signal(&reference, 6, null, seed, &mut channel);
+    let x = signal_of(shape, &reference, frames, null, seed, &mut channel);
     (narrow(&reference), x)
 }
 
 #[test]
 fn block_size_invariance() {
-    for null in [true, false] {
-        let (reference, x) = noisy(null, SEED);
-        let frame: &[FrameSegment] = if null { &FRAME } else { &NO_NULL };
-        let c = cfg(frame, &reference);
+    // The frame of the golden cases and one whose symbols are shorter than a chunk of the block.
+    let cases: [(Shape, usize, bool, &[FrameSegment]); 4] = [
+        (WIDE, 6, true, &FRAME),
+        (WIDE, 6, false, &NO_NULL),
+        (SHORT, 16, true, &SHORT_FRAME),
+        (SHORT, 16, false, &SHORT_NO_NULL),
+    ];
+    for (shape, frames, null, frame) in cases {
+        let (reference, x) = noisy_of(shape, frames, null, SEED);
+        let c = cfg_of(shape, frame, &reference);
         let mut b = block(&c);
         let want = at_once(&mut b, &x);
-        assert!(want.1.len() >= 2, "null {null}: {:?}", decode(&want.1));
+        let locked = decode(&want.1)
+            .iter()
+            .filter(|f| f.state == OfdmSyncState::Tracking)
+            .count();
+        assert!(locked >= 2, "{shape:?} null {null}: {:?}", decode(&want.1));
         // A reset gives the run of a new block.
         b.reset();
         let again = at_once(&mut b, &x);
@@ -309,8 +378,8 @@ fn block_size_invariance() {
             let got = chunked(&mut block(&c), &x, &mut plan.sizes(), &mut || {
                 (rng.below(700) as usize, rng.below(3) as usize)
             });
-            same_bits(&want.0, &got.0, &format!("null {null} {plan:?}"));
-            assert_eq!(want.1, got.1, "null {null} {plan:?}");
+            same_bits(&want.0, &got.0, &format!("{shape:?} null {null} {plan:?}"));
+            assert_eq!(want.1, got.1, "{shape:?} null {null} {plan:?}");
         }
     }
 }
@@ -358,7 +427,7 @@ fn runtime_parameters() {
         ("guard_margin", ParamValue::I64(16)),
         ("freq_loop_gain", ParamValue::F64(0.25)),
         ("clock_loop_gain", ParamValue::F64(0.125)),
-        ("lock_quality", ParamValue::F64(0.5)),
+        ("lock_ratio_db", ParamValue::F64(9.0)),
         ("max_misses", ParamValue::I64(5)),
     ];
     for (name, v) in values {
@@ -377,7 +446,8 @@ fn runtime_parameters() {
         ("guard_margin", ParamValue::I64(33)),
         ("max_integer_offset", ParamValue::I64(128)),
         ("null_ratio_db", ParamValue::F64(0.0)),
-        ("lock_quality", ParamValue::F64(1.0)),
+        ("lock_ratio_db", ParamValue::F64(41.0)),
+        ("max_integer_offset", ParamValue::I64(0)),
         ("max_misses", ParamValue::I64(0)),
         ("freq_loop_gain", ParamValue::F64(f64::NAN)),
     ] {
@@ -464,7 +534,11 @@ fn construction() {
             ..good
         },
         OfdmSyncConfig {
-            lock_quality: 0.0,
+            lock_ratio_db: -1.0,
+            ..good
+        },
+        OfdmSyncConfig {
+            max_integer_offset: 0,
             ..good
         },
         OfdmSyncConfig {
@@ -511,10 +585,11 @@ fn extremes() {
     assert_eq!((p.produced, b.produced_packets()), (0, 0));
     // Silence: no packet, the output of the resampler alone.
     let silence = vec![C32::default(); 5 * FRAME_LEN];
-    let (out, packets) = at_once(&mut block(&c), &silence);
+    let mut quiet = block(&c);
+    let (out, packets) = at_once(&mut quiet, &silence);
     assert_eq!(packets.len(), 0);
     assert!(out.iter().all(|v| *v == C32::default()));
-    assert_eq!(b.state(), OfdmSyncState::Search);
+    assert_eq!(quiet.state(), OfdmSyncState::Search);
     // Full scale and NaN and infinity in front of the signal: no error, and the block locks on
     // the signal behind them.
     let mut dirty = vec![C32::new(1.0, -1.0); FRAME_LEN];

@@ -71,8 +71,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         adds only to the tangential error), reliable when mer_db is at least the level of the \
         grid (bpsk 8, qpsk 11, 8psk 16, qam16 18, qam64 24, qam256 30, qam1024 36 dB, about a \
         symbol error rate of 1e-3; below it the reading is high). The gain of the next window \
-        is gamma h when reliable, else the signal power of the moments (2 M2^2 - M4) / (2 - ka) \
-        held between M2 / 11 and M2 with the phase (arg Q - arg Ep) / p (blind_phase, behind an \
+        is gamma h when reliable, else of the signal power of the moments sqrt((2 M2^2 - M4) / (2 - \
+        ka)) held between M2 / 11 and M2 with the phase (arg Q - arg Ep) / p (blind_phase, behind an \
         fft without equalisation) or 0 (behind a carrier loop). The first window only measures \
         the gain and gives no record. Stream: per window a record {type constellation, n, \
         mer_db, evm_pct, level_dbfs, drift_deg, phase_noise_deg, reliable, clusters, bad} and, \
@@ -841,10 +841,18 @@ fn next_gain(
             gamma.0 * f.h.1 + gamma.1 * f.h.0,
         );
     }
+    // The signal power of the moments as in `snr_estimate` (B-snr_estimate-2): M2M4 gives the
+    // square of the power, `(2 M2^2 - M4) / (2 - ka)`, held between M2 / 11 and M2.
     let m2 = s.m2 / n;
     let m4 = s.m4 / n;
-    let s2 = ((2.0 * m2 * m2 - m4) / (2.0 - g.ka)).clamp(m2 * FLOOR_SIGNAL_SHARE, m2);
-    let amp = libm::sqrt(s2);
+    let low = m2 * FLOOR_SIGNAL_SHARE;
+    let s2 = (2.0 * m2 * m2 - m4) / (2.0 - g.ka);
+    let power = if s2 > 0.0 {
+        libm::sqrt(s2).max(low).min(m2)
+    } else {
+        low
+    };
+    let amp = libm::sqrt(power);
     let phase = if blind {
         (libm::atan2(s.qi, s.qr) - libm::atan2(g.ep.1, g.ep.0)) / f64::from(g.p)
     } else {

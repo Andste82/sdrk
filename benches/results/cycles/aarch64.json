@@ -1324,6 +1324,44 @@
             "ours": 999.0
           }
         },
+        "carrier_estimate_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9909531324363078,
+              "cycles_per_sample": 29.537645838501206,
+              "efficiency": 0.9152272498206999
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9909531324363078,
+              "cycles_per_sample": 29.537645838501206,
+              "efficiency": 0.9152272498206999
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9909531324363078,
+              "cycles_per_sample": 42.90417823408667,
+              "efficiency": 0.8343486442005139
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9909531324363078,
+              "cycles_per_sample": 42.90417823408667,
+              "efficiency": 0.8343486442005139
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "channel_bank_channelize": {
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
@@ -1578,6 +1616,114 @@
           "snr_db": {
             "comparison": 140.76,
             "ours": 140.65
+          }
+        },
+        "constellation_stats_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9611569917294811,
+              "cycles_per_sample": 74.70948103360602,
+              "efficiency": 0.6998465695534035,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.028306760360087443,
+                "units": 2
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9611569917294811,
+              "cycles_per_sample": 74.70948103360602,
+              "efficiency": 0.6998465695534035,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.028306760360087443,
+                "units": 2
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9611569917294811,
+              "cycles_per_sample": 96.82361238064816,
+              "efficiency": 0.720325320661993,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.028306760360087443,
+                "units": 2
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9611569917294811,
+              "cycles_per_sample": 96.82361238064816,
+              "efficiency": 0.720325320661993,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`setp [x3]!, x2!, x1`)"
+                ],
+                "share": 0.028306760360087443,
+                "units": 2
+              }
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 30.46,
+            "ours": 30.46
+          }
+        },
+        "constellation_stats_lanes_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9911025122026519,
+              "cycles_per_sample": 16.594958124913923,
+              "efficiency": 0.93292736509354
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9911025122026519,
+              "cycles_per_sample": 16.594958124913923,
+              "efficiency": 0.93292736509354
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9911025122026519,
+              "cycles_per_sample": 33.111759917313016,
+              "efficiency": 0.736359968052145
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9911025122026519,
+              "cycles_per_sample": 33.111759917313016,
+              "efficiency": 0.736359968052145
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 63.58,
+            "ours": 63.58
           }
         },
         "convert_cq15_cs8": {
@@ -12643,6 +12789,72 @@
             "ours": 215.57
           }
         },
+        "snr_estimate_blind_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9807677794891779,
+              "cycles_per_sample": 2.794428820328307,
+              "efficiency": 0.823996741894483,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009798281589251582,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9807677794891779,
+              "cycles_per_sample": 2.794428820328307,
+              "efficiency": 0.823996741894483,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009798281589251582,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9807677794891779,
+              "cycles_per_sample": 4.015293570580639,
+              "efficiency": 0.874948277690015,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009798281589251582,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9807677794891779,
+              "cycles_per_sample": 4.015293570580639,
+              "efficiency": 0.874948277690015,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.009798281589251582,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 59.12,
+            "ours": 59.12
+          }
+        },
         "snr_estimate_block": {
           "compared_with": "GNU Radio mpsk_snr_est_cc(SNR_EST_M2M4, 4096, 0.001): the moments |x|^2 and |x|^4 averaged in double, six cabsf per symbol (reference does different work: no decisions, a PSK kurtosis; generic compiler flags)",
           "comparison_kind": "library",
@@ -13885,6 +14097,44 @@
           "snr_db": {
             "comparison": 155.33,
             "ours": 155.33
+          }
+        },
+        "symbol_rate_estimate_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9904965819046816,
+              "cycles_per_sample": 22.345830165800443,
+              "efficiency": 0.8458193214296816
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9904965819046816,
+              "cycles_per_sample": 22.345830165800443,
+              "efficiency": 0.8458193214296816
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9904965819046816,
+              "cycles_per_sample": 31.021510441658776,
+              "efficiency": 0.7857901173275866
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9904965819046816,
+              "cycles_per_sample": 31.021510441658776,
+              "efficiency": 0.7857901173275866
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
           }
         },
         "symbol_sync": {
@@ -15316,6 +15566,9 @@
         "burst_detect_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
+        "carrier_estimate_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "channel_bank_channelize": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -15368,6 +15621,12 @@
             "comparison": 140.65,
             "ours": 140.65
           }
+        },
+        "constellation_stats_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "constellation_stats_lanes_block": {
+          "note": "not simulated: not measured at the level neon-novec"
         },
         "convert_cq15_cs8": {
           "note": "not simulated: not measured at the level neon-novec"
@@ -20189,6 +20448,9 @@
         "signal_stats_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
+        "snr_estimate_blind_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "snr_estimate_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -20528,6 +20790,9 @@
           "note": "not simulated: not measured at the level neon-novec"
         },
         "symbol_map_block_qpsk_liquid": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "symbol_rate_estimate_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
         "symbol_sync": {
@@ -21532,6 +21797,9 @@
         "burst_detect_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
+        "carrier_estimate_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
         "channel_bank_channelize": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
@@ -21584,6 +21852,12 @@
             "comparison": 140.76,
             "ours": 140.65
           }
+        },
+        "constellation_stats_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "constellation_stats_lanes_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
         },
         "convert_cq15_cs8": {
           "note": "not simulated: not measured at the level scalar-a72"
@@ -26405,6 +26679,9 @@
         "signal_stats_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
+        "snr_estimate_blind_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
         "snr_estimate_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
@@ -26744,6 +27021,9 @@
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "symbol_map_block_qpsk_liquid": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "symbol_rate_estimate_block": {
           "note": "not simulated: not measured at the level scalar-a72"
         },
         "symbol_sync": {

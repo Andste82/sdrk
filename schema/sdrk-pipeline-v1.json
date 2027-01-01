@@ -1938,6 +1938,82 @@
           },
           {
             "additionalProperties": false,
+            "description": "Estimates the carrier offset of a c32 stream from the spectral line of x^p or of a known tone.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "carrier_estimate"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "averages": {
+                    "default": 16,
+                    "description": "A, the segments per estimate, 1 to 4096. Typical: 16. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "fft_size": {
+                    "default": 4096,
+                    "description": "N, the samples of a segment, a power of two from 64 to 65536; the bin is fs / N. Unit: samples. Typical: 4096; more for a finer bin. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 64,
+                    "type": "integer"
+                  },
+                  "max_offset_hz": {
+                    "default": 0.0,
+                    "description": "Only offsets within this are searched and chosen, 0 to fs / 2; 0 is any offset. Unit: Hz. Typical: 0: any offset. Runtime.",
+                    "maximum": 2147483648.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "min_strength_db": {
+                    "default": 6.0,
+                    "description": "The strength over the local floor the line needs, 1 to 60 dB. Unit: dB. Typical: 6. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 1.0,
+                    "type": "number"
+                  },
+                  "power": {
+                    "default": 4,
+                    "description": "p, the power of the samples whose line is the carrier times p: 1, 2, 4 or 8. Typical: 1 a residual carrier or a tone (CW, AM, a pilot), 2 BPSK, 4 QPSK and square QAM, 8 8PSK and pi/4-QPSK. Build-time.",
+                    "maximum": 8,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "tone_hz": {
+                    "default": 0.0,
+                    "description": "With power 1 the known offset of the tone from the carrier, -fs / 2 to fs / 2; 0 with any other power. Unit: Hz. Typical: 0; the offset of a pilot from the carrier. Build-time.",
+                    "maximum": 2147483648.0,
+                    "minimum": -2147483648.0,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Copies one channel of a lane stream into an ordinary complex stream.",
             "properties": {
               "align": {
@@ -2038,6 +2114,92 @@
                     "description": "Prototype taps per branch; the prototype has channels taps_per_branch taps and must be at least as long as the Kaiser estimate of the edges. Typical: 8 for 0.5 / 1.0, 24 for 0.4 / 0.6. Build-time.",
                     "maximum": 32,
                     "minimum": 4,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Measures a constellation after a demodulator: MER, EVM, level, drift, phase noise, clusters.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "constellation_stats"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "blind_phase": {
+                    "default": false,
+                    "description": "Take the phase of the gain from the p-th power of the symbols when the decisions are not reliable, instead of 0. Typical: true behind fft without equalisation, false behind a carrier loop. Build-time.",
+                    "type": "boolean"
+                  },
+                  "constellation": {
+                    "default": "qpsk",
+                    "description": "The grid of the decisions: bpsk, qpsk, 8psk, qam16, qam64, qam256 or qam1024, the points of symbol_map. Typical: qpsk; the grid of the modulation. Build-time.",
+                    "enum": [
+                      "bpsk",
+                      "qpsk",
+                      "8psk",
+                      "qam16",
+                      "qam64",
+                      "qam256",
+                      "qam1024"
+                    ],
+                    "type": "string"
+                  },
+                  "group_lanes": {
+                    "default": 0,
+                    "description": "Lanes only: lanes per group, consecutive in lane order, 0 to 65536; 0 one group of all lanes. Typical: 0; the carriers of a group. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "lane_records": {
+                    "default": false,
+                    "description": "Lanes only: a record per active lane. Typical: false. Build-time.",
+                    "type": "boolean"
+                  },
+                  "max_clusters": {
+                    "default": 16,
+                    "description": "Stream only: cluster records for a grid of at most this many points, 0 to 64; 0 none. Typical: 16. Runtime.",
+                    "maximum": 64,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "min_lane_db": {
+                    "default": 20.0,
+                    "description": "Lanes only: a lane is active when its mean power is at most this far below the strongest lane, 0 to 60 dB. Unit: dB. Typical: 20. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "window": {
+                    "default": 1024,
+                    "description": "Symbols (stream) or steps (lanes) per record, 64 to 2^20. Typical: 1024; 4096 for the phase noise. Build-time.",
+                    "maximum": 1048576,
+                    "minimum": 64,
                     "type": "integer"
                   }
                 },
@@ -7687,7 +7849,7 @@
           },
           {
             "additionalProperties": false,
-            "description": "Estimates Es/N0 of square QAM symbols (4-QAM to 1024-QAM) from the symbols alone; they pass unchanged.",
+            "description": "Estimates Es/N0 of square QAM symbols (they pass unchanged) or, blind, of a constant-modulus signal.",
             "properties": {
               "align": {
                 "$ref": "#/$defs/AlignMode"
@@ -7712,21 +7874,20 @@
                 "properties": {
                   "constellation": {
                     "default": "qam16",
-                    "description": "The square constellation: qpsk (4-QAM, 2 bits per symbol), qam16 (4 bits), qam64 (6 bits), qam256 (8 bits) or qam1024 (10 bits); bpsk and 8psk are those of psk_mod and psk_demod. Typical: qam16; qam64 to qam1024 for a good SNR, qpsk for a weak one (bpsk and 8psk are refused: psk_mod). Build-time.",
+                    "description": "The square constellation: qpsk (4-QAM, 2 bits per symbol), qam16 (4 bits), qam64 (6 bits), qam256 (8 bits) or qam1024 (10 bits); or blind, the moment estimate of a constant-modulus signal with snr records. Typical: qam16; qam64 to qam1024 for a good SNR, qpsk for a weak one; blind for BPSK, QPSK, 8PSK symbols and constant-envelope signals. Build-time.",
                     "enum": [
-                      "bpsk",
                       "qpsk",
-                      "8psk",
                       "qam16",
                       "qam64",
                       "qam256",
-                      "qam1024"
+                      "qam1024",
+                      "blind"
                     ],
                     "type": "string"
                   },
                   "window": {
                     "default": 4096,
-                    "description": "Symbols per estimate (the spread falls with the square root of the window). Typical: 4096; more for a steadier estimate, fewer to follow a fading signal. Build-time.",
+                    "description": "Symbols (blind: input samples) per estimate (the spread falls with the square root of the window). Typical: 4096; more for a steadier estimate, fewer to follow a fading signal. Build-time.",
                     "maximum": 1048576,
                     "minimum": 64,
                     "type": "integer"
@@ -8715,6 +8876,98 @@
                     "enum": [
                       "plain",
                       "pi4"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Estimates the symbol rate of a c32 stream from the spectral lines of |x|^2 or of a delay product.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "symbol_rate_estimate"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "averages": {
+                    "default": 16,
+                    "description": "A, the segments per estimate, 1 to 4096. Typical: 16. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "fft_size": {
+                    "default": 4096,
+                    "description": "N, the samples of a segment, a power of two from 64 to 65536; the bin is fs / N. Unit: samples. Typical: 4096; more for a finer bin. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 64,
+                    "type": "integer"
+                  },
+                  "lag": {
+                    "default": 1,
+                    "description": "The lag of delay_product, 1 to 4096 samples and below fft_size. Unit: samples. Typical: near half a symbol for the strongest line. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "max_lines": {
+                    "default": 4,
+                    "description": "The most line records of an estimate, 1 to 16. Typical: 4. Runtime.",
+                    "maximum": 16,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "max_rate_hz": {
+                    "default": 0.0,
+                    "description": "The upper end of the search, 0 to fs / 2; 0 is fs / 2. The range must hold at least 8 bins. Unit: Hz. Typical: 0: fs / 2. Runtime.",
+                    "maximum": 2147483648.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "min_rate_hz": {
+                    "default": 0.0,
+                    "description": "The lower end of the search, 0 to fs / 2. Unit: Hz. Typical: 0. Runtime.",
+                    "maximum": 2147483648.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "min_strength_db": {
+                    "default": 6.0,
+                    "description": "The strength over the local floor a line needs, 1 to 60 dB. Unit: dB. Typical: 6. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 1.0,
+                    "type": "number"
+                  },
+                  "nonlinearity": {
+                    "default": "power",
+                    "description": "The transform of a segment: power (|x|^2) or delay_product (x[n] conj(x[n - lag])). Typical: power; delay_product for small roll-offs and constant-envelope signals. Build-time.",
+                    "enum": [
+                      "power",
+                      "delay_product"
                     ],
                     "type": "string"
                   }

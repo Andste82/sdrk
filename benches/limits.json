@@ -11219,5 +11219,155 @@
       "status": "info",
       "info_reason": "`burst_detect_block` is the block `burst_detect` at 1 MHz with its defaults (records, threshold 10 dB, window 16), per input sample, at 50 % burst duty (tone bursts of 16 384 samples, about 22 dB above the noise): the kernels `mag_sq` and `moving_sum` over every chunk of 1024 samples and `differential_detect` over the chunks with a burst, then the detector in plain Rust, one sample after the other with the state of the sample before. No library has a burst detector with these records, so the entry is our own code, reported as information with its efficiency"
     }
+  },
+  "snr_estimate_blind_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`snr_estimate_blind_block` is the block `snr_estimate` with `constellation` `blind` and its window of 4096, over QPSK symbols at 10 dB, per input sample: the second and fourth moments of the power in eight `f32` lanes, folded into `f64` every 1024 samples, and the M2M4 figures with their record once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`snr_estimate_blind_block` is the block `snr_estimate` with `constellation` `blind` and its window of 4096, over QPSK symbols at 10 dB, per input sample: the second and fourth moments of the power in eight `f32` lanes, folded into `f64` every 1024 samples, and the M2M4 figures with their record once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`snr_estimate_blind_block` is the block `snr_estimate` with `constellation` `blind` and its window of 4096, over QPSK symbols at 10 dB, per input sample: the second and fourth moments of the power in eight `f32` lanes, folded into `f64` every 1024 samples, and the M2M4 figures with their record once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `snr_estimate_blind_block` is the block `snr_estimate` with `constellation` `blind` and its window of 4096, over QPSK symbols at 10 dB, per input sample: the second and fourth moments of the power in eight `f32` lanes, folded into `f64` every 1024 samples, and the M2M4 figures with their record once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`snr_estimate_blind_block` is the block `snr_estimate` with `constellation` `blind` and its window of 4096, over QPSK symbols at 10 dB, per input sample: the second and fourth moments of the power in eight `f32` lanes, folded into `f64` every 1024 samples, and the M2M4 figures with their record once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`snr_estimate_blind_block` is the block `snr_estimate` with `constellation` `blind` and its window of 4096, over QPSK symbols at 10 dB, per input sample: the second and fourth moments of the power in eight `f32` lanes, folded into `f64` every 1024 samples, and the M2M4 figures with their record once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`snr_estimate_blind_block` is the block `snr_estimate` with `constellation` `blind` and its window of 4096, over QPSK symbols at 10 dB, per input sample: the second and fourth moments of the power in eight `f32` lanes, folded into `f64` every 1024 samples, and the M2M4 figures with their record once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "symbol_rate_estimate_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`symbol_rate_estimate_block` is the block `symbol_rate_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power`), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the kernel `mag_sq`, the Hann window, the kernel `fft` and the accumulation per segment, then once per estimate the folded spectrum, the local floor, the line search with its refinement and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`symbol_rate_estimate_block` is the block `symbol_rate_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power`), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the kernel `mag_sq`, the Hann window, the kernel `fft` and the accumulation per segment, then once per estimate the folded spectrum, the local floor, the line search with its refinement and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`symbol_rate_estimate_block` is the block `symbol_rate_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power`), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the kernel `mag_sq`, the Hann window, the kernel `fft` and the accumulation per segment, then once per estimate the folded spectrum, the local floor, the line search with its refinement and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `symbol_rate_estimate_block` is the block `symbol_rate_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power`), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the kernel `mag_sq`, the Hann window, the kernel `fft` and the accumulation per segment, then once per estimate the folded spectrum, the local floor, the line search with its refinement and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`symbol_rate_estimate_block` is the block `symbol_rate_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power`), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the kernel `mag_sq`, the Hann window, the kernel `fft` and the accumulation per segment, then once per estimate the folded spectrum, the local floor, the line search with its refinement and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`symbol_rate_estimate_block` is the block `symbol_rate_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power`), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the kernel `mag_sq`, the Hann window, the kernel `fft` and the accumulation per segment, then once per estimate the folded spectrum, the local floor, the line search with its refinement and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`symbol_rate_estimate_block` is the block `symbol_rate_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power`), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the kernel `mag_sq`, the Hann window, the kernel `fft` and the accumulation per segment, then once per estimate the folded spectrum, the local floor, the line search with its refinement and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "carrier_estimate_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`carrier_estimate_block` is the block `carrier_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power` 4), over the QPSK of `symbol_rate_estimate_block` turned by 12.3 kHz, per input sample: the fourth power by squarings and the window, the kernel `fft`, the kernel `mag_sq` and the accumulation per segment, the lag-one sums for the centroid, then once per estimate the local floor, the line search with its refinement, the resolution and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`carrier_estimate_block` is the block `carrier_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power` 4), over the QPSK of `symbol_rate_estimate_block` turned by 12.3 kHz, per input sample: the fourth power by squarings and the window, the kernel `fft`, the kernel `mag_sq` and the accumulation per segment, the lag-one sums for the centroid, then once per estimate the local floor, the line search with its refinement, the resolution and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`carrier_estimate_block` is the block `carrier_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power` 4), over the QPSK of `symbol_rate_estimate_block` turned by 12.3 kHz, per input sample: the fourth power by squarings and the window, the kernel `fft`, the kernel `mag_sq` and the accumulation per segment, the lag-one sums for the centroid, then once per estimate the local floor, the line search with its refinement, the resolution and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `carrier_estimate_block` is the block `carrier_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power` 4), over the QPSK of `symbol_rate_estimate_block` turned by 12.3 kHz, per input sample: the fourth power by squarings and the window, the kernel `fft`, the kernel `mag_sq` and the accumulation per segment, the lag-one sums for the centroid, then once per estimate the local floor, the line search with its refinement, the resolution and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`carrier_estimate_block` is the block `carrier_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power` 4), over the QPSK of `symbol_rate_estimate_block` turned by 12.3 kHz, per input sample: the fourth power by squarings and the window, the kernel `fft`, the kernel `mag_sq` and the accumulation per segment, the lag-one sums for the centroid, then once per estimate the local floor, the line search with its refinement, the resolution and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`carrier_estimate_block` is the block `carrier_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power` 4), over the QPSK of `symbol_rate_estimate_block` turned by 12.3 kHz, per input sample: the fourth power by squarings and the window, the kernel `fft`, the kernel `mag_sq` and the accumulation per segment, the lag-one sums for the centroid, then once per estimate the local floor, the line search with its refinement, the resolution and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`carrier_estimate_block` is the block `carrier_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `power` 4), over the QPSK of `symbol_rate_estimate_block` turned by 12.3 kHz, per input sample: the fourth power by squarings and the window, the kernel `fft`, the kernel `mag_sq` and the accumulation per segment, the lag-one sums for the centroid, then once per estimate the local floor, the line search with its refinement, the resolution and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "constellation_stats_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`constellation_stats_block` is the block `constellation_stats` with `constellation` `qam16` and its defaults (window 1024), over 16-QAM symbols at 25 dB, per input symbol: the decision on the grid, the sums of the fit and of the error in eight `f32` lanes with their fold into `f64`, the sums of the clusters, then once per window the fit, the figures and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`constellation_stats_block` is the block `constellation_stats` with `constellation` `qam16` and its defaults (window 1024), over 16-QAM symbols at 25 dB, per input symbol: the decision on the grid, the sums of the fit and of the error in eight `f32` lanes with their fold into `f64`, the sums of the clusters, then once per window the fit, the figures and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`constellation_stats_block` is the block `constellation_stats` with `constellation` `qam16` and its defaults (window 1024), over 16-QAM symbols at 25 dB, per input symbol: the decision on the grid, the sums of the fit and of the error in eight `f32` lanes with their fold into `f64`, the sums of the clusters, then once per window the fit, the figures and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `constellation_stats_block` is the block `constellation_stats` with `constellation` `qam16` and its defaults (window 1024), over 16-QAM symbols at 25 dB, per input symbol: the decision on the grid, the sums of the fit and of the error in eight `f32` lanes with their fold into `f64`, the sums of the clusters, then once per window the fit, the figures and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`constellation_stats_block` is the block `constellation_stats` with `constellation` `qam16` and its defaults (window 1024), over 16-QAM symbols at 25 dB, per input symbol: the decision on the grid, the sums of the fit and of the error in eight `f32` lanes with their fold into `f64`, the sums of the clusters, then once per window the fit, the figures and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`constellation_stats_block` is the block `constellation_stats` with `constellation` `qam16` and its defaults (window 1024), over 16-QAM symbols at 25 dB, per input symbol: the decision on the grid, the sums of the fit and of the error in eight `f32` lanes with their fold into `f64`, the sums of the clusters, then once per window the fit, the figures and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`constellation_stats_block` is the block `constellation_stats` with `constellation` `qam16` and its defaults (window 1024), over 16-QAM symbols at 25 dB, per input symbol: the decision on the grid, the sums of the fit and of the error in eight `f32` lanes with their fold into `f64`, the sums of the clusters, then once per window the fit, the figures and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "constellation_stats_lanes_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
   }
 }

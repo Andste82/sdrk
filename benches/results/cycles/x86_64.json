@@ -14204,6 +14204,68 @@
             "ours": 138.46
           }
         },
+        "ofdm_sync_block": {
+          "branches": {
+            "comparison": {
+              "branches_per_sample": 32.611531575520836,
+              "mispredictions_per_sample": 0.05029296875
+            },
+            "ours": {
+              "branches_per_sample": 32.611531575520836,
+              "mispredictions_per_sample": 0.05029296875
+            }
+          },
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "cost": {
+            "counter_model": {
+              "comparison": 65.6510454490735,
+              "cpu": "alderlake",
+              "ours": 65.6510454490735,
+              "penalty": 20.0
+            },
+            "reference_model": {
+              "comparison": 86.49264607516464,
+              "cpu": "znver3",
+              "ours": 86.49264607516464,
+              "penalty": 13.0
+            }
+          },
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9902970826289469,
+              "cycles_per_sample": 64.6451860740735,
+              "efficiency": 0.8877434997055476
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9902970826289469,
+              "cycles_per_sample": 64.6451860740735,
+              "efficiency": 0.8877434997055476
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9902970826289469,
+              "cycles_per_sample": 85.83883748141464,
+              "efficiency": 0.6678959802439671
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9902970826289469,
+              "cycles_per_sample": 85.83883748141464,
+              "efficiency": 0.6678959802439671
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "oscillate": {
           "branches": {
             "comparison": {
@@ -26959,6 +27021,9 @@
         "ofdm_mod_block": {
           "note": "not simulated: not measured at the level avx2-novec"
         },
+        "ofdm_sync_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
         "oscillate": {
           "note": "not simulated: not measured at the level avx2-novec"
         },
@@ -38303,6 +38368,48 @@
           "snr_db": {
             "comparison": 138.46,
             "ours": 138.46
+          }
+        },
+        "ofdm_sync_block": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9902970826289469,
+              "cycles_per_sample": 64.6451860740735,
+              "efficiency": 0.8877434997055476
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9901566307703317,
+              "cycles_per_sample": 75.19817435441631,
+              "efficiency": 0.8110668340596352
+            },
+            "ratio": 1.1632447661029346
+          },
+          "cycle_mode": "whole-loop",
+          "judged_against": {
+            "compared_with": "sdrk scalar",
+            "comparison_kind": "own_scalar"
+          },
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9902970826289469,
+              "cycles_per_sample": 85.83883748141464,
+              "efficiency": 0.6678959802439671
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9901566307703317,
+              "cycles_per_sample": 89.12412479481246,
+              "efficiency": 0.7063166681562552
+            },
+            "ratio": 1.0382727377232843
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
           }
         },
         "oscillate": {
@@ -58270,6 +58377,68 @@
           "snr_db": {
             "comparison": 138.21,
             "ours": 138.21
+          }
+        },
+        "ofdm_sync_block": {
+          "branches": {
+            "comparison": {
+              "branches_per_sample": 28.748947143554688,
+              "mispredictions_per_sample": 0.05218505859375
+            },
+            "ours": {
+              "branches_per_sample": 28.748947143554688,
+              "mispredictions_per_sample": 0.052174886067708336
+            }
+          },
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "cost": {
+            "counter_model": {
+              "comparison": 138.06279846438684,
+              "cpu": "znver2",
+              "ours": 138.0626357039702,
+              "penalty": 16.0
+            },
+            "reference_model": {
+              "comparison": 118.77687313783117,
+              "cpu": "skylake",
+              "ours": 118.77666968731035,
+              "penalty": 20.0
+            }
+          },
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.990466215243861,
+              "cycles_per_sample": 137.22783752688684,
+              "efficiency": 0.7913158410937038
+            },
+            "cpu": "znver2",
+            "ours": {
+              "coverage": 0.990466215243861,
+              "cycles_per_sample": 137.22783752688684,
+              "efficiency": 0.7913158410937038
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.990466215243861,
+              "cycles_per_sample": 117.73317196595617,
+              "efficiency": 0.6703449219442856
+            },
+            "cpu": "skylake",
+            "ours": {
+              "coverage": 0.990466215243861,
+              "cycles_per_sample": 117.73317196595617,
+              "efficiency": 0.6703449219442856
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
           }
         },
         "oscillate": {
@@ -81095,6 +81264,68 @@
           "snr_db": {
             "comparison": 138.21,
             "ours": 138.21
+          }
+        },
+        "ofdm_sync_block": {
+          "branches": {
+            "comparison": {
+              "branches_per_sample": 28.742950439453125,
+              "mispredictions_per_sample": 0.051767985026041664
+            },
+            "ours": {
+              "branches_per_sample": 28.742950439453125,
+              "mispredictions_per_sample": 0.051767985026041664
+            }
+          },
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "cost": {
+            "counter_model": {
+              "comparison": 138.0514806381645,
+              "cpu": "znver2",
+              "ours": 138.0514806381645,
+              "penalty": 16.0
+            },
+            "reference_model": {
+              "comparison": 118.81144199643694,
+              "cpu": "skylake",
+              "ours": 118.81144199643694,
+              "penalty": 20.0
+            }
+          },
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9906673060072673,
+              "cycles_per_sample": 137.22319287774783,
+              "efficiency": 0.7934063908584821
+            },
+            "cpu": "znver2",
+            "ours": {
+              "coverage": 0.9906673060072673,
+              "cycles_per_sample": 137.22319287774783,
+              "efficiency": 0.7934063908584821
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9906673060072673,
+              "cycles_per_sample": 117.77608229591611,
+              "efficiency": 0.6711876479755231
+            },
+            "cpu": "skylake",
+            "ours": {
+              "coverage": 0.9906673060072673,
+              "cycles_per_sample": 117.77608229591611,
+              "efficiency": 0.6711876479755231
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
           }
         },
         "oscillate": {

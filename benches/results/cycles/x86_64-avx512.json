@@ -8708,6 +8708,44 @@
             "ours": 138.29
           }
         },
+        "ofdm_sync_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9905550183123705,
+              "cycles_per_sample": 86.96181185106978,
+              "efficiency": 0.6318991884045487
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9905550183123705,
+              "cycles_per_sample": 86.96181185106978,
+              "efficiency": 0.6318991884045487
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9905550183123705,
+              "cycles_per_sample": 101.62725120414103,
+              "efficiency": 0.5388722525665613
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9905550183123705,
+              "cycles_per_sample": 101.62725120414103,
+              "efficiency": 0.5388722525665613
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "oscillate": {
           "compared_with": "SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (avx512f, benches/refs/sleef-ops.c, -O3 -ffp-contract=off)",
           "comparison_kind": "library",

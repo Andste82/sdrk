@@ -8708,6 +8708,44 @@
             "ours": 137.39
           }
         },
+        "ofdm_sync_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9905904170899699,
+              "cycles_per_sample": 126.83410887807213,
+              "efficiency": 0.8356604807775828
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9905904170899699,
+              "cycles_per_sample": 126.83410887807213,
+              "efficiency": 0.8356604807775828
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9905904170899699,
+              "cycles_per_sample": 159.70436970578177,
+              "efficiency": 0.6999836813125058
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9905904170899699,
+              "cycles_per_sample": 159.70436970578177,
+              "efficiency": 0.6999836813125058
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "oscillate": {
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",

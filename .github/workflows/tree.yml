@@ -1259,8 +1259,8 @@ jobs:
         run: cargo +nightly fuzz run pipeline_json -- -max_total_time=300
 
   soak:
-    # The ten-minute variant of the long-run system test (ten minutes of signal, release build)
-    # and the 60 s of the false-alarm test of the 433 MHz band.
+    # The ten-minute variant of the long-run system test (ten minutes of signal, release build),
+    # the 60 s of the false-alarm test of the 433 MHz band and the long tests of `ofdm_sync`.
     name: soak
     needs: build_x64_linux
     if: ${{ inputs.scope == 'full' }}
@@ -1279,3 +1279,9 @@ jobs:
         run: >-
           cargo test --profile emulated -p sdrk-blocks --test band_pulse_detect --
           --ignored sixty_seconds_of_noise_give_no_false_alarms
+      - name: OFDM synchronisation over 1000 frames and two minutes without a false lock
+        # The lock of `ofdm_sync` over 1000 frames of DAB mode I at 8 dB and the 60 s of noise
+        # and 60 s of other OFDM, too long for the default test run.
+        run: >-
+          cargo test --profile emulated -p sdrk-suite --features std --test ofdm_sync --
+          --ignored lock_holds_over_1000_frames no_false_lock_over_two_minutes

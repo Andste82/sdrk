@@ -216,9 +216,9 @@ fn every_parameter_is_listed_and_checked() {
             "max_integer_offset",
         ),
         (
-            json!({ "lock_quality": 1.5 }),
+            json!({ "lock_ratio_db": 45.0 }),
             DiagCode::OutOfRange,
-            "lock_quality",
+            "lock_ratio_db",
         ),
         (
             json!({ "null_ratio_db": "low" }),

@@ -17,7 +17,7 @@ use crate::storage::{Plan, Storage};
 const GUARD_OPTIONS: &[&str] = &["cp", "zp", "none"];
 
 const MIN_FFT: usize = 16;
-const MAX_FFT: usize = 65_536;
+pub(crate) const MAX_FFT: usize = 65_536;
 
 /// The largest number of symbols of a frame: the index of a step has 16 bits.
 pub(crate) const MAX_SYMBOLS: usize = 65_536;

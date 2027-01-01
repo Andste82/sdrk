@@ -5660,10 +5660,9 @@
                     "type": "number"
                   },
                   "guard_len": {
-                    "default": 0,
-                    "description": "Length of the guard interval, 0 to fft_size. Unit: samples. Typical: fft_size / 4. Build-time.",
+                    "description": "Length of the guard interval, 1 to fft_size: the search and the fractional offset correlate it. Unit: samples. Typical: fft_size / 4. Build-time.",
                     "maximum": 65536,
-                    "minimum": 0,
+                    "minimum": 1,
                     "type": "integer"
                   },
                   "guard_margin": {
@@ -5680,18 +5679,18 @@
                     "minimum": 0.05,
                     "type": "number"
                   },
-                  "lock_quality": {
-                    "default": 0.25,
-                    "description": "The smallest quality of the reference correlation (0 to 1) that counts as a reference symbol; below it a frame is a miss. Unit: ratio. Typical: 0.25. Runtime.",
-                    "maximum": 0.99,
-                    "minimum": 0.01,
+                  "lock_ratio_db": {
+                    "default": 12.0,
+                    "description": "The smallest ratio of the peak of the reference correlation over the carrier shifts to its mean (in dB of the magnitude) that counts as a reference symbol; below it a frame is a miss. Unit: dB. Typical: 12. Runtime.",
+                    "maximum": 40.0,
+                    "minimum": 0.0,
                     "type": "number"
                   },
                   "max_integer_offset": {
                     "default": 32,
                     "description": "The largest shift in carriers that the integer frequency search tries in either direction; below fft_size / 2. Typical: 32 carriers. Runtime.",
                     "maximum": 32767,
-                    "minimum": 0,
+                    "minimum": 1,
                     "type": "integer"
                   },
                   "max_misses": {
@@ -5731,6 +5730,7 @@
                 },
                 "required": [
                   "fft_size",
+                  "guard_len",
                   "frame",
                   "reference"
                 ],

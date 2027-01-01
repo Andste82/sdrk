@@ -92,7 +92,7 @@ Blocks never allocate: they ask a `Storage` for zero-initialised buffers while t
 
 ## Composite blocks
 
-A *composite block* is a block whose result is exactly that of a small graph of primitive blocks; `Chain`, `Fork` and `ParamMap` write such a graph as one Rust expression, without buffers or loops of its own. `qam_mod` and `psk_mod` are a `Chain` of `symbol_map` and `pulse_shape`; `qam_demod` holds its building blocks in fields and drives them from a controller; `ofdm_demod` and `ofdm_mod` do the same symbol by symbol, since their edges are lanes, and `ofdm_sync` frame by frame; the older composites (`fm_stereo_demod` and others) keep loops of their own. The primitive blocks that wrap one kernel (`quad_demod`, `deemphasis`, `rotate`, `decimate`, `interpolate`, `mag`) equal its direct call bit for bit and have no benchmark of their own; the composites equal the chain of their kernels or primitive blocks: the flow `rotate -> decimate -> quad_demod -> deemphasis -> decimate` equals `fm_receiver` when the last `decimate` gets the audio filter of `fm_demod` explicitly, since its own default cutoff is `0.4 * fs / factor`.
+A *composite block* is a block whose result is exactly that of a small graph of primitive blocks; `Chain`, `Fork` and `ParamMap` write such a graph as one Rust expression, without buffers or loops of its own. `qam_mod` and `psk_mod` are a `Chain` of `symbol_map` and `pulse_shape`; `qam_demod` holds its building blocks in fields and drives them from a controller; `ofdm_demod` and `ofdm_mod` do the same symbol by symbol, since their edges are lanes, and `ofdm_sync` frame by frame (the result of a composite with a controller is that of its building blocks with the parameters the controller writes); the older composites (`fm_stereo_demod` and others) keep loops of their own. The primitive blocks that wrap one kernel (`quad_demod`, `deemphasis`, `rotate`, `decimate`, `interpolate`, `mag`) equal its direct call bit for bit and have no benchmark of their own; the composites equal the chain of their kernels or primitive blocks: the flow `rotate -> decimate -> quad_demod -> deemphasis -> decimate` equals `fm_receiver` when the last `decimate` gets the audio filter of `fm_demod` explicitly, since its own default cutoff is `0.4 * fs / factor`.
 
 A composite calls its kernels once per piece of input. For `CQ15` the result is bit for bit independent of the piece size; for `C32` the tolerance kernels of the SIMD backend may change the last bits, within the 120 dB of the invariance tests. Its taps come from `DesignSpec` ([Filter design](#filter-design)), quantized per tap to `f32` (`C32`) or rounded to Q15 (`CQ15`).
 
@@ -234,7 +234,7 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `ifft` | Inverse fast Fourier transform (ifft) of every step of a lane stream: N carriers in, N samples out. | `in`: lanes&lt;c32&gt; | `out`: lanes&lt;c32&gt; | - |
 | `from_lanes` | Writes the steps of a lane stream as a stream of symbols with their guard intervals. | `in`: lanes&lt;c32&gt; | `out`: c32 | `fft_size` |
 | `ofdm_mod` | OFDM modulator: soft bits on the active carriers to the samples of the transmission. | `in`: f32 | `out`: c32 | `fft_size` |
-| `ofdm_sync` | OFDM synchronisation: corrects the frequency and the sample clock of an OFDM stream and finds the timing of its frames. | `in`: c32 | `out`: c32; `frames`: packets | `fft_size`, `frame`, `reference` |
+| `ofdm_sync` | OFDM synchronisation: corrects the frequency and the sample clock of an OFDM stream and finds the timing of its frames. | `in`: c32 | `out`: c32; `frames`: packets | `fft_size`, `guard_len`, `frame`, `reference` |
 | `moving_sum` | Sum or mean of the last length samples (a sliding window), with an optional decimation. | `in`: c32, f32 | `out`: c32, f32 | `length` |
 | `band_pulse_detect` | Detects short-range transmissions in every lane of a channelizer and emits their pulse trains as packets. | `in`: lanes&lt;c32&gt; | `out`: packets | - |
 | `adsb_parse` | Parses the frames of adsb_decode into aircraft messages as JSON text packets. | `in`: packets | `out`: packets | - |
@@ -597,17 +597,17 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `ofdm_mod` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
 | `ofdm_mod` | `invert` | - | build | flag, default false | false; true for a mapping whose bit 0 is the positive level |
 | `ofdm_sync` | `fft_size` | samples | build | integer, 16 to 65536, no default | 2048 |
-| `ofdm_sync` | `guard_len` | samples | build | integer, 0 to 65536, default 0 | fft_size / 4 |
+| `ofdm_sync` | `guard_len` | samples | build | integer, 1 to 65536, no default | fft_size / 4 |
 | `ofdm_sync` | `frame` | - | build | list of `{len, keep}`, default empty | a dropped null symbol, then the kept symbols; the first kept one is the reference |
 | `ofdm_sync` | `reference` | - | build | list of `[re, im]`, default empty | the phase reference symbol of the transmission, one value per lane |
 | `ofdm_sync` | `null_ratio_db` | dB | runtime | f64, -40 to -0.5, default -3 | -3 |
 | `ofdm_sync` | `guard_threshold` | ratio | runtime | f64, 0.05 to 1, default 0.5 | 0.5 |
-| `ofdm_sync` | `max_integer_offset` | - | runtime | integer, 0 to 32767, default 32 | 32 carriers |
+| `ofdm_sync` | `max_integer_offset` | - | runtime | integer, 1 to 32767, default 32 | 32 carriers |
 | `ofdm_sync` | `path_threshold_db` | dB | runtime | f64, -40 to 0, default -10 | -10 |
 | `ofdm_sync` | `guard_margin` | samples | runtime | integer, 0 to 32768, default 32 | 32 |
 | `ofdm_sync` | `freq_loop_gain` | ratio | runtime | f64, 0.01 to 1, default 0.5 | 0.5 |
 | `ofdm_sync` | `clock_loop_gain` | ratio | runtime | f64, 0.01 to 1, default 0.5 | 0.5 |
-| `ofdm_sync` | `lock_quality` | ratio | runtime | f64, 0.01 to 0.99, default 0.25 | 0.25 |
+| `ofdm_sync` | `lock_ratio_db` | dB | runtime | f64, 0 to 40, default 12 | 12 |
 | `ofdm_sync` | `max_misses` | - | runtime | integer, 1 to 255, default 3 | 3 |
 | `moving_sum` | `length` | samples | build | integer, 1 to 65536, no default | the length of the pattern to integrate, for example a guard interval |
 | `moving_sum` | `output` | - | build | choice sum / mean, default sum | sum |

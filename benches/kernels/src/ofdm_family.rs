@@ -60,7 +60,8 @@ use std::hint::black_box;
 use cref_sys::{GrMovingAverageCc, GrMovingAverageFf, volk_generic};
 use sdrk_blocks::{
     ArenaStorage, Block, FromLanesBlock, LANE_TAG_FRAME_START, LanesMut, LanesRef, OfdmDemodBlock,
-    OfdmModBlock, OfdmSyncBlock, OfdmSyncFrame, OfdmSyncState, Packet, SubcarrierDemapBlock, SubcarrierMapBlock, ToLanesBlock,
+    OfdmModBlock, OfdmSyncBlock, OfdmSyncFrame, OfdmSyncState, Packet, SubcarrierDemapBlock,
+    SubcarrierMapBlock, ToLanesBlock,
 };
 use sdrk_kernels::kernels::differential::{DifferentialDetect, DifferentialState};
 use sdrk_kernels::kernels::differential_encode::{DifferentialEncode, DifferentialEncodeState};
@@ -1069,7 +1070,8 @@ impl OfdmSyncBlockK {
         }
         input.copy_within(..SYNC_CALL, frame);
         let cfg = dab::ofdm_sync();
-        let bytes = OfdmSyncBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
+        let bytes =
+            OfdmSyncBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
         let mut k = OfdmSyncBlockK {
             block: OfdmSyncBlock::new(&cfg, rate, &mut arena(bytes)).expect("block"),
             input,
@@ -1136,8 +1138,11 @@ impl Kernel for OfdmSyncBlockK {
         let lag = (2 * delay.num() + delay.den()) / (2 * delay.den());
         let mut got = Vec::new();
         for _ in 0..8 * MODE_I.frame_len().div_ceil(self.out.len()) {
-            let frames: Vec<OfdmSyncFrame> =
-                self.call().iter().filter_map(OfdmSyncFrame::from_packet).collect();
+            let frames: Vec<OfdmSyncFrame> = self
+                .call()
+                .iter()
+                .filter_map(OfdmSyncFrame::from_packet)
+                .collect();
             got.extend(frames);
         }
         let tracking: Vec<&OfdmSyncFrame> = got

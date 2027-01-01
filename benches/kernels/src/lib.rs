@@ -787,6 +787,7 @@ pub const KERNELS: [&str; 368] = [
     "to_lanes_block",
     "subcarrier_demap_block",
     "ofdm_demod_block",
+    "ofdm_sync_block",
     "differential_detect_scalar",
     "moving_sum_scalar",
     "moving_sum_c32_scalar",
@@ -1454,6 +1455,7 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
             family!("ofdm", ofdm_family::SubcarrierDemapBlockK::new(rng, layout))
         }
         "ofdm_demod_block" => family!("ofdm", ofdm_family::OfdmDemodBlockK::new(rng, layout)),
+        "ofdm_sync_block" => family!("ofdm", ofdm_family::OfdmSyncBlockK::new(rng, layout)),
         "differential_encode" | "differential_encode_scalar" => family!(
             "ofdm",
             ofdm_family::DifferentialEncodeK::new(rng, layout, entry)

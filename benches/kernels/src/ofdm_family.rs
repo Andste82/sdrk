@@ -10,6 +10,7 @@
 //! | `differential_encode` | facade, lanes of width 2048 | VOLK `volk_32fc_x2_multiply_32fc` as VOLK dispatches it, fused at `avx2` and `neon`, its code without fused operations as information; KFR `a * b` where VOLK's code is below the level | one output value |
 //! | `<entry>_scalar` | `Scalar` | VOLK's `generic` protokernel; the same GNU Radio code | as the entry |
 //! | `to_lanes_block`, `ofdm_demod_block` | the block | none (`info`) | one input sample |
+//! | `ofdm_sync_block` | the block in tracking, calls of [`SYNC_CALL`] samples | none (`info`) | one input sample |
 //! | `subcarrier_demap_block` | the block | none (`info`) | one lane value of the input (2048 per step) |
 //! | `from_lanes_block`, `from_lanes_block_window32`, `ofdm_mod_block` | the block, the second one with `window_len` 32 | none (`info`) | one output sample |
 //! | `subcarrier_map_block` | the block | none (`info`) | one lane value of the output (2048 per step) |
@@ -21,6 +22,11 @@
 //! as do `to_lanes_block` and `ofdm_demod_block`; `subcarrier_demap_block` takes the two steps
 //! which a chunk completes at most. The states are carried across the calls, so the segment starts
 //! of `moving_sum` and the symbols of the frame move through the calls as in a stream.
+//!
+//! `ofdm_sync_block` runs in tracking on a DAB frame sent again and again, locked before the
+//! measured calls. Its work of a frame (the analysis of the reference symbol) comes once per
+//! frame, so a call takes a sixteenth of a frame ([`SYNC_CALL`]): the 16 counted calls are one
+//! frame and hold one analysis wherever they start.
 //!
 //! The transmit side is the mirror: `ofdm_mod` calls `differential_encode` with one step per symbol,
 //! `from_lanes_block` and `ofdm_mod_block` fill 4096 samples per call and go on in the input where
@@ -42,6 +48,7 @@
 //! The accuracy is the SNR of one call behind a full history against the products in `f64`, for
 //! `moving_sum` that of [`ACCURACY_CALLS`] calls of a stream against the sums in `f64`, for
 //! `ofdm_demod_block` that of the soft bits of three symbols against a transform in `f64`;
+//! `ofdm_sync_block` is exact (999) if the windows of its packets are those of the frame, else 0;
 //! `to_lanes_block` and `subcarrier_demap_block` copy, so they are exact (999) or wrong (0).
 
 #[path = "../../../crates/sdrk-blocks/tests/common/dab.rs"]
@@ -53,7 +60,7 @@ use std::hint::black_box;
 use cref_sys::{GrMovingAverageCc, GrMovingAverageFf, volk_generic};
 use sdrk_blocks::{
     ArenaStorage, Block, FromLanesBlock, LANE_TAG_FRAME_START, LanesMut, LanesRef, OfdmDemodBlock,
-    OfdmModBlock, Packet, SubcarrierDemapBlock, SubcarrierMapBlock, ToLanesBlock,
+    OfdmModBlock, OfdmSyncBlock, OfdmSyncFrame, OfdmSyncState, Packet, SubcarrierDemapBlock, SubcarrierMapBlock, ToLanesBlock,
 };
 use sdrk_kernels::kernels::differential::{DifferentialDetect, DifferentialState};
 use sdrk_kernels::kernels::differential_encode::{DifferentialEncode, DifferentialEncodeState};
@@ -1022,6 +1029,128 @@ impl Kernel for OfdmModBlockK {
             want.extend(samples.as_flattened());
         }
         snr_db(&want, &c32s(&got[..n]))
+    }
+
+    block_impls!();
+}
+
+/// The samples of a call of `ofdm_sync_block`: a sixteenth of a frame of DAB mode I.
+pub(crate) const SYNC_CALL: usize = MODE_I.frame_len() / 16;
+
+/// The composite `ofdm_sync` for DAB mode I in tracking.
+pub(crate) struct OfdmSyncBlockK {
+    block: OfdmSyncBlock<ArenaStorage<'static>>,
+    /// One frame, and its first call once more behind it.
+    input: Aligned<C32>,
+    /// The sample of the frame that the next call begins with.
+    at: usize,
+    out: Aligned<C32>,
+    frames: [Packet; 2],
+}
+
+impl OfdmSyncBlockK {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
+        let frame = MODE_I.frame_len();
+        let rate = Rate::hz(2_048_000).expect("rate");
+        let cfg = dab::ofdm_mod();
+        let bytes = OfdmModBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
+        let mut modulator = OfdmModBlock::new(&cfg, rate, &mut arena(bytes)).expect("block");
+        let mut bits = vec![0f32; (MODE_I.symbols_per_frame - 1) * 2 * CARRIERS];
+        bits.fill_with(|| 1f32.copysign(rng.unit()));
+        let mut input = Aligned::new(frame + layout.n);
+        let (mut used, mut done) = (0, 0);
+        while done < frame {
+            let p = modulator
+                .process(&bits[used..], &mut input[done..frame])
+                .expect("process");
+            assert!(p.produced > 0, "ofdm_mod writes the frame");
+            (used, done) = (used + p.consumed, done + p.produced);
+        }
+        input.copy_within(..layout.n, frame);
+        let cfg = dab::ofdm_sync();
+        let bytes = OfdmSyncBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
+        let mut k = OfdmSyncBlockK {
+            block: OfdmSyncBlock::new(&cfg, rate, &mut arena(bytes)).expect("block"),
+            input,
+            at: 0,
+            out: Aligned::new(layout.n),
+            frames: [Packet::default(); 2],
+        };
+        k.lock();
+        k
+    }
+
+    /// Runs the block from its start until it tracks, then for a frame more.
+    fn lock(&mut self) {
+        let calls = MODE_I.frame_len().div_ceil(self.out.len());
+        let mut left = 8 * calls;
+        while self.block.state() != OfdmSyncState::Tracking {
+            assert!(left > 0, "ofdm_sync locks within 8 frames");
+            left -= 1;
+            self.call();
+        }
+        for _ in 0..calls {
+            self.call();
+        }
+    }
+
+    /// One call; its packets.
+    fn call(&mut self) -> &[Packet] {
+        let frame = MODE_I.frame_len();
+        let input = &self.input[self.at..][..self.out.len()];
+        let used = ofdm_sync_call(&mut self.block, input, &mut self.out, &mut self.frames);
+        self.at = (self.at + used) % frame;
+        &self.frames[..self.block.produced_packets()]
+    }
+}
+
+#[inline(never)]
+fn ofdm_sync_call(
+    block: &mut OfdmSyncBlock<ArenaStorage<'static>>,
+    input: &[C32],
+    out: &mut [C32],
+    frames: &mut [Packet],
+) -> usize {
+    let p = black_box(block.process(black_box(input), (out, frames))).expect("process");
+    p.consumed
+}
+
+impl Kernel for OfdmSyncBlockK {
+    fn run(&mut self, _: Impl, k: usize) {
+        for _ in 0..k {
+            self.call();
+            black_box((&self.out, &self.frames));
+        }
+    }
+
+    /// 999 when, from the start, the block tracks within 4 frames and the windows of the next
+    /// packets lie a window offset inside the guard interval of the reference symbol of the
+    /// frame, with the offset of the resampler and without a frequency offset; else 0.
+    fn accuracy(&mut self, _: Impl) -> f64 {
+        self.block.reset();
+        self.at = 0;
+        let frame = MODE_I.frame_len() as u64;
+        // The output lags the input by the group delay of the resampler, rounded down.
+        let delay = self.block.timing().delay;
+        let lag = delay.num() / delay.den();
+        let mut got = Vec::new();
+        for _ in 0..8 * MODE_I.frame_len().div_ceil(self.out.len()) {
+            let frames: Vec<OfdmSyncFrame> =
+                self.call().iter().filter_map(OfdmSyncFrame::from_packet).collect();
+            got.extend(frames);
+        }
+        let tracking: Vec<&OfdmSyncFrame> = got
+            .iter()
+            .filter(|f| f.state == OfdmSyncState::Tracking)
+            .collect();
+        let exact = tracking.len() >= 3
+            && got.iter().position(|f| f.state == OfdmSyncState::Tracking) <= Some(4)
+            && tracking.iter().all(|f| {
+                let useful = (NULL + GUARD) as u64 + lag;
+                let window = useful.checked_add_signed(f.window_offset.into());
+                window.is_some_and(|w| f.index % frame == w % frame) && f.cfo_hz.abs() < 1.0
+            });
+        if exact { 999.0 } else { 0.0 }
     }
 
     block_impls!();

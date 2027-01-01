@@ -1,0 +1,41 @@
+{
+  "arrays": {
+    "input": {
+      "dtype": "cf32",
+      "file": "integer_offset.input.bin",
+      "len": 6400
+    },
+    "reference": {
+      "dtype": "cf32",
+      "file": "integer_offset.reference.bin",
+      "len": 256
+    }
+  },
+  "case": "integer_offset",
+  "format_version": 1,
+  "kernel": "ofdm_sync",
+  "notes": "4 frames of a null symbol of 320 zeros and 4 symbols of N = 256 with a cyclic prefix of 64, symbol 0 the reference (QPSK on the carriers -64 .. 64 without 0, magnitude 1, on the lanes k mod N), the others random QPSK; useful parts ifft(lanes); echoes none; then exp(j 2 pi (shift + fraction) n / N). window: the first sample of the window of the first reference symbol, guard_margin samples inside its guard interval; the integer search over -32 .. 32 in float64 finds shift, the impulse response has its first path at guard_margin",
+  "params": {
+    "cfo_hz": -10687.5,
+    "fft_size": 256,
+    "fraction": 0.3125,
+    "frames": 4,
+    "guard_len": 64,
+    "guard_margin": 32,
+    "null_len": 320,
+    "sample_rate_hz": 256000,
+    "shift": -11,
+    "symbols_per_frame": 4,
+    "window": 352
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 940,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

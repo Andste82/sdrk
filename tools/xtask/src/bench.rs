@@ -1004,6 +1004,12 @@ pub static KERNELS: [KernelSpec; 368] = [
     proto("to_lanes_block", Family::Own),
     proto("subcarrier_demap_block", Family::Own),
     proto("ofdm_demod_block", Family::Own),
+    // The synchronisation in tracking, per input sample, in calls of a sixteenth of a frame so that
+    // the counted calls hold the analysis of one reference symbol (`info`).
+    KernelSpec {
+        samples: 12_288,
+        ..proto("ofdm_sync_block", Family::Own)
+    },
     lane_step("differential_detect_scalar", Family::ScalarVsVolkGeneric),
     spec("moving_sum_scalar", Family::ScalarVsGnuRadio),
     spec("moving_sum_c32_scalar", Family::ScalarVsGnuRadio),

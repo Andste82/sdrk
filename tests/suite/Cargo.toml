@@ -20,12 +20,12 @@ sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-core = { path = "../../crates/sdrk-core", features = ["reference"] }
 sdrk-kernels-scalar = { path = "../../crates/sdrk-kernels-scalar" }
 sdrk-io = { path = "../../crates/sdrk-io" }
+sdrk-proto = { path = "../../crates/sdrk-proto" }
 num-complex.workspace = true
 libm.workspace = true
 bytemuck.workspace = true
 
 [dev-dependencies]
-sdrk-proto = { path = "../../crates/sdrk-proto" }
 proptest = "1"
 serde_json = "1"
 sha2 = "0.10.9"

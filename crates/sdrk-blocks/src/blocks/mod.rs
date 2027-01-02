@@ -17,6 +17,7 @@ pub mod bit_descramble;
 pub mod bit_interleave;
 pub mod bit_scramble;
 pub mod burst_detect;
+mod burst_detector;
 pub mod carrier_estimate;
 pub mod channel_select;
 pub mod channelize;

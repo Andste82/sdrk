@@ -811,19 +811,24 @@ fn dab_demod_gives_the_same_in_every_chunk_plan() {
     let (bits, packets) = run_dab(&x, || (1 << 20, 1 << 16, 64));
     assert!(bits.len() >= 2 * FRAME_BITS, "{}", bits.len());
     assert!(packets.len() > 30, "{}", packets.len());
-    std::thread::scope(|s| {
-        for k in 0..20usize {
-            let (x, bits, packets) = (&x, &bits, &packets);
-            s.spawn(move || {
-                let most = [700, 2552, 5000, 20_000, 196_608][k % 5];
-                let mut rng = Pcg32::new(967, 100 + k as u64);
-                let mut upto = |n: usize| rng.next_u32() as usize % (n + 1);
-                let got = run_dab(x, || (upto(most), upto(most), upto(5)));
-                common::same_bits(&got.0, bits, &format!("bits, plan {k}"));
-                assert_eq!(&got.1, packets, "packets, plan {k}");
-            });
-        }
-    });
+    let plan = |k: usize| {
+        let most = [700, 2552, 5000, 20_000, 196_608][k % 5];
+        let mut rng = Pcg32::new(967, 100 + k as u64);
+        let mut upto = |n: usize| rng.next_u32() as usize % (n + 1);
+        let got = run_dab(&x, || (upto(most), upto(most), upto(5)));
+        common::same_bits(&got.0, &bits, &format!("bits, plan {k}"));
+        assert_eq!(got.1, packets, "packets, plan {k}");
+    };
+    // WASI has no threads.
+    if cfg!(target_family = "wasm") {
+        (0..20).for_each(plan);
+    } else {
+        std::thread::scope(|s| {
+            for k in 0..20 {
+                s.spawn(move || plan(k));
+            }
+        });
+    }
 }
 
 #[test]

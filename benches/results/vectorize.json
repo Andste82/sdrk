@@ -4010,8 +4010,8 @@
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:147:29",
-              "crates/sdrk-kernels-scalar/src/dot.rs:220:26"
+              "crates/sdrk-kernels-scalar/src/dot.rs:179:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:252:26"
             ],
             "vectorised": true,
             "width": "4"
@@ -4025,13 +4025,12 @@
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
             "index": 1,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "reasons": [
-              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
-            ],
             "role": "loop",
             "source": [],
-            "vectorised": false
+            "vectorised": true,
+            "width": "8"
           },
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
@@ -4041,7 +4040,10 @@
               "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -4049,16 +4051,34 @@
             "index": 3,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "reasons": [
+              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:108:25",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
               "the cost-model indicates that interleaving is not beneficial",
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:76:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:118:5",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           }
         ],
-        "slp_trees": 3,
-        "status": "slp"
+        "slp_trees": 5,
+        "status": "vectorised"
       },
       "dot_real Q15": {
         "loops": [
@@ -4081,8 +4101,8 @@
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:195:21",
-              "crates/sdrk-kernels-scalar/src/dot.rs:261:42"
+              "crates/sdrk-kernels-scalar/src/dot.rs:227:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:293:42"
             ],
             "vectorised": true,
             "width": "4"
@@ -4094,8 +4114,8 @@
             "location": "library/core/src/iter/range.rs:1100:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:180:18",
-              "crates/sdrk-kernels-scalar/src/dot.rs:261:42"
+              "crates/sdrk-kernels-scalar/src/dot.rs:212:18",
+              "crates/sdrk-kernels-scalar/src/dot.rs:293:42"
             ],
             "vectorised": true,
             "width": "4"
@@ -4115,7 +4135,7 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:240:25"
+              "crates/sdrk-kernels-scalar/src/dot.rs:272:25"
             ],
             "vectorised": false
           },
@@ -4128,7 +4148,7 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:249:25"
+              "crates/sdrk-kernels-scalar/src/dot.rs:281:25"
             ],
             "vectorised": false
           }
@@ -4541,8 +4561,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:191:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:193:9"
             ],
             "vectorised": false
           },
@@ -4555,8 +4575,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:193:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:195:13"
             ],
             "vectorised": false
           },
@@ -4570,8 +4590,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:227:26",
-              "crates/sdrk-kernels-scalar/src/interp.rs:179:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:229:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:181:13"
             ],
             "vectorised": false
           }
@@ -4594,7 +4614,7 @@
             "width": "16"
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -4603,15 +4623,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -4620,15 +4640,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -4638,14 +4658,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:265:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -4655,14 +4675,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:275:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "reasons": [
@@ -4671,16 +4691,16 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -4715,7 +4735,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::CQ15, 4, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::CQ15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences"
             ],
@@ -4726,7 +4746,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -4746,13 +4766,12 @@
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
             "index": 1,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "reasons": [
-              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
-            ],
             "role": "loop",
             "source": [],
-            "vectorised": false
+            "vectorised": true,
+            "width": "8"
           },
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
@@ -4762,7 +4781,10 @@
               "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -4770,11 +4792,29 @@
             "index": 3,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "reasons": [
+              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:108:25",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
               "the cost-model indicates that interleaving is not beneficial",
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:76:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:118:5",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -5678,7 +5718,7 @@
             "width": "8"
           }
         ],
-        "slp_trees": 119,
+        "slp_trees": 121,
         "status": "vectorised"
       },
       "fft C32": {
@@ -8316,8 +8356,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:191:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:193:9"
             ],
             "vectorised": false
           },
@@ -8330,8 +8370,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:193:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:195:13"
             ],
             "vectorised": false
           },
@@ -8345,8 +8385,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:227:26",
-              "crates/sdrk-kernels-scalar/src/interp.rs:179:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:229:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:181:13"
             ],
             "vectorised": false
           }
@@ -8357,7 +8397,7 @@
       "fir_interpolate CQ15": {
         "loops": [
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -8366,15 +8406,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -8383,15 +8423,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -8401,14 +8441,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:265:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -8418,14 +8458,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:275:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "reasons": [
@@ -8434,16 +8474,16 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -8478,7 +8518,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::CQ15, 4, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::CQ15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences"
             ],
@@ -8489,7 +8529,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -8562,8 +8602,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:721:22",
-              "crates/sdrk-kernels-scalar/src/interp.rs:690:5"
+              "crates/sdrk-kernels-scalar/src/interp.rs:727:22",
+              "crates/sdrk-kernels-scalar/src/interp.rs:696:5"
             ],
             "vectorised": false
           },
@@ -8576,8 +8616,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:714:22",
-              "crates/sdrk-kernels-scalar/src/interp.rs:690:5"
+              "crates/sdrk-kernels-scalar/src/interp.rs:720:22",
+              "crates/sdrk-kernels-scalar/src/interp.rs:696:5"
             ],
             "vectorised": false
           },
@@ -8590,17 +8630,17 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:833:14",
-              "crates/sdrk-kernels-scalar/src/interp.rs:814:5",
-              "crates/sdrk-kernels-scalar/src/interp.rs:722:26",
-              "crates/sdrk-kernels-scalar/src/interp.rs:690:5"
+              "crates/sdrk-kernels-scalar/src/interp.rs:839:14",
+              "crates/sdrk-kernels-scalar/src/interp.rs:820:5",
+              "crates/sdrk-kernels-scalar/src/interp.rs:728:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:696:5"
             ],
             "vectorised": false
           },
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::Q15, 8, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::Q15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences",
               "loop not vectorized: unsafe dependent memory operations in loop. Use #pragma clang loop distribute(enable) to allow loop distribution to attempt to isolate the offending operations into a separate loop\\nForward loop carried data dependence that prevents store-to-load forwarding. Memory location is the same as accessed at '/usr/local/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/slice/index.rs:197:27' DebugLoc:        { File: '/usr/local/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/slice/index.rs', Line: 197, Column: 27 }"
@@ -8612,7 +8652,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -8633,11 +8673,11 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -8652,11 +8692,11 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -8672,10 +8712,10 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:265:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -8691,10 +8731,10 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:275:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -8709,10 +8749,10 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -8720,7 +8760,7 @@
           {
             "function": "vecprobe::fir_interpolate_real__Q15",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -9642,6 +9682,268 @@
           }
         ],
         "slp_trees": 0,
+        "status": "vectorised"
+      },
+      "iq_moments C32": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 1,
+            "interleave": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 3,
+            "interleave": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 4,
+            "interleave": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 5,
+            "interleave": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 1,
+            "interleave": 4,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "remainder",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "remainder",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          }
+        ],
+        "slp_trees": 14,
+        "status": "vectorised"
+      },
+      "iq_moments CQ15": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<sdrk_core::types::CQ15>>::iq_moments",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "reasons": [],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:374:18"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 6,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 7,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 8,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 9,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 10,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 11,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 12,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 13,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "8"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 14,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 15,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:354:24"
+            ],
+            "vectorised": false
+          }
+        ],
+        "slp_trees": 34,
         "status": "vectorised"
       },
       "mag C32": {
@@ -11143,7 +11445,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1162:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11163,7 +11465,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1162:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11183,7 +11485,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11203,7 +11505,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11357,7 +11659,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1158:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11377,7 +11679,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1158:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11397,7 +11699,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11417,7 +11719,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -11457,7 +11759,7 @@
       "resample_real f32": {
         "loops": [
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "library/core/src/ops/index_range.rs:131:12",
             "reasons": [
@@ -11471,12 +11773,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 2,
             "location": "library/core/src/ops/index_range.rs:131:12",
             "reasons": [
@@ -11489,12 +11791,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -11508,12 +11810,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 2,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -11527,12 +11829,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 3,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -11546,12 +11848,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 4,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -11565,12 +11867,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "src/decim.rs:1534:11",
             "reasons": [
@@ -11584,7 +11886,7 @@
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "src/decim.rs:1575:5",
             "reasons": [
@@ -17404,8 +17706,8 @@
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:147:29",
-              "crates/sdrk-kernels-scalar/src/dot.rs:220:26"
+              "crates/sdrk-kernels-scalar/src/dot.rs:179:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:252:26"
             ],
             "vectorised": true,
             "width": "8"
@@ -17419,14 +17721,12 @@
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
             "index": 1,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "reasons": [
-              "the cost-model indicates that interleaving is not beneficial",
-              "the cost-model indicates that vectorization is not beneficial"
-            ],
             "role": "loop",
             "source": [],
-            "vectorised": false
+            "vectorised": true,
+            "width": "4"
           },
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
@@ -17437,7 +17737,10 @@
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -17449,12 +17752,31 @@
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:108:25",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:76:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:118:5",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           }
         ],
         "slp_trees": 5,
-        "status": "slp"
+        "status": "vectorised"
       },
       "dot_real Q15": {
         "loops": [
@@ -17477,8 +17799,8 @@
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:195:21",
-              "crates/sdrk-kernels-scalar/src/dot.rs:261:42"
+              "crates/sdrk-kernels-scalar/src/dot.rs:227:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:293:42"
             ],
             "vectorised": true,
             "width": "8"
@@ -17490,8 +17812,8 @@
             "location": "library/core/src/iter/range.rs:1100:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:180:18",
-              "crates/sdrk-kernels-scalar/src/dot.rs:261:42"
+              "crates/sdrk-kernels-scalar/src/dot.rs:212:18",
+              "crates/sdrk-kernels-scalar/src/dot.rs:293:42"
             ],
             "vectorised": true,
             "width": "8"
@@ -17511,7 +17833,7 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:240:25"
+              "crates/sdrk-kernels-scalar/src/dot.rs:272:25"
             ],
             "vectorised": false
           },
@@ -17522,7 +17844,7 @@
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:249:25"
+              "crates/sdrk-kernels-scalar/src/dot.rs:281:25"
             ],
             "vectorised": true,
             "width": "4"
@@ -17933,8 +18255,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:191:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:193:9"
             ],
             "vectorised": false
           },
@@ -17947,8 +18269,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:193:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:195:13"
             ],
             "vectorised": false
           },
@@ -17962,8 +18284,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:227:26",
-              "crates/sdrk-kernels-scalar/src/interp.rs:179:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:229:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:181:13"
             ],
             "vectorised": false
           }
@@ -17988,7 +18310,7 @@
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -17997,15 +18319,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -18014,15 +18336,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -18032,14 +18354,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:265:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -18049,14 +18371,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:275:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "reasons": [
@@ -18065,16 +18387,16 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -18109,7 +18431,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::CQ15, 4, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::CQ15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences"
             ],
@@ -18120,7 +18442,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -18140,14 +18462,12 @@
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
             "index": 1,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "reasons": [
-              "the cost-model indicates that interleaving is not beneficial",
-              "the cost-model indicates that vectorization is not beneficial"
-            ],
             "role": "loop",
             "source": [],
-            "vectorised": false
+            "vectorised": true,
+            "width": "4"
           },
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
@@ -18158,7 +18478,10 @@
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -18170,7 +18493,26 @@
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:108:25",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:76:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:118:5",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -21663,8 +22005,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:191:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:193:9"
             ],
             "vectorised": false
           },
@@ -21677,8 +22019,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:279:36",
-              "crates/sdrk-kernels-scalar/src/interp.rs:193:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:281:36",
+              "crates/sdrk-kernels-scalar/src/interp.rs:195:13"
             ],
             "vectorised": false
           },
@@ -21692,8 +22034,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:227:26",
-              "crates/sdrk-kernels-scalar/src/interp.rs:179:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:229:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:181:13"
             ],
             "vectorised": false
           }
@@ -21704,7 +22046,7 @@
       "fir_interpolate CQ15": {
         "loops": [
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -21713,15 +22055,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -21730,15 +22072,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -21748,14 +22090,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:265:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -21765,14 +22107,14 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:275:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "reasons": [
@@ -21781,16 +22123,16 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -21825,7 +22167,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::CQ15, 4, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::CQ15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences"
             ],
@@ -21836,7 +22178,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -21925,7 +22267,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::Q15, 8, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::Q15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences",
               "loop not vectorized: unsafe dependent memory operations in loop. Use #pragma clang loop distribute(enable) to allow loop distribution to attempt to isolate the offending operations into a separate loop\\nForward loop carried data dependence that prevents store-to-load forwarding. Memory location is the same as accessed at '/usr/local/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/slice/index.rs:197:27' DebugLoc:        { File: '/usr/local/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/slice/index.rs', Line: 197, Column: 27 }"
@@ -21937,7 +22279,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -21958,11 +22300,11 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -21977,11 +22319,11 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -21997,10 +22339,10 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:265:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -22016,10 +22358,10 @@
             "role": "loop",
             "source": [
               "crates/sdrk-kernels-scalar/src/decim.rs:275:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:487:18",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:493:18",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -22034,10 +22376,10 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -22045,7 +22387,7 @@
           {
             "function": "vecprobe::fir_interpolate_real__Q15",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -22940,6 +23282,351 @@
         ],
         "slp_trees": 0,
         "status": "vectorised"
+      },
+      "iq_moments C32": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 1,
+            "interleave": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 3,
+            "interleave": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 4,
+            "interleave": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 5,
+            "interleave": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 1,
+            "interleave": 4,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "remainder",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "remainder",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 29,
+        "status": "vectorised"
+      },
+      "iq_moments CQ15": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<sdrk_core::types::CQ15>>::iq_moments",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "reasons": [],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:374:18"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:300:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:301:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:302:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:303:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:304:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 6,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:305:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 7,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:306:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 8,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:307:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 9,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:320:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 10,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:321:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 11,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:322:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 12,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:323:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 13,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:324:31",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 14,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:336:30",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 15,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:339:30",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:354:24"
+            ],
+            "vectorised": false
+          }
+        ],
+        "slp_trees": 37,
+        "status": "slp"
       },
       "mag C32": {
         "loops": [
@@ -24453,7 +25140,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1162:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24473,7 +25160,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1162:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24493,7 +25180,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24513,7 +25200,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24667,7 +25354,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1158:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24687,7 +25374,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1158:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24707,7 +25394,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24727,7 +25414,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -24767,7 +25454,7 @@
       "resample_real f32": {
         "loops": [
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "library/core/src/ops/index_range.rs:131:12",
             "reasons": [
@@ -24781,12 +25468,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 2,
             "location": "library/core/src/ops/index_range.rs:131:12",
             "reasons": [
@@ -24799,12 +25486,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -24818,12 +25505,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 2,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -24837,12 +25524,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 3,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -24856,12 +25543,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 4,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -24875,12 +25562,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "src/decim.rs:1534:11",
             "reasons": [
@@ -24894,7 +25581,7 @@
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "src/decim.rs:1575:5",
             "reasons": [
@@ -30691,7 +31378,7 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:219:25"
+              "crates/sdrk-kernels-scalar/src/dot.rs:251:25"
             ],
             "vectorised": false
           },
@@ -30705,8 +31392,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:147:29",
-              "crates/sdrk-kernels-scalar/src/dot.rs:220:26"
+              "crates/sdrk-kernels-scalar/src/dot.rs:179:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:252:26"
             ],
             "vectorised": false
           }
@@ -30719,13 +31406,16 @@
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
             "index": 1,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "reasons": [
-              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
-            ],
             "role": "loop",
-            "source": [],
-            "vectorised": false
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:135:24",
+              "crates/sdrk-kernels-scalar/src/dot.rs:103:9",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": true,
+            "width": "4"
           },
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
@@ -30735,7 +31425,10 @@
               "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -30743,16 +31436,34 @@
             "index": 3,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "reasons": [
+              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:108:25",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
               "the cost-model indicates that interleaving is not beneficial",
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:76:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:118:5",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           }
         ],
         "slp_trees": 4,
-        "status": "slp"
+        "status": "vectorised"
       },
       "dot_real Q15": {
         "loops": [
@@ -30787,8 +31498,8 @@
             "location": "library/core/src/iter/range.rs:1100:12",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:180:18",
-              "crates/sdrk-kernels-scalar/src/dot.rs:261:42"
+              "crates/sdrk-kernels-scalar/src/dot.rs:212:18",
+              "crates/sdrk-kernels-scalar/src/dot.rs:293:42"
             ],
             "vectorised": true,
             "width": "2"
@@ -30808,7 +31519,7 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:240:25"
+              "crates/sdrk-kernels-scalar/src/dot.rs:272:25"
             ],
             "vectorised": false
           },
@@ -30821,7 +31532,7 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/dot.rs:249:25"
+              "crates/sdrk-kernels-scalar/src/dot.rs:281:25"
             ],
             "vectorised": false
           }
@@ -31234,8 +31945,8 @@
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:276:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:191:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:278:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:193:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -31247,8 +31958,8 @@
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:276:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:193:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:278:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:195:13"
             ],
             "vectorised": true,
             "width": "4"
@@ -31263,8 +31974,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:227:26",
-              "crates/sdrk-kernels-scalar/src/interp.rs:179:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:229:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:181:13"
             ],
             "vectorised": false
           }
@@ -31287,7 +31998,7 @@
             "width": "8"
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -31296,15 +32007,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -31313,15 +32024,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/zip.rs:0:0",
             "reasons": [
@@ -31332,14 +32043,14 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:486:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:492:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "reasons": [
@@ -31348,16 +32059,16 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -31421,7 +32132,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::CQ15, 4, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::CQ15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences",
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
@@ -31433,7 +32144,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -31453,13 +32164,16 @@
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
             "index": 1,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "reasons": [
-              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
-            ],
             "role": "loop",
-            "source": [],
-            "vectorised": false
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:135:24",
+              "crates/sdrk-kernels-scalar/src/dot.rs:103:9",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": true,
+            "width": "4"
           },
           {
             "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
@@ -31469,7 +32183,10 @@
               "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:102:21",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -31477,11 +32194,29 @@
             "index": 3,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "reasons": [
+              "loop not vectorized: cannot prove it is safe to reorder floating-point operations"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:108:25",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::dot::DotComplex<num_complex::Complex<f32>>>::dot_complex",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
               "the cost-model indicates that interleaving is not beneficial",
               "the cost-model indicates that vectorization is not beneficial"
             ],
             "role": "loop",
-            "source": [],
+            "source": [
+              "crates/sdrk-kernels-scalar/src/dot.rs:76:29",
+              "crates/sdrk-kernels-scalar/src/dot.rs:118:5",
+              "crates/sdrk-kernels-scalar/src/dot.rs:161:12"
+            ],
             "vectorised": false
           },
           {
@@ -35341,8 +36076,8 @@
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:276:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:191:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:278:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:193:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -35354,8 +36089,8 @@
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:276:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:193:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:278:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:195:13"
             ],
             "vectorised": true,
             "width": "4"
@@ -35370,8 +36105,8 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:227:26",
-              "crates/sdrk-kernels-scalar/src/interp.rs:179:13"
+              "crates/sdrk-kernels-scalar/src/interp.rs:229:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:181:13"
             ],
             "vectorised": false
           }
@@ -35382,7 +36117,7 @@
       "fir_interpolate CQ15": {
         "loops": [
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -35391,15 +36126,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 2,
             "location": "library/core/src/iter/adapters/take.rs:37:12",
             "reasons": [
@@ -35408,15 +36143,15 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/iter/adapters/zip.rs:0:0",
             "reasons": [
@@ -35427,14 +36162,14 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:486:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:492:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
             "location": "library/core/src/slice/iter/macros.rs:180:28",
             "reasons": [
@@ -35443,16 +36178,16 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:324:9"
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:328:9"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>>",
+            "function": "<sdrk_kernels_scalar::target::ScalarAt<sdrk_kernels_scalar::target::Native> as sdrk_core::kernels::interp::FirInterpolate<sdrk_core::types::CQ15>>::fir_interpolate::<alloc::vec::Vec<sdrk_core::types::Q15>, alloc::vec::Vec<sdrk_core::types::CQ15>, alloc::vec::Vec<sdrk_core::types::Q15>>",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -35516,7 +36251,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::CQ15, 4, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::CQ15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences",
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
@@ -35528,7 +36263,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -35617,7 +36352,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::groups_native::<sdrk_core::types::Q15, 8, core::iter::adapters::step_by::StepBy<core::slice::iter::IterMut<sdrk_core::types::Q15>>>",
             "index": 1,
-            "location": "src/interp.rs:834:12",
+            "location": "src/interp.rs:840:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop with reductions or recurrences",
               "loop not vectorized: unsafe dependent memory operations in loop. Use #pragma clang loop distribute(enable) to allow loop distribution to attempt to isolate the offending operations into a separate loop\\nForward loop carried data dependence that prevents store-to-load forwarding. Memory location is the same as accessed at '/usr/local/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/slice/index.rs:197:27' DebugLoc:        { File: '/usr/local/rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/slice/index.rs', Line: 197, Column: 27 }",
@@ -35630,7 +36365,7 @@
           {
             "function": "sdrk_kernels_scalar::interp::plan",
             "index": 1,
-            "location": "src/interp.rs:444:12",
+            "location": "src/interp.rs:450:12",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: could not determine number of loop iterations",
@@ -35651,11 +36386,11 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:563:19",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:569:19",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -35670,11 +36405,11 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:569:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:537:49",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:575:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:543:49",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -35689,10 +36424,10 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:486:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:492:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -35707,10 +36442,10 @@
             ],
             "role": "loop",
             "source": [
-              "crates/sdrk-kernels-scalar/src/interp.rs:503:23",
-              "crates/sdrk-kernels-scalar/src/interp.rs:412:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:355:9",
-              "crates/sdrk-kernels-scalar/src/interp.rs:339:26",
+              "crates/sdrk-kernels-scalar/src/interp.rs:509:23",
+              "crates/sdrk-kernels-scalar/src/interp.rs:418:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:361:9",
+              "crates/sdrk-kernels-scalar/src/interp.rs:344:26",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -35718,7 +36453,7 @@
           {
             "function": "vecprobe::fir_interpolate_real__Q15",
             "index": 1,
-            "location": "src/interp.rs:510:15",
+            "location": "src/interp.rs:516:15",
             "reasons": [
               "loop not vectorized: Cannot vectorize early exit loop",
               "loop not vectorized: call instruction cannot be vectorized",
@@ -36616,6 +37351,356 @@
         ],
         "slp_trees": 0,
         "status": "vectorised"
+      },
+      "iq_moments C32": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "loop not vectorized: value that could not be identified as reduction is used outside the loop"
+            ],
+            "role": "loop",
+            "source": [],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 3,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 4,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 5,
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "role": "loop",
+            "source": [],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 1,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:199:18"
+            ],
+            "vectorised": true,
+            "width": "4"
+          },
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<num_complex::Complex<f32>>>::iq_moments",
+            "index": 2,
+            "interleave": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "role": "remainder",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:156:23",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:202:11"
+            ],
+            "vectorised": true,
+            "width": "4"
+          }
+        ],
+        "slp_trees": 26,
+        "status": "vectorised"
+      },
+      "iq_moments CQ15": {
+        "loops": [
+          {
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::iq_moments::IqMoments<sdrk_core::types::CQ15>>::iq_moments",
+            "index": 1,
+            "location": "library/core/src/slice/iter/macros.rs:180:28",
+            "reasons": [],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:374:18"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 1,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:300:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:301:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:302:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 4,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:303:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 5,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:304:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 6,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:305:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 7,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:306:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 8,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:296:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:307:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 9,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:320:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 10,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:321:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 11,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:322:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 12,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:316:28",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:323:9",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 13,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:324:31",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 14,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:336:30",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 15,
+            "location": "library/core/src/iter/adapters/take.rs:37:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:339:30",
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:357:14"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_kernels_scalar::iq_moments::Cq15Lanes>::tail",
+            "index": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/sdrk-kernels-scalar/src/iq_moments.rs:354:24"
+            ],
+            "vectorised": false
+          }
+        ],
+        "slp_trees": 60,
+        "status": "slp"
       },
       "mag C32": {
         "loops": [
@@ -38316,7 +39401,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1158:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -38336,7 +39421,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1158:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -38356,7 +39441,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -38376,7 +39461,7 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17",
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17",
               "benches/vecprobe/src/lib.rs:50:20"
             ],
             "vectorised": false
@@ -38416,7 +39501,7 @@
       "resample_real f32": {
         "loops": [
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "library/core/src/ops/index_range.rs:131:12",
             "reasons": [
@@ -38430,12 +39515,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 2,
             "location": "library/core/src/ops/index_range.rs:131:12",
             "reasons": [
@@ -38448,12 +39533,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -38467,12 +39552,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 2,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -38486,12 +39571,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1150:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 3,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -38505,12 +39590,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 4,
             "location": "library/core/src/option.rs:2876:9",
             "reasons": [
@@ -38524,12 +39609,12 @@
               "crates/sdrk-kernels-scalar/src/decim.rs:1166:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1608:9",
               "crates/sdrk-kernels-scalar/src/decim.rs:1555:5",
-              "crates/sdrk-kernels-scalar/src/decim.rs:1651:17"
+              "crates/sdrk-kernels-scalar/src/decim.rs:1652:17"
             ],
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "src/decim.rs:1534:11",
             "reasons": [
@@ -38543,7 +39628,7 @@
             "vectorised": false
           },
           {
-            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>>",
+            "function": "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::decim::ResampleReal<f32>>::resample_real::<alloc::vec::Vec<f32>, alloc::vec::Vec<f32>, [f32; 0]>",
             "index": 1,
             "location": "src/decim.rs:1575:5",
             "reasons": [

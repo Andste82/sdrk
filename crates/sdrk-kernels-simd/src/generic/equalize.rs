@@ -3,12 +3,12 @@
 //! `dot_complex` is bit-exact: the vector lanes are the eight partial sums of the contract
 //! (K-dot_complex-2), each fed in the order of the scalar, and the final tree is the one of
 //! the contract. A block of eight samples (sixteen floats of `x` and of `w`) is split into its
-//! real and imaginary parts, the products are formed per lane in the order of the contract
-//! (`x.re w.re - x.im w.im`, `x.re w.im + x.im w.re`, no fused multiply-add) and added to the
-//! lane of their partial sum. The samples after the last whole block are copied into a
-//! zero-padded block: a zero sample with a zero weight gives the product `+0`, and adding `+0`
-//! to a partial sum does not change it (a partial sum that starts at `+0` is never `-0` under
-//! round-to-nearest), so the bits are those of the scalar.
+//! real and imaginary parts (not on AVX2 and AVX-512, see below), the products are formed per
+//! lane in the order of the contract (`x.re w.re - x.im w.im`, `x.re w.im + x.im w.re`,
+//! no fused multiply-add) and added to the lane of their partial sum. The samples after the last
+//! whole block are copied into a zero-padded block: a zero sample with a zero weight gives the
+//! product `+0`, and adding `+0` to a partial sum does not change it (a partial sum that starts at
+//! `+0` is never `-0` under round-to-nearest), so the bits are those of the scalar.
 //!
 //! - Generic code (SSE2, SSE4.2, SIMD128 and the scalar level): two 128-bit vectors per
 //!   component, partial sums 0 to 3 and 4 to 7; `deinterleave` of two vectors of interleaved

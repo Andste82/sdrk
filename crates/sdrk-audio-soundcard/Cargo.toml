@@ -1,0 +1,26 @@
+[package]
+name = "sdrk-audio-soundcard"
+description = "SDRk sound devices: speakers and microphones of Linux (ALSA) and Windows (WASAPI) as audio sinks and sources."
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R052); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "audio-impl"
+
+[features]
+# Tests that need a sound card with an output and an input; they are also #[ignore]d:
+# cargo test -p sdrk-audio-soundcard --features hw-tests -- --ignored --test-threads 1
+hw-tests = []
+
+[dependencies]
+sdrk-audio = { path = "../sdrk-audio", features = ["std"] }
+sdrk-io = { path = "../sdrk-io" }
+cpal = "0.18.2"
+
+[lints]
+workspace = true

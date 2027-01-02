@@ -7,6 +7,9 @@
 //!                [--flow examples/flows/fm_transmitter.json] [--set mod.deviation_hz=50000 ...]
 //! ```
 //!
+//! `--audio system` takes the default microphone instead of a file, `--audio system:<device>`
+//! another one, for `--seconds <n>` (feature `soundcard`).
+//!
 //! The summary goes to standard error. Exit code 1 with the diagnostics JSON on standard error
 //! for an invalid flow, 2 for a wrong command line.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
@@ -17,8 +20,10 @@ mod cli;
 use std::fs::File;
 use std::path::Path;
 use std::process::ExitCode;
+use std::time::{Duration, Instant};
 
-use sdrk::io::{BlockMeta, RxStream, TxStream};
+use sdrk::audio::{AudioEvent, AudioFormat, AudioSource, BufferConfig, Channels, StreamSource};
+use sdrk::io::{Rate, TxStream};
 use sdrk::io_files::{RawWriter, SigmfWriter, WavReader};
 use sdrk::pipeline::{
     BuildOptions, InputData, PullError, PullSource, RateHz, Registry, UnderrunPolicy,
@@ -26,7 +31,9 @@ use sdrk::pipeline::{
 
 use cli::{Failure, Options};
 
-const USAGE: &str = "usage: fm-transmitter --input <audio.wav> --output <out.cs8 | out.sigmf-meta>
+const USAGE: &str =
+    "usage: fm-transmitter (--input <audio.wav> | --audio <system | system:device> --seconds <n>)
+                      --output <out.cs8 | out.sigmf-meta>
                       [--flow <flow.json | flow.yaml>] [--set <node.param=value>]...
                       [--input-name <name>] [--rf-output <name>]
 
@@ -40,6 +47,10 @@ is used.";
 const DEFAULT_FLOW: &str = include_str!("../../flows/fm_transmitter.json");
 /// Bytes requested from `pull` per call.
 const PULL_BYTES: usize = 1 << 16;
+/// The wait for a sound device that has no samples.
+const PAUSE: Duration = Duration::from_millis(5);
+/// The longest wait for it.
+const STALL: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -53,41 +64,76 @@ fn main() -> ExitCode {
     }
 }
 
-/// Supplies the WAV samples as `f32` audio.
-struct WavSource {
-    reader: WavReader<std::io::BufReader<File>>,
-    bytes: Vec<u8>,
+/// Supplies the samples of an audio source.
+struct Audio {
+    source: Box<dyn AudioSource>,
     samples: Vec<f32>,
-    pcm16: bool,
+    /// The samples until the end that `--seconds` sets.
+    left: u64,
 }
 
-impl PullSource for WavSource {
+impl PullSource for Audio {
     fn provide(&mut self, _input: &str, max_samples: usize) -> Result<InputData<'_>, PullError> {
-        let width = if self.pcm16 { 2 } else { 4 };
-        let want = max_samples.min(self.samples.capacity()).max(1);
-        let buf = self
-            .bytes
-            .get_mut(..want * width)
-            .ok_or(PullError::Internal("wav buffer"))?;
-        let (n, _) = self
-            .reader
-            .read(buf)
-            .map_err(|e| PullError::InvalidState(format!("wav source: {e}")))?;
-        self.samples.clear();
-        if self.pcm16 {
-            for c in buf.get(..n).unwrap_or(&[]).chunks_exact(2) {
-                let raw = <[u8; 2]>::try_from(c).unwrap_or_default();
-                self.samples
-                    .push(f32::from(i16::from_le_bytes(raw)) / 32768.0);
-            }
-        } else {
-            for c in buf.get(..n).unwrap_or(&[]).chunks_exact(4) {
-                let raw = <[u8; 4]>::try_from(c).unwrap_or_default();
-                self.samples.push(f32::from_le_bytes(raw));
+        let left = usize::try_from(self.left).unwrap_or(usize::MAX);
+        let want = max_samples.max(1).min(self.samples.len()).min(left);
+        let samples = self.samples.get_mut(..want).unwrap_or_default();
+        let (mut n, begin) = (0, Instant::now());
+        // No samples would mean the end of the audio: wait for the sound device.
+        while n == 0 && want > 0 && !self.source.is_ended() {
+            n = (self.source.read(samples))
+                .map_err(|e| PullError::InvalidState(format!("audio source: {e}")))?;
+            if n == 0 && !self.source.is_ended() {
+                // Some drivers stop without an error.
+                if begin.elapsed() > STALL {
+                    return Err(PullError::InvalidState(
+                        "the sound device gives no samples".into(),
+                    ));
+                }
+                std::thread::sleep(PAUSE);
             }
         }
-        Ok(InputData::F32(&self.samples))
+        self.left -= n as u64;
+        Ok(InputData::F32(samples.get(..n).unwrap_or_default()))
     }
+}
+
+/// The audio of `--input` or `--audio`.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+)]
+fn open_audio(o: &Options, chunk: usize) -> Result<(String, Box<dyn AudioSource>), Failure> {
+    let (name, source): (_, Box<dyn AudioSource>) = match (o.get("input"), o.get("audio")) {
+        (Some(path), None) => {
+            let file =
+                File::open(path).map_err(|e| Failure::Run(format!("cannot open `{path}`: {e}")))?;
+            let reader = WavReader::new(std::io::BufReader::new(file), false, chunk)?;
+            (path, Box::new(StreamSource::new(reader)?))
+        }
+        (None, Some(name)) => {
+            let format = AudioFormat {
+                rate: Rate::hz(48_000)?,
+                channels: Channels::Mono,
+            };
+            // The flow writes a file and has no clock of its own: it waits for the microphone.
+            let config = BufferConfig {
+                live: false,
+                ..BufferConfig::default()
+            };
+            let source = (cli::backends().open_source(name, format, config))
+                .map_err(|e| cli::audio_failure(name, &e))?;
+            (name, source)
+        }
+        _ => {
+            return Err(Failure::Usage(
+                "one of --input and --audio is needed".into(),
+            ));
+        }
+    };
+    if source.format().channels != Channels::Mono {
+        return Err(Failure::Usage(format!("`{name}` is not mono")));
+    }
+    Ok((name.to_string(), source))
 }
 
 #[allow(
@@ -98,9 +144,17 @@ impl PullSource for WavSource {
 fn run(args: &[String]) -> Result<(), Failure> {
     let o = Options::parse(
         args,
-        &["input", "flow", "set", "output", "input-name", "rf-output"],
+        &[
+            "input",
+            "audio",
+            "seconds",
+            "flow",
+            "set",
+            "output",
+            "input-name",
+            "rf-output",
+        ],
     )?;
-    let input_path = o.required("input")?;
     let output_path = o.required("output")?;
     let registry = Registry::standard();
     let opts = BuildOptions::default();
@@ -112,13 +166,19 @@ fn run(args: &[String]) -> Result<(), Failure> {
     let input_name = cli::input_name(&spec, o.get("input-name"))?;
     let rf_name = o.get("rf-output").unwrap_or("rf").to_string();
 
-    let file = File::open(input_path)
-        .map_err(|e| Failure::Run(format!("cannot open `{input_path}`: {e}")))?;
     let chunk = spec.settings.max_chunk;
-    let reader = WavReader::new(std::io::BufReader::new(file), false, chunk)?;
-    let wav_format = reader.format();
-    let wav_rate = reader.sample_rate();
-    let pcm16 = wav_format == sdrk::io::formats::RS16;
+    let (input_path, audio) = open_audio(&o, chunk)?;
+    let wav_rate = audio.format().rate;
+    let left = match o.get("seconds").map(str::parse::<u32>) {
+        Some(Ok(seconds)) => (f64::from(seconds) * wav_rate.as_f64()) as u64,
+        Some(Err(_)) => {
+            return Err(Failure::Usage(
+                "--seconds must be a whole number of seconds".into(),
+            ));
+        }
+        None if o.get("audio").is_some() => o.required("seconds").map(|_| 0)?,
+        None => u64::MAX,
+    };
     let entry = spec
         .inputs
         .get_mut(&input_name)
@@ -139,11 +199,10 @@ fn run(args: &[String]) -> Result<(), Failure> {
 
     let mut pipeline = cli::build(&registry, &spec, &opts)?;
     let rf_rate = pipeline.output_rate(&rf_name)?;
-    let mut source = WavSource {
-        reader,
-        bytes: vec![0u8; chunk * 4],
-        samples: Vec::with_capacity(chunk),
-        pcm16,
+    let mut source = Audio {
+        source: audio,
+        samples: vec![0.0; chunk],
+        left,
     };
 
     let sigmf = output_path.ends_with(".sigmf-meta") || output_path.ends_with(".sigmf-data");
@@ -172,7 +231,16 @@ fn run(args: &[String]) -> Result<(), Failure> {
     let mut total: u64 = 0;
     let mut blocks = 0u64;
     loop {
-        let (n, meta) = pipeline.pull(&rf_name, &mut buf, &mut source)?;
+        let (n, meta) = match pipeline.pull(&rf_name, &mut buf, &mut source) {
+            Ok(block) => block,
+            Err(e) => {
+                // What there is stays a valid recording.
+                if let Some(w) = sigmf_writer {
+                    w.finish()?;
+                }
+                return Err(e.into());
+            }
+        };
         if n == 0 {
             break;
         }
@@ -208,6 +276,18 @@ fn run(args: &[String]) -> Result<(), Failure> {
             e.kind
         );
     }
-    let _ = BlockMeta::default();
+    let mut lost = false;
+    while let Some(e) = source.source.poll_event() {
+        match e {
+            AudioEvent::Overrun { frames } => eprintln!("audio: {frames} frames dropped"),
+            AudioEvent::Underrun { frames } => eprintln!("audio: {frames} frames missing"),
+            _ => lost = true,
+        }
+    }
+    if lost && source.left > 0 {
+        return Err(Failure::Run(
+            "the sound device is gone; the output is shorter than --seconds".into(),
+        ));
+    }
     Ok(())
 }

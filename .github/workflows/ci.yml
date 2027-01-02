@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
         with:
           cache-key: x64-linux-smoke

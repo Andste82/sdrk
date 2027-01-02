@@ -12,8 +12,12 @@ publish = false
 [package.metadata.sdrk]
 layer = "app"
 
+[features]
+# `--audio system`; building needs the ALSA headers on Linux.
+soundcard = ["sdrk/soundcard"]
+
 [dependencies]
-sdrk = { path = "../../crates/sdrk", features = ["pipeline", "files"] }
+sdrk = { path = "../../crates/sdrk", features = ["pipeline", "files", "audio", "std"] }
 serde_json = "1.0.154"
 
 [dev-dependencies]

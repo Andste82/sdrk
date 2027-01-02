@@ -14,6 +14,10 @@ pub use sdrk_proto as proto;
 #[cfg(feature = "pipeline")]
 pub use sdrk_pipeline as pipeline;
 
+#[cfg(feature = "audio")]
+pub use sdrk_audio as audio;
+#[cfg(feature = "soundcard")]
+pub use sdrk_audio_soundcard as audio_soundcard;
 #[cfg(feature = "espiq")]
 pub use sdrk_io_espiq as io_espiq;
 #[cfg(feature = "files")]

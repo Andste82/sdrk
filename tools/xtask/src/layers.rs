@@ -40,11 +40,16 @@ pub enum Layer {
     Testkit,
     /// `io-virtual`: `sdrk-io-virtual`, the virtual devices; above the test kit.
     IoVirtual,
+    /// `audio`: `sdrk-audio`, audio sources and sinks, and with `std` the buffer of a sound device.
+    Audio,
+    /// `audio-impl`: `sdrk-audio-soundcard`, the sound devices of the system (heap and `std`
+    /// allowed).
+    AudioImpl,
     /// `facade`: `sdrk`, the one dependency of users: re-exports only, by feature; may depend
     /// on every library layer but `suite`.
     Facade,
     /// `suite`: `sdrk-suite`, our own test cases and their runner (not published); may depend
-    /// on every library layer but `pipeline` and `io-impl`.
+    /// on every library layer but `pipeline`, `io-impl`, `audio` and `audio-impl`.
     Suite,
     /// `app`: everything else (bindings, examples, targets, benches, xtask, the system tests,
     /// the fuzz crate).
@@ -53,7 +58,7 @@ pub enum Layer {
 
 impl Layer {
     /// Every layer, in the order of the table.
-    pub const ALL: [Layer; 14] = [
+    pub const ALL: [Layer; 16] = [
         Layer::Io,
         Layer::Core,
         Layer::KernelsScalar,
@@ -65,6 +70,8 @@ impl Layer {
         Layer::IoImpl,
         Layer::Testkit,
         Layer::IoVirtual,
+        Layer::Audio,
+        Layer::AudioImpl,
         Layer::Facade,
         Layer::Suite,
         Layer::App,
@@ -85,6 +92,8 @@ impl Layer {
             Layer::IoImpl => "io-impl",
             Layer::Testkit => "testkit",
             Layer::IoVirtual => "io-virtual",
+            Layer::Audio => "audio",
+            Layer::AudioImpl => "audio-impl",
             Layer::Facade => "facade",
             Layer::Suite => "suite",
             Layer::App => "app",
@@ -102,8 +111,8 @@ impl Layer {
     #[must_use]
     pub fn allowed(self) -> &'static [Layer] {
         use Layer::{
-            Blocks, Core, Io, IoImpl, IoVirtual, Kernels, KernelsScalar, KernelsSimd, Pipeline,
-            Proto, Testkit,
+            Audio, AudioImpl, Blocks, Core, Io, IoImpl, IoVirtual, Kernels, KernelsScalar,
+            KernelsSimd, Pipeline, Proto, Testkit,
         };
         match self {
             Layer::Io => &[],
@@ -115,6 +124,8 @@ impl Layer {
             Layer::Pipeline => &[Io, Core, Kernels, Proto, Blocks],
             Layer::Testkit => &[Io, Core, Proto],
             Layer::IoVirtual => &[Io, Core, Testkit],
+            Layer::Audio => &[Io, Core, Kernels, Blocks],
+            Layer::AudioImpl => &[Io, Audio],
             Layer::Facade => &[
                 Io,
                 Core,
@@ -127,6 +138,8 @@ impl Layer {
                 IoImpl,
                 Testkit,
                 IoVirtual,
+                Audio,
+                AudioImpl,
             ],
             Layer::Suite => &[
                 Io,
@@ -158,6 +171,7 @@ impl Layer {
                 | Layer::Blocks
                 | Layer::Testkit
                 | Layer::IoVirtual
+                | Layer::Audio
                 | Layer::Facade
                 | Layer::Suite
         )
@@ -171,7 +185,7 @@ impl Layer {
     #[must_use]
     pub fn std_policy(self) -> StdPolicy {
         match self {
-            Layer::Testkit | Layer::IoVirtual | Layer::Suite => StdPolicy::Full,
+            Layer::Testkit | Layer::IoVirtual | Layer::Audio | Layer::Suite => StdPolicy::Full,
             Layer::Core | Layer::KernelsScalar | Layer::KernelsSimd => StdPolicy::ArchOnly,
             _ => StdPolicy::Forbidden,
         }
@@ -527,6 +541,7 @@ mod tests {
         assert_eq!(
             features,
             &[
+                "audio",
                 "blocks",
                 "espiq",
                 "files",
@@ -535,6 +550,7 @@ mod tests {
                 "relaxed-simd",
                 "rtlsdr",
                 "simd",
+                "soundcard",
                 "std",
                 "testkit",
                 "virtual"
@@ -663,6 +679,7 @@ mod tests {
         assert_eq!(Layer::Testkit.std_policy(), StdPolicy::Full);
         assert_eq!(Layer::IoVirtual.std_policy(), StdPolicy::Full);
         assert_eq!(Layer::Suite.std_policy(), StdPolicy::Full);
+        assert_eq!(Layer::Audio.std_policy(), StdPolicy::Full);
         assert_eq!(Layer::Core.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::KernelsScalar.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::KernelsSimd.std_policy(), StdPolicy::ArchOnly);
@@ -671,6 +688,23 @@ mod tests {
         assert_eq!(Layer::Blocks.std_policy(), StdPolicy::Forbidden);
         assert_eq!(Layer::Proto.std_policy(), StdPolicy::Forbidden);
     }
+    #[test]
+    fn audio_rules() {
+        // Audio is above the blocks; its devices reach them through it, and no block, no flow and
+        // no driver knows it.
+        assert!(Layer::Audio.may_depend_on(Layer::Blocks));
+        assert!(!Layer::Audio.may_depend_on(Layer::IoImpl));
+        assert!(!Layer::Audio.may_depend_on(Layer::AudioImpl));
+        assert!(Layer::AudioImpl.may_depend_on(Layer::Audio));
+        assert!(!Layer::AudioImpl.may_depend_on(Layer::Blocks));
+        for other in [Layer::Blocks, Layer::Pipeline, Layer::IoImpl, Layer::Suite] {
+            assert!(!other.may_depend_on(Layer::Audio), "{other:?}");
+            assert!(!other.may_depend_on(Layer::AudioImpl), "{other:?}");
+        }
+        assert!(Layer::Audio.heap_free());
+        assert!(!Layer::AudioImpl.heap_free());
+    }
+
     #[test]
     fn dependency_rules() {
         assert!(Layer::Core.may_depend_on(Layer::Io));

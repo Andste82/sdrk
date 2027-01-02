@@ -583,3 +583,20 @@ fn the_rds_flow_prints_ps_and_rt() {
         stderr(&o)
     );
 }
+
+#[test]
+fn an_audio_name_that_does_not_exist_is_a_usage_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let rec = dir.path().join("r.cu8");
+    std::fs::write(&rec, [128u8; 4096]).unwrap();
+    let args = ["--input", p(&rec), "--format", "cu8", "--rate", "2400000"];
+    let o = run(&[&args[..], &["--audio", "nowhere"]].concat());
+    assert_eq!(o.status.code(), Some(2), "{}", stderr(&o));
+    assert!(stderr(&o).contains(if cfg!(feature = "soundcard") {
+        "there is: system"
+    } else {
+        "--features soundcard"
+    }));
+    // Neither a file nor a device.
+    assert_eq!(run(&args).status.code(), Some(2));
+}

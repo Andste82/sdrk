@@ -93,6 +93,7 @@ jobs:
       issues: read
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
         with:
           cache-key: x64-linux-check
@@ -286,6 +287,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - name: Build with the rust-version of Cargo.toml
         shell: bash
         run: |
@@ -344,6 +346,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
         with:
           cache-key: x64-linux-test
@@ -377,6 +380,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
       - uses: ./.github/actions/nextest-run
         with:
@@ -395,6 +399,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
         with:
           cache-key: x64-linux-scalar
@@ -495,6 +500,7 @@ jobs:
       RUSTFLAGS: "-C target-cpu=sapphirerapids"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
         with:
           cache-key: x64-linux-sde-avx512
@@ -534,6 +540,7 @@ jobs:
       SDRK_EXPECT_LEVEL: avx512
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
       - uses: ./.github/actions/sde
       - name: Run the tests under SDE
@@ -658,6 +665,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
         with:
           cache-key: arm64-linux-test
@@ -694,6 +702,7 @@ jobs:
       SDRK_EXPECT_LEVEL: neon
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
       - uses: ./.github/actions/nextest-run
         with:
@@ -711,6 +720,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/alsa
       - uses: ./.github/actions/rust
         with:
           cache-key: arm64-linux-scalar

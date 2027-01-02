@@ -42,6 +42,12 @@ impl From<sdrk::pipeline::Error> for Failure {
     }
 }
 
+impl From<sdrk::audio::Error> for Failure {
+    fn from(e: sdrk::audio::Error) -> Self {
+        Self::Run(e.to_string())
+    }
+}
+
 impl From<std::io::Error> for Failure {
     fn from(e: std::io::Error) -> Self {
         Self::Run(format!("i/o error: {e}"))
@@ -221,4 +227,25 @@ pub fn input_name(spec: &PipelineSpec, given: Option<&str>) -> Result<String, Fa
             "the flow does not have exactly one input; name it with --input-name".into(),
         )),
     }
+}
+
+/// The audio backends of this build.
+pub fn backends() -> sdrk::audio::Backends {
+    let all = sdrk::audio::Backends::new();
+    #[cfg(feature = "soundcard")]
+    let all = all.with(sdrk::audio_soundcard::Soundcard);
+    all
+}
+
+/// An error of opening `name`, with the backends there are.
+pub fn audio_failure(name: &str, e: &sdrk::audio::Error) -> Failure {
+    if *e != sdrk::audio::Error::UnknownName {
+        return Failure::Run(format!("audio `{name}`: {e}"));
+    }
+    let names: Vec<&str> = backends().names().collect();
+    Failure::Usage(if names.is_empty() {
+        "--audio needs a build with `--features soundcard`".into()
+    } else {
+        format!("audio `{name}`: {e} (there is: {})", names.join(", "))
+    })
 }

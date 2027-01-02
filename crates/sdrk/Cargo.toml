@@ -25,6 +25,8 @@ sdrk-io-files = { path = "../sdrk-io-files", optional = true }
 sdrk-io-rtlsdr = { path = "../sdrk-io-rtlsdr", optional = true }
 sdrk-io-hackrf = { path = "../sdrk-io-hackrf", optional = true }
 sdrk-io-espiq = { path = "../sdrk-io-espiq", optional = true }
+sdrk-audio = { path = "../sdrk-audio", optional = true }
+sdrk-audio-soundcard = { path = "../sdrk-audio-soundcard", optional = true }
 sdrk-testkit = { path = "../sdrk-testkit", optional = true }
 sdrk-io-virtual = { path = "../sdrk-io-virtual", optional = true }
 
@@ -40,6 +42,7 @@ relaxed-simd = ["sdrk-kernels/relaxed-simd"]
 std = [
     "sdrk-kernels/std",
     "sdrk-blocks?/std",
+    "sdrk-audio?/std",
     "sdrk-testkit?/std",
     "sdrk-io-virtual?/std",
 ]
@@ -55,6 +58,10 @@ rtlsdr = ["dep:sdrk-io-rtlsdr"]
 hackrf = ["dep:sdrk-io-hackrf"]
 # The driver of ESP32 boards with the ESPIQ firmware (`sdrk-io-espiq`).
 espiq = ["dep:sdrk-io-espiq"]
+# Audio sources and sinks (`sdrk-audio`).
+audio = ["dep:sdrk-audio"]
+# The sound devices of Linux and Windows (`sdrk-audio-soundcard`), with `audio`.
+soundcard = ["audio", "dep:sdrk-audio-soundcard"]
 # The test tools (`sdrk-testkit`).
 testkit = ["dep:sdrk-testkit"]
 # The virtual devices and the `Loopback` channel with `std` (`sdrk-io-virtual`), with the test

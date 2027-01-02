@@ -1,0 +1,17 @@
+name: alsa
+description: >
+  Installs the ALSA library with its headers on Linux. Every job needs it that builds the whole
+  workspace or runs its test programs (sdrk-audio-soundcard).
+runs:
+  using: composite
+  steps:
+    - name: Install libasound2-dev
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        # A mirror that answers 502/503 makes `apt-get update` warn and exit 0: tried again.
+        for delay in 0 10 30; do
+          sleep "$delay"
+          sudo apt-get update --error-on=any && sudo apt-get install -y libasound2-dev && exit 0
+        done
+        exit 1

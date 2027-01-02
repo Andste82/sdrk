@@ -477,10 +477,10 @@ struct Peak {
 
 /// The parameters of the mode search of one window.
 #[derive(Debug, Clone, Copy)]
-struct Search {
-    min_height: f32,
-    min_prominence: f32,
-    max_modes: usize,
+pub(crate) struct ModeSearch {
+    pub(crate) min_height: f32,
+    pub(crate) min_prominence: f32,
+    pub(crate) max_modes: usize,
 }
 
 /// The value of `v` at `i`, 0 outside.
@@ -540,7 +540,7 @@ fn ranks_before(a: &Peak, b: &Peak) -> bool {
 fn search(
     s: &[f32],
     scratch: &mut [u32],
-    p: Search,
+    p: ModeSearch,
     out: &mut [Peak; HISTOGRAM_MAX_MODES],
 ) -> usize {
     let n = s.len();
@@ -622,7 +622,7 @@ fn insert(out: &mut [Peak; HISTOGRAM_MAX_MODES], found: &mut usize, max: usize, 
     clippy::many_single_char_names,
     reason = "the names of the specification"
 )]
-fn bin_indices<T: HistogramSample>(x: &[T], lo: f32, k: f32, bins: u16, idx: &mut [u16]) {
+pub(crate) fn bin_indices<T: HistogramSample>(x: &[T], lo: f32, k: f32, bins: u16, idx: &mut [u16]) {
     let top = f32::from(bins);
     for (o, v) in idx.iter_mut().zip(x) {
         let t = (v.value() - lo) * k;
@@ -640,7 +640,7 @@ fn bin_indices<T: HistogramSample>(x: &[T], lo: f32, k: f32, bins: u16, idx: &mu
 
 /// The increments of a chunk, four samples to the four count arrays in turn.
 #[inline]
-fn count(idx: &[u16], counts: &mut [u32], stride: usize) {
+pub(crate) fn count(idx: &[u16], counts: &mut [u32], stride: usize) {
     // Every index is at most `B + 2 = stride - 1`; the clamp to it costs a conditional move
     // and proves the bound, so the increments are stores without a branch.
     let Some(last) = stride.checked_sub(1) else {
@@ -890,43 +890,17 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
         let h = self.h.as_ref();
         let s = self.s.as_ref();
         let (total, mean, std) = moments(h, x);
-        // The modes, ranked by prominence; the scratch is the count arrays, clear after the
-        // fold.
-        let mut peaks = [Peak::default(); HISTOGRAM_MAX_MODES];
-        let p = Search {
+        let p = ModeSearch {
             min_height: self.config.min_height as f32,
             min_prominence: self.config.min_prominence as f32,
             max_modes: self.config.max_modes,
         };
-        let found = search(s, self.counts.as_mut(), p, &mut peaks);
+        // The scratch is the count arrays, clear after the fold.
+        let found = find_modes(s, h, self.counts.as_mut(), p, total, lo, w, &mut self.modes);
         self.counts.as_mut().fill(0);
-        // The figures in place: no copy of the 16 modes on the stack (R061).
-        let modes = &mut self.modes;
-        for (m, pk) in modes.iter_mut().zip(peaks.iter().take(found)) {
-            *m = mode_figures(s, h, pk, total, w, x);
+        let modes_found = self.modes.get_mut(..found).unwrap_or_default();
+        for m in modes_found.iter_mut() {
             m.index = self.start;
-        }
-        let modes_found = modes.get_mut(..found).unwrap_or_default();
-        // By centre: an insertion sort of at most 16, without the scratch of the library sort.
-        for i in 1..modes_found.len() {
-            let mut j = i;
-            while j > 0 {
-                let (Some(a), Some(b)) = (modes_found.get(j - 1), modes_found.get(j)) else {
-                    break;
-                };
-                let after = nan(a.center)
-                    .total_cmp(&nan(b.center))
-                    .then(a.peak.cmp(&b.peak))
-                    .is_gt();
-                if !after {
-                    break;
-                }
-                modes_found.swap(j - 1, j);
-                j -= 1;
-            }
-        }
-        for (k, m) in modes_found.iter_mut().enumerate() {
-            m.k = k;
         }
         let spacing = spacing(modes_found);
         let fig = HistogramFigures {
@@ -954,7 +928,7 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
 }
 
 /// `h` smoothed `passes` times by `[1, 2, 1] / 4` into `s`, the edges repeated.
-fn smooth(h: &[f32], s: &mut [f32], passes: usize) {
+pub(crate) fn smooth(h: &[f32], s: &mut [f32], passes: usize) {
     s.copy_from_slice(h);
     let n = s.len();
     for _ in 0..passes {
@@ -970,8 +944,58 @@ fn smooth(h: &[f32], s: &mut [f32], passes: usize) {
     }
 }
 
+/// The modes of the smoothed histogram `s` of the counts `h` (bins of width `w` from `lo`,
+/// `total` counts in range): the search of B-histogram-3 with the scratch of `2 B` positions,
+/// the figures of the `found` most prominent into `modes` sorted by centre with their `k`;
+/// returns `found`. The index of each mode is left to the caller.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the histogram, its scratch and the constants of the binning"
+)]
+pub(crate) fn find_modes(
+    s: &[f32],
+    h: &[f32],
+    scratch: &mut [u32],
+    p: ModeSearch,
+    total: f64,
+    lo: f64,
+    w: f64,
+    modes: &mut [HistogramModeFigures],
+) -> usize {
+    let x = |b: usize| lo + (b as f64 + 0.5) * w;
+    let mut peaks = [Peak::default(); HISTOGRAM_MAX_MODES];
+    let found = search(s, scratch, p, &mut peaks).min(modes.len());
+    // The figures in place: no copy of the 16 modes on the stack (R061).
+    for (m, pk) in modes.iter_mut().zip(peaks.iter().take(found)) {
+        *m = mode_figures(s, h, pk, total, w, x);
+    }
+    let modes_found = modes.get_mut(..found).unwrap_or_default();
+    // By centre: an insertion sort of at most 16, without the scratch of the library sort.
+    for i in 1..modes_found.len() {
+        let mut j = i;
+        while j > 0 {
+            let (Some(a), Some(b)) = (modes_found.get(j - 1), modes_found.get(j)) else {
+                break;
+            };
+            let after = nan(a.center)
+                .total_cmp(&nan(b.center))
+                .then(a.peak.cmp(&b.peak))
+                .is_gt();
+            if !after {
+                break;
+            }
+            modes_found.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+    for (k, m) in modes_found.iter_mut().enumerate() {
+        m.k = k;
+    }
+    found
+}
+
 /// The in-range sum of `h` and its mean and standard deviation at the bin centres `x`.
-fn moments(h: &[f32], x: impl Fn(usize) -> f64) -> (f64, Option<f64>, Option<f64>) {
+pub(crate) fn moments(h: &[f32], x: impl Fn(usize) -> f64) -> (f64, Option<f64>, Option<f64>) {
     let total: f64 = h.iter().map(|&v| f64::from(v)).sum();
     if total < 1.0 {
         return (total, None, None);
@@ -993,7 +1017,7 @@ fn moments(h: &[f32], x: impl Fn(usize) -> f64) -> (f64, Option<f64>, Option<f64
 
 /// The mean distance of consecutive centres of the modes with a width (`modes` by centre),
 /// when their standard deviation is at most a tenth of it.
-fn spacing(modes: &[HistogramModeFigures]) -> Option<f64> {
+pub(crate) fn spacing(modes: &[HistogramModeFigures]) -> Option<f64> {
     let mut dist = [0.0f64; HISTOGRAM_MAX_MODES];
     let mut nd = 0usize;
     let mut prev: Option<f64> = None;
@@ -1323,7 +1347,7 @@ mod tests {
         let s = [0.0f32, 2.0, 5.0, 3.0, 1.0, 4.0, 9.0, 4.0, 2.0, 3.0, 0.0];
         let mut scratch = [0u32; 22];
         let mut out = [Peak::default(); HISTOGRAM_MAX_MODES];
-        let p = Search {
+        let p = ModeSearch {
             min_height: 0.0,
             min_prominence: 0.0,
             max_modes: 16,
@@ -1331,7 +1355,7 @@ mod tests {
         let n = search(&s, &mut scratch, p, &mut out);
         let got: Vec<_> = out[..n].iter().map(|p| (p.bin, p.prom, p.l, p.r)).collect();
         assert_eq!(got, [(6, 9.0, 0, 10), (2, 4.0, 0, 4), (9, 1.0, 8, 10)]);
-        let p = Search {
+        let p = ModeSearch {
             max_modes: 2,
             min_prominence: 0.5,
             ..p
@@ -1340,7 +1364,7 @@ mod tests {
         assert_eq!(out[..n].iter().map(|p| p.bin).collect::<Vec<_>>(), [6, 2]);
         // An edge peak and a plateau (its left end).
         let s = [4.0f32, 1.0, 2.0, 2.0, 1.0, 3.0, 0.0];
-        let p = Search {
+        let p = ModeSearch {
             min_height: 0.0,
             min_prominence: 0.0,
             max_modes: 16,

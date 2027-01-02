@@ -931,6 +931,24 @@ pub fn rrc_len(sps: usize, span: usize) -> Result<usize> {
     Ok(span * sps + 1)
 }
 
+/// The root-raised-cosine pulse of roll-off `b` at the time `t` in symbols, unnormalized: the
+/// formula of [`rrc`] with its closed forms, for a fractional number of samples per symbol.
+#[allow(clippy::many_single_char_names)]
+pub(crate) fn rrc_at(b: f64, t: f64) -> f64 {
+    if t == 0.0 {
+        return (1.0 - b) + 4.0 * b / PI;
+    }
+    let x = 4.0 * b * t;
+    let den = 1.0 - x * x;
+    if libm::fabs(den) < RRC_SINGULAR {
+        let a = PI / (4.0 * b);
+        return (b / core::f64::consts::SQRT_2)
+            * ((1.0 + 2.0 / PI) * libm::sin(a) + (1.0 - 2.0 / PI) * libm::cos(a));
+    }
+    let num = libm::sin(PI * t * (1.0 - b)) + x * libm::cos(PI * t * (1.0 + b));
+    num / (PI * t * den)
+}
+
 /// The root-raised-cosine design of [`rrc`], one tap at a time (so the blocks need no `f64`
 /// buffer). `tap(k)` equals `rrc(..)[k]` bit for bit.
 #[derive(Debug, Clone, Copy)]
@@ -977,20 +995,8 @@ impl Rrc {
     /// The impulse response at tap `k` before the normalization, for a symbol period of 1.
     #[allow(clippy::many_single_char_names)]
     fn unscaled(&self, k: usize) -> f64 {
-        let b = self.rolloff;
         let t = (k as f64 - (self.n - 1) as f64 / 2.0) / self.sps as f64;
-        if t == 0.0 {
-            return (1.0 - b) + 4.0 * b / PI;
-        }
-        let x = 4.0 * b * t;
-        let den = 1.0 - x * x;
-        if libm::fabs(den) < RRC_SINGULAR {
-            let a = PI / (4.0 * b);
-            return (b / core::f64::consts::SQRT_2)
-                * ((1.0 + 2.0 / PI) * libm::sin(a) + (1.0 - 2.0 / PI) * libm::cos(a));
-        }
-        let num = libm::sin(PI * t * (1.0 - b)) + x * libm::cos(PI * t * (1.0 + b));
-        num / (PI * t * den)
+        rrc_at(self.rolloff, t)
     }
 
     /// Tap `k`, normalized to unit energy.

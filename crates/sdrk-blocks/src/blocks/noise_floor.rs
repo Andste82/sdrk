@@ -339,7 +339,12 @@ fn gamma_p(a: f64, z: f64) -> f64 {
 /// of a gamma variable of mean 1 (64 halvings of `[0, 1]`), and the density of its dB value
 /// at `x_q`, per dB.
 pub(crate) fn noise_model(k: u32, q: f64) -> (f64, f64) {
-    let kf = f64::from(k.max(1));
+    noise_model_order(f64::from(k.max(1)), q)
+}
+
+/// [`noise_model`] for a gamma variable of the order `kf` (not necessarily an integer, at
+/// least 1).
+pub(crate) fn noise_model_order(kf: f64, q: f64) -> (f64, f64) {
     let (mut lo, mut hi) = (0.0f64, 1.0f64);
     for _ in 0..64 {
         let mid = f64::midpoint(lo, hi);
@@ -352,6 +357,67 @@ pub(crate) fn noise_model(k: u32, q: f64) -> (f64, f64) {
     let x = f64::midpoint(lo, hi);
     let g = libm::exp(kf * libm::log(kf) + (kf - 1.0) * libm::log(x) - kf * x - libm::lgamma(kf));
     (x, g * x * core::f64::consts::LN_10 / 10.0)
+}
+
+/// The regularised upper incomplete gamma function `Q(a, z) = 1 - P(a, z)`: `1 - P` by the
+/// series below `z = a + 1`, above it by the continued fraction of Legendre (modified Lentz),
+/// so that a tail far below the rounding of 1 keeps its precision.
+fn gamma_q(a: f64, z: f64) -> f64 {
+    if z < a + 1.0 {
+        return 1.0 - gamma_p(a, z);
+    }
+    const TINY: f64 = 1e-300;
+    let mut b = z + 1.0 - a;
+    let mut c = 1.0 / TINY;
+    let mut d = 1.0 / b;
+    let mut h = d;
+    // A bound against a fraction that never ends (it converges in a few hundred terms).
+    for i in 1..(1u32 << 20) {
+        let fi = f64::from(i);
+        let an = -fi * (fi - a);
+        b += 2.0;
+        d = an * d + b;
+        if d.abs() < TINY {
+            d = TINY;
+        }
+        c = b + an / c;
+        if c.abs() < TINY {
+            c = TINY;
+        }
+        d = 1.0 / d;
+        let del = d * c;
+        h *= del;
+        if (del - 1.0).abs() < 1e-16 {
+            break;
+        }
+    }
+    libm::exp(a * libm::log(z) - z - libm::lgamma(a)) * h
+}
+
+/// The quantile of a gamma variable of the order `k` and mean 1 whose upper tail is `tail`
+/// (the `1 - tail` quantile, with the tail given directly so that it keeps its precision far
+/// below the rounding of 1): `h` doubled from 1 until `Q(k, k h) <= tail`, then 64 halvings of
+/// `[0, h]`. The threshold of a line in noise alone at the false-alarm probability `tail`.
+pub(crate) fn gamma_upper_quantile(k: f64, tail: f64) -> f64 {
+    let k = k.max(1.0);
+    let mut hi = 1.0f64;
+    // At most 2^64 times the mean: far beyond every tail of a finite order.
+    for _ in 0..64 {
+        if gamma_q(k, k * hi) <= tail {
+            break;
+        }
+        hi *= 2.0;
+    }
+    let mut lo = 0.0f64;
+    for _ in 0..64 {
+        let mid = f64::midpoint(lo, hi);
+        if gamma_q(k, k * mid) > tail {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    f64::midpoint(lo, hi)
 }
 
 /// The constants of stage 1 and of the correction, rounded once to `f32`.
@@ -808,6 +874,25 @@ mod tests {
                 let (xq, fq) = noise_model(k, q);
                 assert!(((xq - x) / x).abs() <= 1e-12, "K {k}, q {q}: x {xq} vs {x}");
                 assert!(((fq - f) / f).abs() <= 1e-9, "K {k}, q {q}: f {fq} vs {f}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_upper_quantile_matches_the_closed_form_of_the_tail() {
+        // Order 1: the exponential, `Q(1, z) = e^-z`, so the quantile is `-ln(tail)`.
+        for tail in [1e-2, 1e-6, 1e-12, 1e-17, 1e-20] {
+            let x = gamma_upper_quantile(1.0, tail);
+            let want = -libm::log(tail);
+            assert!(((x - want) / want).abs() <= 1e-12, "tail {tail}: {x} vs {want}");
+        }
+        // Integer orders: the closed form of `ln Q` at the quantile gives the tail.
+        for k in [2u32, 16, 64, 1024] {
+            for tail in [1e-3, 1e-9, 1e-15] {
+                let kf = f64::from(k);
+                let x = gamma_upper_quantile(kf, tail);
+                let got = ln_upper(k, kf * x);
+                assert!((got - libm::log(tail)).abs() <= 1e-9, "K {k}, tail {tail}: {got}");
             }
         }
     }

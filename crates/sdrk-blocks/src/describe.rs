@@ -375,7 +375,7 @@ pub enum ParamShape {
 /// ```
 #[allow(clippy::too_many_lines, reason = "one line per kind")]
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
-    static ALL: [&BlockDescription; 116] = [
+    static ALL: [&BlockDescription; 117] = [
         &crate::blocks::convert::DESCRIPTION,
         &crate::blocks::convert_out::DESCRIPTION,
         &crate::blocks::scale::DESCRIPTION,
@@ -492,6 +492,7 @@ pub fn all_descriptions() -> &'static [&'static BlockDescription] {
         &crate::blocks::symbol_rate_estimate::DESCRIPTION,
         &crate::blocks::carrier_estimate::DESCRIPTION,
         &crate::blocks::constellation_stats::DESCRIPTION,
+        &crate::blocks::cumulants::DESCRIPTION,
     ];
     &ALL
 }

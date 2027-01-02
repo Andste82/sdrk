@@ -38,12 +38,19 @@ const PRECISION_BIAS: f64 = 0.015;
 const PRUNE_MARGIN: f64 = 1e-9;
 
 /// The place of the search: a range of the folded spectrum (`symbol_rate_estimate`, the floor
-/// clipped to it) or of the circular spectrum (`carrier_estimate`, the floor and the
-/// neighbours modulo `N`).
+/// clipped to it), of a linear profile with the range of its floor (`cyclic_spectrum`), or of
+/// the circular spectrum (`carrier_estimate`, the floor and the neighbours modulo `N`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Search {
     /// The bins `lo ..= hi` of the folded spectrum, `lo >= 3`, `hi <= N / 2 - 2`.
     Folded { lo: usize, hi: usize },
+    /// The bins `lo ..= hi` of a linear profile, the floor clipped to `flo ..= fhi`.
+    Linear {
+        lo: usize,
+        hi: usize,
+        flo: usize,
+        fhi: usize,
+    },
     /// Every bin of the circular spectrum.
     Circular,
     /// The bins of the signed index `-k ..= k` of the circular spectrum, `k < N / 2`.
@@ -241,20 +248,93 @@ impl<S: Storage> LineEngine<S> {
         self.acc.as_mut().fill(0.0);
     }
 
-    /// The value of the spectrum at bin `k`; 0 outside.
-    fn s(&self, k: usize) -> f32 {
-        self.pw.as_ref().get(k).copied().unwrap_or(0.0)
+    /// The spectrum of the estimate (in `pw` after [`Self::spectrum`]) as a profile with the
+    /// gamma model of the engine.
+    pub(crate) fn profile(&self) -> Profile<'_, Gamma> {
+        Profile {
+            s: self.pw.as_ref(),
+            model: Gamma(self.x_k),
+        }
     }
 
-    /// The bin `k + d` modulo `N` (a power of two).
+    /// The ranked local maxima of the spectrum in the search range, at most `cap` (see
+    /// [`Profile::search`]).
+    pub(crate) fn search(&self, search: Search, cap: usize) -> Peaks {
+        self.profile().search(search, cap)
+    }
+
+    /// The offset of the line at bin `k` in bins (see [`Profile::refine`]).
+    pub(crate) fn refine(&self, k: usize, search: Search) -> f64 {
+        self.profile().refine(k, search)
+    }
+
+    /// The precision of a line of strength `r` in bins: `sqrt(0.36 / (K (r - 1)) + 0.015^2)`;
+    /// `None` unless `r > 1` and it is at most one bin.
+    pub(crate) fn precision_bins(&self, r: f64) -> Option<f64> {
+        if r <= 1.0 {
+            return None;
+        }
+        let p =
+            libm::sqrt(PRECISION_NOISE / (self.k * (r - 1.0)) + PRECISION_BIAS * PRECISION_BIAS);
+        (p <= 1.0).then_some(p)
+    }
+}
+
+/// The gamma model of the noise of a profile: per bin the median `x_K` of a gamma variable of
+/// mean 1 whose order `K` the noise of that bin has, and which bins the search and the floors
+/// take.
+pub(crate) trait Model {
+    /// The median `x_K` of the gamma model of bin `k`.
+    fn x_k(&self, k: usize) -> f64;
+    /// Whether bin `k` is searched for a maximum.
+    fn searched(&self, _k: usize) -> bool {
+        true
+    }
+    /// Whether bin `k` enters the local floors.
+    fn in_floor(&self, _k: usize) -> bool {
+        true
+    }
+    /// Whether a maximum of strength `r` at bin `k` enters the ranked list.
+    fn accept(&self, _k: usize, _r: f64) -> bool {
+        true
+    }
+}
+
+/// The model of a profile whose every bin has the same gamma order: its median `x_K`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Gamma(pub(crate) f64);
+
+impl Model for Gamma {
+    fn x_k(&self, _k: usize) -> f64 {
+        self.0
+    }
+}
+
+/// A profile of non-negative values (a spectrum, the power of a lag or of a cyclic frequency)
+/// with the model of its noise: the floor, the search and the refinement of the line engine.
+pub(crate) struct Profile<'a, M: Model> {
+    /// The values; 0 outside.
+    pub(crate) s: &'a [f32],
+    pub(crate) model: M,
+}
+
+impl<M: Model> Profile<'_, M> {
+    /// The value at bin `k`; 0 outside.
+    fn s(&self, k: usize) -> f32 {
+        self.s.get(k).copied().unwrap_or(0.0)
+    }
+
+    /// The bin `k + d` modulo the length (a power of two).
     fn wrap(&self, k: usize, d: isize) -> usize {
-        k.wrapping_add_signed(d) & (self.n - 1)
+        k.wrapping_add_signed(d) & (self.s.len().wrapping_sub(1))
     }
 
     /// The neighbours of bin `k` of the search.
     fn neighbours(&self, k: usize, search: Search) -> (f32, f32) {
         match search {
-            Search::Folded { .. } => (self.s(k - 1), self.s(k + 1)),
+            Search::Folded { .. } | Search::Linear { .. } => {
+                (self.s(k.wrapping_sub(1)), self.s(k + 1))
+            }
             Search::Circular | Search::Around { .. } => {
                 (self.s(self.wrap(k, -1)), self.s(self.wrap(k, 1)))
             }
@@ -262,37 +342,42 @@ impl<S: Storage> LineEngine<S> {
     }
 
     /// The local floor of bin `k`: the lower median of the bins `k - 32 ..= k + 32` without
-    /// `k - 2 ..= k + 2`, clipped to the range (folded) or modulo `N`, over the median `x_K` of
-    /// the gamma model: the mean noise power of a bin. With `bound`, infinity where the median
-    /// is at least `bound` (found by a count, without the selection).
+    /// `k - 2 ..= k + 2` that enter the floors, clipped to the range of the floor (folded,
+    /// linear) or modulo the length, over the median `x_K` of the gamma model of `k`: the mean
+    /// noise power of a bin; 0 without such a bin. With `bound`, infinity where the median is at
+    /// least `bound` (found by a count, without the selection).
     #[inline(never)]
-    fn floor(&self, k: usize, search: Search, bound: Option<f64>) -> f64 {
+    pub(crate) fn floor(&self, k: usize, search: Search, bound: Option<f64>) -> f64 {
         let mut scratch = [0u32; FLOOR_MAX];
         let mut m = 0usize;
-        let mut take = |v: f32, m: &mut usize| {
-            if let Some(slot) = scratch.get_mut(*m) {
-                // The spectrum is a sum of powers: its bits order as its values.
-                *slot = v.to_bits();
+        let mut take = |j: usize, m: &mut usize| {
+            if self.model.in_floor(j)
+                && let Some(slot) = scratch.get_mut(*m)
+            {
+                // The profile is non-negative: its bits order as its values.
+                *slot = self.s(j).to_bits();
                 *m += 1;
             }
         };
-        match search {
-            Search::Folded { lo, hi } => {
-                let a = k.saturating_sub(FLOOR_HALF).max(lo);
-                let b = (k + FLOOR_HALF).min(hi);
-                for j in a..=b {
-                    if j.abs_diff(k) > FLOOR_GUARD {
-                        take(self.s(j), &mut m);
-                    }
+        let clipped = match search {
+            Search::Folded { lo, hi } => Some((lo, hi)),
+            Search::Linear { flo, fhi, .. } => Some((flo, fhi)),
+            Search::Circular | Search::Around { .. } => None,
+        };
+        if let Some((lo, hi)) = clipped {
+            let a = k.saturating_sub(FLOOR_HALF).max(lo);
+            let b = (k + FLOOR_HALF).min(hi);
+            for j in a..=b {
+                if j.abs_diff(k) > FLOOR_GUARD {
+                    take(j, &mut m);
                 }
             }
-            Search::Circular | Search::Around { .. } => {
-                #[allow(clippy::cast_possible_wrap, reason = "32")]
-                let half = FLOOR_HALF as isize;
-                for d in -half..=half {
-                    if d.unsigned_abs() > FLOOR_GUARD {
-                        take(self.s(self.wrap(k, d)), &mut m);
-                    }
+        } else {
+            #[allow(clippy::cast_possible_wrap, reason = "32")]
+            let half = FLOOR_HALF as isize;
+            for d in -half..=half {
+                if d.unsigned_abs() > FLOOR_GUARD {
+                    take(self.wrap(k, d), &mut m);
                 }
             }
         }
@@ -313,12 +398,12 @@ impl<S: Storage> LineEngine<S> {
             }
         }
         let (_, median, _) = values.select_nth_unstable((m - 1) / 2);
-        f64::from(f32::from_bits(*median)) / self.x_k
+        f64::from(f32::from_bits(*median)) / self.model.x_k(k)
     }
 
-    /// The ranked local maxima of the spectrum in the search range, at most `cap`: a bin above
-    /// its left neighbour and not below its right one, with a floor above 0 and a finite value;
-    /// the strength `r = S[k] / F(k)`.
+    /// The ranked local maxima of the profile in the search range, at most `cap`: a searched
+    /// bin above its left neighbour and not below its right one, with a floor above 0 and a
+    /// finite value, that the model accepts with its strength `r = S[k] / F(k)`.
     pub(crate) fn search(&self, search: Search, cap: usize) -> Peaks {
         self.search_with(search, cap, true)
     }
@@ -326,15 +411,18 @@ impl<S: Storage> LineEngine<S> {
     /// [`Self::search`], with `prune` false every floor by the selection.
     fn search_with(&self, search: Search, cap: usize, prune: bool) -> Peaks {
         let mut peaks = Peaks::EMPTY;
-        let n = self.n;
+        let n = self.s.len();
         let dist = |a: usize, b: usize| match search {
-            Search::Folded { .. } => a.abs_diff(b),
+            Search::Folded { .. } | Search::Linear { .. } => a.abs_diff(b),
             Search::Circular | Search::Around { .. } => {
                 let d = a.abs_diff(b);
                 d.min(n - d)
             }
         };
         let mut visit = |k: usize| {
+            if !self.model.searched(k) {
+                return;
+            }
             let s = self.s(k);
             let (left, right) = self.neighbours(k, search);
             if !(s > left && s >= right && s.is_finite()) {
@@ -346,15 +434,19 @@ impl<S: Storage> LineEngine<S> {
             let bound = peaks
                 .full(cap)
                 .filter(|_| prune)
-                .map(|last| f64::from(s) * self.x_k / last * (1.0 + PRUNE_MARGIN));
+                .map(|last| f64::from(s) * self.model.x_k(k) / last * (1.0 + PRUNE_MARGIN));
             let f = self.floor(k, search, bound);
             if f > 0.0 && f.is_finite() {
                 let r = f64::from(s) / f;
-                peaks.offer(Peak { bin: k, r }, cap, dist);
+                if self.model.accept(k, r) {
+                    peaks.offer(Peak { bin: k, r }, cap, dist);
+                }
             }
         };
         match search {
-            Search::Folded { lo, hi } => (lo..=hi).for_each(&mut visit),
+            Search::Folded { lo, hi } | Search::Linear { lo, hi, .. } => {
+                (lo..=hi).for_each(&mut visit);
+            }
             Search::Circular => (0..n).for_each(&mut visit),
             Search::Around { k } => {
                 (n - k..n).for_each(&mut visit);
@@ -377,17 +469,6 @@ impl<S: Storage> LineEngine<S> {
         } else {
             0.0
         }
-    }
-
-    /// The precision of a line of strength `r` in bins: `sqrt(0.36 / (K (r - 1)) + 0.015^2)`;
-    /// `None` unless `r > 1` and it is at most one bin.
-    pub(crate) fn precision_bins(&self, r: f64) -> Option<f64> {
-        if r <= 1.0 {
-            return None;
-        }
-        let p =
-            libm::sqrt(PRECISION_NOISE / (self.k * (r - 1.0)) + PRECISION_BIAS * PRECISION_BIAS);
-        (p <= 1.0).then_some(p)
     }
 }
 
@@ -503,14 +584,20 @@ mod tests {
                 lo: 3,
                 hi: N / 2 - 2,
             },
+            Search::Linear {
+                lo: 40,
+                hi: 900,
+                flo: 0,
+                fhi: N - 1,
+            },
             Search::Circular,
             Search::Around { k: 100 },
         ] {
             for cap in [1, 2, 4, 16] {
-                let full = e.search_with(search, cap, false);
+                let full = e.profile().search_with(search, cap, false);
                 assert_eq!(full.as_slice().len(), cap);
                 assert!(
-                    same(&e.search_with(search, cap, true), &full),
+                    same(&e.profile().search_with(search, cap, true), &full),
                     "{search:?} {cap}"
                 );
             }

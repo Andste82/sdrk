@@ -73,6 +73,11 @@ pub use blocks::correlate::{
     CORRELATE_MAX_SAMPLES_PER_CHIP, CorrelateBlock, CorrelateConfig, correlate_fft_size,
 };
 pub use blocks::costas::{CostasBlock, CostasConfig};
+pub use blocks::cumulants::{
+    CUMULANTS_MAX_LANES, CUMULANTS_MAX_WINDOW, CUMULANTS_MIN_WINDOW, CumulantFigures,
+    CumulantGroupFigures, CumulantLaneFigures, CumulantsBlock, CumulantsConfig,
+    CumulantsLanesBlock, CumulantsNoise,
+};
 pub use blocks::dc_block::{DcBlockBlock, DcBlockConfig, DcBlockRealBlock};
 pub use blocks::ddc::{DdcBlock, DdcConfig};
 pub use blocks::decimate::{DecimateBlock, DecimateConfig, DecimateRealBlock};

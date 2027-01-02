@@ -314,7 +314,7 @@ impl ConstellationStatsConfig {
 
 /// The decision of one grid, in the units of its sums: the unit grid for the PSK, the integer
 /// grid of odd levels for the square QAM (the input times `sqrt(E)`).
-trait Decide: Copy {
+pub(crate) trait Decide: Copy {
     /// The symmetry order `p`.
     const P: u32;
     /// The decision `d` and the error `e = z - d` of `z`.
@@ -417,7 +417,7 @@ impl Decide for Psk8 {
 /// A square QAM of `m` levels per axis on the integer grid, decided per axis by
 /// [`decide_axis`].
 #[derive(Debug, Clone, Copy)]
-struct Square {
+pub(crate) struct Square {
     m: f32,
     half: f32,
     top: f32,
@@ -455,22 +455,22 @@ impl Decide for Square {
 
 /// The grid of a constellation and its constants, computed in `f64` at construction.
 #[derive(Debug, Clone, Copy)]
-struct Grid {
-    kind: GridKind,
+pub(crate) struct Grid {
+    pub(crate) kind: GridKind,
     /// The points.
     points: usize,
     /// The symmetry order `p`, `Ep = mean d^p` and the kurtosis `ka = mean |d|^4`.
-    p: u32,
-    ep: (f64, f64),
-    ka: f64,
+    pub(crate) p: u32,
+    pub(crate) ep: (f64, f64),
+    pub(crate) ka: f64,
     /// The reliable level `T` in dB.
     t_db: f64,
     /// The factor from the unit grid to the units of the sums (`sqrt(E)` of a square QAM, 1).
-    scale: f64,
+    pub(crate) scale: f64,
 }
 
 #[derive(Debug, Clone, Copy)]
-enum GridKind {
+pub(crate) enum GridKind {
     Bpsk,
     Psk8,
     Square(Square),
@@ -487,7 +487,7 @@ fn pow_f64(mut z: (f64, f64), p: u32) -> (f64, f64) {
 }
 
 impl Grid {
-    fn of(c: SymbolMapConstellation) -> Grid {
+    pub(crate) fn of(c: SymbolMapConstellation) -> Grid {
         // The reliable level and the bits per axis of a square QAM (0 the PSK).
         let (t_db, bits) = match c {
             SymbolMapConstellation::Bpsk => (8.0, 0),

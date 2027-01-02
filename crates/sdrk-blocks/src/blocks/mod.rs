@@ -27,6 +27,8 @@ pub mod convert;
 pub mod convert_out;
 pub mod correlate;
 pub mod costas;
+mod cumulant_sums;
+pub mod cumulants;
 pub mod dc_block;
 pub mod ddc;
 pub mod decimate;

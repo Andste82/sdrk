@@ -135,7 +135,7 @@ fn check_flow(doc: &Value, x: &[C32], want: &[Packet], what: &str) {
 #[test]
 fn the_kinds_are_registered_with_packet_outputs() {
     let registry = Registry::standard();
-    assert_eq!(registry.descriptions().count(), 115);
+    assert_eq!(registry.descriptions().count(), 116);
     for (kind, kernels, params) in [
         (
             "symbol_rate_estimate",

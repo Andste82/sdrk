@@ -3046,6 +3046,82 @@
             "ours": 999.0
           }
         },
+        "dab_demod_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901215203896742,
+              "cycles_per_sample": 93.19771610600462,
+              "efficiency": 0.6431752013640053
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9901215203896742,
+              "cycles_per_sample": 93.19771610600462,
+              "efficiency": 0.6431752013640053
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901215203896742,
+              "cycles_per_sample": 107.59623634521229,
+              "efficiency": 0.5539793980520769
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9901215203896742,
+              "cycles_per_sample": 107.59623634521229,
+              "efficiency": 0.5539793980520769
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "dab_fic_decode_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9619313016435647,
+              "cycles_per_sample": 1.1057687364939939,
+              "efficiency": 0.6176547657157587
+            },
+            "cpu": "sapphirerapids",
+            "ours": {
+              "coverage": 0.9619313016435647,
+              "cycles_per_sample": 1.1057687364939939,
+              "efficiency": 0.6176547657157587
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9619313016435647,
+              "cycles_per_sample": 0.9846710578573263,
+              "efficiency": 0.7276373441736473
+            },
+            "cpu": "znver4",
+            "ours": {
+              "coverage": 0.9619313016435647,
+              "cycles_per_sample": 0.9846710578573263,
+              "efficiency": 0.7276373441736473
+            },
+            "ratio": 1.0
+          },
+          "samples": 230400,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "dc_block": {
           "compared_with": "KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off)",
           "comparison_kind": "library",

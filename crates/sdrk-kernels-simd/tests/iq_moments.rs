@@ -1,6 +1,7 @@
 //! `iq_moments` against the scalar, bit for bit (a NaN is a NaN) at the level of the machine,
-//! `C32` and `CQ15`: every length up to 80 and the longest slice, offsets into the input, shifts,
-//! clipping thresholds, special values in every position of a block, and the corners of `CQ15`.
+//! `C32` and `CQ15`: every length up to 80, around the runs of the paths and the longest slice,
+//! offsets into the input, shifts, clipping thresholds, special values in every position of a
+//! block, and the corners of `CQ15`.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -80,10 +81,13 @@ fn c32_is_the_scalar() {
         (0.98, 1.0 / 0.98, 0.5),
         (1e-3, 1e3, 0.0),
         (-1.0, -2.0, f32::INFINITY),
+        (0.5, 2.0, f32::NAN),
+        (0.5, 2.0, -0.5),
+        (0.5, 2.0, -0.0),
     ];
     for p in params.map(|(shift, scale, clip)| IqMomentsParams::<C32> { shift, scale, clip }) {
         for off in [0usize, 1, 3] {
-            for n in (0..=80).chain([255, 1023, IQ_MOMENTS_MAX_LEN]) {
+            for n in (0..=80).chain([127, 129, 255, 256, 257, 264, 300, 1023, IQ_MOMENTS_MAX_LEN]) {
                 check_c32(&x[off..off + n], &p, "noise");
             }
         }
@@ -120,6 +124,37 @@ fn c32_special_values_in_every_lane() {
     check_c32(&x, &p, "pairs");
 }
 
+/// A special value in every lane of the first and the last block of every run of 256 samples, and
+/// in each of the 13 samples after the last whole run: a block of a short run, then five samples
+/// that the path adds one by one.
+#[test]
+fn c32_special_values_in_every_run() {
+    let mut rng = Rng::new(SEED + 3);
+    let x = c32_noise(&mut rng, 3 * 256 + 13, 0.5);
+    for clip in [0.99f32, f32::NAN, -0.5] {
+        let p = IqMomentsParams::<C32> {
+            shift: 0.5,
+            scale: 2.0,
+            clip,
+        };
+        for &v in &SPECIAL {
+            for run in 0..4 {
+                for pos in (0..13).chain(248..256) {
+                    let at = run * 256 + pos;
+                    if at >= x.len() {
+                        continue;
+                    }
+                    let (mut re, mut im) = (x.clone(), x.clone());
+                    re[at].re = v;
+                    im[at].im = v;
+                    check_c32(&re, &p, "special in re");
+                    check_c32(&im, &p, "special in im");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn cq15_is_the_scalar() {
     let mut rng = Rng::new(SEED + 2);
@@ -135,7 +170,9 @@ fn cq15_is_the_scalar() {
         for (shift, scale) in [(0.0f32, 1.0f32), (0.6, 1.0 / 0.6), (2.0, -3.0)] {
             let p = IqMomentsParams::<CQ15> { shift, scale, clip };
             for off in [0usize, 1, 5] {
-                for n in (0..=80).chain([255, 1023, IQ_MOMENTS_MAX_LEN]) {
+                for n in
+                    (0..=80).chain([127, 129, 255, 256, 257, 264, 300, 1023, IQ_MOMENTS_MAX_LEN])
+                {
                     check_cq15(&x[off..off + n], &p, "noise");
                 }
             }

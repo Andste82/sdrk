@@ -1,16 +1,20 @@
 //! The x86-64 paths of `iq_moments` (K-iq_moments-2): `C32` with 128-bit vectors at SSE2 and
-//! SSE4.2 and with 256-bit vectors at AVX2 (which AVX-512 runs too), `CQ15` at SSE2, SSE4.2 and
-//! AVX2.
+//! SSE4.2 and with 256-bit vectors at AVX2 and AVX-512, `CQ15` at SSE2, SSE4.2 and AVX2 (which
+//! AVX-512 runs too).
 //!
 //! `C32`: a block of eight samples is split into its real and imaginary parts by `shufps`
 //! (`0x88` the even floats, `0xdd` the odd ones). With 128-bit vectors each half of the block is
-//! one vector per part in the order of the samples, the partial sums 0 to 3 and 4 to 7; nine
+//! one vector per part in the order of the samples, the partial sums 0 to 3 and 4 to 7. Nine
 //! sums of two vectors each do not fit the sixteen registers beside the extremes and the counts,
-//! so the slice is read twice: once for the sums of the components, once for the power moments.
+//! so a run of [`RUN_BLOCKS`] blocks takes three loops: the squares, the product and the power,
+//! which leave `d` in an array; the sums of the components, the largest component and the clipped
+//! samples on the interleaved samples, without a shuffle, and `Σ d`; then the higher moments.
 //! With 256-bit vectors one `vshufps` per part splits within each 128-bit half, so the lanes
 //! hold the samples `0 1 4 5 2 3 6 7` of the block; the lanes are put back in the order of the
-//! partial sums at the end. `maxps` / `minps` return their second operand when the first is
-//! NaN, which is the select of the contract with the sample first.
+//! partial sums at the end. The sixteen registers of AVX2 do not hold everything either, so it
+//! reads the slice twice, the squares with the power moments; the thirty-two of AVX-512 hold it
+//! in one pass. `maxps` / `minps` return their second operand when the first is NaN, which is
+//! the select of the contract with the sample first.
 //!
 //! `CQ15`: `pmaddwd` of the interleaved samples with themselves gives `p = re^2 + im^2` per
 //! 32-bit lane (2^31, the corner −32768 − 32768j, has the bits of 2^31 as `u32`), of the real
@@ -36,15 +40,15 @@ use core::arch::x86_64::{
     _mm_and_ps, _mm_and_si128, _mm_andnot_si128, _mm_castps_si128, _mm_castsi128_ps,
     _mm_cmpeq_epi32, _mm_cmpge_ps, _mm_cmpgt_epi16, _mm_cmpgt_epi32, _mm_cmpnle_ps,
     _mm_cvtepi32_ps, _mm_madd_epi16, _mm_max_epi16, _mm_max_epi32, _mm_max_ps, _mm_min_epi16,
-    _mm_min_epi32, _mm_min_ps, _mm_mul_ps, _mm_or_ps, _mm_or_si128, _mm_set1_epi16, _mm_set1_epi32,
-    _mm_set1_ps, _mm_setzero_ps, _mm_setzero_si128, _mm_shuffle_ps, _mm_slli_epi32, _mm_srai_epi32,
-    _mm_srli_epi32, _mm_sub_epi32, _mm_sub_ps, _mm256_add_epi32, _mm256_add_ps, _mm256_and_ps,
-    _mm256_and_si256, _mm256_castps_si256, _mm256_castsi256_ps, _mm256_cmp_ps, _mm256_cmpeq_epi32,
-    _mm256_cmpgt_epi16, _mm256_cvtepi32_ps, _mm256_madd_epi16, _mm256_max_epi16, _mm256_max_epi32,
-    _mm256_max_ps, _mm256_min_epi16, _mm256_min_epi32, _mm256_min_ps, _mm256_mul_ps, _mm256_or_ps,
-    _mm256_or_si256, _mm256_set1_epi16, _mm256_set1_epi32, _mm256_set1_ps, _mm256_setzero_ps,
-    _mm256_setzero_si256, _mm256_shuffle_ps, _mm256_slli_epi32, _mm256_srai_epi32,
-    _mm256_srli_epi32, _mm256_sub_epi32, _mm256_sub_ps,
+    _mm_min_epi32, _mm_min_ps, _mm_mul_ps, _mm_or_si128, _mm_packs_epi32, _mm_set1_epi16,
+    _mm_set1_epi32, _mm_set1_ps, _mm_setzero_ps, _mm_setzero_si128, _mm_shuffle_ps, _mm_slli_epi32,
+    _mm_srai_epi32, _mm_srli_epi32, _mm_sub_epi32, _mm_sub_ps, _mm256_add_epi32, _mm256_add_ps,
+    _mm256_and_ps, _mm256_and_si256, _mm256_castps_si256, _mm256_castsi256_ps, _mm256_cmp_ps,
+    _mm256_cmpeq_epi32, _mm256_cmpgt_epi16, _mm256_cvtepi32_ps, _mm256_madd_epi16,
+    _mm256_max_epi16, _mm256_max_epi32, _mm256_max_ps, _mm256_min_epi16, _mm256_min_epi32,
+    _mm256_min_ps, _mm256_mul_ps, _mm256_or_ps, _mm256_or_si256, _mm256_set1_epi16,
+    _mm256_set1_epi32, _mm256_set1_ps, _mm256_setzero_ps, _mm256_setzero_si256, _mm256_shuffle_ps,
+    _mm256_slli_epi32, _mm256_srai_epi32, _mm256_srli_epi32, _mm256_sub_epi32, _mm256_sub_ps,
 };
 use fearless_simd::prelude::*;
 use fearless_simd::{f32x4, f32x8, i16x8, i16x16, i32x4, i32x8};
@@ -56,6 +60,9 @@ use crate::generic::iq_moments::{C32Part, Cq15Part, L, Lanes, cq15_ints, first, 
 /// Floats of a block: eight interleaved samples.
 const BLOCK_F: usize = 2 * L;
 
+/// Blocks per run of the 128-bit `C32` path (the module documentation).
+const RUN_BLOCKS: usize = 32;
+
 /// `C32` with 128-bit vectors (the module documentation).
 macro_rules! c32_128 {
     ($name:ident, $token:ident) => {
@@ -66,77 +73,110 @@ macro_rules! c32_128 {
                 part.done = blocks.len() * L;
                 let lanes = |v: __m128| -> [f32; 4] { first(f32x4::simd_from(t, v).as_slice()) };
                 let ints = |v: __m128i| -> [i32; 4] { first(i32x4::simd_from(t, v).as_slice()) };
-                let parts = |h: &[f32]| -> (__m128, __m128) {
+                let load = |h: &[f32]| -> (__m128, __m128) {
                     let (a, b) = h.split_at(4);
-                    let a: __m128 = f32x4::from_slice(t, a).into();
-                    let b: __m128 = f32x4::from_slice(t, b).into();
+                    (
+                        f32x4::from_slice(t, a).into(),
+                        f32x4::from_slice(t, b).into(),
+                    )
+                };
+                // The even and the odd floats of two vectors: the parts of four samples.
+                let parts = |a: __m128, b: __m128| -> (__m128, __m128) {
                     (_mm_shuffle_ps::<0x88>(a, b), _mm_shuffle_ps::<0xdd>(a, b))
                 };
                 let z = _mm_setzero_ps();
                 let abs = _mm_castsi128_ps(_mm_set1_epi32(0x7fff_ffff));
                 let clip = _mm_set1_ps(p.clip);
-                // The sums of the components, the largest component and the clipped samples.
-                let (mut s0, mut s1) = ([z; 5], [z; 5]);
-                let mut ma = z;
-                let mut cnt = _mm_setzero_si128();
-                let mut comp = |s: &mut [__m128; 5], h: &[f32]| {
-                    let (re, im) = parts(h);
-                    let a = _mm_and_ps(re, abs);
-                    let c = _mm_and_ps(im, abs);
-                    let m = _mm_or_ps(_mm_cmpge_ps(a, clip), _mm_cmpge_ps(c, clip));
-                    cnt = _mm_sub_epi32(cnt, _mm_castps_si128(m));
-                    ma = _mm_max_ps(a, ma);
-                    ma = _mm_max_ps(c, ma);
-                    s[0] = _mm_add_ps(s[0], re);
-                    s[1] = _mm_add_ps(s[1], im);
-                    s[2] = _mm_add_ps(s[2], _mm_mul_ps(re, re));
-                    s[3] = _mm_add_ps(s[3], _mm_mul_ps(im, im));
-                    s[4] = _mm_add_ps(s[4], _mm_mul_ps(re, im));
-                };
-                for b in blocks {
-                    let (h0, h1) = b.split_at(L);
-                    comp(&mut s0, h0);
-                    comp(&mut s1, h1);
-                }
-                // The power moments, the extremes of the power and the bad samples.
                 let shift = _mm_set1_ps(p.shift);
                 let scale = _mm_set1_ps(p.scale);
                 let fmax = _mm_set1_ps(f32::MAX);
+                // The interleaved `Σ re` and `Σ im` per vector of a block, the largest components.
+                let (mut c, mut m) = ([z; 4], [z; 2]);
+                // `Σ re^2`, `Σ im^2`, `Σ re im`; `Σ d` .. `Σ d^4`; per half of a block.
+                let (mut s0, mut s1) = ([z; 3], [z; 3]);
                 let (mut d0, mut d1) = ([z; 4], [z; 4]);
                 let mut mn = _mm_set1_ps(f32::INFINITY);
                 let mut mx = z;
-                let mut bad = _mm_setzero_si128();
-                let mut pow = |d: &mut [__m128; 4], h: &[f32]| {
-                    let (re, im) = parts(h);
-                    let pp = _mm_add_ps(_mm_mul_ps(re, re), _mm_mul_ps(im, im));
-                    let e = _mm_mul_ps(_mm_sub_ps(pp, shift), scale);
-                    let e2 = _mm_mul_ps(e, e);
+                let zi = _mm_setzero_si128();
+                let mut uncl = zi;
+                let mut bad = zi;
+                let mut comp = |c: &mut [__m128], h: &[f32]| {
+                    let (a, b) = load(h);
+                    let (ga, gb) = (_mm_and_ps(a, abs), _mm_and_ps(b, abs));
+                    for ((c, m), (v, g)) in c.iter_mut().zip(&mut m).zip([(a, ga), (b, gb)]) {
+                        *c = _mm_add_ps(*c, v);
+                        *m = _mm_max_ps(g, *m);
+                    }
+                    // Two 16-bit lanes per sample: both zero where neither part is clipped.
+                    let g = _mm_packs_epi32(
+                        _mm_castps_si128(_mm_cmpge_ps(ga, clip)),
+                        _mm_castps_si128(_mm_cmpge_ps(gb, clip)),
+                    );
+                    uncl = _mm_sub_epi32(uncl, _mm_cmpeq_epi32(g, zi));
+                };
+                let mut pow = |s: &mut [__m128; 3], h: &[f32]| -> __m128 {
+                    let (a, b) = load(h);
+                    let (re, im) = parts(a, b);
+                    s[2] = _mm_add_ps(s[2], _mm_mul_ps(re, im));
+                    let (rr, qq) = (_mm_mul_ps(re, re), _mm_mul_ps(im, im));
+                    s[0] = _mm_add_ps(s[0], rr);
+                    s[1] = _mm_add_ps(s[1], qq);
+                    let pp = _mm_add_ps(rr, qq);
                     mn = _mm_min_ps(pp, mn);
                     mx = _mm_max_ps(pp, mx);
                     bad = _mm_sub_epi32(bad, _mm_castps_si128(_mm_cmpnle_ps(pp, fmax)));
-                    d[0] = _mm_add_ps(d[0], e);
-                    d[1] = _mm_add_ps(d[1], e2);
-                    d[2] = _mm_add_ps(d[2], _mm_mul_ps(e2, e));
-                    d[3] = _mm_add_ps(d[3], _mm_mul_ps(e2, e2));
+                    _mm_mul_ps(_mm_sub_ps(pp, shift), scale)
                 };
-                for b in blocks {
-                    let (h0, h1) = b.split_at(L);
-                    pow(&mut d0, h0);
-                    pow(&mut d1, h1);
-                }
-                for (k, sum) in part.sums.iter_mut().enumerate().take(5) {
-                    if let (Some(&a), Some(&b)) = (s0.get(k), s1.get(k)) {
-                        *sum = join(lanes(a), lanes(b));
+                // `Σ d^2` .. `Σ d^4`; `Σ d` is added beside the components, where the ports are free.
+                let moments = |s: &mut [__m128; 4], e: __m128| {
+                    let e2 = _mm_mul_ps(e, e);
+                    s[1] = _mm_add_ps(s[1], e2);
+                    s[2] = _mm_add_ps(s[2], _mm_mul_ps(e2, e));
+                    s[3] = _mm_add_ps(s[3], _mm_mul_ps(e2, e2));
+                };
+                // `d` of a run.
+                let mut e = [[z; 2]; RUN_BLOCKS];
+                for run in blocks.chunks(RUN_BLOCKS) {
+                    for (e, b) in e.iter_mut().zip(run) {
+                        let (h0, h1) = b.split_at(L);
+                        *e = [pow(&mut s0, h0), pow(&mut s1, h1)];
+                    }
+                    for (b, &[e0, e1]) in run.iter().zip(&e) {
+                        let (h0, h1) = b.split_at(L);
+                        let (c0, c1) = c.split_at_mut(2);
+                        comp(c0, h0);
+                        comp(c1, h1);
+                        d0[0] = _mm_add_ps(d0[0], e0);
+                        d1[0] = _mm_add_ps(d1[0], e1);
+                    }
+                    for (&[e0, e1], _) in e.iter().zip(run) {
+                        moments(&mut d0, e0);
+                        moments(&mut d1, e1);
                     }
                 }
-                for (k, sum) in part.sums.iter_mut().skip(5).enumerate() {
-                    if let (Some(&a), Some(&b)) = (d0.get(k), d1.get(k)) {
-                        *sum = join(lanes(a), lanes(b));
-                    }
-                }
+                let sum = |a: __m128, b: __m128| join(lanes(a), lanes(b));
+                let [c0, c1, c2, c3] = c;
+                let ((i0, q0), (i1, q1)) = (parts(c0, c1), parts(c2, c3));
+                let ([ii0, qq0, iq0], [ii1, qq1, iq1]) = (s0, s1);
+                let ([e0, f0, g0, h0], [e1, f1, g1, h1]) = (d0, d1);
+                part.sums = [
+                    sum(i0, i1),
+                    sum(q0, q1),
+                    sum(ii0, ii1),
+                    sum(qq0, qq1),
+                    sum(iq0, iq1),
+                    sum(e0, e1),
+                    sum(f0, f1),
+                    sum(g0, g1),
+                    sum(h0, h1),
+                ];
+                // No lane of the largest components is NaN.
+                let [m0, m1] = m;
+                let ma = _mm_max_ps(m0, m1);
                 let four = |v: __m128| join(lanes(v), [f32::NAN; 4]);
                 part.join(&four(mn), &four(mx), &four(ma));
-                part.clip = ints(cnt).iter().map(|&v| v as u32).sum();
+                let uncl: u32 = ints(uncl).iter().map(|&v| v as u32).sum();
+                part.clip = part.done as u32 - uncl;
                 part.bad = ints(bad).iter().map(|&v| v as u32).sum();
                 part
             }
@@ -146,8 +186,89 @@ macro_rules! c32_128 {
 c32_128!(c32_sse2, Sse2);
 
 fearless_simd::kernel!(
-    /// `C32` with 256-bit vectors (the module documentation).
+    /// `C32` at AVX2: 256-bit vectors in two passes (the module documentation).
     pub(crate) fn c32_avx2(t: Avx2, x: &[f32], p: &IqMomentsParams<C32>) -> C32Part {
+        let (blocks, _) = x.as_chunks::<BLOCK_F>();
+        let mut part = C32Part::EMPTY;
+        part.done = blocks.len() * L;
+        let parts = |b: &[f32]| -> (__m256, __m256) {
+            let (a, c) = b.split_at(L);
+            let a: __m256 = f32x8::from_slice(t, a).into();
+            let c: __m256 = f32x8::from_slice(t, c).into();
+            (
+                _mm256_shuffle_ps::<0x88>(a, c),
+                _mm256_shuffle_ps::<0xdd>(a, c),
+            )
+        };
+        let z = _mm256_setzero_ps();
+        let abs = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));
+        let clip = _mm256_set1_ps(p.clip);
+        let mut s = [z; 9];
+        // The sums of the components and of their product, the largest component (one vector
+        // per part: one step of latency per block) and the clipped samples.
+        let (mut ma, mut mb) = (z, z);
+        let mut cnt = _mm256_setzero_si256();
+        for b in blocks {
+            let (re, im) = parts(b);
+            s[0] = _mm256_add_ps(s[0], re);
+            s[1] = _mm256_add_ps(s[1], im);
+            s[4] = _mm256_add_ps(s[4], _mm256_mul_ps(re, im));
+            let ar = _mm256_and_ps(re, abs);
+            let ai = _mm256_and_ps(im, abs);
+            ma = _mm256_max_ps(ar, ma);
+            mb = _mm256_max_ps(ai, mb);
+            let m = _mm256_or_ps(
+                _mm256_cmp_ps::<_CMP_GE_OQ>(ar, clip),
+                _mm256_cmp_ps::<_CMP_GE_OQ>(ai, clip),
+            );
+            cnt = _mm256_sub_epi32(cnt, _mm256_castps_si256(m));
+        }
+        // The squares, the power moments, the extremes of the power and the bad samples.
+        let shift = _mm256_set1_ps(p.shift);
+        let scale = _mm256_set1_ps(p.scale);
+        let fmax = _mm256_set1_ps(f32::MAX);
+        let mut mn = _mm256_set1_ps(f32::INFINITY);
+        let mut mx = z;
+        let mut bad = _mm256_setzero_si256();
+        for b in blocks {
+            let (re, im) = parts(b);
+            let (rr, qq) = (_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
+            let pp = _mm256_add_ps(rr, qq);
+            s[2] = _mm256_add_ps(s[2], rr);
+            s[3] = _mm256_add_ps(s[3], qq);
+            let e = _mm256_mul_ps(_mm256_sub_ps(pp, shift), scale);
+            let e2 = _mm256_mul_ps(e, e);
+            s[5] = _mm256_add_ps(s[5], e);
+            s[6] = _mm256_add_ps(s[6], e2);
+            s[7] = _mm256_add_ps(s[7], _mm256_mul_ps(e2, e));
+            s[8] = _mm256_add_ps(s[8], _mm256_mul_ps(e2, e2));
+            mn = _mm256_min_ps(pp, mn);
+            mx = _mm256_max_ps(pp, mx);
+            bad = _mm256_sub_epi32(
+                bad,
+                _mm256_castps_si256(_mm256_cmp_ps::<_CMP_NLE_UQ>(pp, fmax)),
+            );
+        }
+        // No lane of `ma` and `mb` is NaN: the select keeps the other operand.
+        let ma = _mm256_max_ps(mb, ma);
+        let lanes = |v: __m256| -> Lanes {
+            let [l0, l1, l2, l3, l4, l5, l6, l7]: [f32; 8] =
+                first(f32x8::simd_from(t, v).as_slice());
+            // Lane j holds partial sum `[0, 1, 4, 5, 2, 3, 6, 7][j]`.
+            [l0, l1, l4, l5, l2, l3, l6, l7]
+        };
+        let ints = |v: __m256i| -> [i32; 8] { first(i32x8::simd_from(t, v).as_slice()) };
+        part.sums = s.map(lanes);
+        part.join(&lanes(mn), &lanes(mx), &lanes(ma));
+        part.clip = ints(cnt).iter().map(|&v| v as u32).sum();
+        part.bad = ints(bad).iter().map(|&v| v as u32).sum();
+        part
+    }
+);
+
+fearless_simd::kernel!(
+    /// `C32` at AVX-512: 256-bit vectors in one pass (the module documentation).
+    pub(crate) fn c32_avx512(t: Avx512, x: &[f32], p: &IqMomentsParams<C32>) -> C32Part {
         let (blocks, _) = x.as_chunks::<BLOCK_F>();
         let mut part = C32Part::EMPTY;
         part.done = blocks.len() * L;

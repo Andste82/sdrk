@@ -1,13 +1,17 @@
 //! `iq_moments` `C32` and `CQ15`, bit-exact with `Reference` (K-iq_moments-1).
 //!
-//! The samples are taken in blocks of [`IQ_MOMENTS_PARTIALS`]: sample `k` of a block goes to
-//! lane `k` of every sum, which is partial sum `i mod 8` of the contract. Every sum, extreme
-//! and count is an array of eight lanes, and a block is one fixed-size step over them, so the
-//! compiler keeps each array in vector registers (the SLP vectorizer); the sums are those of
-//! the contract whatever it does: every lane adds the same values in the same order.
-//! `min_p`, `max_p`, `max_abs` and the counts are joined at the end; a NaN never enters the
-//! extremes and the counts are integers, so the lanes change none of them. The samples after
-//! the last whole block go to the lanes 0 up.
+//! Sample `i` goes to lane `i mod 8` of every sum, the partial sum of the contract, in ascending
+//! order; `min_p`, `max_p`, `max_abs` and the counts are joined at the end. A NaN never enters
+//! the extremes and the counts are integers, so the lanes change none of them.
+//!
+//! `C32` takes runs of [`RUN`] samples (K-iq_moments-5): the parts, the powers, `d` and `d^2` of
+//! a run in arrays, then loops over the run that each add to the lanes of two figures, which
+//! the vectorizers take. The samples after the last whole run are added one by one.
+//!
+//! `CQ15` takes blocks of [`IQ_MOMENTS_PARTIALS`]: every sum, extreme and count is an array of
+//! eight lanes, and a block is one fixed-size step over them, so the compiler keeps each array
+//! in vector registers (the SLP vectorizer). The samples after the last whole block go to the
+//! lanes 0 up.
 //!
 //! `CQ15` keeps the sums of the components per lane in `i32` (at most `4096 * 32768 = 2^27`)
 //! and the sums of the squares and of the product as two `i32` halves (the high 16 bits with
@@ -26,7 +30,10 @@ use sdrk_core::{C32, CQ15};
 /// Lanes per block: the partial sums of the contract.
 const L: usize = IQ_MOMENTS_PARTIALS;
 
-/// The lanes of `C32`, one array per figure.
+/// Samples per run of `C32`: eight blocks (K-iq_moments-5).
+const RUN: usize = 8 * L;
+
+/// The lanes of the sums and extremes of `C32`, one array per figure, and the counts.
 struct C32Lanes {
     i: [f32; L],
     q: [f32; L],
@@ -40,8 +47,28 @@ struct C32Lanes {
     min_p: [f32; L],
     max_p: [f32; L],
     max_abs: [f32; L],
-    clip: [u32; L],
-    bad: [u32; L],
+    clip: u32,
+    bad: u32,
+}
+
+/// Two figures over a run, lane by lane: `f` takes the lanes `i mod 8` of both and the samples
+/// `a[i]` and `b[i]`, for every `i` in ascending order.
+#[inline]
+fn fold(
+    first: &mut [f32; L],
+    second: &mut [f32; L],
+    a: &[f32; RUN],
+    b: &[f32; RUN],
+    f: impl Fn(f32, f32, f32, f32) -> (f32, f32),
+) {
+    // The lanes in local arrays stay in registers over the run.
+    let (mut lanes0, mut lanes1) = (*first, *second);
+    for (a, b) in a.as_chunks::<L>().0.iter().zip(b.as_chunks::<L>().0) {
+        for (((s0, s1), &a), &b) in lanes0.iter_mut().zip(&mut lanes1).zip(a).zip(b) {
+            (*s0, *s1) = f(*s0, *s1, a, b);
+        }
+    }
+    (*first, *second) = (lanes0, lanes1);
 }
 
 impl C32Lanes {
@@ -58,91 +85,109 @@ impl C32Lanes {
         min_p: [f32::INFINITY; L],
         max_p: [0.0; L],
         max_abs: [0.0; L],
-        clip: [0; L],
-        bad: [0; L],
+        clip: 0,
+        bad: 0,
     };
 
-    /// Adds the first `n` samples of `x` to the lanes 0 up: sample `k` to lane `k`, figure
-    /// by figure over the lanes.
-    #[inline(always)]
+    /// Adds a run to the lanes, sample `k` to lane `k mod 8`: the components, the power and its
+    /// moments of the whole run first, then two figures per loop (K-iq_moments-5).
+    #[inline]
     #[allow(
         clippy::many_single_char_names,
         reason = "the names of the formulas of the contract"
     )]
-    #[allow(
-        clippy::inline_always,
-        reason = "inlined into the block loop the lanes are whole and its loops vectorise; a call \
-                  of it keeps `n` unknown, where NEON and SIMD128 leave its loops scalar"
-    )]
-    fn add(&mut self, x: &[C32; L], n: usize, p: &IqMomentsParams<C32>) {
-        let re = x.map(|s| s.re);
-        let im = x.map(|s| s.im);
-        let rr: [f32; L] = core::array::from_fn(|k| re.get(k).map_or(0.0, |v| v * v));
-        let qq: [f32; L] = core::array::from_fn(|k| im.get(k).map_or(0.0, |v| v * v));
-        let pp: [f32; L] = core::array::from_fn(|k| match (rr.get(k), qq.get(k)) {
-            (Some(a), Some(b)) => a + b,
-            _ => 0.0,
-        });
-        let add = |acc: &mut [f32; L], v: &[f32; L]| {
-            for (a, &v) in acc.iter_mut().zip(v).take(n) {
-                *a += v;
-            }
-        };
-        add(&mut self.i, &re);
-        add(&mut self.q, &im);
-        add(&mut self.ii, &rr);
-        add(&mut self.qq, &qq);
-        let ri: [f32; L] = core::array::from_fn(|k| match (re.get(k), im.get(k)) {
-            (Some(a), Some(b)) => a * b,
-            _ => 0.0,
-        });
-        add(&mut self.iq, &ri);
-        let d = pp.map(|v| (v - p.shift) * p.scale);
-        let d2 = d.map(|v| v * v);
-        let d3: [f32; L] = core::array::from_fn(|k| match (d2.get(k), d.get(k)) {
-            (Some(a), Some(b)) => a * b,
-            _ => 0.0,
-        });
-        let d4 = d2.map(|v| v * v);
-        add(&mut self.d1, &d);
-        add(&mut self.d2, &d2);
-        add(&mut self.d3, &d3);
-        add(&mut self.d4, &d4);
-        for (m, &v) in self.min_p.iter_mut().zip(&pp).take(n) {
-            *m = if v < *m { v } else { *m };
+    fn add(&mut self, x: &[C32; RUN], p: &IqMomentsParams<C32>) {
+        let mut re = [0.0f32; RUN];
+        let mut im = [0.0f32; RUN];
+        let mut pp = [0.0f32; RUN];
+        let mut d = [0.0f32; RUN];
+        let mut d2 = [0.0f32; RUN];
+        for ((r, i), s) in re.iter_mut().zip(&mut im).zip(x) {
+            *r = s.re;
+            *i = s.im;
         }
-        for (m, &v) in self.max_p.iter_mut().zip(&pp).take(n) {
-            *m = if v > *m { v } else { *m };
+        for ((v, &r), &i) in pp.iter_mut().zip(&re).zip(&im) {
+            *v = r * r + i * i;
         }
-        let a = re.map(f32::abs);
-        let b = im.map(f32::abs);
-        for ((m, &a), &b) in self.max_abs.iter_mut().zip(&a).zip(&b).take(n) {
-            let t = if a > *m { a } else { *m };
-            *m = if b > t { b } else { t };
+        for ((d, d2), &v) in d.iter_mut().zip(&mut d2).zip(&pp) {
+            *d = (v - p.shift) * p.scale;
+            *d2 = *d * *d;
         }
-        for ((c, &a), &b) in self.clip.iter_mut().zip(&a).zip(&b).take(n) {
-            *c += u32::from(a >= p.clip) | u32::from(b >= p.clip);
+        fold(&mut self.i, &mut self.ii, &re, &re, |s, t, v, _| {
+            (s + v, t + v * v)
+        });
+        fold(&mut self.q, &mut self.qq, &im, &im, |s, t, v, _| {
+            (s + v, t + v * v)
+        });
+        fold(&mut self.iq, &mut self.max_abs, &re, &im, |s, m, a, b| {
+            let (c, d) = (a.abs(), b.abs());
+            let t = if c > m { c } else { m };
+            (s + a * b, if d > t { d } else { t })
+        });
+        fold(&mut self.d1, &mut self.d3, &d, &d2, |s, t, d, d2| {
+            (s + d, t + d2 * d)
+        });
+        fold(&mut self.d2, &mut self.d4, &d2, &d2, |s, t, d2, _| {
+            (s + d2, t + d2 * d2)
+        });
+        fold(
+            &mut self.min_p,
+            &mut self.max_p,
+            &pp,
+            &pp,
+            |lo, hi, v, _| (if v < lo { v } else { lo }, if v > hi { v } else { hi }),
+        );
+        for (&a, &b) in re.iter().zip(&im) {
+            self.clip += u32::from(a.abs() >= p.clip) | u32::from(b.abs() >= p.clip);
         }
         // `v` is NaN or at least 0: not finite is NaN or +inf, `!(p <= f32::MAX)`.
-        for (c, &v) in self.bad.iter_mut().zip(&pp).take(n) {
-            *c += u32::from(!v.is_finite());
+        for &v in &pp {
+            self.bad += u32::from(!v.is_finite());
         }
     }
 
-    /// One whole block: sample `k` to lane `k`.
+    /// The samples after the last whole run, one by one in the same order.
     #[inline]
-    fn block(&mut self, x: &[C32; L], p: &IqMomentsParams<C32>) {
-        self.add(x, L, p);
-    }
-
-    /// The samples after the last whole block (fewer than [`L`]), to the lanes 0 up.
-    #[inline(never)]
-    fn tail(&mut self, x: &[C32], p: &IqMomentsParams<C32>) {
-        let mut b = [C32::new(0.0, 0.0); L];
-        for (d, &s) in b.iter_mut().zip(x) {
-            *d = s;
+    #[allow(
+        clippy::many_single_char_names,
+        reason = "the names of the formulas of the contract"
+    )]
+    fn tail(&mut self, rest: &[C32], p: &IqMomentsParams<C32>) {
+        for (k, s) in rest.iter().enumerate() {
+            let (re, im) = (s.re, s.im);
+            let (rr, qq) = (re * re, im * im);
+            let pp = rr + qq;
+            let d = (pp - p.shift) * p.scale;
+            let d2 = d * d;
+            for (lanes, v) in [
+                (&mut self.i, re),
+                (&mut self.q, im),
+                (&mut self.ii, rr),
+                (&mut self.qq, qq),
+                (&mut self.iq, re * im),
+                (&mut self.d1, d),
+                (&mut self.d2, d2),
+                (&mut self.d3, d2 * d),
+                (&mut self.d4, d2 * d2),
+            ] {
+                if let Some(a) = lanes.get_mut(k % L) {
+                    *a += v;
+                }
+            }
+            if let Some(m) = self.min_p.get_mut(k % L) {
+                *m = if pp < *m { pp } else { *m };
+            }
+            if let Some(m) = self.max_p.get_mut(k % L) {
+                *m = if pp > *m { pp } else { *m };
+            }
+            let (a, b) = (re.abs(), im.abs());
+            if let Some(m) = self.max_abs.get_mut(k % L) {
+                let t = if a > *m { a } else { *m };
+                *m = if b > t { b } else { t };
+            }
+            self.clip += u32::from(a >= p.clip) | u32::from(b >= p.clip);
+            self.bad += u32::from(!pp.is_finite());
         }
-        self.add(&b, x.len().min(L), p);
     }
 }
 
@@ -150,9 +195,9 @@ impl IqMoments<C32> for Scalar {
     fn iq_moments(&self, x: &[C32], p: &IqMomentsParams<C32>) -> Result<IqMomentsSums<C32>> {
         check_iq_moments_len(x.len())?;
         let mut l = C32Lanes::ZERO;
-        let (blocks, rest) = x.as_chunks::<L>();
-        for b in blocks {
-            l.block(b, p);
+        let (runs, rest) = x.as_chunks::<RUN>();
+        for r in runs {
+            l.add(r, p);
         }
         l.tail(rest, p);
         let mut out = IqMomentsSums::<C32>::empty();
@@ -174,8 +219,8 @@ impl IqMoments<C32> for Scalar {
         for &v in &l.max_abs {
             out.max_abs = if v > out.max_abs { v } else { out.max_abs };
         }
-        out.clip = l.clip.iter().sum();
-        out.bad = l.bad.iter().sum();
+        out.clip = l.clip;
+        out.bad = l.bad;
         out.count = x.len() as u32;
         Ok(out)
     }

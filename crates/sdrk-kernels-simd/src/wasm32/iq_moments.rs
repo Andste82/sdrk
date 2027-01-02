@@ -1,8 +1,8 @@
-//! The SIMD128 paths of `iq_moments` (K-iq_moments-2): the forms of the 128-bit paths of `x86`.
-//! `C32` reads the slice twice (the sums of the components, then the power moments), the parts
-//! split by `i32x4.shuffle`; `f32x4.pmin(m, p)` and `f32x4.pmax(m, p)` are the select of the
-//! contract (`p < m ? p : m`, `m < p ? p : m`). `CQ15` multiplies with `i32x4.dot_i16x8_s`
-//! (`pmaddwd`) as `x86` does, with the same splits, thresholds and corner of the power.
+//! The SIMD128 paths of `iq_moments` (K-iq_moments-2). `C32` reads the slice
+//! twice (the sums of the components, then the power moments), the parts split by
+//! `i32x4.shuffle`; `f32x4.pmin(m, p)` and `f32x4.pmax(m, p)` are the select of the contract
+//! (`p < m ? p : m`, `m < p ? p : m`). `CQ15` multiplies with `i32x4.dot_i16x8_s` (`pmaddwd`) as
+//! `x86` does, with the same splits, thresholds and corner of the power.
 
 #![allow(
     clippy::large_stack_frames,
@@ -47,14 +47,15 @@ fearless_simd::kernel!(
         let z = f32x4_splat(0.0);
         let clip = f32x4_splat(p.clip);
         let (mut s0, mut s1) = ([z; 5], [z; 5]);
-        let mut ma = z;
+        // The largest component, one vector per part: half the latency of one chain.
+        let (mut ma, mut mb) = (z, z);
         let mut cnt = i32x4_splat(0);
         let mut comp = |s: &mut [v128; 5], h: &[f32]| {
             let (re, im) = parts(h);
             let (a, c) = (f32x4_abs(re), f32x4_abs(im));
             cnt = i32x4_sub(cnt, v128_or(f32x4_ge(a, clip), f32x4_ge(c, clip)));
             ma = f32x4_pmax(ma, a);
-            ma = f32x4_pmax(ma, c);
+            mb = f32x4_pmax(mb, c);
             s[0] = f32x4_add(s[0], re);
             s[1] = f32x4_add(s[1], im);
             s[2] = f32x4_add(s[2], f32x4_mul(re, re));
@@ -102,7 +103,8 @@ fearless_simd::kernel!(
             }
         }
         let four = |v: v128| join(lanes(v), [f32::NAN; 4]);
-        part.join(&four(mn), &four(mx), &four(ma));
+        // No lane of `ma` and `mb` is NaN.
+        part.join(&four(mn), &four(mx), &four(f32x4_pmax(ma, mb)));
         part.clip = ints(cnt).iter().map(|&v| v as u32).sum();
         part.bad = ints(bad).iter().map(|&v| v as u32).sum();
         part

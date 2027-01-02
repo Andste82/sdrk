@@ -226,6 +226,9 @@ fn c32_level<S: fearless_simd::Simd>(
     let level = simd.level();
     #[cfg(target_arch = "x86_64")]
     {
+        if let Some(t) = level.as_avx512() {
+            return Some(crate::x86::iq_moments::c32_avx512(t, x, p));
+        }
         if let Some(t) = level.as_avx2() {
             return Some(crate::x86::iq_moments::c32_avx2(t, x, p));
         }

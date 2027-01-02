@@ -12,6 +12,7 @@
 - **Output room.** The records of a window wait until there is room, written from the figures of the window (`last_window()`); a call writes them first and takes no input while one waits. Timing: ratio and `Packets { max_per_input }` both `17 / window`, delay 0.
 - **Run time.** `decay`, `smooth`, `max_modes`, `min_height` and `min_prominence` apply to the windows that end from the next call on. `reset` clears the counts, `h` and the window; the parameters stay.
 - **Figures in Rust.** `last_window()` gives the figures of the last window unrounded and its modes; `histogram()` gives `h`.
+- **Shared.** The binning and the mode search with its mode figures are shared with `modulation_estimate`, which bins its instantaneous frequency by them.
 - **Storage.** `16 (B + 3) + 8 B` bytes (6 192 at the defaults).
 
 ## Decisions

@@ -945,7 +945,9 @@ impl<S: Storage> ModulationEstimateBlock<S> {
         let hist_fir = storage.alloc::<C32>(t - 1)?;
         let chain = Chain {
             taps_fir: FirState::new(taps, hist_fir)?,
-            sync: SymbolSyncState::new(s, Ted::Gardner, 0.01, DAMPING, 0.005, 1.0)?,
+            // The detector slope is the symbol power at the output of the filter: `s` for an
+            // input of unit power through taps of unit energy (the loop then has its bandwidth).
+            sync: SymbolSyncState::new(s, Ted::Gardner, 0.01, DAMPING, 0.005, s)?,
             scaled: storage.alloc::<C32>(CHAIN)?,
             filtered: storage.alloc::<C32>(CHAIN)?,
             symbols: storage.alloc::<C32>(kmax)?,

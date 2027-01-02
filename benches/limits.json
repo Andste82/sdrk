@@ -11369,5 +11369,185 @@
       "status": "info",
       "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
+  },
+  "rolloff_estimate_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`rolloff_estimate_block` is the block `rolloff_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `pulse` `rrc`) and the symbol rate given, over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the Hann window, the kernel `fft` and the power per segment, then once per estimate the centre, the weighted least-squares fit of the raised-cosine spectrum over 101 roll-offs and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`rolloff_estimate_block` is the block `rolloff_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `pulse` `rrc`) and the symbol rate given, over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the Hann window, the kernel `fft` and the power per segment, then once per estimate the centre, the weighted least-squares fit of the raised-cosine spectrum over 101 roll-offs and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`rolloff_estimate_block` is the block `rolloff_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `pulse` `rrc`) and the symbol rate given, over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the Hann window, the kernel `fft` and the power per segment, then once per estimate the centre, the weighted least-squares fit of the raised-cosine spectrum over 101 roll-offs and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `rolloff_estimate_block` is the block `rolloff_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `pulse` `rrc`) and the symbol rate given, over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the Hann window, the kernel `fft` and the power per segment, then once per estimate the centre, the weighted least-squares fit of the raised-cosine spectrum over 101 roll-offs and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`rolloff_estimate_block` is the block `rolloff_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `pulse` `rrc`) and the symbol rate given, over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the Hann window, the kernel `fft` and the power per segment, then once per estimate the centre, the weighted least-squares fit of the raised-cosine spectrum over 101 roll-offs and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`rolloff_estimate_block` is the block `rolloff_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `pulse` `rrc`) and the symbol rate given, over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the Hann window, the kernel `fft` and the power per segment, then once per estimate the centre, the weighted least-squares fit of the raised-cosine spectrum over 101 roll-offs and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`rolloff_estimate_block` is the block `rolloff_estimate` at 1 MHz with its defaults (`fft_size` 4096, 16 averages, `pulse` `rrc`) and the symbol rate given, over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the Hann window, the kernel `fft` and the power per segment, then once per estimate the centre, the weighted least-squares fit of the raised-cosine spectrum over 101 roll-offs and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "cumulants_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`cumulants_block` is the block `cumulants` on a stream with its defaults (window 4096), over 16-QAM symbols at 20 dB, per input symbol: the powers of the symbol and the twelve sums in eight lanes with the fold to `f64`, then once per window the cumulants and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`cumulants_block` is the block `cumulants` on a stream with its defaults (window 4096), over 16-QAM symbols at 20 dB, per input symbol: the powers of the symbol and the twelve sums in eight lanes with the fold to `f64`, then once per window the cumulants and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`cumulants_block` is the block `cumulants` on a stream with its defaults (window 4096), over 16-QAM symbols at 20 dB, per input symbol: the powers of the symbol and the twelve sums in eight lanes with the fold to `f64`, then once per window the cumulants and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `cumulants_block` is the block `cumulants` on a stream with its defaults (window 4096), over 16-QAM symbols at 20 dB, per input symbol: the powers of the symbol and the twelve sums in eight lanes with the fold to `f64`, then once per window the cumulants and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`cumulants_block` is the block `cumulants` on a stream with its defaults (window 4096), over 16-QAM symbols at 20 dB, per input symbol: the powers of the symbol and the twelve sums in eight lanes with the fold to `f64`, then once per window the cumulants and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`cumulants_block` is the block `cumulants` on a stream with its defaults (window 4096), over 16-QAM symbols at 20 dB, per input symbol: the powers of the symbol and the twelve sums in eight lanes with the fold to `f64`, then once per window the cumulants and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`cumulants_block` is the block `cumulants` on a stream with its defaults (window 4096), over 16-QAM symbols at 20 dB, per input symbol: the powers of the symbol and the twelve sums in eight lanes with the fold to `f64`, then once per window the cumulants and the record. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "cumulants_lanes_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`cumulants_lanes_block` is the block `cumulants` on 256 lanes with `group_lanes` 64 and its other defaults (window 4096 steps), over 16-QAM at 20 dB, per input lane value: the powers and the twelve sums per lane, then once per window the cumulants of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`cumulants_lanes_block` is the block `cumulants` on 256 lanes with `group_lanes` 64 and its other defaults (window 4096 steps), over 16-QAM at 20 dB, per input lane value: the powers and the twelve sums per lane, then once per window the cumulants of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`cumulants_lanes_block` is the block `cumulants` on 256 lanes with `group_lanes` 64 and its other defaults (window 4096 steps), over 16-QAM at 20 dB, per input lane value: the powers and the twelve sums per lane, then once per window the cumulants of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `cumulants_lanes_block` is the block `cumulants` on 256 lanes with `group_lanes` 64 and its other defaults (window 4096 steps), over 16-QAM at 20 dB, per input lane value: the powers and the twelve sums per lane, then once per window the cumulants of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`cumulants_lanes_block` is the block `cumulants` on 256 lanes with `group_lanes` 64 and its other defaults (window 4096 steps), over 16-QAM at 20 dB, per input lane value: the powers and the twelve sums per lane, then once per window the cumulants of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`cumulants_lanes_block` is the block `cumulants` on 256 lanes with `group_lanes` 64 and its other defaults (window 4096 steps), over 16-QAM at 20 dB, per input lane value: the powers and the twelve sums per lane, then once per window the cumulants of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`cumulants_lanes_block` is the block `cumulants` on 256 lanes with `group_lanes` 64 and its other defaults (window 4096 steps), over 16-QAM at 20 dB, per input lane value: the powers and the twelve sums per lane, then once per window the cumulants of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "modulation_estimate_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`modulation_estimate_block` is the block `modulation_estimate` at 1 MHz with its defaults (window 65536, `fft_size` 4096) and the symbol rate given, over 16-QAM with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the three line engines (the window, the kernel `fft` and the power), the kernels `mag_sq` and `differential_detect`, the instantaneous frequency into its histogram, the kernels `fir` and `symbol_sync` of the symbol chain, then once per estimate the symbol features, the tree and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`modulation_estimate_block` is the block `modulation_estimate` at 1 MHz with its defaults (window 65536, `fft_size` 4096) and the symbol rate given, over 16-QAM with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the three line engines (the window, the kernel `fft` and the power), the kernels `mag_sq` and `differential_detect`, the instantaneous frequency into its histogram, the kernels `fir` and `symbol_sync` of the symbol chain, then once per estimate the symbol features, the tree and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`modulation_estimate_block` is the block `modulation_estimate` at 1 MHz with its defaults (window 65536, `fft_size` 4096) and the symbol rate given, over 16-QAM with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the three line engines (the window, the kernel `fft` and the power), the kernels `mag_sq` and `differential_detect`, the instantaneous frequency into its histogram, the kernels `fir` and `symbol_sync` of the symbol chain, then once per estimate the symbol features, the tree and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `modulation_estimate_block` is the block `modulation_estimate` at 1 MHz with its defaults (window 65536, `fft_size` 4096) and the symbol rate given, over 16-QAM with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the three line engines (the window, the kernel `fft` and the power), the kernels `mag_sq` and `differential_detect`, the instantaneous frequency into its histogram, the kernels `fir` and `symbol_sync` of the symbol chain, then once per estimate the symbol features, the tree and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`modulation_estimate_block` is the block `modulation_estimate` at 1 MHz with its defaults (window 65536, `fft_size` 4096) and the symbol rate given, over 16-QAM with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the three line engines (the window, the kernel `fft` and the power), the kernels `mag_sq` and `differential_detect`, the instantaneous frequency into its histogram, the kernels `fir` and `symbol_sync` of the symbol chain, then once per estimate the symbol features, the tree and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`modulation_estimate_block` is the block `modulation_estimate` at 1 MHz with its defaults (window 65536, `fft_size` 4096) and the symbol rate given, over 16-QAM with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the three line engines (the window, the kernel `fft` and the power), the kernels `mag_sq` and `differential_detect`, the instantaneous frequency into its histogram, the kernels `fir` and `symbol_sync` of the symbol chain, then once per estimate the symbol features, the tree and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`modulation_estimate_block` is the block `modulation_estimate` at 1 MHz with its defaults (window 65536, `fft_size` 4096) and the symbol rate given, over 16-QAM with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 20 dB, per input sample: the three line engines (the window, the kernel `fft` and the power), the kernels `mag_sq` and `differential_detect`, the instantaneous frequency into its histogram, the kernels `fir` and `symbol_sync` of the symbol chain, then once per estimate the symbol features, the tree and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "cyclic_spectrum_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_block` is the block `cyclic_spectrum` with `method` `fam` at 1 MHz and its defaults (64 channels, 512 hops, 16 blocks), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the window and the kernel `fft` of every hop, then per block the pair products and their transforms into the cyclic bins, and once per estimate the profile, the search and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_block` is the block `cyclic_spectrum` with `method` `fam` at 1 MHz and its defaults (64 channels, 512 hops, 16 blocks), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the window and the kernel `fft` of every hop, then per block the pair products and their transforms into the cyclic bins, and once per estimate the profile, the search and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_block` is the block `cyclic_spectrum` with `method` `fam` at 1 MHz and its defaults (64 channels, 512 hops, 16 blocks), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the window and the kernel `fft` of every hop, then per block the pair products and their transforms into the cyclic bins, and once per estimate the profile, the search and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `cyclic_spectrum_block` is the block `cyclic_spectrum` with `method` `fam` at 1 MHz and its defaults (64 channels, 512 hops, 16 blocks), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the window and the kernel `fft` of every hop, then per block the pair products and their transforms into the cyclic bins, and once per estimate the profile, the search and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_block` is the block `cyclic_spectrum` with `method` `fam` at 1 MHz and its defaults (64 channels, 512 hops, 16 blocks), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the window and the kernel `fft` of every hop, then per block the pair products and their transforms into the cyclic bins, and once per estimate the profile, the search and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_block` is the block `cyclic_spectrum` with `method` `fam` at 1 MHz and its defaults (64 channels, 512 hops, 16 blocks), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the window and the kernel `fft` of every hop, then per block the pair products and their transforms into the cyclic bins, and once per estimate the profile, the search and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_block` is the block `cyclic_spectrum` with `method` `fam` at 1 MHz and its defaults (64 channels, 512 hops, 16 blocks), over QPSK with a root-raised-cosine pulse of roll-off 0.35 at 8 samples per symbol and 10 dB, per input sample: the window and the kernel `fft` of every hop, then per block the pair products and their transforms into the cyclic bins, and once per estimate the profile, the search and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "cyclic_spectrum_lag_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_lag_block` is the block `cyclic_spectrum` with `method` `lag` at 1 MHz and its defaults (`max_lag` 4096, 64 averages), over OFDM of 256 points, a guard of 32 and 192 QPSK carriers at 10 dB, per input sample: the three transforms of the kernel `fft` per segment and the sums of the lags, the delay product by the kernel `differential_detect` and its line engine, then once per estimate the searches of the lags, the fit of the guard and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_lag_block` is the block `cyclic_spectrum` with `method` `lag` at 1 MHz and its defaults (`max_lag` 4096, 64 averages), over OFDM of 256 points, a guard of 32 and 192 QPSK carriers at 10 dB, per input sample: the three transforms of the kernel `fft` per segment and the sums of the lags, the delay product by the kernel `differential_detect` and its line engine, then once per estimate the searches of the lags, the fit of the guard and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_lag_block` is the block `cyclic_spectrum` with `method` `lag` at 1 MHz and its defaults (`max_lag` 4096, 64 averages), over OFDM of 256 points, a guard of 32 and 192 QPSK carriers at 10 dB, per input sample: the three transforms of the kernel `fft` per segment and the sums of the lags, the delay product by the kernel `differential_detect` and its line engine, then once per estimate the searches of the lags, the fit of the guard and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `cyclic_spectrum_lag_block` is the block `cyclic_spectrum` with `method` `lag` at 1 MHz and its defaults (`max_lag` 4096, 64 averages), over OFDM of 256 points, a guard of 32 and 192 QPSK carriers at 10 dB, per input sample: the three transforms of the kernel `fft` per segment and the sums of the lags, the delay product by the kernel `differential_detect` and its line engine, then once per estimate the searches of the lags, the fit of the guard and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_lag_block` is the block `cyclic_spectrum` with `method` `lag` at 1 MHz and its defaults (`max_lag` 4096, 64 averages), over OFDM of 256 points, a guard of 32 and 192 QPSK carriers at 10 dB, per input sample: the three transforms of the kernel `fft` per segment and the sums of the lags, the delay product by the kernel `differential_detect` and its line engine, then once per estimate the searches of the lags, the fit of the guard and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_lag_block` is the block `cyclic_spectrum` with `method` `lag` at 1 MHz and its defaults (`max_lag` 4096, 64 averages), over OFDM of 256 points, a guard of 32 and 192 QPSK carriers at 10 dB, per input sample: the three transforms of the kernel `fft` per segment and the sums of the lags, the delay product by the kernel `differential_detect` and its line engine, then once per estimate the searches of the lags, the fit of the guard and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`cyclic_spectrum_lag_block` is the block `cyclic_spectrum` with `method` `lag` at 1 MHz and its defaults (`max_lag` 4096, 64 averages), over OFDM of 256 points, a guard of 32 and 192 QPSK carriers at 10 dB, per input sample: the three transforms of the kernel `fft` per segment and the sums of the lags, the delay product by the kernel `differential_detect` and its line engine, then once per estimate the searches of the lags, the fit of the guard and the records. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
   }
 }

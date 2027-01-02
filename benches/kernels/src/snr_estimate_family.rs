@@ -196,17 +196,17 @@ impl Kernel for SnrEstimateBlockK {
 }
 
 /// Samples (symbols, lane values) of the buffers of the estimator entries, read cyclically.
-const EST_BUFFER: usize = 1 << 18;
+pub(crate) const EST_BUFFER: usize = 1 << 18;
 /// The rate of the estimator entries.
-const EST_FS: u64 = 1_000_000;
+pub(crate) const EST_FS: u64 = 1_000_000;
 /// Samples per symbol of the shaped QPSK.
-const EST_SPS: usize = 8;
+pub(crate) const EST_SPS: usize = 8;
 /// The frequency offset of `carrier_estimate_block` in cycles per sample, a whole number of
 /// cycles in the buffer.
 const EST_OFFSET: f64 = 3224.0 / EST_BUFFER as f64;
 
 /// A complex Gaussian value of power `power` (Box-Muller).
-fn est_noise(rng: &mut Pcg32, power: f64) -> (f64, f64) {
+pub(crate) fn est_noise(rng: &mut Pcg32, power: f64) -> (f64, f64) {
     let mut unit = || (f64::from(rng.next_u32()) + 0.5) / 4_294_967_296.0;
     let (u, v) = (unit(), unit());
     let r = (-2.0 * u.ln() * power / 2.0).sqrt();
@@ -216,7 +216,7 @@ fn est_noise(rng: &mut Pcg32, power: f64) -> (f64, f64) {
 
 /// Symbols of `points` (one per value) with complex noise for `es_n0_db`, `len` of them: the
 /// points have unit mean power.
-fn est_symbols(rng: &mut Pcg32, points: &[C32], es_n0_db: f64, len: usize) -> Vec<C32> {
+pub(crate) fn est_symbols(rng: &mut Pcg32, points: &[C32], es_n0_db: f64, len: usize) -> Vec<C32> {
     let power = 10f64.powf(-es_n0_db / 10.0);
     (0..len)
         .map(|_| {
@@ -267,7 +267,7 @@ fn est_shaped(rng: &mut Pcg32, offset: f64) -> Vec<C32> {
         .collect()
 }
 
-fn est_arena(bytes: usize) -> ArenaStorage<'static> {
+pub(crate) fn est_arena(bytes: usize) -> ArenaStorage<'static> {
     ArenaStorage::new(Box::leak(vec![0u8; bytes + 64].into_boxed_slice()))
 }
 

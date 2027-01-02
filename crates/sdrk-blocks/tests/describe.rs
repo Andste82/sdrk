@@ -104,8 +104,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 116);
-    assert_eq!(all_descriptions().len(), 116);
+    assert_eq!(kinds.len(), 120);
+    assert_eq!(all_descriptions().len(), 120);
     for kind in [
         "convert",
         "convert_out",

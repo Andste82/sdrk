@@ -107,6 +107,10 @@ pub const FAMILIES: [(&str, &[&str]); 37] = [
             "symbol_rate_estimate",
             "carrier_estimate",
             "constellation_stats",
+            "rolloff_estimate",
+            "cumulants",
+            "modulation_estimate",
+            "cyclic_spectrum",
         ],
     ),
     (

@@ -4,7 +4,7 @@
 
 ### The line engine
 
-`symbol_rate_estimate` and `carrier_estimate` share one line engine (`blocks/line_spectrum.rs`); its contract stands here, and `carrier_estimate.md` holds only what is its own (R123).
+`symbol_rate_estimate`, `carrier_estimate`, `rolloff_estimate`, `modulation_estimate` and `cyclic_spectrum` share one line engine (`blocks/line_spectrum.rs`); its contract stands here, and the files of the others hold only what is their own (R123).
 
 - **Segments.** Segment `s` holds the input samples `s N` to `(s + 1) N - 1` (`N` = `fft_size`, counted from construction or `reset`); an estimate is made from the segments `e A` to `(e + 1) A - 1` (`A` = `averages`), `n = A N` samples. A segment is formed and transformed when its last sample arrives: its transform `y` (per kind) is written into the FFT buffer as `y[i] w[i]`, `w` the periodic Hann window in `f32`, transformed in place by the kernel `fft` (forward, unnormalised), its power by `mag_sq` added to the sum `acc` of `N` `f32`. A segment whose transform is not finite is not added and counts in `bad`; an estimate is made over the `used` segments that were added, and has no line with `used = 0`.
 - **Spectrum.** At the end of an estimate `S[k] = acc[k] / used`; bin `k` has the signed frequency `f(k) = k' fs / N`, `k' = k` below `N / 2` and `k - N` from there on.
@@ -12,6 +12,7 @@
 - **Lines.** The local maxima of `S` in `R` (`S[k] > S[k - 1]` and `S[k] >= S[k + 1]`), ranked by `r` (equal: the lower `k`); a maximum within two bins of a higher-ranked one is dropped (the Hann main lobe); at most `max_lines` are kept while scanning. The lines are the kept maxima with `strength_db >= min_strength_db`.
 - **Refinement.** With `a, b, c` the logarithms of `S` at `k - 1, k, k + 1`: `delta = 0.5 (a - c) / (a - 2 b + c)` where the denominator is negative and finite, else 0, clamped to ±0.5; the line frequency is `(k' + delta) fs / N`.
 - **Precision.** `precision_hz = (fs / N) sqrt(0.36 / (K (r - 1)) + 0.015^2)`, the spread of a peak in noise of `K` averages with a floor of 0.015 bins for the bias of the interpolation; valid when `r > 1` and `precision_hz <= fs / N`.
+- **Profiles.** The floor, the search and the refinement are functions of a profile: a slice of non-negative values with a model of its noise, which gives per bin the median `x_K` of its gamma order and whether the bin is searched, enters the floors, and whether a maximum of strength `r` is kept (the spectrum of an estimate: one order `K` for all bins, every bin of the range, every maximum). The search range is folded (the floor clipped to the range), linear (the floor clipped to a range of its own) or circular (the floor and the neighbours modulo the length). An engine whose segments per estimate vary takes its order per estimate.
 - **Numbers.** The `_hz` fields have `max(0, ceil(log10(1e5 / fs)))` decimals, fixed per block; `fs` above `2^32` Hz is refused.
 - **Storage.** The FFT buffer (`N` `C32`), the power and the sum (`N` `f32` each), the window (`N` `f32`) and the twiddles (`N / 2` `C32`): `24 N` bytes.
 

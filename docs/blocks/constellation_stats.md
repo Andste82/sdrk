@@ -14,6 +14,7 @@
 - **Output room.** The records of a window wait until there is room, written from the figures of the window; a call writes them first and takes no input while one waits. Timing: `Packets { max_per_input }` `65 / W` (stream), `(G + Wl) / W` per step with `lane_records` and `G / W` without (`G` the groups), delay 0.
 - **Run time.** `max_clusters` and `min_lane_db` apply to the windows that end from the next call on. `reset` clears the gains, the sums and the window; the parameters stay.
 - **Figures in Rust.** `last_figures()` gives the figures of the last summary (stream) or group record (lanes) unrounded; `cluster_figures(k)`, `group_figures(g)`, `lane_figures(l)` and `lane_active(l)` those of the last window until the next takes its first symbol.
+- **Shared.** The grids with their decisions, `p`, `Ep` and `ka` are shared with `modulation_estimate`, which reads the MER of `qam16` and `qam64` on them.
 - **Storage.** Stream: 320 bytes of lane sums and 28 bytes per point of the grid. Lanes: 104 bytes per lane.
 
 ## Decisions

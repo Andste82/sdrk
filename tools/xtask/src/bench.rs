@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 374] = [
+pub static KERNELS: [KernelSpec; 380] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1055,6 +1055,15 @@ pub static KERNELS: [KernelSpec; 374] = [
     proto("carrier_estimate_block", Family::Own),
     proto("constellation_stats_block", Family::Own),
     proto("constellation_stats_lanes_block", Family::Own),
+    // The blocks of signal analysis (`info`): the roll-off, the modulation and the cyclic
+    // features per input sample, the cumulants per input symbol and per input lane value,
+    // which no library has.
+    proto("rolloff_estimate_block", Family::Own),
+    proto("cumulants_block", Family::Own),
+    proto("cumulants_lanes_block", Family::Own),
+    proto("modulation_estimate_block", Family::Own),
+    proto("cyclic_spectrum_block", Family::Own),
+    proto("cyclic_spectrum_lag_block", Family::Own),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -4238,6 +4247,12 @@ mod tests {
             "carrier_estimate_block",
             "constellation_stats_block",
             "constellation_stats_lanes_block",
+            "rolloff_estimate_block",
+            "cumulants_block",
+            "cumulants_lanes_block",
+            "modulation_estimate_block",
+            "cyclic_spectrum_block",
+            "cyclic_spectrum_lag_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {

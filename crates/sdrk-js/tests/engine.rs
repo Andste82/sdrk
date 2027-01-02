@@ -284,6 +284,10 @@ fn validate_schema_and_backends() {
         "symbol_rate_estimate",
         "carrier_estimate",
         "constellation_stats",
+        "rolloff_estimate",
+        "cumulants",
+        "modulation_estimate",
+        "cyclic_spectrum",
     ] {
         assert!(Engine::schema().contains(&format!("\"const\": \"{kind}\"")));
     }

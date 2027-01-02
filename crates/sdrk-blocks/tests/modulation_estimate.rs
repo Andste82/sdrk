@@ -211,7 +211,7 @@ fn message(n: usize, cutoff_hz: f64, rng: &mut Pcg32) -> Vec<f32> {
         cutoff_hz,
         transition_hz: 0.4 * cutoff_hz,
         attenuation_db: 60.0,
-        max_taps: 1023,
+        max_taps: 4095,
     };
     let mut f = FirBlock::<C32, _>::new(&cfg, rate(), &mut VecStorage).unwrap();
     let y = common::run_block(&mut f, &re, None);
@@ -292,7 +292,9 @@ fn clean(s: Signal, n: usize, seed: u64) -> Vec<Complex64> {
                 bt: 0.0,
                 ..FskModConfig::default()
             };
-            let mut m = FskModBlock::new(&cfg, rate(), &mut VecStorage).unwrap();
+            // The input rate of the modulator is the bit rate.
+            let bit_rate = Rate::hz(125_000 * levels as u64 / 2).unwrap();
+            let mut m = FskModBlock::new(&cfg, bit_rate, &mut VecStorage).unwrap();
             let bits = soft_bits((n / 8 + 1) * (levels / 2), &mut rng);
             to64(&common::run_block(&mut m, &bits, None)[..n])
         }

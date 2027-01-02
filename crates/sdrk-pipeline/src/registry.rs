@@ -14,18 +14,18 @@ use crate::kinds::{
     AgcKind, AmDemodKind, AmModKind, AutoNotchKind, BandPulseDetectKind, BiquadKind,
     BitDeinterleaveKind, BitDescrambleKind, BitInterleaveKind, BitScrambleKind, BurstDetectKind,
     CarrierEstimateKind, ChannelSelectKind, ChannelizeKind, ConstellationStatsKind, ConvertKind,
-    ConvertOutKind, CorrelateKind, CostasKind, DcBlockKind, DdcKind, DecimateKind, DeemphasisKind,
+    ConvertOutKind, CorrelateKind, CostasKind, CumulantsKind, CyclicSpectrumKind, DcBlockKind, DdcKind, DecimateKind, DeemphasisKind,
     DelayKind, DepunctureKind, DifferentialDemodKind, DifferentialModKind, DucKind,
     EmissionDetectKind, EqualizeKind, Factory, FftKind, FirKind, FmDemodKind, FmModKind,
     FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind,
     FromLanesKind, FskDemodKind, FskModKind, HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind,
     HistogramKind, IfftKind, ImagPartKind, InterpolateKind, IntervalStatsKind, IqOffsetKind, Kind,
-    MagKind, MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind,
+    MagKind, MakeComplexKind, ModulationEstimateKind, MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind,
     NoiseBlankKind, NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind, OfdmSyncKind,
     OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
     PulseMatchKind, PulseShapeKind, PunctureKind, QamAcquireKind, QamDemodKind, QamFrameDecodeKind,
     QamFrameEncodeKind, QamModKind, QuadDemodKind, RdsDecodeKind, RdsDemodKind, RdsEncodeKind,
-    RealPartKind, RealToIqKind, ResampleKind, RotateKind, ScaleKind, ScrambleKind,
+    RealPartKind, RealToIqKind, ResampleKind, RolloffEstimateKind, RotateKind, ScaleKind, ScrambleKind,
     SensorDecodeKind, SensorEncodeKind, SignalStatsKind, SnrEstimateKind, SpectrumHoldKind,
     SpectrumKind, SpectrumReduceKind, SpectrumSmoothKind, SquelchKind, SsbDemodKind, SsbModKind,
     StereoMatrixKind, StereoPllKind, SubcarrierDemapKind, SubcarrierMapKind, SymbolDemapKind,
@@ -272,7 +272,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 116);
+/// assert_eq!(registry.descriptions().count(), 120);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -417,6 +417,10 @@ impl Registry {
         register::<SymbolRateEstimateKind>(&mut factories);
         register::<CarrierEstimateKind>(&mut factories);
         register::<ConstellationStatsKind>(&mut factories);
+        register::<RolloffEstimateKind>(&mut factories);
+        register::<CumulantsKind>(&mut factories);
+        register::<ModulationEstimateKind>(&mut factories);
+        register::<CyclicSpectrumKind>(&mut factories);
         Self { factories }
     }
 

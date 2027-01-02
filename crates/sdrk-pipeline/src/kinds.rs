@@ -21,7 +21,9 @@ use sdrk_blocks::{
     ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig,
     ConstellationStatsBlock, ConstellationStatsConfig, ConstellationStatsLanesBlock, ConvertBlock,
     ConvertConfig, ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock, ConvertRealBlock,
-    CorrelateBlock, CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig,
+    CorrelateBlock, CorrelateConfig, CostasBlock, CostasConfig, CumulantsBlock, CumulantsConfig,
+    CumulantsLanesBlock, CyclicSpectrumBlock, CyclicSpectrumConfig, CyclicSpectrumLagBlock,
+    CyclicSpectrumMethod, DcBlockBlock, DcBlockConfig,
     DcBlockRealBlock, DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock,
     DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
     DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
@@ -36,7 +38,7 @@ use sdrk_blocks::{
     HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, HistogramConfig,
     HistogramRealBlock, IfftBlock, IfftConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig,
     InterpolateRealBlock, IntervalStatsBlock, IntervalStatsConfig, IqOffsetBlock, IqOffsetConfig,
-    MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
+    MagBlock, MagConfig, MakeComplexBlock, ModulationEstimateBlock, ModulationEstimateConfig, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
     MorseEncodeConfig, MovingSumBlock, MovingSumConfig, MulBlock, MulRealBlock, NcoBlock,
     NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
     NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig,
@@ -49,7 +51,7 @@ use sdrk_blocks::{
     QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
     QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
     RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
-    ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
+    ResampleConfig, ResampleRealBlock, RolloffEstimateBlock, RolloffEstimateConfig, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
     ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
     SensorEncodeBlock, SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig,
     SnrEstimateBlindBlock, SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation,
@@ -5110,6 +5112,303 @@ fn constellation_stats_lanes_node(
     Ok(Box::new(PacketOutNode::new(
         ConstellationStatsLanesBlock::new(&cfg.config, cfg.width, st)?,
     )))
+}
+
+// ------------------------------------------------------------- rolloff_estimate
+
+pub(crate) struct RolloffEstimateKind;
+
+impl Kind for RolloffEstimateKind {
+    type Cfg = RolloffEstimateConfig;
+
+    const KIND: &'static str = "rolloff_estimate";
+    fn kernels() -> &'static [&'static str] {
+        &["fft"]
+    }
+    fn default_cfg() -> RolloffEstimateConfig {
+        RolloffEstimateConfig::default()
+    }
+    fn set(cfg: &mut RolloffEstimateConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &RolloffEstimateConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::C32 {
+            return Err(mismatch("rolloff_estimate needs c32 samples"));
+        }
+        Ok(Figures {
+            rate_out: RolloffEstimateBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: RolloffEstimateBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): the window, the FFT and the power per sample, as the
+            // line engine of `symbol_rate_estimate`; the fit once per estimate.
+            cost: 25.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &RolloffEstimateConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(RolloffEstimateBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// -------------------------------------------------------------------- cumulants
+
+pub(crate) struct CumulantsCfg {
+    config: CumulantsConfig,
+    width: usize,
+}
+
+pub(crate) struct CumulantsKind;
+
+impl Kind for CumulantsKind {
+    type Cfg = CumulantsCfg;
+
+    const KIND: &'static str = "cumulants";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> CumulantsCfg {
+        CumulantsCfg {
+            config: CumulantsConfig::default(),
+            width: 0,
+        }
+    }
+    fn set(cfg: &mut CumulantsCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn input_width(cfg: &mut CumulantsCfg, width: usize) -> BlockResult<()> {
+        cfg.width = width;
+        Ok(())
+    }
+    fn plan(
+        cfg: &CumulantsCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        let c = &cfg.config;
+        let (rate_out, memory_bytes, width) = if input.is_lanes() {
+            (
+                CumulantsLanesBlock::<VecStorage>::rate_out(c, cfg.width, rate)?,
+                CumulantsLanesBlock::<VecStorage>::storage_bytes(c, cfg.width)?,
+                cfg.width,
+            )
+        } else if input == PortType::C32 {
+            (
+                CumulantsBlock::<VecStorage>::rate_out(c, rate)?,
+                CumulantsBlock::<VecStorage>::storage_bytes(c, rate)?,
+                1,
+            )
+        } else {
+            return Err(mismatch("cumulants needs c32 symbols or lanes"));
+        };
+        Ok(Figures {
+            rate_out,
+            memory_bytes,
+            // Relative to `rotate` (6): the powers and twelve sums per value.
+            cost: 10.0 * width as f64,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
+        width_mismatch(e, d);
+    }
+    fn build(
+        cfg: &CumulantsCfg,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        if input.is_lanes() {
+            cumulants_lanes_node(cfg, st)
+        } else {
+            cumulants_node(cfg, rate, st)
+        }
+    }
+}
+
+/// The node of `cumulants` on a stream.
+#[inline(never)]
+fn cumulants_node(
+    cfg: &CumulantsCfg,
+    rate: Rate,
+    st: &mut VecStorage,
+) -> BlockResult<Box<dyn Node>> {
+    Ok(Box::new(PacketOutNode::new(CumulantsBlock::new(
+        &cfg.config,
+        rate,
+        st,
+    )?)))
+}
+
+/// The node of `cumulants` on lanes.
+#[inline(never)]
+fn cumulants_lanes_node(cfg: &CumulantsCfg, st: &mut VecStorage) -> BlockResult<Box<dyn Node>> {
+    Ok(Box::new(PacketOutNode::new(CumulantsLanesBlock::new(
+        &cfg.config,
+        cfg.width,
+        st,
+    )?)))
+}
+
+// ---------------------------------------------------------- modulation_estimate
+
+pub(crate) struct ModulationEstimateKind;
+
+impl Kind for ModulationEstimateKind {
+    type Cfg = ModulationEstimateConfig;
+
+    const KIND: &'static str = "modulation_estimate";
+    fn kernels() -> &'static [&'static str] {
+        &["mag_sq", "differential_detect", "fft", "fir", "symbol_sync"]
+    }
+    fn default_cfg() -> ModulationEstimateConfig {
+        ModulationEstimateConfig::default()
+    }
+    fn set(cfg: &mut ModulationEstimateConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &ModulationEstimateConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::C32 {
+            return Err(mismatch("modulation_estimate needs c32 samples"));
+        }
+        Ok(Figures {
+            rate_out: ModulationEstimateBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: ModulationEstimateBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): three line engines, the instantaneous frequency, the
+            // matched filter and the timing per sample.
+            cost: 120.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &ModulationEstimateConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(ModulationEstimateBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// -------------------------------------------------------------- cyclic_spectrum
+
+pub(crate) struct CyclicSpectrumKind;
+
+impl Kind for CyclicSpectrumKind {
+    type Cfg = CyclicSpectrumConfig;
+
+    const KIND: &'static str = "cyclic_spectrum";
+    fn kernels() -> &'static [&'static str] {
+        &["fft", "differential_detect"]
+    }
+    fn default_cfg() -> CyclicSpectrumConfig {
+        CyclicSpectrumConfig::default()
+    }
+    fn set(cfg: &mut CyclicSpectrumConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &CyclicSpectrumConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::C32 {
+            return Err(mismatch("cyclic_spectrum needs c32 samples"));
+        }
+        let (rate_out, memory_bytes, cost) = if cfg.method == CyclicSpectrumMethod::Lag {
+            (
+                CyclicSpectrumLagBlock::<VecStorage>::rate_out(cfg, rate)?,
+                CyclicSpectrumLagBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+                // Relative to `rotate` (6): three FFTs of 2 M per M samples and the sums of
+                // the lags, the delay product and its line engine.
+                60.0,
+            )
+        } else {
+            (
+                CyclicSpectrumBlock::<VecStorage>::rate_out(cfg, rate)?,
+                CyclicSpectrumBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+                // The channel FFT per hop and the pair transforms per block.
+                400.0,
+            )
+        };
+        Ok(Figures {
+            rate_out,
+            memory_bytes,
+            cost,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &CyclicSpectrumConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        if cfg.method == CyclicSpectrumMethod::Lag {
+            cyclic_spectrum_lag_node(cfg, rate, st)
+        } else {
+            cyclic_spectrum_node(cfg, rate, st)
+        }
+    }
+}
+
+/// The node of `cyclic_spectrum` with `method: fam`.
+#[inline(never)]
+fn cyclic_spectrum_node(
+    cfg: &CyclicSpectrumConfig,
+    rate: Rate,
+    st: &mut VecStorage,
+) -> BlockResult<Box<dyn Node>> {
+    Ok(Box::new(PacketOutNode::new(CyclicSpectrumBlock::new(
+        cfg, rate, st,
+    )?)))
+}
+
+/// The node of `cyclic_spectrum` with `method: lag`.
+#[inline(never)]
+fn cyclic_spectrum_lag_node(
+    cfg: &CyclicSpectrumConfig,
+    rate: Rate,
+    st: &mut VecStorage,
+) -> BlockResult<Box<dyn Node>> {
+    Ok(Box::new(PacketOutNode::new(CyclicSpectrumLagBlock::new(
+        cfg, rate, st,
+    )?)))
 }
 
 // -------------------------------------------------------------------- qam_demod

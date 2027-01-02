@@ -673,7 +673,7 @@ fn symbol_map_swaps_the_bits_with_invert() {
 #[test]
 fn the_kinds_are_registered() {
     let registry = Registry::standard();
-    assert_eq!(registry.descriptions().count(), 116);
+    assert_eq!(registry.descriptions().count(), 120);
     assert_eq!(registry.factory("fft").unwrap().kernels(), ["fft"]);
     for kind in ["to_lanes", "subcarrier_demap"] {
         assert!(registry.factory(kind).unwrap().kernels().is_empty());

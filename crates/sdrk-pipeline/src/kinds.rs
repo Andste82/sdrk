@@ -16,51 +16,54 @@ use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, AmModBlock, AmModConfig, AutoNotchConfig, AutoNotchRealBlock,
     BandPulseDetectBlock, BandPulseDetectConfig, BiquadBlock, BiquadConfig, BiquadRealBlock,
     BitDeinterleaveBlock, BitDescrambleBlock, BitInterleaveBlock, BitInterleaveConfig,
-    BitScrambleBlock, BitScrambleConfig, Block, BlockDescription, BlockSample, BurstDetectBlock,
-    BurstDetectConfig, CarrierEstimateBlock, CarrierEstimateConfig, CarrierRange,
-    ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig,
-    ConstellationStatsBlock, ConstellationStatsConfig, ConstellationStatsLanesBlock, ConvertBlock,
-    ConvertConfig, ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock, ConvertRealBlock,
-    CorrelateBlock, CorrelateConfig, CostasBlock, CostasConfig, DcBlockBlock, DcBlockConfig,
-    DcBlockRealBlock, DdcBlock, DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock,
-    DeemphasisBlock, DeemphasisConfig, DeemphasisRealBlock, DelayBlock, DelayConfig,
-    DelayRealBlock, DemapOutput, DepunctureBlock, DesignSpec, DifferentialDemodBlock,
-    DifferentialDemodConfig, DifferentialDemodLanesBlock, DifferentialModBlock,
-    DifferentialModConfig, DifferentialStart, DucBlock, DucConfig, EmissionDetectBlock,
-    EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig, FirBlock, FirConfig,
-    FmDemodBlock, FmDemodConfig, FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig,
-    FmStereoModBlock, FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig,
-    FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameRotations,
-    FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig, FskModBlock,
-    FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig, HalfbandDecimateRealBlock,
-    HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, HistogramConfig,
-    HistogramRealBlock, IfftBlock, IfftConfig, ImagPartBlock, InterpolateBlock, InterpolateConfig,
-    InterpolateRealBlock, IntervalStatsBlock, IntervalStatsConfig, IqOffsetBlock, IqOffsetConfig,
-    MagBlock, MagConfig, MakeComplexBlock, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
-    MorseEncodeConfig, MovingSumBlock, MovingSumConfig, MulBlock, MulRealBlock, NcoBlock,
-    NcoConfig, NcoRealBlock, NoiseBlankBlock, NoiseBlankConfig, NoiseBlock, NoiseConfig,
-    NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock, OfdmDemodBlock, OfdmDemodConfig,
-    OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation, OfdmSyncBlock, OfdmSyncConfig,
-    OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, ParamKind, ParamValue, PortType,
-    PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock, PskDemodConfig, PskModBlock,
-    PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig, PulseMatchBlock, PulseMatchConfig,
-    PulseShapeBlock, PulseShapeConfig, PunctureBlock, PunctureConfig, QamAcquireBlock,
-    QamAcquireConfig, QamDemodBlock, QamDemodConfig, QamFrameDecodeBlock, QamFrameDecodeConfig,
-    QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig, QuadDemodBlock,
-    QuadDemodConfig, RESAMPLE_TUNED_PHASES, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
-    RdsDemodConfig, RdsEncodeBlock, RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock,
-    ResampleConfig, ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig,
-    ScrambleBlock, ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig,
-    SensorEncodeBlock, SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig,
-    SnrEstimateBlindBlock, SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation,
-    SpectrumBlock, SpectrumConfig, SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock,
-    SpectrumReduceConfig, SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig,
-    SsbDemodBlock, SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock,
-    StereoPllConfig, SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock,
-    SubcarrierMapBlock, SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig,
-    SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
-    SymbolRateEstimateBlock, SymbolRateEstimateConfig, SymbolSyncBlock, SymbolSyncConfig,
-    ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock, ViterbiConfig,
+    BitScrambleBlock, BitScrambleConfig, BitfieldParseBlock, BitfieldParseConfig, Block,
+    BlockDescription, BlockSample, BurstDetectBlock, BurstDetectConfig, CarrierEstimateBlock,
+    CarrierEstimateConfig, CarrierRange, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock,
+    ChannelizeConfig, ConstellationStatsBlock, ConstellationStatsConfig,
+    ConstellationStatsLanesBlock, ConvertBlock, ConvertConfig, ConvertOutBlock, ConvertOutConfig,
+    ConvertOutRealBlock, ConvertRealBlock, CorrelateBlock, CorrelateConfig, CostasBlock,
+    CostasConfig, DAB_FIC_TEXTS_MAX, DabDemodBlock, DabDemodConfig, DabFicDecodeBlock,
+    DabFicDecodeConfig, DcBlockBlock, DcBlockConfig, DcBlockRealBlock, DdcBlock, DdcConfig,
+    DecimateBlock, DecimateConfig, DecimateRealBlock, DeemphasisBlock, DeemphasisConfig,
+    DeemphasisRealBlock, DelayBlock, DelayConfig, DelayRealBlock, DemapOutput, DepunctureBlock,
+    DesignSpec, DifferentialDemodBlock, DifferentialDemodConfig, DifferentialDemodLanesBlock,
+    DifferentialModBlock, DifferentialModConfig, DifferentialStart, DucBlock, DucConfig,
+    EmissionDetectBlock, EmissionDetectConfig, EqualizeBlock, EqualizeConfig, FftBlock, FftConfig,
+    FieldDemuxBlock, FieldDemuxConfig, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig,
+    FmModBlock, FmModConfig, FmStereoDemodBlock, FmStereoDemodConfig, FmStereoModBlock,
+    FmStereoModConfig, FmStereoRdsModBlock, FmStereoRdsModConfig, FrameClockBlock,
+    FrameClockConfig, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig,
+    FrameRotations, FrameSegment, FromLanesBlock, FromLanesConfig, FskDemodBlock, FskDemodConfig,
+    FskModBlock, FskModConfig, HalfbandDecimateBlock, HalfbandDecimateConfig,
+    HalfbandDecimateRealBlock, HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock,
+    HdlcEncodeConfig, HistogramConfig, HistogramRealBlock, IfftBlock, IfftConfig, ImagPartBlock,
+    InterpolateBlock, InterpolateConfig, InterpolateRealBlock, IntervalStatsBlock,
+    IntervalStatsConfig, IqOffsetBlock, IqOffsetConfig, MagBlock, MagConfig, MakeComplexBlock,
+    MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig, MovingSumBlock,
+    MovingSumConfig, MulBlock, MulRealBlock, NcoBlock, NcoConfig, NcoRealBlock, NoiseBlankBlock,
+    NoiseBlankConfig, NoiseBlock, NoiseConfig, NoiseFloorBlock, NoiseFloorConfig, NoiseRealBlock,
+    OfdmDemodBlock, OfdmDemodConfig, OfdmEqualize, OfdmModBlock, OfdmModConfig, OfdmModulation,
+    OfdmSyncBlock, OfdmSyncConfig, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig,
+    ParamKind, ParamValue, PortType, PreemphLimitBlock, PreemphLimitConfig, PskDemodBlock,
+    PskDemodConfig, PskModBlock, PskModConfig, PskVariant, PulseKeyBlock, PulseKeyConfig,
+    PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, PunctureBlock,
+    PunctureConfig, QamAcquireBlock, QamAcquireConfig, QamDemodBlock, QamDemodConfig,
+    QamFrameDecodeBlock, QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig,
+    QamModBlock, QamModConfig, QuadDemodBlock, QuadDemodConfig, RESAMPLE_TUNED_PHASES,
+    RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, RdsEncodeBlock,
+    RdsEncodeConfig, RealPartBlock, RealToIqBlock, ResampleBlock, ResampleConfig,
+    ResampleRealBlock, RotateBlock, RotateConfig, ScaleBlock, ScaleConfig, ScrambleBlock,
+    ScrambleConfig, Scrambler, SensorDecodeBlock, SensorDecodeConfig, SensorEncodeBlock,
+    SensorEncodeConfig, SignalStatsBlock, SignalStatsConfig, SnrEstimateBlindBlock,
+    SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation, SpectrumBlock, SpectrumConfig,
+    SpectrumHoldBlock, SpectrumHoldConfig, SpectrumReduceBlock, SpectrumReduceConfig,
+    SpectrumSmoothBlock, SpectrumSmoothConfig, SquelchBlock, SquelchConfig, SsbDemodBlock,
+    SsbDemodConfig, SsbModBlock, SsbModConfig, StereoMatrixBlock, StereoPllBlock, StereoPllConfig,
+    SubcarrierDemapBlock, SubcarrierDemapConfig, SubcarrierDemapLanesBlock, SubcarrierMapBlock,
+    SubcarrierMapConfig, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
+    SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolRateEstimateBlock,
+    SymbolRateEstimateConfig, SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock, ToLanesBlock,
+    ToLanesConfig, ViterbiBlock, ViterbiConfig,
 };
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
@@ -74,7 +77,7 @@ use crate::node::{
 use crate::params::{check_params, to_param};
 use crate::registry::{BlockFactory, Checked, PortKind, input_port_type, port_accepts};
 use crate::storage::VecStorage;
-use crate::structured::{self, PermutationSpec, Structured};
+use crate::structured::{self, CounterSpec, FieldSpec, PermutationSpec, Structured};
 use crate::validate::{DiagCode, Diagnostic};
 
 type BlockResult<T> = Result<T, sdrk_blocks::Error>;
@@ -7428,6 +7431,384 @@ impl Kind for AdsbParseKind {
         st: &mut VecStorage,
     ) -> BlockResult<Box<dyn Node>> {
         Ok(Box::new(PacketOutNode::new(AdsbParseBlock::new(cfg, st)?)))
+    }
+}
+
+/// The configuration of `field_demux` with a list of its own.
+#[derive(Debug, Clone)]
+pub(crate) struct FieldDemuxCfg {
+    config: FieldDemuxConfig<'static>,
+    fields: Vec<FieldSpec>,
+}
+
+impl FieldDemuxCfg {
+    /// Calls `f` with the configuration on the list.
+    fn with<T>(&self, f: impl FnOnce(&FieldDemuxConfig<'_>) -> T) -> T {
+        let fields: Vec<_> = self.fields.iter().map(FieldSpec::view).collect();
+        f(&FieldDemuxConfig {
+            fields: &fields,
+            ..self.config
+        })
+    }
+}
+
+// ------------------------------------------------------------- field_demux
+
+pub(crate) struct FieldDemuxKind;
+
+impl Kind for FieldDemuxKind {
+    type Cfg = FieldDemuxCfg;
+
+    const KIND: &'static str = "field_demux";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> FieldDemuxCfg {
+        FieldDemuxCfg {
+            config: FieldDemuxConfig::default(),
+            fields: Vec::new(),
+        }
+    }
+    fn set(cfg: &mut FieldDemuxCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(cfg: &mut FieldDemuxCfg, name: &str, value: Structured) -> BlockResult<()> {
+        let ("fields", Structured::Fields(v)) = (name, value) else {
+            return Err(sdrk_blocks::Error::WrongParamType);
+        };
+        cfg.fields = v;
+        Ok(())
+    }
+    fn plan(
+        cfg: &FieldDemuxCfg,
+        input: PortType,
+        rate: Rate,
+        p: Precision,
+    ) -> BlockResult<Figures> {
+        let _ = p;
+        if input != PortType::F32 {
+            return Err(mismatch("field_demux needs f32 soft bits"));
+        }
+        cfg.with(|c| {
+            Ok(Figures {
+                rate_out: c.rate_out(rate)?,
+                memory_bytes: FieldDemuxBlock::<VecStorage>::storage_bytes(c)?,
+                // One compare and one copy per soft bit.
+                cost: 1.0,
+                taps: 0,
+                delay: Delay::ZERO,
+                min_input: c.period,
+                output: stream(PortType::F32),
+            })
+        })
+    }
+    fn build(
+        cfg: &FieldDemuxCfg,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        let _ = rate;
+        let block = cfg.with(|c| FieldDemuxBlock::new(c, st))?;
+        Ok(Box::new(ClockedNode::new(block)))
+    }
+}
+
+// ---------------------------------------------------------- bitfield_parse
+
+pub(crate) struct BitfieldParseKind;
+
+impl Kind for BitfieldParseKind {
+    type Cfg = BitfieldParseConfig;
+
+    const KIND: &'static str = "bitfield_parse";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> BitfieldParseConfig {
+        BitfieldParseConfig::default()
+    }
+    fn set(cfg: &mut BitfieldParseConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &BitfieldParseConfig,
+        input: PortType,
+        rate: Rate,
+        p: Precision,
+    ) -> BlockResult<Figures> {
+        let _ = p;
+        if input != PortType::Packets {
+            return Err(mismatch("bitfield_parse needs packets"));
+        }
+        let block = BitfieldParseBlock::new(cfg, &mut VecStorage)?;
+        Ok(Figures {
+            rate_out: rate.scale(block.timing().ratio)?,
+            memory_bytes: BitfieldParseBlock::<VecStorage>::storage_bytes(cfg)?,
+            // The walk over a table and its texts, counted at the nominal packet rate.
+            cost: 500.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &BitfieldParseConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        let _ = rate;
+        Ok(Box::new(PacketOutNode::new(BitfieldParseBlock::new(
+            cfg, st,
+        )?)))
+    }
+}
+
+/// The configuration of `frame_clock` with a list of its own.
+#[derive(Debug, Clone)]
+pub(crate) struct FrameClockCfg {
+    config: FrameClockConfig<'static>,
+    counters: Vec<CounterSpec>,
+}
+
+impl FrameClockCfg {
+    /// Calls `f` with the configuration on the list.
+    fn with<T>(&self, f: impl FnOnce(&FrameClockConfig<'_>) -> T) -> T {
+        let counters: Vec<_> = self.counters.iter().map(CounterSpec::view).collect();
+        f(&FrameClockConfig {
+            counters: &counters,
+            ..self.config
+        })
+    }
+}
+
+// ------------------------------------------------------------- frame_clock
+
+pub(crate) struct FrameClockKind;
+
+impl Kind for FrameClockKind {
+    type Cfg = FrameClockCfg;
+
+    const KIND: &'static str = "frame_clock";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> FrameClockCfg {
+        FrameClockCfg {
+            config: FrameClockConfig::default(),
+            counters: Vec::new(),
+        }
+    }
+    fn set(cfg: &mut FrameClockCfg, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.config.set(name, value)
+    }
+    fn set_structured(cfg: &mut FrameClockCfg, name: &str, value: Structured) -> BlockResult<()> {
+        let ("counters", Structured::Counters(v)) = (name, value) else {
+            return Err(sdrk_blocks::Error::WrongParamType);
+        };
+        cfg.counters = v;
+        Ok(())
+    }
+    fn plan(
+        cfg: &FrameClockCfg,
+        input: PortType,
+        rate: Rate,
+        p: Precision,
+    ) -> BlockResult<Figures> {
+        let _ = p;
+        if input != PortType::Packets {
+            return Err(mismatch("frame_clock needs packets"));
+        }
+        let block = cfg.with(|c| FrameClockBlock::new(c, &mut VecStorage))?;
+        let memory_bytes = cfg.with(FrameClockBlock::<VecStorage>::storage_bytes)?;
+        Ok(Figures {
+            rate_out: rate.scale(block.timing().ratio)?,
+            memory_bytes,
+            // The grid and a text, counted at the nominal packet rate.
+            cost: 20.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &FrameClockCfg,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        let _ = rate;
+        let block = cfg.with(|c| FrameClockBlock::new(c, st))?;
+        Ok(Box::new(PacketOutNode::new(block)))
+    }
+}
+
+// ---------------------------------------------------------- dab_fic_decode
+
+pub(crate) struct DabFicDecodeKind;
+
+impl Kind for DabFicDecodeKind {
+    type Cfg = DabFicDecodeConfig;
+
+    const KIND: &'static str = "dab_fic_decode";
+    fn kernels() -> &'static [&'static str] {
+        &["viterbi", "convert_out_real"]
+    }
+    fn default_cfg() -> DabFicDecodeConfig {
+        DabFicDecodeConfig::default()
+    }
+    fn set(cfg: &mut DabFicDecodeConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
+    fn plan(
+        cfg: &DabFicDecodeConfig,
+        input: PortType,
+        rate: Rate,
+        p: Precision,
+    ) -> BlockResult<Figures> {
+        let _ = p;
+        if input != PortType::F32 {
+            return Err(mismatch("dab_fic_decode needs f32 soft bits"));
+        }
+        let block = DabFicDecodeBlock::new(cfg, rate, &mut VecStorage)?;
+        Ok(Figures {
+            rate_out: rate.scale(block.timing().ratio)?,
+            memory_bytes: DabFicDecodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // The cut of a frame, and the decoder on the 4 % of it that are the FIC.
+            cost: 1.0 + 16.0 * 0.04,
+            taps: 0,
+            delay: block.timing().delay,
+            min_input: block.min_input(),
+            output: stream(PortType::Packets),
+        })
+    }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
+    fn build(
+        cfg: &DabFicDecodeConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(ClockedNode::new(DabFicDecodeBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// --------------------------------------------------------------- dab_demod
+
+pub(crate) struct DabDemodKind;
+
+/// The node of `dab_demod`: the block, which has the size of a composite one, goes to the heap in a
+/// frame of its own, so that the callers stay below the limit of R061.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+)]
+#[inline(never)]
+fn dab_demod_node(
+    cfg: &DabDemodConfig,
+    rate: Rate,
+    st: &mut VecStorage,
+) -> BlockResult<Box<dyn Node>> {
+    DabDemodBlock::new(cfg, rate, st)
+        .map(|block| Box::new(StreamPacketsNode::new(block)) as Box<dyn Node>)
+}
+
+/// The delay and the `min_input` of the block, in a frame of its own like [`dab_demod_node`].
+#[inline(never)]
+fn dab_demod_figures(cfg: &DabDemodConfig, rate: Rate) -> BlockResult<(Delay, usize)> {
+    DabDemodBlock::new(cfg, rate, &mut VecStorage)
+        .map(|block| (block.timing().delay, block.min_input()))
+}
+
+impl Kind for DabDemodKind {
+    type Cfg = DabDemodConfig;
+
+    const KIND: &'static str = "dab_demod";
+    fn kernels() -> &'static [&'static str] {
+        &[
+            "rotate",
+            "resample",
+            "mag_sq",
+            "moving_sum",
+            "differential_detect",
+            "dot_complex",
+            "fft",
+            "mul",
+            "qam_soft_bits",
+            "viterbi",
+            "convert_out_real",
+        ]
+    }
+    fn default_cfg() -> DabDemodConfig {
+        DabDemodConfig::default()
+    }
+    fn set(cfg: &mut DabDemodConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    /// The start of a frame and the most texts of its fast information channel.
+    fn packet_rate(cfg: &DabDemodConfig, rate: Rate) -> BlockResult<Option<Rate>> {
+        let texts = 1 + if cfg.fic { DAB_FIC_TEXTS_MAX } else { 0 };
+        let ratio = Ratio::new(texts as u64, cfg.sync.frame_len().max(1) as u64)?;
+        Ok(Some(rate.scale(ratio)?))
+    }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
+    fn plan(
+        cfg: &DabDemodConfig,
+        input: PortType,
+        rate: Rate,
+        p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::C32 {
+            return Err(mismatch("dab_demod needs c32 samples"));
+        }
+        let (delay, min_input) = dab_demod_figures(cfg, rate)?;
+        let sync = OfdmSyncCfg {
+            config: cfg.sync,
+            frame: cfg.sync.frame.to_vec(),
+            reference: cfg.sync.reference.to_vec(),
+        };
+        let sync = OfdmSyncKind::plan(&sync, input, rate, p)?;
+        // The transform and the soft bits of a symbol over its samples, and the FIC.
+        let n = cfg.sync.fft_size;
+        let symbol = transform_cost(n) + 4.0 * n as f64;
+        let fic = if cfg.fic { 1.0 } else { 0.0 };
+        Ok(Figures {
+            rate_out: cfg.rate_out(rate)?,
+            memory_bytes: DabDemodBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            cost: sync.cost + 4.0 + symbol / (n + cfg.sync.guard_len) as f64 + fic,
+            taps: sync.taps,
+            delay,
+            min_input,
+            output: stream(PortType::F32),
+        })
+    }
+    fn build(
+        cfg: &DabDemodConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        dab_demod_node(cfg, rate, st)
     }
 }
 

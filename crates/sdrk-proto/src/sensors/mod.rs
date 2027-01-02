@@ -68,6 +68,7 @@ pub use lacrosse_tx29::LacrosseTx29;
 pub use lacrosse_tx35::LacrosseTx35;
 pub use nexus::Nexus;
 pub use oregon_v21::OregonV21;
+pub(crate) use reading::write_escaped_char;
 pub use reading::{EXTRA_COUNT, Extra, JsonBuf, Mic, Reading};
 pub use wh2::Wh2;
 pub use wh31e::Wh31e;

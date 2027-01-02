@@ -451,15 +451,17 @@ fn value<W: fmt::Write>(w: &mut W, name: &str, v: Option<f32>, decimals: usize) 
 }
 
 fn write_escaped<W: fmt::Write>(w: &mut W, s: &str) -> fmt::Result {
-    for c in s.chars() {
-        match c {
-            '"' => w.write_str("\\\"")?,
-            '\\' => w.write_str("\\\\")?,
-            c if (c as u32) < 0x20 => write!(w, "\\u{:04x}", c as u32)?,
-            c => w.write_char(c)?,
-        }
+    s.chars().try_for_each(|c| write_escaped_char(w, c))
+}
+
+/// Writes a character of a JSON string.
+pub(crate) fn write_escaped_char<W: fmt::Write>(w: &mut W, c: char) -> fmt::Result {
+    match c {
+        '"' => w.write_str("\\\""),
+        '\\' => w.write_str("\\\\"),
+        c if (c as u32) < 0x20 => write!(w, "\\u{:04x}", c as u32),
+        c => w.write_char(c),
     }
-    Ok(())
 }
 
 /// A fixed buffer for the JSON of a reading (256 bytes, the size of a packet payload); a

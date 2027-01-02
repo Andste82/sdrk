@@ -39,9 +39,12 @@ use sdrk_blocks::{
     SymbolSyncBlock, SymbolSyncConfig, Ted,
 };
 use sdrk_blocks::{
-    CarrierEstimateBlock, CarrierEstimateConfig, ConstellationStatsBlock, ConstellationStatsConfig,
-    ConstellationStatsLanesBlock, SnrEstimateBlindBlock, SnrEstimateConstellation,
-    SymbolRateEstimateBlock, SymbolRateEstimateConfig, SymbolRateEstimateNonlinearity,
+    BitfieldParseBlock, BitfieldParseConfig, CarrierEstimateBlock, CarrierEstimateConfig,
+    ConstellationStatsBlock, ConstellationStatsConfig, ConstellationStatsLanesBlock, DabDemodBlock,
+    DabDemodConfig, DabEvent, DabFicDecodeBlock, DabFicDecodeConfig, DabService, FieldDemuxBlock,
+    FieldDemuxConfig, FrameClockBlock, FrameClockConfig, SnrEstimateBlindBlock,
+    SnrEstimateConstellation, SymbolRateEstimateBlock, SymbolRateEstimateConfig,
+    SymbolRateEstimateNonlinearity,
 };
 use sdrk_blocks::{
     CostasBlock, CostasConfig, FrameRotations, FskDemodBlock, IqOffsetBlock, IqOffsetConfig,
@@ -842,6 +845,9 @@ fn no_block_is_larger_than_512_bytes() {
         FrameDecodeBlock,
         FrameEncodeBlock,
         FromLanesBlock,
+        FieldDemuxBlock,
+        BitfieldParseBlock,
+        FrameClockBlock,
         FskModBlock,
         HdlcDecodeBlock,
         HdlcEncodeBlock,
@@ -891,6 +897,8 @@ fn no_composite_block_is_larger_than_2048_bytes() {
         OfdmDemodBlock,
         OfdmModBlock,
         OfdmSyncBlock,
+        DabFicDecodeBlock,
+        DabDemodBlock,
         OokDemodBlock
     );
 }
@@ -983,6 +991,33 @@ fn public_types_are_send() {
     assert_send::<OfdmSyncBlock<A<'static>>>();
     assert_send::<OfdmSyncBlock<common::VecStorage>>();
     assert_sync::<OfdmSyncBlock<A<'static>>>();
+    assert_send::<DabFicDecodeBlock<A<'static>>>();
+    assert_send::<DabFicDecodeBlock<common::VecStorage>>();
+    assert_sync::<DabFicDecodeBlock<A<'static>>>();
+    assert_send::<DabFicDecodeConfig>();
+    assert_sync::<DabFicDecodeConfig>();
+    assert_send::<DabDemodBlock<A<'static>>>();
+    assert_send::<DabDemodBlock<common::VecStorage>>();
+    assert_sync::<DabDemodBlock<A<'static>>>();
+    assert_send::<DabDemodConfig>();
+    assert_sync::<DabDemodConfig>();
+    assert_send::<DabService<A<'static>>>();
+    assert_send::<DabService<common::VecStorage>>();
+    assert_sync::<DabService<A<'static>>>();
+    assert_send::<DabEvent>();
+    assert_sync::<DabEvent>();
+    assert_send::<FieldDemuxBlock<A<'static>>>();
+    assert_sync::<FieldDemuxBlock<A<'static>>>();
+    assert_send::<FieldDemuxConfig<'static>>();
+    assert_sync::<FieldDemuxConfig<'static>>();
+    assert_send::<BitfieldParseBlock<A<'static>>>();
+    assert_sync::<BitfieldParseBlock<A<'static>>>();
+    assert_send::<BitfieldParseConfig>();
+    assert_sync::<BitfieldParseConfig>();
+    assert_send::<FrameClockBlock<A<'static>>>();
+    assert_sync::<FrameClockBlock<A<'static>>>();
+    assert_send::<FrameClockConfig<'static>>();
+    assert_sync::<FrameClockConfig<'static>>();
     assert_send::<OfdmSyncConfig<'static>>();
     assert_sync::<OfdmSyncConfig<'static>>();
     assert_send::<QamDemodBlock<A<'static>>>();

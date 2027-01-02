@@ -262,6 +262,11 @@ pub trait Node: Send {
     fn consumed_packets(&self) -> usize {
         0
     }
+    /// The stream index of the first clock sample of a clocked node since its last reset, in the
+    /// domain of the packets of port `b` (see `Block::set_packet_origin`). The default ignores it.
+    fn set_packet_origin(&mut self, origin: u64) {
+        let _ = origin;
+    }
     /// The call of a node with a stream and packets beside it as its output (`packet_rate` of
     /// [`Checked`](crate::Checked)): the samples go to `output`, the packets to `packets`; returns
     /// the progress and the number of packets written. The runner calls it instead of
@@ -799,7 +804,7 @@ impl<B, A, O> Node for ClockedNode<B>
 where
     B: Block<In = Clocked<A, Packets>, Out = O>,
     A: NodeSlice,
-    O: NodeSlice,
+    O: NodePort,
 {
     fn process(
         &mut self,
@@ -811,12 +816,16 @@ where
             return Err(mismatch());
         };
         let a = <A as NodeSlice>::elem(a).ok_or_else(mismatch)?;
-        let output = <O as NodeSlice>::output(output).ok_or_else(mismatch)?;
+        let output = <O as NodePort>::output(output).ok_or_else(mismatch)?;
         self.block.process((a, packets), output)
     }
 
     fn consumed_packets(&self) -> usize {
         self.block.consumed_packets()
+    }
+
+    fn set_packet_origin(&mut self, origin: u64) {
+        self.block.set_packet_origin(origin);
     }
 
     fn reading(&self, index: usize) -> Option<(&'static str, f64)> {

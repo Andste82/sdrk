@@ -8,7 +8,8 @@
 //!
 //! - `storage` (feature `std`): `VecStorage`, the `Vec`-backed block storage for host tests,
 //! - `baseline` (feature `std`): digests of block outputs recorded before a refactoring, for its bit-identity tests,
-//! - `dab` (feature `std`): the OFDM blocks configured for DAB transmission mode I and `FrameSource`, random frames through `ofdm_mod`,
+//! - `dab` (feature `std`): the OFDM blocks configured for DAB transmission mode I and `FrameSource`, random frames through `ofdm_mod`, and `EnsembleSource`, frames with a fast information channel,
+//! - `dab_fig` (feature `std`): the writer of bit fields by the tables of `sdrk_proto::bit_fields`,
 //! - [`e2e`]: the streaming FM receive and transmit chains of the end-to-end tests,
 //! - [`e2e_nfm`]: the end-to-end narrowband FM receive with squelch,
 //! - [`e2e_ssb`]: the end-to-end SSB receive with squelch and AGC,
@@ -35,6 +36,8 @@ extern crate std;
 pub mod baseline;
 #[cfg(feature = "std")]
 pub mod dab;
+#[cfg(feature = "std")]
+pub mod dab_fig;
 pub mod e2e;
 pub mod e2e_am;
 pub mod e2e_nfm;

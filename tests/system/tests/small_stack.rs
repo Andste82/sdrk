@@ -100,6 +100,9 @@ fn required(name: &str) -> Value {
             { "len": 80, "keep": true },
             { "len": 80, "keep": true }
         ]),
+        // `field_demux` and `frame_clock`: a frame of 80 samples with one field.
+        "period" => json!(80),
+        "fields" => json!([{ "name": "a", "offset": 0, "length": 16 }]),
         "reference" => json!(vec![[1.0, 0.0]; 64]),
         other => panic!("no value for the required parameter {other}"),
     }
@@ -115,13 +118,15 @@ fn limits(kind: &str) -> Vec<(&'static str, Value)> {
     }
 }
 
-/// The sample rate of the flow of `kind`: the rates the kinds need (`adsb_decode` 2 MHz, the
+/// The sample rate of the flow of `kind`: the rates the kinds need (`adsb_decode` 2 MHz,
+/// `dab_demod` 2.048 MHz, the
 /// stereo audio filter of `fm_stereo_demod`, the default filters of SSB), 240 kHz (above the
 /// lowest rate of the FM and RDS blocks) for the others.
 fn rate_hz(kind: &str) -> u32 {
     match kind {
         "adsb_decode" | "band_pulse_detect" => 2_000_000,
         "fm_stereo_demod" => 480_000,
+        "dab_demod" => 2_048_000,
         "ssb_demod" | "ssb_mod" => 48_000,
         _ => RATE_HZ,
     }

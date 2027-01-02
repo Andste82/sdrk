@@ -68,6 +68,11 @@ use sdrk_blocks::{
     Ted, ToComplexBlock, ToLanesBlock, ToLanesConfig, all_descriptions,
 };
 use sdrk_blocks::{
+    BitfieldParseBlock, BitfieldParseConfig, Counter, DabDemodBlock, DabDemodConfig,
+    DabFicDecodeBlock, DabFicDecodeConfig, FieldDemuxBlock, FieldDemuxConfig, FrameClockBlock,
+    FrameClockConfig, FrameField,
+};
+use sdrk_blocks::{
     BurstDetectBlock, BurstDetectConfig, HistogramConfig, HistogramRealBlock, IntervalStatsBlock,
     IntervalStatsConfig, SignalStatsBlock, SignalStatsConfig,
 };
@@ -104,8 +109,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 116);
-    assert_eq!(all_descriptions().len(), 116);
+    assert_eq!(kinds.len(), 121);
+    assert_eq!(all_descriptions().len(), 121);
     for kind in [
         "convert",
         "convert_out",
@@ -508,6 +513,19 @@ fn config_defaults_match_the_descriptions() {
     );
     defaults_match("ofdm_mod", |n| OfdmModConfig::default().get(n), &[]);
     defaults_match("ofdm_sync", |n| OfdmSyncConfig::default().get(n), &[]);
+    defaults_match("field_demux", |n| FieldDemuxConfig::default().get(n), &[]);
+    defaults_match(
+        "bitfield_parse",
+        |n| BitfieldParseConfig::default().get(n),
+        &[],
+    );
+    defaults_match("frame_clock", |n| FrameClockConfig::default().get(n), &[]);
+    defaults_match(
+        "dab_fic_decode",
+        |n| DabFicDecodeConfig::default().get(n),
+        &[],
+    );
+    defaults_match("dab_demod", |n| DabDemodConfig::default().get(n), &[]);
     defaults_match("ifft", |n| IfftConfig::default().get(n), &[]);
     defaults_match("from_lanes", |n| FromLanesConfig::default().get(n), &[]);
     defaults_match("moving_sum", |n| MovingSumConfig::default().get(n), &[]);
@@ -726,6 +744,11 @@ fn configs_accept_every_described_parameter() {
     round_trip!("from_lanes", FromLanesConfig<'_>);
     round_trip!("ofdm_mod", OfdmModConfig<'_>);
     round_trip!("ofdm_sync", OfdmSyncConfig<'_>);
+    round_trip!("field_demux", FieldDemuxConfig<'_>);
+    round_trip!("bitfield_parse", BitfieldParseConfig);
+    round_trip!("frame_clock", FrameClockConfig<'_>);
+    round_trip!("dab_fic_decode", DabFicDecodeConfig);
+    round_trip!("dab_demod", DabDemodConfig);
     round_trip!("moving_sum", MovingSumConfig);
     round_trip!("band_pulse_detect", BandPulseDetectConfig);
     round_trip!("adsb_parse", AdsbParseConfig);
@@ -1173,6 +1196,47 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params(
         "ofdm_sync",
         &mut OfdmSyncBlock::new(&dab::ofdm_sync(), rate(2_048_000), &mut s).unwrap(),
+    );
+    let fields = [FrameField {
+        name: "a",
+        offset: 0,
+        length: 4,
+        every: 1,
+    }];
+    let demux = FieldDemuxConfig {
+        period: 1 << 30,
+        fields: &fields,
+        ..FieldDemuxConfig::default()
+    };
+    check_block_params(
+        "field_demux",
+        &mut FieldDemuxBlock::new(&demux, &mut s).unwrap(),
+    );
+    check_block_params(
+        "bitfield_parse",
+        &mut BitfieldParseBlock::new(&BitfieldParseConfig::default(), &mut s).unwrap(),
+    );
+    let counters = [Counter {
+        name: "a",
+        modulo: u32::MAX,
+    }];
+    let clock = FrameClockConfig {
+        period: 100.0,
+        counters: &counters,
+        ..FrameClockConfig::default()
+    };
+    check_block_params(
+        "frame_clock",
+        &mut FrameClockBlock::new(&clock, &mut s).unwrap(),
+    );
+    check_block_params(
+        "dab_fic_decode",
+        &mut DabFicDecodeBlock::new(&DabFicDecodeConfig::default(), rate(2_400_000), &mut s)
+            .unwrap(),
+    );
+    check_block_params(
+        "dab_demod",
+        &mut DabDemodBlock::new(&DabDemodConfig::default(), rate(2_048_000), &mut s).unwrap(),
     );
     check_block_params(
         "ifft",
@@ -2426,6 +2490,12 @@ fn kind_text(k: &ParamKind) -> String {
         }
         ParamKind::Structured(ParamShape::ComplexValues) => {
             "list of `[re, im]`, default empty".to_string()
+        }
+        ParamKind::Structured(ParamShape::FrameFields) => {
+            "list of `{name, offset, length, every}`, default empty".to_string()
+        }
+        ParamKind::Structured(ParamShape::Counters) => {
+            "list of `{name, modulo}`, default empty".to_string()
         }
         _ => "?".to_string(),
     }

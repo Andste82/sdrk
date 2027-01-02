@@ -266,6 +266,14 @@ pub trait Block: Send {
         0
     }
 
+    /// Tells a block with a [`Clocked`](crate::Clocked) input the index that the packets of port b
+    /// give its first clock sample since the last origin (construction or `reset`). It is 0 when
+    /// both ports come from one block that began at the same time; the pipeline sets it after a
+    /// gap. Blocks that do not read the index of the packets ignore it, the default.
+    fn set_packet_origin(&mut self, origin: u64) {
+        let _ = origin;
+    }
+
     /// Number of packets that the last `process` call wrote to port b, for a block with a
     /// [`Clocked`](crate::Clocked) output (`Progress::produced` counts its samples); 0 for every
     /// other block.

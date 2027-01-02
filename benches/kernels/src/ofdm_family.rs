@@ -11,6 +11,8 @@
 //! | `<entry>_scalar` | `Scalar` | VOLK's `generic` protokernel; the same GNU Radio code | as the entry |
 //! | `to_lanes_block`, `ofdm_demod_block` | the block | none (`info`) | one input sample |
 //! | `ofdm_sync_block` | the block in tracking, calls of [`SYNC_CALL`] samples | none (`info`) | one input sample |
+//! | `dab_demod_block` | the block in tracking with the FIC of the golden case `dab/fic`, calls of [`SYNC_CALL`] samples | none (`info`) | one input sample |
+//! | `dab_fic_decode_block` | the block on the soft bits of that frame, calls of [`FIC_CALL`] values | none (`info`) | one input soft bit |
 //! | `subcarrier_demap_block` | the block | none (`info`) | one lane value of the input (2048 per step) |
 //! | `from_lanes_block`, `from_lanes_block_window32`, `ofdm_mod_block` | the block, the second one with `window_len` 32 | none (`info`) | one output sample |
 //! | `subcarrier_map_block` | the block | none (`info`) | one lane value of the output (2048 per step) |
@@ -27,6 +29,9 @@
 //! measured calls. Its work of a frame (the analysis of the reference symbol) comes once per
 //! frame, so a call takes a sixteenth of a frame ([`SYNC_CALL`]): the 16 counted calls are one
 //! frame and hold one analysis wherever they start.
+//!
+//! `dab_demod_block` and `dab_fic_decode_block` do the work of the FIC once per frame, so their calls
+//! are a sixteenth of a frame too.
 //!
 //! The transmit side is the mirror: `ofdm_mod` calls `differential_encode` with one step per symbol,
 //! `from_lanes_block` and `ofdm_mod_block` fill 4096 samples per call and go on in the input where
@@ -48,6 +53,8 @@
 //! The accuracy is the SNR of one call behind a full history against the products in `f64`, for
 //! `moving_sum` that of [`ACCURACY_CALLS`] calls of a stream against the sums in `f64`, for
 //! `ofdm_demod_block` that of the soft bits of three symbols against a transform in `f64`;
+//! `dab_demod_block` and `dab_fic_decode_block` are exact (999) if every block of the FIC has a
+//! correct CRC, else 0;
 //! `ofdm_sync_block` is exact (999) if the windows of its packets are those of the frame, else 0;
 //! `to_lanes_block` and `subcarrier_demap_block` copy, so they are exact (999) or wrong (0).
 
@@ -59,15 +66,16 @@ use std::hint::black_box;
 
 use cref_sys::{GrMovingAverageCc, GrMovingAverageFf, volk_generic};
 use sdrk_blocks::{
-    ArenaStorage, Block, FromLanesBlock, LANE_TAG_FRAME_START, LanesMut, LanesRef, OfdmDemodBlock,
-    OfdmModBlock, OfdmSyncBlock, OfdmSyncFrame, OfdmSyncState, Packet, SubcarrierDemapBlock,
-    SubcarrierMapBlock, ToLanesBlock,
+    ArenaStorage, Block, DAB_FIC_TEXTS_MAX, DabDemodBlock, DabDemodConfig, DabFicDecodeBlock,
+    DabFicDecodeConfig, FromLanesBlock, LANE_TAG_FRAME_START, LanesMut, LanesRef, OfdmDemodBlock,
+    OfdmModBlock, OfdmSyncBlock, OfdmSyncFrame, OfdmSyncState, Packet, PacketFlags,
+    SubcarrierDemapBlock, SubcarrierMapBlock, ToLanesBlock,
 };
 use sdrk_kernels::kernels::differential::{DifferentialDetect, DifferentialState};
 use sdrk_kernels::kernels::differential_encode::{DifferentialEncode, DifferentialEncodeState};
 use sdrk_kernels::kernels::moving_sum::{MovingSum, MovingSumOutput, MovingSumState};
 use sdrk_kernels::{C32, Rate, Sample, Scalar, Sdrk};
-use sdrk_proto::dab::{MODE_I, PRS};
+use sdrk_proto::dab::{FRAME_BITS, MODE_I, PRS};
 
 use super::{
     Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32, c32_floats, c32_floats_mut, c32_pairs,
@@ -1038,6 +1046,26 @@ impl Kernel for OfdmModBlockK {
 /// The samples of a call of `ofdm_sync_block`: a sixteenth of a frame of DAB mode I.
 pub(crate) const SYNC_CALL: usize = MODE_I.frame_len() / 16;
 
+/// The samples of a frame with the data `bits`, and its first [`SYNC_CALL`] once more behind it.
+fn looped_frame(bits: &[f32]) -> Aligned<C32> {
+    let frame = MODE_I.frame_len();
+    let cfg = dab::ofdm_mod();
+    let bytes = OfdmModBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
+    let rate = Rate::hz(2_048_000).expect("rate");
+    let mut modulator = OfdmModBlock::new(&cfg, rate, &mut arena(bytes)).expect("block");
+    let mut input = Aligned::new(frame + SYNC_CALL);
+    let (mut used, mut done) = (0, 0);
+    while done < frame {
+        let p = modulator
+            .process(&bits[used..], &mut input[done..frame])
+            .expect("process");
+        assert!(p.produced > 0, "ofdm_mod writes the frame");
+        (used, done) = (used + p.consumed, done + p.produced);
+    }
+    input.copy_within(..SYNC_CALL, frame);
+    input
+}
+
 /// The composite `ofdm_sync` for DAB mode I in tracking.
 pub(crate) struct OfdmSyncBlockK {
     block: OfdmSyncBlock<ArenaStorage<'static>>,
@@ -1054,21 +1082,9 @@ impl OfdmSyncBlockK {
     pub(crate) fn new(rng: &mut Pcg32, _: Layout) -> Self {
         let frame = MODE_I.frame_len();
         let rate = Rate::hz(2_048_000).expect("rate");
-        let cfg = dab::ofdm_mod();
-        let bytes = OfdmModBlock::<ArenaStorage<'static>>::storage_bytes(&cfg).expect("bytes");
-        let mut modulator = OfdmModBlock::new(&cfg, rate, &mut arena(bytes)).expect("block");
-        let mut bits = vec![0f32; (MODE_I.symbols_per_frame - 1) * 2 * CARRIERS];
+        let mut bits = vec![0f32; FRAME_BITS];
         bits.fill_with(|| 1f32.copysign(rng.unit()));
-        let mut input = Aligned::new(frame + SYNC_CALL);
-        let (mut used, mut done) = (0, 0);
-        while done < frame {
-            let p = modulator
-                .process(&bits[used..], &mut input[done..frame])
-                .expect("process");
-            assert!(p.produced > 0, "ofdm_mod writes the frame");
-            (used, done) = (used + p.consumed, done + p.produced);
-        }
-        input.copy_within(..SYNC_CALL, frame);
+        let input = looped_frame(&bits);
         let cfg = dab::ofdm_sync();
         let bytes =
             OfdmSyncBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
@@ -1157,6 +1173,177 @@ impl Kernel for OfdmSyncBlockK {
                 window.is_some_and(|w| f.index % frame == w % frame) && f.cfo_hz.abs() < 1.0
             });
         if exact { 999.0 } else { 0.0 }
+    }
+
+    block_impls!();
+}
+
+/// The soft bits of a call of `dab_fic_decode_block`: a sixteenth of a frame.
+pub(crate) const FIC_CALL: usize = FRAME_BITS / 16;
+
+/// The soft bits of a frame: the FIC of the golden case `dab/fic`, then random bits.
+fn dab_bits(rng: &mut Pcg32) -> Aligned<f32> {
+    let fic = include_bytes!("../../../tests/golden/vectors/dab/fic.soft.bin");
+    let mut bits = Aligned::new(FRAME_BITS);
+    bits.fill_with(|| 1f32.copysign(rng.unit()));
+    for (bit, &soft) in bits.iter_mut().zip(fic) {
+        *bit = 1f32.copysign(f32::from(soft.cast_signed()));
+    }
+    bits
+}
+
+/// The composite `dab_demod` in tracking.
+pub(crate) struct DabDemodBlockK {
+    block: DabDemodBlock<ArenaStorage<'static>>,
+    /// One frame, and its first call once more behind it.
+    input: Aligned<C32>,
+    /// The sample of the frame that the next call begins with.
+    at: usize,
+    bits: Aligned<f32>,
+    texts: Vec<Packet>,
+}
+
+impl DabDemodBlockK {
+    /// The calls take [`SYNC_CALL`] samples, the `samples` of the entry in the plan.
+    pub(crate) fn new(rng: &mut Pcg32, _: Layout) -> Self {
+        let rate = Rate::hz(2_048_000).expect("rate");
+        let cfg = DabDemodConfig::default();
+        let bytes =
+            DabDemodBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
+        let mut k = DabDemodBlockK {
+            block: DabDemodBlock::new(&cfg, rate, &mut arena(bytes)).expect("block"),
+            input: looped_frame(&dab_bits(rng)),
+            at: 0,
+            // More than the symbols that a call completes.
+            bits: Aligned::new(2 * FIC_CALL),
+            texts: vec![Packet::default(); DAB_FIC_TEXTS_MAX + 1],
+        };
+        k.lock();
+        k
+    }
+
+    /// Runs the block until it tracks, then for two frames more.
+    fn lock(&mut self) {
+        let calls = MODE_I.frame_len() / SYNC_CALL;
+        let mut left = 8 * calls;
+        while self.block.state() != OfdmSyncState::Tracking {
+            assert!(left > 0, "dab_demod locks within 8 frames");
+            left -= 1;
+            self.call();
+        }
+        for _ in 0..2 * calls {
+            self.call();
+        }
+    }
+
+    fn call(&mut self) {
+        let input = &self.input[self.at..][..SYNC_CALL];
+        let used = dab_demod_call(&mut self.block, input, &mut self.bits, &mut self.texts);
+        self.at = (self.at + used) % MODE_I.frame_len();
+    }
+}
+
+#[inline(never)]
+fn dab_demod_call(
+    block: &mut DabDemodBlock<ArenaStorage<'static>>,
+    input: &[C32],
+    bits: &mut [f32],
+    texts: &mut [Packet],
+) -> usize {
+    let p = black_box(block.process(black_box(input), (bits, texts))).expect("process");
+    p.consumed
+}
+
+impl Kernel for DabDemodBlockK {
+    fn run(&mut self, _: Impl, k: usize) {
+        for _ in 0..k {
+            self.call();
+            black_box((&self.bits, &self.texts));
+        }
+    }
+
+    /// 999 when every block of the FIC of the next four frames has a correct CRC, else 0.
+    fn accuracy(&mut self, _: Impl) -> f64 {
+        let before = (self.block.fibs(), self.block.fibs_ok());
+        for _ in 0..4 * MODE_I.frame_len() / SYNC_CALL {
+            self.call();
+        }
+        let fibs = self.block.fibs() - before.0;
+        let exact = fibs >= 36 && self.block.fibs_ok() - before.1 == fibs;
+        if exact { 999.0 } else { 0.0 }
+    }
+
+    block_impls!();
+}
+
+/// The composite `dab_fic_decode`.
+pub(crate) struct DabFicDecodeBlockK {
+    block: DabFicDecodeBlock<ArenaStorage<'static>>,
+    frame: Aligned<f32>,
+    /// The calls since the start; every sixteenth one begins a frame.
+    calls: usize,
+    texts: Vec<Packet>,
+}
+
+impl DabFicDecodeBlockK {
+    /// The calls take [`FIC_CALL`] soft bits, the `samples` of the entry in the plan.
+    pub(crate) fn new(rng: &mut Pcg32, _: Layout) -> Self {
+        let rate = Rate::hz(2_400_000).expect("rate");
+        let cfg = DabFicDecodeConfig::default();
+        let bytes =
+            DabFicDecodeBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
+        DabFicDecodeBlockK {
+            block: DabFicDecodeBlock::new(&cfg, rate, &mut arena(bytes)).expect("block"),
+            frame: dab_bits(rng),
+            calls: 0,
+            texts: vec![Packet::default(); DAB_FIC_TEXTS_MAX],
+        }
+    }
+
+    fn call(&mut self) {
+        let at = self.calls * FIC_CALL;
+        let start = [Packet::new(at as u64, PacketFlags::NONE, &[]).expect("packet")];
+        let starts: &[Packet] = if at.is_multiple_of(FRAME_BITS) {
+            &start
+        } else {
+            &[]
+        };
+        let soft = &self.frame[at % FRAME_BITS..][..FIC_CALL];
+        dab_fic_decode_call(&mut self.block, (soft, starts), &mut self.texts);
+        self.calls += 1;
+    }
+}
+
+#[inline(never)]
+fn dab_fic_decode_call(
+    block: &mut DabFicDecodeBlock<ArenaStorage<'static>>,
+    input: (&[f32], &[Packet]),
+    texts: &mut [Packet],
+) {
+    let p = black_box(block.process(black_box(input), texts)).expect("process");
+    assert_eq!(p.consumed, input.0.len(), "dab_fic_decode takes the call");
+}
+
+impl Kernel for DabFicDecodeBlockK {
+    fn run(&mut self, _: Impl, k: usize) {
+        for _ in 0..k {
+            self.call();
+            black_box(&self.texts);
+        }
+    }
+
+    /// 999 when every block of the FIC of four frames has a correct CRC, else 0.
+    fn accuracy(&mut self, _: Impl) -> f64 {
+        self.block.reset();
+        self.calls = 0;
+        for _ in 0..4 * FRAME_BITS / FIC_CALL {
+            self.call();
+        }
+        if (self.block.fibs(), self.block.fibs_ok()) == (48, 48) {
+            999.0
+        } else {
+            0.0
+        }
     }
 
     block_impls!();

@@ -12,6 +12,7 @@
 
 pub mod adsb;
 pub mod ax25;
+pub mod bit_fields;
 pub mod crc;
 pub mod dab;
 pub mod dvb;

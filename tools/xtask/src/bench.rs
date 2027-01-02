@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 374] = [
+pub static KERNELS: [KernelSpec; 376] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1009,6 +1009,16 @@ pub static KERNELS: [KernelSpec; 374] = [
     KernelSpec {
         samples: 12_288,
         ..proto("ofdm_sync_block", Family::Own)
+    },
+    // DAB from its samples and from its soft bits, in calls of a sixteenth of a frame so that the
+    // counted calls hold the decoding of one fast information channel (`info`).
+    KernelSpec {
+        samples: 12_288,
+        ..proto("dab_demod_block", Family::Own)
+    },
+    KernelSpec {
+        samples: 14_400,
+        ..proto("dab_fic_decode_block", Family::Own)
     },
     lane_step("differential_detect_scalar", Family::ScalarVsVolkGeneric),
     spec("moving_sum_scalar", Family::ScalarVsGnuRadio),

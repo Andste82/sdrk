@@ -55,6 +55,96 @@ const QUEUE: usize = 2;
 
 const OUTPUTS: &[&str] = &["records", "pulses"];
 
+/// The parameters of the detector, shared with `pulse_describe`.
+pub(crate) const DETECTOR_PARAMS: [ParamDesc; 7] = [
+    ParamDesc {
+        name: "threshold_db",
+        unit: Unit::Decibel,
+        kind: ParamKind::F64 {
+            min: 1.0,
+            max: 60.0,
+            default: Some(10.0),
+        },
+        typical: "10",
+        mutability: Mutability::Runtime,
+        description: "A burst starts when the energy is this far above the noise, 1 to 60 dB.",
+    },
+    ParamDesc {
+        name: "hysteresis_db",
+        unit: Unit::Decibel,
+        kind: ParamKind::F64 {
+            min: 0.0,
+            max: 60.0,
+            default: Some(3.0),
+        },
+        typical: "3",
+        mutability: Mutability::Runtime,
+        description: "A burst ends below threshold_db - hysteresis_db, 0 to threshold_db.",
+    },
+    ParamDesc {
+        name: "window",
+        unit: Unit::Samples,
+        kind: ParamKind::I64 {
+            min: 1,
+            max: BURST_DETECT_MAX_WINDOW as i64,
+            default: Some(16),
+        },
+        typical: "16",
+        mutability: Mutability::Build,
+        description: "Length L of the moving mean of the power, 1 to 1024 samples.",
+    },
+    ParamDesc {
+        name: "noise_window_s",
+        unit: Unit::Seconds,
+        kind: ParamKind::F64 {
+            min: 1e-3,
+            max: 60.0,
+            default: Some(0.1),
+        },
+        typical: "0.1",
+        mutability: Mutability::Build,
+        description: "Span of the noise estimate (16 segments), 1 ms to 60 s.",
+    },
+    ParamDesc {
+        name: "min_duration_s",
+        unit: Unit::Seconds,
+        kind: ParamKind::F64 {
+            min: 0.0,
+            max: 3600.0,
+            default: Some(0.0),
+        },
+        typical: "0",
+        mutability: Mutability::Runtime,
+        description: "Shorter bursts are dropped, 0 to 3600 s.",
+    },
+    ParamDesc {
+        name: "min_gap_s",
+        unit: Unit::Seconds,
+        kind: ParamKind::F64 {
+            min: 0.0,
+            max: 3600.0,
+            default: Some(0.0),
+        },
+        typical: "0",
+        mutability: Mutability::Runtime,
+        description: "Shorter gaps join their bursts, 0 to 3600 s; the effective gap is at \
+            least window samples.",
+    },
+    ParamDesc {
+        name: "max_duration_s",
+        unit: Unit::Seconds,
+        kind: ParamKind::F64 {
+            min: 1e-6,
+            max: 3600.0,
+            default: Some(1.0),
+        },
+        typical: "1",
+        mutability: Mutability::Build,
+        description: "A longer burst is cut (truncated) and a new one starts, 1 us to \
+            3600 s, at most 2^40 samples.",
+    },
+];
+
 /// Description of the `burst_detect` block.
 pub static DESCRIPTION: BlockDescription = BlockDescription {
     kind: "burst_detect",
@@ -95,92 +185,13 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         description: "Burst and noise records as JSON text packets, or pulse trains.",
     }],
     params: &[
-        ParamDesc {
-            name: "threshold_db",
-            unit: Unit::Decibel,
-            kind: ParamKind::F64 {
-                min: 1.0,
-                max: 60.0,
-                default: Some(10.0),
-            },
-            typical: "10",
-            mutability: Mutability::Runtime,
-            description: "A burst starts when the energy is this far above the noise, 1 to 60 dB.",
-        },
-        ParamDesc {
-            name: "hysteresis_db",
-            unit: Unit::Decibel,
-            kind: ParamKind::F64 {
-                min: 0.0,
-                max: 60.0,
-                default: Some(3.0),
-            },
-            typical: "3",
-            mutability: Mutability::Runtime,
-            description: "A burst ends below threshold_db - hysteresis_db, 0 to threshold_db.",
-        },
-        ParamDesc {
-            name: "window",
-            unit: Unit::Samples,
-            kind: ParamKind::I64 {
-                min: 1,
-                max: BURST_DETECT_MAX_WINDOW as i64,
-                default: Some(16),
-            },
-            typical: "16",
-            mutability: Mutability::Build,
-            description: "Length L of the moving mean of the power, 1 to 1024 samples.",
-        },
-        ParamDesc {
-            name: "noise_window_s",
-            unit: Unit::Seconds,
-            kind: ParamKind::F64 {
-                min: 1e-3,
-                max: 60.0,
-                default: Some(0.1),
-            },
-            typical: "0.1",
-            mutability: Mutability::Build,
-            description: "Span of the noise estimate (16 segments), 1 ms to 60 s.",
-        },
-        ParamDesc {
-            name: "min_duration_s",
-            unit: Unit::Seconds,
-            kind: ParamKind::F64 {
-                min: 0.0,
-                max: 3600.0,
-                default: Some(0.0),
-            },
-            typical: "0",
-            mutability: Mutability::Runtime,
-            description: "Shorter bursts are dropped, 0 to 3600 s.",
-        },
-        ParamDesc {
-            name: "min_gap_s",
-            unit: Unit::Seconds,
-            kind: ParamKind::F64 {
-                min: 0.0,
-                max: 3600.0,
-                default: Some(0.0),
-            },
-            typical: "0",
-            mutability: Mutability::Runtime,
-            description: "Shorter gaps join their bursts, 0 to 3600 s; the effective gap is at \
-                least window samples.",
-        },
-        ParamDesc {
-            name: "max_duration_s",
-            unit: Unit::Seconds,
-            kind: ParamKind::F64 {
-                min: 1e-6,
-                max: 3600.0,
-                default: Some(1.0),
-            },
-            typical: "1",
-            mutability: Mutability::Build,
-            description: "A longer burst is cut (truncated) and a new one starts, 1 us to \
-                3600 s, at most 2^40 samples.",
-        },
+        DETECTOR_PARAMS[0],
+        DETECTOR_PARAMS[1],
+        DETECTOR_PARAMS[2],
+        DETECTOR_PARAMS[3],
+        DETECTOR_PARAMS[4],
+        DETECTOR_PARAMS[5],
+        DETECTOR_PARAMS[6],
         ParamDesc {
             name: "output",
             unit: Unit::None,
@@ -308,27 +319,10 @@ impl BurstDetectConfig {
     /// `hysteresis_db` above `threshold_db` or a `max_duration_s` that is not 1 to 2^40
     /// samples.
     pub fn validate(&self, rate_in: Rate) -> Result<()> {
-        check_f64("threshold_db", self.threshold_db, 1.0, 60.0)?;
-        check_f64("hysteresis_db", self.hysteresis_db, 0.0, 60.0)?;
-        check_count("window", self.window, 1, BURST_DETECT_MAX_WINDOW)?;
-        check_f64("noise_window_s", self.noise_window_s, 1e-3, 60.0)?;
-        check_f64("min_duration_s", self.min_duration_s, 0.0, 3600.0)?;
-        check_f64("min_gap_s", self.min_gap_s, 0.0, 3600.0)?;
-        check_f64("max_duration_s", self.max_duration_s, 1e-6, 3600.0)?;
         check_f64("train_gap_s", self.train_gap_s, 1e-6, 10.0)?;
         check_count("max_pulses", self.max_pulses, 1, BURST_DETECT_MAX_PULSES)?;
         check_f64("center_hz", self.center_hz, -HZ_LIMIT, HZ_LIMIT)?;
-        check_hysteresis(self.threshold_db, self.hysteresis_db)?;
-        let fs = rate_in.as_f64();
-        check_f64("rate_hz", fs, 1.0, MAX_RATE_HZ)?;
-        let d = samples(self.max_duration_s, fs);
-        if !(1..=MAX_SAMPLES).contains(&d) {
-            return Err(Error::InvalidParameter {
-                name: "max_duration_s",
-                reason: "max_duration_s must be 1 to 2^40 samples at the input rate",
-            });
-        }
-        Ok(())
+        check_detector(&params(self), rate_in)
     }
 
     /// Sets a parameter by its description name; checks kind and range.
@@ -388,6 +382,28 @@ impl BurstDetectConfig {
             _ => unknown(),
         }
     }
+}
+
+/// Checks the parameters of the detector and the rate (1 Hz to 2^32 - 1 Hz).
+pub(crate) fn check_detector(c: &DetectorParams, rate_in: Rate) -> Result<()> {
+    check_f64("threshold_db", c.threshold_db, 1.0, 60.0)?;
+    check_f64("hysteresis_db", c.hysteresis_db, 0.0, 60.0)?;
+    check_count("window", c.window, 1, BURST_DETECT_MAX_WINDOW)?;
+    check_f64("noise_window_s", c.noise_window_s, 1e-3, 60.0)?;
+    check_f64("min_duration_s", c.min_duration_s, 0.0, 3600.0)?;
+    check_f64("min_gap_s", c.min_gap_s, 0.0, 3600.0)?;
+    check_f64("max_duration_s", c.max_duration_s, 1e-6, 3600.0)?;
+    check_hysteresis(c.threshold_db, c.hysteresis_db)?;
+    let fs = rate_in.as_f64();
+    check_f64("rate_hz", fs, 1.0, MAX_RATE_HZ)?;
+    let d = samples(c.max_duration_s, fs);
+    if !(1..=MAX_SAMPLES).contains(&d) {
+        return Err(Error::InvalidParameter {
+            name: "max_duration_s",
+            reason: "max_duration_s must be 1 to 2^40 samples at the input rate",
+        });
+    }
+    Ok(())
 }
 
 pub(crate) fn check_hysteresis(threshold_db: f64, hysteresis_db: f64) -> Result<()> {
@@ -491,14 +507,19 @@ fn params(c: &BurstDetectConfig) -> DetectorParams {
 
 /// The bound of the packets per input sample, `2 / B` (times the fragments of a train).
 fn bound(c: &BurstDetectConfig, d: &Derived) -> Ratio {
-    let b = (1 + d.end_after())
-        .min(d.max_dur)
-        .min(BURST_DETECT_SEGMENTS as u64 * d.seg)
-        .max(1);
     let frags = match c.output {
         BurstDetectOutput::Records => 1,
         BurstDetectOutput::Pulses => c.max_pulses.div_ceil(MAX_PAIRS) as u64,
     };
+    records_bound(d, frags)
+}
+
+/// `2 frags / B`, `B` the fewest samples between two bursts or noise records.
+pub(crate) fn records_bound(d: &Derived, frags: u64) -> Ratio {
+    let b = (1 + d.end_after())
+        .min(d.max_dur)
+        .min(BURST_DETECT_SEGMENTS as u64 * d.seg)
+        .max(1);
     Ratio::new(2 * frags, b).unwrap_or(Ratio::ONE)
 }
 

@@ -152,6 +152,10 @@ pub use blocks::ook_mod::{OOK_MOD_CHUNK, OokModBlock, OokModConfig};
 pub use blocks::preemph_limit::{PreemphLimitBlock, PreemphLimitConfig, PreemphLimitElem};
 pub use blocks::psk_demod::{PSK_DEMOD_CHUNK, PskDemodBlock, PskDemodConfig};
 pub use blocks::psk_mod::{PSK_MOD_CHUNK, PSK_MOD_PARAMS, PskModBlock, PskModConfig, PskVariant};
+pub use blocks::pulse_describe::{
+    PULSE_DESCRIBE_MAX_POINTS, PULSE_DESCRIBE_MAX_SMOOTH, PULSE_DESCRIBE_MAX_SPAN,
+    PULSE_DESCRIBE_MIN_POINTS, PulseDescribeBlock, PulseDescribeConfig, PulseFigures,
+};
 pub use blocks::pulse_key::{
     PULSE_KEY_OFF, PULSE_KEY_ON, PULSE_KEY_PAIRS, PULSE_KEY_QUEUE, PulseKeyBlock, PulseKeyConfig,
     PulseKeyMode,

@@ -272,12 +272,15 @@ impl<S: Storage> FitEngine<S> {
         Ok(())
     }
 
-    /// Fits the series of the first `m` points (blocks of `d` samples at the rate `fs`). The
+    /// Fits the series of the first `m` points (blocks of `d` samples at the rate `fs`); `rest`
+    /// the lag sum of samples after them that are no point (it enters `center` only). The
     /// series buffers are overwritten.
     #[inline(never)]
-    pub(crate) fn run(&mut self, m: usize, d: usize, fs: f64) -> Result<Fit> {
+    pub(crate) fn run(&mut self, m: usize, d: usize, fs: f64, rest: [f64; 2]) -> Result<Fit> {
         let m = m.min(self.max_points);
-        let (sy, valid) = self.compact(m, fs);
+        let (mut sy, valid) = self.compact(m, fs);
+        sy[0] += rest[0];
+        sy[1] += rest[1];
         let mut fit = Fit::EMPTY;
         fit.valid = valid;
         fit.center = freq(fs * libm::atan2(sy[1], sy[0]) / core::f64::consts::TAU);

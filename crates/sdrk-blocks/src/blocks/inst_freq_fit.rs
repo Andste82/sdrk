@@ -592,7 +592,7 @@ impl<S: Storage> InstFreqFitBlock<S> {
         };
         let mut m = InstFreqModelFigures::NONE;
         if self.bad == 0 {
-            let fit = self.engine.run(c.points, c.block, self.fs)?;
+            let fit = self.engine.run(c.points, c.block, self.fs, [0.0; 2])?;
             if fit.valid >= super::freq_fit::FIT_MIN_POINTS {
                 f.model = Some(fit.model);
                 f.center_hz = fit.center;

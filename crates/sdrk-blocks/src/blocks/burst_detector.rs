@@ -158,14 +158,17 @@ impl Run {
 }
 
 /// What the detector did at one sample, in this order: a burst began at the sample (`begun`),
-/// its tentative end was set (`off_set`) or cancelled (`off_cleared`), a burst ended
-/// (`burst`, with whether it was cut at the sample), a burst begins at the next sample after a
-/// cut (`rebegun`), a noise record is due (`noise`).
+/// its tentative end was set (`off_set`) or cancelled (`off_cleared`), a burst ended (`ended`,
+/// with the noise `nz` at its start; `burst` its figures with whether it was cut at the sample,
+/// `None` for one shorter than `min_duration_s`), a burst begins at the next sample after a cut
+/// (`rebegun`), a noise record is due (`noise`).
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Step {
     pub(crate) begun: bool,
     pub(crate) off_set: bool,
     pub(crate) off_cleared: bool,
+    pub(crate) ended: bool,
+    pub(crate) nz: f64,
     pub(crate) burst: Option<(BurstFigures, bool)>,
     pub(crate) rebegun: bool,
     pub(crate) noise: Option<NoiseFigures>,
@@ -433,6 +436,8 @@ impl<S: Storage> Detector<S> {
                     }
                     if n == off + d.end_after() {
                         self.run.active = false;
+                        out.ended = true;
+                        out.nz = self.run.nz;
                         out.burst = self.finish(n, false).map(|f| (f, false));
                     }
                 }
@@ -445,6 +450,8 @@ impl<S: Storage> Detector<S> {
                     self.run.rise_len = len;
                 }
                 self.run.active = false;
+                out.ended = true;
+                out.nz = self.run.nz;
                 out.burst = self.finish(n, true).map(|f| (f, true));
                 if ev >= t_off {
                     self.begin(n + 1, false);

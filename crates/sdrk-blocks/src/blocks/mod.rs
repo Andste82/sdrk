@@ -82,6 +82,7 @@ pub mod ook_mod;
 pub mod preemph_limit;
 pub mod psk_demod;
 pub mod psk_mod;
+pub mod pulse_describe;
 pub mod pulse_key;
 pub mod pulse_match;
 pub mod pulse_shape;

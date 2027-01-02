@@ -42,6 +42,8 @@ Every top-level folder and every crate is named here (`cargo xtask check agents`
 - `crates/sdrk-io-files`: raw, SigMF and WAV streams, packet files; `std`.
 - `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf`: the RTL-SDR and HackRF drivers over USB; `std`.
 - `crates/sdrk-io-espiq`: the driver of ESP32 boards with the ESPIQ firmware, over USB or a serial port; `std`.
+- `crates/sdrk-audio`: audio sources and sinks at the edges of a flow; the buffer of a sound device with the feature `std`.
+- `crates/sdrk-audio-soundcard`: the speakers and microphones of Linux and Windows; `std`.
 - `crates/sdrk-js`: the WebAssembly bindings for JavaScript; `std`.
 - `crates/sdrk-testkit`: generators, meters, impairments, conformance checks.
 - `crates/sdrk-io-virtual`: the virtual devices and the loopback.

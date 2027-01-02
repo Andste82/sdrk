@@ -14,9 +14,13 @@ cargo run -p fm-receiver -- --input rec.cu8 --format cu8 --rate 2400000 \
 # stereo with RDS: prints the programme service name and the radiotext
 cargo run -p fm-receiver -- --input rds.cs16 --format cs16 --rate 480000 \
     --flow examples/flows/fm_rds_receiver.json --output stereo.wav
+# plays on the default sound device
+cargo run -p fm-receiver --features soundcard -- --input rec.sigmf-meta --audio system
 ```
 
 Reads a SigMF recording, or a raw file with `--format` and `--rate`, pushes it through the flow in `max_chunk` pieces together with the metadata (start index, gaps, anchors, flags) and writes the stream output `audio` as a 32-bit float WAV file (48 kHz for the example flows): one channel for a real (`f32`) stream, two channels for a complex (`C32`) stream, which is stereo audio with the left channel in `re` and the right channel in `im` (the flow `fm_stereo_receiver`; `--set demod.stereo=mono` forces mono output, still in two equal channels). The format and rate of the recording replace those of the flow input. `--set node.param=value` changes a parameter of a node (the value is JSON, or text if it is not JSON; `settings.max_chunk=1024` changes a setting). `--input-name` and `--audio-output` name the input and the output when the flow has several. Without `--flow` the built-in copy of `examples/flows/fm_receiver.json` is used; a file ending in `.yaml` or `.yml` is read as YAML. The events (gaps, overflows, retunes; anchors are only counted) and the per-node statistics go to standard error.
+
+`--audio system` plays the audio, with or without `--output`; `--audio system:<device>` takes another sound device ([names](../crates/sdrk-audio-soundcard/README.md)). `fm-transmitter --audio system --seconds 10` modulates the microphone instead of a file. Both need the feature `soundcard`.
 
 RDS: when the flow has a packets output `rds` (the flow `fm_rds_receiver`; another name with `--rds-output`), `fm-receiver` reads its groups after every push, feeds those with `CRC_OK` to `sdrk::proto::rds::RdsState` and prints `rds: PI 0xD123 PTY 10 PS "SDRK TST"` and `rds: RT "Hello from sdrk!"` to standard error once they are complete and whenever they change; the summary counts the valid and the other groups. A test signal is the reference: `python tests/golden/generate.py --emit rds_reference --emit-out rds.cs16` (8 s of `cs16` at 480 kHz, 30 dB SNR). The same in a program of its own:
 

@@ -24,7 +24,9 @@ layer = "<layer>"
 | `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf`, `crates/sdrk-io-espiq` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf`, `sdrk-io-espiq` | `io` | no (`std`; the drivers USB or a serial port) | yes |
 | `testkit` | `crates/sdrk-testkit` | `sdrk-testkit` | `io`, `core`, `proto` | `no_std` by default, feature `std` | yes |
 | `io-virtual` | `crates/sdrk-io-virtual` | `sdrk-io-virtual` | `io`, `core`, `testkit` | `no_std` by default, feature `std` (the `Loopback`) | yes |
-| `facade` | `crates/sdrk` | `sdrk` | `io`, `core`, `kernels-scalar`, `kernels-simd`, `kernels`, `proto`, `blocks`, `pipeline`, `io-impl`, `testkit`, `io-virtual` (every library layer but `suite`) | yes with its default features; the features pull in what they name | yes |
+| `audio` | `crates/sdrk-audio` | `sdrk-audio` | `io`, `core`, `kernels`, `blocks` | `no_std` by default; feature `std` adds the buffer of a sound device | yes |
+| `audio-impl` | `crates/sdrk-audio-soundcard` | `sdrk-audio-soundcard` | `io`, `audio` | no (`std`; the sound system) | yes |
+| `facade` | `crates/sdrk` | `sdrk` | `io`, `core`, `kernels-scalar`, `kernels-simd`, `kernels`, `proto`, `blocks`, `pipeline`, `io-impl`, `testkit`, `io-virtual`, `audio`, `audio-impl` (every library layer but `suite`) | yes with its default features; the features pull in what they name | yes |
 | `suite` | `tests/suite` | `sdrk-suite` | `io`, `core`, `kernels-scalar`, `kernels-simd`, `kernels`, `proto`, `blocks`, `testkit`, `io-virtual` | `no_std` by default, feature `std` | no |
 | `app` | `crates/sdrk-js`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `tools/xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no | no (`sdrk-js` on npm only) |
 
@@ -35,6 +37,8 @@ The facade `sdrk` re-exports the crates and has no code of its own; only the top
 `sdrk-proto` holds the protocol logic without signal processing; nothing below `sdrk-blocks` depends on it, and `sdrk-io-files` has its own packet record type, because the layer `io-impl` uses the layer `io` only.
 
 The hardware drivers are in the layer `io-impl`, with the files crate: each implements the traits of `sdrk-io` for one family of devices over USB (`nusb`, pure Rust, no C libraries) and depends on `sdrk-io` alone, so a driver never pulls in the kernels and never another driver. The layer `io-impl` uses the layer `io` alone; only the top layer (applications, examples, `tests/system`) and hosts outside this repository such as sdrk-remote use the drivers. Keeping them in this workspace means that the traits and their implementations change in one pull request and that a host pins one revision for both. Each driver separates its logic from the transport (`Driver`/`Radio` traits) and has a simulated bus (`fake`) for tests without hardware; tests that need the device are behind the feature `hw-tests` and `#[ignore]`.
+
+Audio is at the edges of a flow, like the devices: `sdrk-audio` has the traits of a source and a sink, and no block and no flow file names one; the application connects them. Its layer is above `blocks`, because the clock of a sound device is compensated with the tunable resampler and the drift controller of the blocks. `sdrk-audio-soundcard` is a crate of its own, because it brings the sound system of the host with it.
 
 `sdrk-kernels-simd` is sorted by architecture inside its `src/`; [its README](../crates/sdrk-kernels-simd/README.md#code) gives the layout and the rules for level-specific code.
 

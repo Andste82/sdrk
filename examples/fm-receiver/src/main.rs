@@ -11,6 +11,9 @@
 //! mono WAV file, a complex stream (`C32`, stereo audio with the left channel in `re` and the
 //! right channel in `im`, as in `fm_stereo_receiver.json`) a two-channel WAV file.
 //!
+//! `--audio system` plays the audio on the default sound device, `--audio system:<device>` on
+//! another one, with or without a file (feature `soundcard`).
+//!
 //! RDS: when the flow has a packets output `rds` (as in `fm_rds_receiver.json`; another
 //! name with `--rds-output`), its groups go through `sdrk::proto::rds::RdsState`, and the
 //! programme service name and the radiotext are printed to standard error once they are
@@ -33,10 +36,12 @@ mod cli;
 use std::fs::File;
 use std::path::Path;
 use std::process::ExitCode;
+use std::time::{Duration, Instant};
 
 use sdrk::C32;
+use sdrk::audio::{AudioEvent, AudioFormat, AudioSink, BufferConfig, Channels, StreamSink};
 use sdrk::blocks::PortType;
-use sdrk::io::{BlockMeta, Rate, RxStream, SampleIndex, formats};
+use sdrk::io::{Rate, RxStream, SampleIndex, formats};
 use sdrk::io_files::{RawReader, SigmfReader, WavWriter, sigmf_paths};
 use sdrk::pipeline::{
     BuildOptions, EventKind, InputData, Packet, PacketFlags, Pipeline, PortKind, RateHz, Registry,
@@ -45,13 +50,13 @@ use sdrk::proto::rds::{Group, RdsState};
 
 use cli::{Failure, Options};
 
-const USAGE: &str = "usage: fm-receiver --input <rec.sigmf-meta | rec.cu8 ...> --output <audio.wav>
+const USAGE: &str = "usage: fm-receiver --input <rec.sigmf-meta | rec.cu8 ...> [--output <audio.wav>] [--audio <system | system:device>]
                    [--format <name> --rate <hz>]   (raw input only)
                    [--flow <flow.json | flow.yaml>] [--set <node.param=value>]...
                    [--input-name <name>] [--audio-output <name>] [--rds-output <name>]
 
 Reads an IQ recording (SigMF, or a raw file with --format and --rate), pushes it through the
-flow in max_chunk pieces and writes the stream output `audio` (default) as a mono f32 WAV file.
+flow in max_chunk pieces and writes the stream output `audio` (default) to an f32 WAV file, plays it, or both.
 Without --flow the example flow examples/flows/fm_receiver.json is used. When the flow has the
 packets output `rds` (default name; examples/flows/fm_rds_receiver.json), the RDS programme
 service name and radiotext are printed to standard error.";
@@ -59,6 +64,10 @@ service name and radiotext are printed to standard error.";
 const DEFAULT_FLOW: &str = include_str!("../../flows/fm_receiver.json");
 /// Events printed to standard error before the rest is only counted.
 const MAX_PRINTED_EVENTS: usize = 200;
+/// The wait for a sound device that has no room.
+const PAUSE: Duration = Duration::from_millis(5);
+/// The longest wait for it.
+const STALL: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -87,13 +96,17 @@ fn run(args: &[String]) -> Result<(), Failure> {
             "flow",
             "set",
             "output",
+            "audio",
             "input-name",
             "audio-output",
             "rds-output",
         ],
     )?;
     let input_path = o.required("input")?;
-    let output_path = o.required("output")?;
+    let (output_path, speakers) = (o.get("output"), o.get("audio"));
+    if output_path.is_none() && speakers.is_none() {
+        return Err(Failure::Usage("--output or --audio is missing".into()));
+    }
     let registry = Registry::standard();
     let opts = BuildOptions::default();
     let mut spec = cli::load_spec(&registry, o.get("flow"), DEFAULT_FLOW, &opts)?;
@@ -143,21 +156,20 @@ fn run(args: &[String]) -> Result<(), Failure> {
         Err(e) if o.get("rds-output").is_some() => return Err(e.into()),
         Err(_) => None,
     };
-    let wav_file = File::create(output_path)
-        .map_err(|e| Failure::Run(format!("cannot create `{output_path}`: {e}")))?;
-    let wav_format = if stereo { formats::CF32 } else { formats::RF32 };
-    let mut wav = WavWriter::new(std::io::BufWriter::new(wav_file), wav_format, audio_rate)?;
+    let audio_format = AudioFormat {
+        rate: audio_rate,
+        channels: if stereo {
+            Channels::Stereo
+        } else {
+            Channels::Mono
+        },
+    };
+    let mut sinks = Sinks::open(output_path, speakers, audio_format)?;
 
     let granule = cli::granule_samples(&format);
     let chunk_samples = chunk - chunk % granule;
     let mut buf = vec![0u8; format.bytes_for_samples(chunk_samples.max(granule))?];
-    let mut audio = vec![0f32; 4096];
-    let mut stereo_audio = vec![C32::new(0.0, 0.0); 2048];
-    let mut scratch = Scratch {
-        mono: &mut audio,
-        stereo: &mut stereo_audio,
-        is_stereo: stereo,
-    };
+    let mut scratch = vec![C32::default(); 2048];
     let mut stats = Stats::default();
     loop {
         let (n, meta) = reader.read(&mut buf)?;
@@ -173,7 +185,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             &mut pipeline,
             &audio_name,
             &mut scratch,
-            &mut wav,
+            &mut sinks,
             &mut stats,
         )?;
         if let Some(r) = rds.as_mut() {
@@ -181,8 +193,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
         }
         events(&mut pipeline, &mut stats);
     }
-    let out = wav.finish()?;
-    drop(out);
+    sinks.finish()?;
     let shown = if input_path.ends_with(".sigmf-meta") || input_path.ends_with(".sigmf-data") {
         sigmf_paths(Path::new(input_path)).0.display().to_string()
     } else {
@@ -314,42 +325,166 @@ struct Stats {
     printed: usize,
 }
 
-/// The read buffers of the audio output: real samples for a mono file, complex ones for stereo.
-struct Scratch<'a> {
-    mono: &'a mut [f32],
-    stereo: &'a mut [C32],
-    is_stereo: bool,
+/// Where the audio goes.
+struct Sinks {
+    format: AudioFormat,
+    wav: Option<StreamSink<WavWriter<std::io::BufWriter<File>>>>,
+    speakers: Option<Box<dyn AudioSink + Send>>,
+}
+
+impl Sinks {
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+    )]
+    fn open(
+        file: Option<&str>,
+        speakers: Option<&str>,
+        format: AudioFormat,
+    ) -> Result<Self, Failure> {
+        // The flow reads a file and has no clock of its own: it waits for the speakers.
+        let config = BufferConfig {
+            live: false,
+            ..BufferConfig::default()
+        };
+        let speakers = speakers
+            .map(|name| {
+                (cli::backends().open_sink(name, format, config))
+                    .map_err(|e| cli::audio_failure(name, &e))
+            })
+            .transpose()?;
+        let wav = file.map(|path| wav(path, format)).transpose()?;
+        Ok(Self {
+            format,
+            wav,
+            speakers,
+        })
+    }
+
+    fn write(&mut self, samples: &[f32]) -> Result<(), Failure> {
+        if let Some(wav) = self.wav.as_mut() {
+            all(wav, samples)?;
+        }
+        if let Some(speakers) = self.speakers.as_mut() {
+            let played = all(speakers.as_mut(), samples);
+            self.events();
+            self.keep(played)?;
+        }
+        Ok(())
+    }
+
+    /// Without the speakers the file goes on.
+    fn keep(&mut self, played: Result<(), Failure>) -> Result<(), Failure> {
+        match played {
+            Err(Failure::Run(e)) if self.wav.is_some() => {
+                eprintln!("audio: {e}; the file goes on");
+                self.speakers = None;
+                Ok(())
+            }
+            other => other,
+        }
+    }
+
+    fn events(&mut self) {
+        while let Some(e) = self.speakers.as_mut().and_then(|s| s.poll_event()) {
+            match e {
+                AudioEvent::Underrun { frames } => eprintln!("audio: {frames} frames missing"),
+                AudioEvent::Overrun { frames } => eprintln!("audio: {frames} frames dropped"),
+                _ => eprintln!("audio: the sound device is gone"),
+            }
+        }
+    }
+
+    /// Completes the file and plays what is still buffered.
+    fn finish(mut self) -> Result<(), Failure> {
+        let mut has_file = false;
+        if let Some(wav) = self.wav.take() {
+            wav.into_inner().finish()?;
+            has_file = true;
+        }
+        let played = self.speakers.as_mut().map_or(Ok(()), |s| rest(s.as_mut()));
+        self.events();
+        match played {
+            Err(Failure::Run(e)) if has_file => eprintln!("audio: {e}; the file is complete"),
+            other => other?,
+        }
+        Ok(())
+    }
+}
+
+#[allow(
+    clippy::large_stack_frames,
+    reason = "clippy counts the temporary of every `?` separately; the real frame is small"
+)]
+fn wav(
+    path: &str,
+    format: AudioFormat,
+) -> Result<StreamSink<WavWriter<std::io::BufWriter<File>>>, Failure> {
+    let file =
+        File::create(path).map_err(|e| Failure::Run(format!("cannot create `{path}`: {e}")))?;
+    let samples = match format.channels {
+        Channels::Mono => formats::RF32,
+        Channels::Stereo => formats::CF32,
+    };
+    let writer = WavWriter::new(std::io::BufWriter::new(file), samples, format.rate)?;
+    Ok(StreamSink::new(writer)?)
+}
+
+/// Fails if a device has taken nothing since `begin` for too long: some drivers stop without an
+/// error.
+fn stalled(begin: Instant) -> Result<(), Failure> {
+    if begin.elapsed() > STALL {
+        return Err(Failure::Run("the sound device does not go on".into()));
+    }
+    Ok(())
+}
+
+/// Plays what is still buffered.
+fn rest(speakers: &mut dyn AudioSink) -> Result<(), Failure> {
+    let begin = Instant::now();
+    while !speakers.finish()? {
+        stalled(begin)?;
+        std::thread::sleep(PAUSE);
+    }
+    Ok(())
+}
+
+/// Writes all `samples` and waits for room where there is none.
+fn all(sink: &mut dyn AudioSink, mut samples: &[f32]) -> Result<(), Failure> {
+    let channels = sink.format().channels.count();
+    let mut begin = Instant::now();
+    while !samples.is_empty() {
+        let n = sink.write(samples)? * channels;
+        samples = samples.get(n..).unwrap_or_default();
+        if n == 0 {
+            stalled(begin)?;
+            std::thread::sleep(PAUSE);
+        } else {
+            begin = Instant::now();
+        }
+    }
+    Ok(())
 }
 
 fn drain(
     p: &mut Pipeline,
     name: &str,
-    scratch: &mut Scratch<'_>,
-    wav: &mut WavWriter<std::io::BufWriter<File>>,
+    scratch: &mut [C32],
+    sinks: &mut Sinks,
     stats: &mut Stats,
 ) -> Result<(), Failure> {
-    use sdrk::io::TxStream;
     loop {
-        let mut bytes = Vec::new();
-        let n = if scratch.is_stereo {
-            let n = p.read_stream::<C32>(name, scratch.stereo)?;
-            // C32 is `re, im` = left, right: the interleaved frames of a stereo WAV file.
-            for v in scratch.stereo.iter().take(n) {
-                bytes.extend_from_slice(&v.re.to_le_bytes());
-                bytes.extend_from_slice(&v.im.to_le_bytes());
-            }
-            n
-        } else {
-            let n = p.read_stream::<f32>(name, scratch.mono)?;
-            for v in scratch.mono.iter().take(n) {
-                bytes.extend_from_slice(&v.to_le_bytes());
-            }
-            n
+        // C32 is `re, im` = left, right: the interleaved frames of stereo audio.
+        let channels = sinks.format.channels;
+        let n = match channels {
+            Channels::Stereo => p.read_stream::<C32>(name, scratch)?,
+            Channels::Mono => p.read_stream::<f32>(name, bytemuck::cast_slice_mut(scratch))?,
         };
         if n == 0 {
             return Ok(());
         }
-        wav.write(&bytes, &BlockMeta::default())?;
+        let samples: &[f32] = bytemuck::cast_slice(scratch);
+        sinks.write(samples.get(..n * channels.count()).unwrap_or_default())?;
         stats.samples_out += n as u64;
     }
 }
@@ -401,4 +536,65 @@ fn summary(p: &Pipeline, stats: &Stats, input: &str, output: &str, audio_rate: R
         "events: {} ({} anchors not printed), input `{input}`",
         stats.events, stats.anchors
     );
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    /// Speakers that are unplugged after the first write.
+    struct Unplugged(AudioFormat, usize);
+
+    impl AudioSink for Unplugged {
+        fn format(&self) -> AudioFormat {
+            self.0
+        }
+        fn write(&mut self, samples: &[f32]) -> sdrk::audio::Result<usize> {
+            self.1 += 1;
+            if self.1 > 1 {
+                return Err(sdrk::audio::Error::DeviceNotFound);
+            }
+            Ok(samples.len())
+        }
+        fn finish(&mut self) -> sdrk::audio::Result<bool> {
+            Err(sdrk::audio::Error::DeviceNotFound)
+        }
+        fn poll_event(&mut self) -> Option<AudioEvent> {
+            None
+        }
+    }
+
+    #[test]
+    fn the_file_is_whole_without_the_speakers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.wav");
+        let format = AudioFormat {
+            rate: Rate::hz(48_000).unwrap(),
+            channels: Channels::Mono,
+        };
+        let open = |file: Option<&str>| Sinks {
+            format,
+            wav: file.map(|f| wav(f, format).ok().unwrap()),
+            speakers: Some(Box::new(Unplugged(format, 0))),
+        };
+        let mut sinks = open(path.to_str());
+        for _ in 0..3 {
+            assert!(sinks.write(&[0.5; 100]).is_ok());
+        }
+        assert!(sinks.finish().is_ok());
+        let file = File::open(&path).unwrap();
+        let mut wav = sdrk::io_files::WavReader::new(file, false, 4096).unwrap();
+        assert_eq!(wav.read(&mut [0; 4096]).unwrap().0, 3 * 100 * 4);
+        // The loss while the rest is played.
+        let mut sinks = open(path.to_str());
+        assert!(sinks.write(&[0.5; 100]).is_ok());
+        assert!(sinks.finish().is_ok());
+        assert!(open(None).finish().is_err());
+        // Without a file the loss is an error.
+        let mut sinks = open(None);
+        assert!(sinks.write(&[0.5; 100]).is_ok());
+        assert!(sinks.write(&[0.5; 100]).is_err());
+    }
 }

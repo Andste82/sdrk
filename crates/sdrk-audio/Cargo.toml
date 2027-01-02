@@ -1,0 +1,29 @@
+[package]
+name = "sdrk-audio"
+description = "SDRk audio: sources and sinks for the edges of a flow, the buffer between a flow and a sound device, and the compensation of their clocks."
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[package.metadata.sdrk]
+layer = "audio"
+
+[features]
+# The buffer between threads, the clock compensation and the choice by name.
+std = ["sdrk-kernels/std", "sdrk-blocks/std"]
+
+[dependencies]
+sdrk-io = { path = "../sdrk-io" }
+sdrk-core = { path = "../sdrk-core" }
+sdrk-kernels = { path = "../sdrk-kernels" }
+sdrk-blocks = { path = "../sdrk-blocks" }
+bytemuck.workspace = true
+
+[dev-dependencies]
+sdrk-io-files = { path = "../sdrk-io-files" }
+
+[lints]
+workspace = true

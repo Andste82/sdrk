@@ -186,7 +186,7 @@ SDRk includes drivers for RTL-SDR dongles, the HackRF One and ESP32 boards with 
 - [Blocks](crates/sdrk-blocks/README.md): the block interface, chains, composite blocks and parameters
 - [The SIMD backend](crates/sdrk-kernels-simd/README.md) and [the method](docs/method.md): how speed is measured and compared
 - [WebAssembly](crates/sdrk-js/README.md) and [embedded targets](docs/testing.md#the-suite-on-microcontrollers)
-- [Devices](crates/sdrk-io/README.md), [file I/O](crates/sdrk-io-files/README.md) and [testing](docs/testing.md)
+- [Devices](crates/sdrk-io/README.md), [file I/O](crates/sdrk-io-files/README.md), [audio](crates/sdrk-audio/README.md) and [testing](docs/testing.md)
 - [Examples](examples/README.md), [contributing](CONTRIBUTING.md) and [the rules](docs/rules.md): how kernels are measured, judged and developed, and how work reaches `main`
 
 ## License

@@ -340,3 +340,27 @@ fn the_am_and_ssb_flows_modulate_a_wav_file_for_their_receivers() {
         "ssb_transmitter into ssb_receiver: SINAD {ssb} dB"
     );
 }
+
+#[test]
+fn the_audio_comes_from_a_file_or_a_device() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("o.cs8");
+    for args in [
+        &["--audio", "nowhere", "--seconds", "1"][..],
+        &["--audio", "nowhere", "--input", "a.wav"],
+        &["--seconds", "1"],
+    ] {
+        let o = run(&[args, &["--output", p(&out)]].concat());
+        assert_eq!(o.status.code(), Some(2), "{args:?}: {}", stderr(&o));
+    }
+    // `--seconds` ends a file early.
+    let wav = dir.path().join("a.wav");
+    write_tone(&wav, 48_000, 2.0, true);
+    let size = |more: &[&str]| {
+        let o = run(&[&["--input", p(&wav), "--output", p(&out)], more].concat());
+        assert!(o.status.success(), "{}", stderr(&o));
+        std::fs::metadata(&out).unwrap().len() as f64
+    };
+    let ratio = size(&["--seconds", "1"]) / size(&[]);
+    assert!((ratio - 0.5).abs() < 0.01, "{ratio}");
+}

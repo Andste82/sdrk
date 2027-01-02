@@ -13,12 +13,14 @@ Software-defined radio kernels, blocks and pipelines for desktops, browsers and 
 | `rtlsdr` | `io_rtlsdr` | `sdrk-io-rtlsdr` |
 | `hackrf` | `io_hackrf` | `sdrk-io-hackrf` |
 | `espiq` | `io_espiq` | `sdrk-io-espiq` |
+| `audio` | `audio` | `sdrk-audio` |
+| `soundcard` | `audio_soundcard` (and `audio` with `std`) | `sdrk-audio-soundcard` |
 | `testkit` | `testkit` | `sdrk-testkit` |
 | `virtual` | `io_virtual` (and `testkit`) | `sdrk-io-virtual` |
 
 The static tables of the SIMD backend (`fft-tables`, `nco-tables`) have no switch here: `sdrk-kernels` enables them on every target that builds the backend.
 
-With its default features the crate is `no_std` and heap-free and builds for microcontrollers; `blocks`, `testkit` and `virtual` keep it so, `pipeline`, `files` and the drivers need the standard library.
+With its default features the crate is `no_std` and heap-free and builds for microcontrollers; `blocks`, `audio`, `testkit` and `virtual` keep it so, `pipeline`, `files`, `soundcard` and the drivers need the standard library.
 
 ```rust
 use sdrk::{kernels::basic::Scale, Sdrk, C32};

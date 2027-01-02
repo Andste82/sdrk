@@ -3208,6 +3208,142 @@
             "ours": 999.0
           }
         },
+        "dab_demod_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9892678806353549,
+              "cycles_per_sample": 191.67529546725407,
+              "efficiency": 0.7466025052696732,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`cpyp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0007738231215182906,
+                "units": 2
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9892678806353549,
+              "cycles_per_sample": 191.67529546725407,
+              "efficiency": 0.7466025052696732,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`cpyp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0007738231215182906,
+                "units": 2
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9892678806353549,
+              "cycles_per_sample": 228.54271381249168,
+              "efficiency": 0.8041923516073267,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`cpyp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0007738231215182906,
+                "units": 2
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9892678806353549,
+              "cycles_per_sample": 228.54271381249168,
+              "efficiency": 0.8041923516073267,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)",
+                  "instruction requires: mops (`cpyp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.0007738231215182906,
+                "units": 2
+              }
+            },
+            "ratio": 1.0
+          },
+          "samples": 196608,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "dab_fic_decode_block": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9689042848868746,
+              "cycles_per_sample": 2.042024380423454,
+              "efficiency": 0.7674012349771955,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.007073612024486083,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9689042848868746,
+              "cycles_per_sample": 2.042024380423454,
+              "efficiency": 0.7674012349771955,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.007073612024486083,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9689042848868746,
+              "cycles_per_sample": 2.4637779250459118,
+              "efficiency": 0.7878063284473726,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.007073612024486083,
+                "units": 1
+              }
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9689042848868746,
+              "cycles_per_sample": 2.4637779250459118,
+              "efficiency": 0.7878063284473726,
+              "extrapolated": {
+                "reasons": [
+                  "instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`)"
+                ],
+                "share": 0.007073612024486083,
+                "units": 1
+              }
+            },
+            "ratio": 1.0
+          },
+          "samples": 230400,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
         "dc_block": {
           "compared_with": "KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, neon64, -ffp-contract=off)",
           "comparison_kind": "library",
@@ -16518,6 +16654,12 @@
             "ours": 999.0
           }
         },
+        "dab_demod_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
+        "dab_fic_decode_block": {
+          "note": "not simulated: not measured at the level neon-novec"
+        },
         "dc_block": {
           "note": "not simulated: not measured at the level neon-novec"
         },
@@ -22751,6 +22893,12 @@
             "comparison": 999.0,
             "ours": 999.0
           }
+        },
+        "dab_demod_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
+        },
+        "dab_fic_decode_block": {
+          "note": "not simulated: not measured at the level scalar-a72"
         },
         "dc_block": {
           "note": "not simulated: not measured at the level scalar-a72"

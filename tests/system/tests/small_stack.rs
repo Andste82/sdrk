@@ -82,7 +82,8 @@ fn required(name: &str) -> Value {
         "factor" | "decimation" | "interpolation" => json!(2),
         "cutoff_hz" => json!(20_000),
         "transition_hz" => json!(10_000),
-        "samples" | "length" => json!(16),
+        // `guard_len` of `ofdm_sync`: a quarter of the 64 points.
+        "samples" | "length" | "guard_len" => json!(16),
         "samples_per_symbol" => json!(8),
         "fft_size" => json!(64),
         "bins" => json!(32),
@@ -91,9 +92,7 @@ fn required(name: &str) -> Value {
         "channel" => json!(0),
         "max_offset_hz" => json!(500),
         "rate_out_hz" => json!(48_000),
-        // `ofdm_sync`: a guard interval of a quarter of the 64 points, a frame of a null symbol
-        // and four symbols, a reference of 64 lanes.
-        "guard_len" => json!(16),
+        // `ofdm_sync`: a frame of a null symbol and four symbols, a reference of 64 lanes.
         "frame" => json!([
             { "len": 80, "keep": false },
             { "len": 80, "keep": true },

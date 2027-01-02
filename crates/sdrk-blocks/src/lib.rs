@@ -13,6 +13,7 @@
 mod block;
 mod blocks;
 mod chain;
+mod dab_service;
 pub mod describe;
 pub mod design;
 mod drift;
@@ -51,6 +52,7 @@ pub use blocks::bit_interleave::{
     BitInterleaveBlock, BitInterleaveConfig, DelayRule, InterleaveRule, InterleaveStore,
 };
 pub use blocks::bit_scramble::{BitPolynomial, BitScrambleBlock, BitScrambleConfig, Scrambler};
+pub use blocks::bitfield_parse::{BitfieldParseBlock, BitfieldParseConfig};
 pub use blocks::burst_detect::{
     BURST_DETECT_CHUNK, BURST_DETECT_MAX_PULSES, BURST_DETECT_MAX_WINDOW, BURST_DETECT_SEGMENTS,
     BurstDetectBlock, BurstDetectConfig, BurstDetectOutput, BurstFigures, NoiseFigures,
@@ -73,6 +75,8 @@ pub use blocks::correlate::{
     CORRELATE_MAX_SAMPLES_PER_CHIP, CorrelateBlock, CorrelateConfig, correlate_fft_size,
 };
 pub use blocks::costas::{CostasBlock, CostasConfig};
+pub use blocks::dab_demod::{DabDemodBlock, DabDemodConfig};
+pub use blocks::dab_fic_decode::{DAB_FIC_TEXTS_MAX, DabFicDecodeBlock, DabFicDecodeConfig};
 pub use blocks::dc_block::{DcBlockBlock, DcBlockConfig, DcBlockRealBlock};
 pub use blocks::ddc::{DdcBlock, DdcConfig};
 pub use blocks::decimate::{DecimateBlock, DecimateConfig, DecimateRealBlock};
@@ -91,12 +95,18 @@ pub use blocks::emission_detect::{
 };
 pub use blocks::equalize::{EqualizeBlock, EqualizeConfig};
 pub use blocks::fft::{FftBlock, FftConfig, FftScaling};
+pub use blocks::field_demux::{
+    FIELD_DEMUX_FIELDS_MAX, FieldDemuxBlock, FieldDemuxConfig, FrameField,
+};
 pub use blocks::fir::{FirBlock, FirConfig};
 pub use blocks::fm_demod::{FM_DEMOD_CHUNK, FmDemodBlock, FmDemodConfig};
 pub use blocks::fm_mod::{FmModBlock, FmModConfig};
 pub use blocks::fm_stereo_demod::{FM_STEREO_DEMOD_CHUNK, FmStereoDemodBlock, FmStereoDemodConfig};
 pub use blocks::fm_stereo_mod::{FmStereoModBlock, FmStereoModConfig};
 pub use blocks::fm_stereo_rds_mod::{FmStereoRdsModBlock, FmStereoRdsModConfig};
+pub use blocks::frame_clock::{
+    Counter, FRAME_CLOCK_COUNTERS_MAX, FRAME_CLOCK_NAME_MAX, FrameClockBlock, FrameClockConfig,
+};
 pub use blocks::frame_decode::{FrameDecodeBlock, FrameDecodeConfig, FrameRotations};
 pub use blocks::frame_encode::{FrameEncodeBlock, FrameEncodeConfig, FrameIdle};
 pub use blocks::from_lanes::{FromLanesBlock, FromLanesConfig};
@@ -237,6 +247,10 @@ pub use blocks::to_complex::ToComplexBlock;
 pub use blocks::to_lanes::{FrameSegment, Guard, ToLanesBlock, ToLanesConfig};
 pub use blocks::viterbi::{VITERBI_MAX_BLOCK_BITS, ViterbiBlock, ViterbiCode, ViterbiConfig};
 pub use chain::{CHAIN_DESCRIPTION, Chain};
+pub use dab_service::{
+    DAB_COMPONENTS_MAX, DAB_LABEL_BYTES, DAB_LABELS_MAX, DAB_SERVICES_MAX, DabAudio, DabEvent,
+    DabProtection, DabService, DabServiceEntry, DabSubchannel,
+};
 pub use describe::{
     BlockDescription, LaneElem, Mutability, ParamDesc, ParamKind, ParamShape, PortDesc, PortType,
     Unit, all_descriptions,

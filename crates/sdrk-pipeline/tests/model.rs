@@ -34,7 +34,7 @@ use serde_json::json;
 
 use common::flow;
 
-const FLOWS: [&str; 37] = [
+const FLOWS: [&str; 38] = [
     "fm_receiver",
     "spectrum_only",
     "resample_audio",
@@ -72,6 +72,7 @@ const FLOWS: [&str; 37] = [
     "ism433_sensors",
     "ism868_sensors",
     "adsb_aircraft",
+    "dab_ensemble",
 ];
 
 #[test]

@@ -148,6 +148,7 @@ fn build_nodes(
             consumed: 0,
             n0_in: 0,
             n0_out: 0,
+            packets_written: 0,
             rate_in: pn.rate_in,
             rate_out: pn.checked.rate_out,
             delay,

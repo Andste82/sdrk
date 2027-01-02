@@ -951,6 +951,8 @@ pub(crate) struct NodeRt {
     /// node started (build, reset or gap).
     pub(crate) n0_in: u64,
     pub(crate) n0_out: u64,
+    /// The packets that the last call wrote beside its stream: progress even without samples.
+    pub(crate) packets_written: usize,
     /// Sample rate at the input of the node.
     pub(crate) rate_in: Rate,
     /// Sample rate at the output of the node.
@@ -1213,6 +1215,7 @@ fn step_with_packets(
     ks.buf.shift_packets(ks.end..ks.end + written, n.n0_out);
     ks.end += written;
     ks.total_el += written as u64;
+    n.packets_written = written;
     ds.end += p.produced;
     ds.total_el += p.produced as u64;
     n.consumed += p.consumed as u64;
@@ -1342,6 +1345,7 @@ fn step_clocked(
             .buf
             .view_mut(ds.end..ds.cap())
             .ok_or_else(|| internal("output view"))?;
+        n.node.set_packet_origin(n.n0_in);
         let p = n
             .node
             .process(NodeInput::Clocked { a, packets }, out, &mut meta)
@@ -1352,6 +1356,8 @@ fn step_clocked(
     if p.consumed > avail || taken > queued || ds.end + p.produced > ds.cap() {
         return Err(internal("block reported impossible progress"));
     }
+    // The packets of a block count the clock samples since its reset.
+    ds.buf.shift_packets(ds.end..ds.end + p.produced, n.n0_in);
     ds.end += p.produced;
     ds.total_el += p.produced as u64;
     n.consumed += p.consumed as u64;
@@ -1645,11 +1651,18 @@ impl Pipeline {
         let mut offset = 0;
         while offset < data.len() {
             match self.step(ni, Some((data, offset)))? {
-                Some(p) if p.consumed > 0 || p.produced > 0 => offset += p.consumed,
+                Some(p) if self.moved(ni, p) => offset += p.consumed,
                 _ => break,
             }
         }
         Ok(offset)
+    }
+
+    /// Whether the last call of node `ni` got on: a block may hold its input back while it writes
+    /// packets.
+    fn moved(&self, ni: usize, p: Progress) -> bool {
+        let packets = self.nodes.get(ni).map_or(0, |n| n.packets_written);
+        p.consumed > 0 || p.produced > 0 || packets > 0
     }
 
     /// One `process` call of node `ni`, reading from its stream or from `direct` (data and
@@ -1833,7 +1846,7 @@ impl Pipeline {
             let mut progress = false;
             for ni in 0..self.nodes.len() {
                 while let Some(p) = self.step(ni, None)? {
-                    if p.consumed == 0 && p.produced == 0 {
+                    if !self.moved(ni, p) {
                         break;
                     }
                     progress = true;

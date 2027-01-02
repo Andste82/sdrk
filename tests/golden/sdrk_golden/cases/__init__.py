@@ -14,6 +14,7 @@ from . import (  # noqa: F401
     convert,
     convert_out,
     costas,
+    dab,
     dc_block,
     deemphasis,
     design,

@@ -163,6 +163,9 @@ impl ViterbiCode {
     }
 }
 
+/// The default of `scale`.
+pub(crate) const SCALE: f64 = 32.0;
+
 /// Configuration of [`ViterbiBlock`].
 ///
 /// ```
@@ -191,7 +194,7 @@ impl Default for ViterbiConfig {
             code: ViterbiCode::K7R2,
             block_bits: 2060,
             max_block_bits: 0,
-            scale: 32.0,
+            scale: SCALE,
         }
     }
 }
@@ -294,7 +297,7 @@ impl ViterbiConfig {
 }
 
 /// The format of the quantiser with the full scale `scale` (an integer at least 1, K-viterbi-4).
-fn quantiser(scale: f64) -> Result<SampleFormat> {
+pub(crate) fn quantiser(scale: f64) -> Result<SampleFormat> {
     if !(1.0..=2_147_483_647.0).contains(&scale) || f64::from(scale as u32) != scale {
         return Err(invalid("scale", "the full scale is an integer"));
     }

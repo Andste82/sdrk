@@ -59,7 +59,7 @@ fn validate(doc: &Value) -> sdrk_pipeline::Report {
 #[test]
 fn every_kind_validates_and_lists_its_parameters() {
     let registry = Registry::standard();
-    assert_eq!(registry.descriptions().count(), 116);
+    assert_eq!(registry.descriptions().count(), 121);
     let schema = registry.json_schema().to_string();
     for kind in KINDS {
         let f = registry.factory(kind).unwrap();

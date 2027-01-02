@@ -21,7 +21,7 @@ use sdrk_pipeline::{BuildOptions, DiagCode, Error, InputData, PipelineSpec, Regi
 
 use common::{cu8_recording, workspace_file};
 
-const FLOWS: [&str; 42] = [
+const FLOWS: [&str; 43] = [
     "fm_receiver",
     "spectrum_only",
     "resample_audio",
@@ -64,6 +64,7 @@ const FLOWS: [&str; 42] = [
     "ism433_sensors",
     "ism868_sensors",
     "adsb_aircraft",
+    "dab_ensemble",
 ];
 
 fn text(name: &str, ext: &str) -> String {

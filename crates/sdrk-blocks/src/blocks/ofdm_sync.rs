@@ -170,6 +170,121 @@ const REFERENCE_PARAM: ParamDesc = ParamDesc {
         of fft (lane k is carrier k, the negative carriers in the upper half). Required.",
 };
 
+pub(crate) const NULL_RATIO_DB_PARAM: ParamDesc = ParamDesc {
+    name: "null_ratio_db",
+    unit: Unit::Decibel,
+    kind: ParamKind::F64 {
+        min: -40.0,
+        max: -0.5,
+        default: Some(-3.0),
+    },
+    typical: "-3",
+    mutability: Mutability::Runtime,
+    description: "The null symbol is found where the mean power over its length falls below \
+        this ratio to the mean power of the symbol before it; the minimum below it is the end \
+        of the null symbol.",
+};
+
+pub(crate) const MAX_INTEGER_OFFSET_PARAM: ParamDesc = ParamDesc {
+    name: "max_integer_offset",
+    unit: Unit::None,
+    kind: ParamKind::I64 {
+        min: 1,
+        max: 32_767,
+        default: Some(32),
+    },
+    typical: "32 carriers",
+    mutability: Mutability::Runtime,
+    description: "The largest shift in carriers that the integer frequency search tries in \
+        either direction; below fft_size / 2.",
+};
+
+pub(crate) const PATH_THRESHOLD_DB_PARAM: ParamDesc = ParamDesc {
+    name: "path_threshold_db",
+    unit: Unit::Decibel,
+    kind: ParamKind::F64 {
+        min: -40.0,
+        max: 0.0,
+        default: Some(-10.0),
+    },
+    typical: "-10",
+    mutability: Mutability::Runtime,
+    description: "A path of the impulse response counts from this power relative to the \
+        strongest one; the window follows the first of them.",
+};
+
+pub(crate) const GUARD_MARGIN_PARAM: ParamDesc = ParamDesc {
+    name: "guard_margin",
+    unit: Unit::Samples,
+    kind: ParamKind::I64 {
+        min: 0,
+        max: 32_768,
+        default: Some(32),
+    },
+    typical: "32",
+    mutability: Mutability::Runtime,
+    description: "The window starts this many samples before the end of the guard interval of \
+        the first path, at most guard_len / 2; the frames packets carry its negative as the \
+        window offset.",
+};
+
+pub(crate) const FREQ_LOOP_GAIN_PARAM: ParamDesc = ParamDesc {
+    name: "freq_loop_gain",
+    unit: Unit::Ratio,
+    kind: ParamKind::F64 {
+        min: 0.01,
+        max: 1.0,
+        default: Some(0.5),
+    },
+    typical: "0.5",
+    mutability: Mutability::Runtime,
+    description: "The share of the fractional frequency offset measured in a frame that the \
+        tracking corrects at the next one.",
+};
+
+pub(crate) const CLOCK_LOOP_GAIN_PARAM: ParamDesc = ParamDesc {
+    name: "clock_loop_gain",
+    unit: Unit::Ratio,
+    kind: ParamKind::F64 {
+        min: 0.01,
+        max: 1.0,
+        default: Some(0.5),
+    },
+    typical: "0.5",
+    mutability: Mutability::Runtime,
+    description: "The share of the sample-clock error measured between two reference symbols \
+        that the tracking corrects; the first measurement is taken whole.",
+};
+
+pub(crate) const LOCK_RATIO_DB_PARAM: ParamDesc = ParamDesc {
+    name: "lock_ratio_db",
+    unit: Unit::Decibel,
+    kind: ParamKind::F64 {
+        min: 0.0,
+        max: 40.0,
+        default: Some(12.0),
+    },
+    typical: "12",
+    mutability: Mutability::Runtime,
+    description: "The smallest ratio of the peak of the reference correlation over the carrier \
+        shifts to its mean (in dB of the magnitude) that counts as a reference symbol; below \
+        it a frame is a miss.",
+};
+
+pub(crate) const MAX_MISSES_PARAM: ParamDesc = ParamDesc {
+    name: "max_misses",
+    unit: Unit::None,
+    kind: ParamKind::I64 {
+        min: 1,
+        max: 255,
+        default: Some(3),
+    },
+    typical: "3",
+    mutability: Mutability::Runtime,
+    description: "The frames in a row without a reference symbol after which the lock is lost \
+        and the search starts again.",
+};
+
 const PARAMS: &[ParamDesc] = &[
     FFT_SIZE_PARAM,
     ParamDesc {
@@ -187,20 +302,7 @@ const PARAMS: &[ParamDesc] = &[
     },
     FRAME_PARAM,
     REFERENCE_PARAM,
-    ParamDesc {
-        name: "null_ratio_db",
-        unit: Unit::Decibel,
-        kind: ParamKind::F64 {
-            min: -40.0,
-            max: -0.5,
-            default: Some(-3.0),
-        },
-        typical: "-3",
-        mutability: Mutability::Runtime,
-        description: "The null symbol is found where the mean power over its length falls below \
-            this ratio to the mean power of the symbol before it; the minimum below it is the end \
-            of the null symbol.",
-    },
+    NULL_RATIO_DB_PARAM,
     ParamDesc {
         name: "guard_threshold",
         unit: Unit::Ratio,
@@ -215,99 +317,13 @@ const PARAMS: &[ParamDesc] = &[
             normalised by the energy of its window, at which the largest one of a symbol length \
             sets the symbol timing.",
     },
-    ParamDesc {
-        name: "max_integer_offset",
-        unit: Unit::None,
-        kind: ParamKind::I64 {
-            min: 1,
-            max: 32_767,
-            default: Some(32),
-        },
-        typical: "32 carriers",
-        mutability: Mutability::Runtime,
-        description: "The largest shift in carriers that the integer frequency search tries in \
-            either direction; below fft_size / 2.",
-    },
-    ParamDesc {
-        name: "path_threshold_db",
-        unit: Unit::Decibel,
-        kind: ParamKind::F64 {
-            min: -40.0,
-            max: 0.0,
-            default: Some(-10.0),
-        },
-        typical: "-10",
-        mutability: Mutability::Runtime,
-        description: "A path of the impulse response counts from this power relative to the \
-            strongest one; the window follows the first of them.",
-    },
-    ParamDesc {
-        name: "guard_margin",
-        unit: Unit::Samples,
-        kind: ParamKind::I64 {
-            min: 0,
-            max: 32_768,
-            default: Some(32),
-        },
-        typical: "32",
-        mutability: Mutability::Runtime,
-        description: "The window starts this many samples before the end of the guard interval of \
-            the first path, at most guard_len / 2; the frames packets carry its negative as the \
-            window offset.",
-    },
-    ParamDesc {
-        name: "freq_loop_gain",
-        unit: Unit::Ratio,
-        kind: ParamKind::F64 {
-            min: 0.01,
-            max: 1.0,
-            default: Some(0.5),
-        },
-        typical: "0.5",
-        mutability: Mutability::Runtime,
-        description: "The share of the fractional frequency offset measured in a frame that the \
-            tracking corrects at the next one.",
-    },
-    ParamDesc {
-        name: "clock_loop_gain",
-        unit: Unit::Ratio,
-        kind: ParamKind::F64 {
-            min: 0.01,
-            max: 1.0,
-            default: Some(0.5),
-        },
-        typical: "0.5",
-        mutability: Mutability::Runtime,
-        description: "The share of the sample-clock error measured between two reference symbols \
-            that the tracking corrects; the first measurement is taken whole.",
-    },
-    ParamDesc {
-        name: "lock_ratio_db",
-        unit: Unit::Decibel,
-        kind: ParamKind::F64 {
-            min: 0.0,
-            max: 40.0,
-            default: Some(12.0),
-        },
-        typical: "12",
-        mutability: Mutability::Runtime,
-        description: "The smallest ratio of the peak of the reference correlation over the carrier \
-            shifts to its mean (in dB of the magnitude) that counts as a reference symbol; below \
-            it a frame is a miss.",
-    },
-    ParamDesc {
-        name: "max_misses",
-        unit: Unit::None,
-        kind: ParamKind::I64 {
-            min: 1,
-            max: 255,
-            default: Some(3),
-        },
-        typical: "3",
-        mutability: Mutability::Runtime,
-        description: "The frames in a row without a reference symbol after which the lock is lost \
-            and the search starts again.",
-    },
+    MAX_INTEGER_OFFSET_PARAM,
+    PATH_THRESHOLD_DB_PARAM,
+    GUARD_MARGIN_PARAM,
+    FREQ_LOOP_GAIN_PARAM,
+    CLOCK_LOOP_GAIN_PARAM,
+    LOCK_RATIO_DB_PARAM,
+    MAX_MISSES_PARAM,
 ];
 
 /// Description of the `ofdm_sync` block.

@@ -1560,6 +1560,7 @@ dependencies = [
  "libm",
  "sdrk-io",
  "sdrk-testkit",
+ "serde_json",
 ]
 
 [[package]]

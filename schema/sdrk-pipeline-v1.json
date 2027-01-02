@@ -1825,6 +1825,48 @@
           },
           {
             "additionalProperties": false,
+            "description": "Parses the bit fields of byte packets by a description table into JSON text packets.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "bitfield_parse"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "table": {
+                    "default": "dab_fib",
+                    "description": "The description table: the fields of the messages. Typical: the table of the transmission. Build-time.",
+                    "enum": [
+                      "dab_fib"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Detects bursts in a c32 stream by energy over a noise estimate (CFAR) with start, length, level, SNR and frequency.",
             "properties": {
               "align": {
@@ -2468,6 +2510,134 @@
                     "type": "number"
                   }
                 },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Synchronises to a DAB ensemble and gives its soft bits and the groups of its fast information channel.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "dab_demod"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "clock_loop_gain": {
+                    "default": 0.5,
+                    "description": "The share of the sample-clock error measured between two reference symbols that the tracking corrects; the first measurement is taken whole. Unit: ratio. Typical: 0.5. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.01,
+                    "type": "number"
+                  },
+                  "fic": {
+                    "default": true,
+                    "description": "Decodes the fast information channel; false gives the frame starts only. Typical: true. Build-time.",
+                    "type": "boolean"
+                  },
+                  "freq_loop_gain": {
+                    "default": 0.5,
+                    "description": "The share of the fractional frequency offset measured in a frame that the tracking corrects at the next one. Unit: ratio. Typical: 0.5. Runtime.",
+                    "maximum": 1.0,
+                    "minimum": 0.01,
+                    "type": "number"
+                  },
+                  "guard_margin": {
+                    "default": 32,
+                    "description": "The window starts this many samples before the end of the guard interval of the first path, at most guard_len / 2; the frames packets carry its negative as the window offset. Unit: samples. Typical: 32. Runtime.",
+                    "maximum": 32768,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "lock_ratio_db": {
+                    "default": 12.0,
+                    "description": "The smallest ratio of the peak of the reference correlation over the carrier shifts to its mean (in dB of the magnitude) that counts as a reference symbol; below it a frame is a miss. Unit: dB. Typical: 12. Runtime.",
+                    "maximum": 40.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "max_integer_offset": {
+                    "default": 32,
+                    "description": "The largest shift in carriers that the integer frequency search tries in either direction; below fft_size / 2. Typical: 32 carriers. Runtime.",
+                    "maximum": 32767,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "max_misses": {
+                    "default": 3,
+                    "description": "The frames in a row without a reference symbol after which the lock is lost and the search starts again. Typical: 3. Runtime.",
+                    "maximum": 255,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "null_ratio_db": {
+                    "default": -3.0,
+                    "description": "The null symbol is found where the mean power over its length falls below this ratio to the mean power of the symbol before it; the minimum below it is the end of the null symbol. Unit: dB. Typical: -3. Runtime.",
+                    "maximum": -0.5,
+                    "minimum": -40.0,
+                    "type": "number"
+                  },
+                  "path_threshold_db": {
+                    "default": -10.0,
+                    "description": "A path of the impulse response counts from this power relative to the strongest one; the window follows the first of them. Unit: dB. Typical: -10. Runtime.",
+                    "maximum": 0.0,
+                    "minimum": -40.0,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Decodes the fast information channel of DAB into the groups of its blocks as JSON text packets.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "dab_fic_decode"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {},
                 "type": "object"
               }
             },
@@ -3456,6 +3626,101 @@
           },
           {
             "additionalProperties": false,
+            "description": "Cuts fields out of every frame of a stream of soft bits.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "field_demux"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "fields": {
+                    "default": [],
+                    "description": "The fields, in the order of their offsets and without overlap. Typical: one field or one per part of the frame. Build-time.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "every": {
+                          "default": 1,
+                          "maximum": 4294967295,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "length": {
+                          "maximum": 1073741824,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "name": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "offset": {
+                          "maximum": 1073741824,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "offset",
+                        "length"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "length": {
+                    "default": 0,
+                    "description": "The length of every field instead of its own; 0: its own. Unit: samples. Typical: 0 (off); the size of a sub-channel. Runtime.",
+                    "maximum": 1073741824,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "default": 0,
+                    "description": "Soft bits added to the offset of every field. Unit: samples. Typical: 0; the start of a sub-channel in its part of the frame. Runtime.",
+                    "maximum": 1073741824,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "period": {
+                    "description": "Soft bits per frame. Unit: samples. Typical: the soft bits of a transmission frame. Build-time.",
+                    "maximum": 1073741824,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "period",
+                  "fields"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Low-pass FIR filter designed from cutoff, transition width and attenuation.",
             "properties": {
               "align": {
@@ -3814,6 +4079,97 @@
             },
             "required": [
               "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Counts the frames of a transmission from their start packets and fills the gaps.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "frame_clock"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "default": 0,
+                    "description": "The counter of the last frame written, or of the first one before it; taken modulo the product of the counters. Typical: the count that the last frame carried. Runtime.",
+                    "maximum": 9223372036854775807,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "counters": {
+                    "default": [],
+                    "description": "The counters, at most 4, as a list of name and modulo. Typical: empty by default; the counters of the transmission, the slowest first. Build-time.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "modulo": {
+                          "maximum": 4294967295,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "name": {
+                          "maxLength": 24,
+                          "pattern": "^[a-z0-9_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "modulo"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 4,
+                    "type": "array"
+                  },
+                  "max_misses": {
+                    "default": 10,
+                    "description": "The most missing frames in a row that the block fills. Typical: 10. Runtime.",
+                    "maximum": 1000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "period": {
+                    "description": "The samples of a frame, in the unit of the packet index. Typical: the length of a transmission frame. Build-time.",
+                    "maximum": 1000000000000.0,
+                    "minimum": 1.0,
+                    "type": "number"
+                  },
+                  "step": {
+                    "default": 1,
+                    "description": "The counter grows by this number per period. Typical: 1; the units that a frame counts. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "period"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
             ],
             "type": "object"
           },

@@ -30,7 +30,7 @@ use serde_json::{Value, json};
 
 use common::{flow, workspace_file};
 
-const FLOWS: [&str; 38] = [
+const FLOWS: [&str; 39] = [
     "fm_receiver",
     "spectrum_only",
     "resample_audio",
@@ -69,6 +69,7 @@ const FLOWS: [&str; 38] = [
     "ism433_sensors",
     "ism868_sensors",
     "adsb_aircraft",
+    "dab_ensemble",
 ];
 
 fn schema() -> Value {

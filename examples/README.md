@@ -182,6 +182,8 @@ for p in &packets[..n] {
 
 The packets can also be stored as JSON Lines with `sdrk::io_files::packets::write_jsonl` (hex payload) and read back with `read_jsonl`. `crates/sdrk-pipeline/tests/ism_flows.rs` runs both flows on `cu8` scenes of `sdrk_testkit::ism`.
 
+`dab_ensemble` reads a DAB ensemble (Band III, `cu8` at exactly 2.048 MS/s, centred at its block, for example block 12A with `rtl_sdr -f 223936000 -s 2048000 -g 40 dab.cu8`) and writes the packets of `dab_demod` to the output `fic`: one JSON text per frame with the state of the synchronisation and one per group of the fast information channel (the ensemble, its services, components, sub-channels and labels). The Rust type `sdrk::blocks::DabService` makes the table of the services from them.
+
 `adsb_aircraft` adds `adsb_parse` after the decoder of `adsb_receiver` and writes one JSON text packet per decoded message to the packets output `messages`: identification, position and velocity of the aircraft, with the key names of dump1090 where one exists. Latitude and longitude appear once an even and an odd position frame of the aircraft arrived within 10 s (`max_age_s`); set `ref_lat` and `ref_lon` (the receiver position, build parameters of `msg`) to also place single frames within 180 NM. A line, as printed by `println!("{}", String::from_utf8_lossy(p.data()))` for each packet read with `pipeline.read_packets("messages",..)`:
 
 ```json

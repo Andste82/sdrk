@@ -2,6 +2,11 @@
 //! phase and drift fitted from the crossings, the levels of the symbol instants, the opening,
 //! Q, the crossing jitter and the open width, as JSON records.
 
+#![allow(
+    clippy::many_single_char_names,
+    reason = "the names of the formulas of the specification (y, c, v, s, m, L, b, a, u)"
+)]
+
 use core::f64::consts::TAU;
 use core::fmt::Write as _;
 
@@ -545,11 +550,11 @@ impl<S: Storage> EyeStatsRealBlock<S> {
         let hi = libm::floor((self.ws as f64 - 3.0) * s / self.sps - 0.5 - ph.a) as i64;
         let mut first = lo;
         // The bounds on the rounded values: the instants as computed.
-        while self.at(ph, first) * self.sps < 1.0 {
+        while Self::at(ph, first) * self.sps < 1.0 {
             first += 1;
         }
         let mut last = hi;
-        while last >= first && self.at(ph, last) * self.sps > self.ws as f64 - 3.0 {
+        while last >= first && Self::at(ph, last) * self.sps > self.ws as f64 - 3.0 {
             last -= 1;
         }
         let cap = self.v.as_ref().len();
@@ -561,7 +566,7 @@ impl<S: Storage> EyeStatsRealBlock<S> {
         (first, n)
     }
 
-    fn at(&self, ph: Phase, k: i64) -> f64 {
+    fn at(ph: Phase, k: i64) -> f64 {
         (k as f64 + 0.5 + ph.a) / (1.0 - ph.b)
     }
 
@@ -570,7 +575,7 @@ impl<S: Storage> EyeStatsRealBlock<S> {
     fn levels(&mut self, c: f64, ph: Phase, first: i64, n: usize) -> Levels {
         let m = self.config.levels;
         for i in 0..n {
-            let pos = self.at(ph, first + i as i64) * self.sps;
+            let pos = Self::at(ph, first + i as i64) * self.sps;
             let val = lagrange(self.window.as_ref(), c, pos) as f32;
             if let Some(d) = self.v.as_mut().get_mut(i) {
                 *d = val;
@@ -658,8 +663,8 @@ impl<S: Storage> EyeStatsRealBlock<S> {
                 lv.mean.get(i + 1).copied().unwrap_or(0.0),
             );
             let (u0, u1) = (
-                self.at(ph, first + j as i64),
-                self.at(ph, first + j as i64 + 1),
+                Self::at(ph, first + j as i64),
+                Self::at(ph, first + j as i64 + 1),
             );
             let mid = f64::midpoint(u0, u1);
             let lo = libm::floor(u0 * self.sps) as usize;
@@ -757,7 +762,7 @@ impl<S: Storage> EyeStatsRealBlock<S> {
                 open += usize::from(clear);
             }
         }
-        (full > 0).then(|| open as f64 / full as f64)
+        (full > 0).then_some(open as f64 / full as f64)
     }
 
     /// Analyses the stored window.

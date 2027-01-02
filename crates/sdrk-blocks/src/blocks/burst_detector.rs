@@ -163,6 +163,10 @@ impl Run {
 /// `None` for one shorter than `min_duration_s`), a burst begins at the next sample after a cut
 /// (`rebegun`), a noise record is due (`noise`).
 #[derive(Debug, Clone, Copy, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the events of one sample, each independent of the others"
+)]
 pub(crate) struct Step {
     pub(crate) begun: bool,
     pub(crate) off_set: bool,

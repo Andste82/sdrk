@@ -2,6 +2,11 @@
 //! described by their edges, droop, repetition and the fit of their instantaneous frequency
 //! (the engine `freq_fit`), as JSON records.
 
+#![allow(
+    clippy::many_single_char_names,
+    reason = "the names of the formulas of the specification (m, E, L, p, y, a)"
+)]
+
 use core::fmt::Write as _;
 
 use sdrk_core::C32;
@@ -749,6 +754,10 @@ impl<S: Storage> Out<S> {
 
     /// Adds a sample to the series.
     #[inline]
+    #[allow(
+        clippy::neg_cmp_op_on_partial_ord,
+        reason = "one comparison counts infinity and NaN"
+    )]
     fn add(&mut self, p: f32, y: C32) {
         let pt = &mut self.part;
         pt.re += f64::from(y.re);
@@ -960,25 +969,22 @@ impl<S: Storage> DetectorSink for Out<S> {
             self.add(p, y);
         }
         if step.ended {
-            match step.burst {
-                Some((b, cut)) => {
-                    // Cannot fail: the buffers of the engine hold the series.
-                    if let Ok(w) = self.finish(&b, cut, step.nz) {
-                        if !w.rise {
-                            self.rise_due = None;
-                        }
-                        if !w.fall {
-                            self.fall_due = None;
-                        }
-                        self.waiting = Some(w);
-                        self.release(n, false);
+            if let Some((b, cut)) = step.burst {
+                // Cannot fail: the buffers of the engine hold the series.
+                if let Ok(w) = self.finish(&b, cut, step.nz) {
+                    if !w.rise {
+                        self.rise_due = None;
                     }
+                    if !w.fall {
+                        self.fall_due = None;
+                    }
+                    self.waiting = Some(w);
+                    self.release(n, false);
                 }
-                None => {
-                    self.active = false;
-                    self.rise_due = None;
-                    self.fall_due = None;
-                }
+            } else {
+                self.active = false;
+                self.rise_due = None;
+                self.fall_due = None;
             }
         }
         if step.rebegun {

@@ -144,19 +144,18 @@ pub fn chirp_train(
     phase: f64,
     start: u64,
 ) {
-    let t = symbol.max(1) as u64;
-    let tf = t as f64;
+    let len = symbol.max(1) as u64;
+    let tf = len as f64;
     for (i, o) in out.iter_mut().enumerate() {
-        let n = start.wrapping_add(i as u64);
-        let k = (n / t) as usize;
-        let m = (n % t) as f64;
-        let v = frac(shifts.get(k).copied().unwrap_or(0.0));
-        let c = v * tf;
+        let idx = start.wrapping_add(i as u64);
+        let sym = (idx / len) as usize;
+        let m = (idx % len) as f64;
+        let offset = frac(shifts.get(sym).copied().unwrap_or(0.0)) * tf;
         // sum_(i = 0 ..= m) frac((i + c) / T): the ramp less one for the samples past the wrap
         // at i >= T - c.
-        let wrap = libm::ceil(tf - c);
+        let wrap = libm::ceil(tf - offset);
         let past = (m + 1.0 - wrap).max(0.0);
-        let ramp = (m * (m + 1.0) / 2.0 + c * (m + 1.0)) / tf - past;
+        let ramp = (m * (m + 1.0) / 2.0 + offset * (m + 1.0)) / tf - past;
         let cycles = -span / 2.0 * (m + 1.0) + span * ramp;
         *o = unit(TAU * frac(cycles) + phase, amp);
     }
@@ -164,9 +163,9 @@ pub fn chirp_train(
 
 /// A carrier pulse `amp e(n) exp(j(2 pi frac(freq n) + phase))` whose envelope `e` rises at
 /// `at` and falls at `at + len` by raised-cosine edges of the 10–90 % time `edge` (samples):
-/// each edge is a cosine ramp of `R = edge pi / (acos(-0.8) - acos(0.8))` samples, `e(n) =
-/// 0.5 - 0.5 cos(pi min(u, d))` with `u = clamp((n - at) / R, 0, 1)` and `d = clamp((at + len
-/// - n) / R, 0, 1)`.
+/// each edge is a cosine ramp of `R = edge pi / (acos(-0.8) - acos(0.8))` samples,
+/// `e(n) = 0.5 - 0.5 cos(pi min(u, d))` with `u = clamp((n - at) / R, 0, 1)` and
+/// `d = clamp((at + len - n) / R, 0, 1)`.
 ///
 /// ```
 /// use num_complex::Complex64;
@@ -188,13 +187,13 @@ pub fn edge_pulse(
     edge: f64,
     start: u64,
 ) {
-    let r = edge * PI / (libm::acos(-0.8) - libm::acos(0.8));
+    let ramp = edge * PI / (libm::acos(-0.8) - libm::acos(0.8));
     for (i, o) in out.iter_mut().enumerate() {
         let n = index_of(start, i);
-        let u = ((n - at) / r).clamp(0.0, 1.0);
-        let d = ((at + len - n) / r).clamp(0.0, 1.0);
-        let e = 0.5 - 0.5 * libm::cos(PI * u.min(d));
-        *o = unit(TAU * frac(freq * n) + phase, amp * e);
+        let up = ((n - at) / ramp).clamp(0.0, 1.0);
+        let down = ((at + len - n) / ramp).clamp(0.0, 1.0);
+        let env = 0.5 - 0.5 * libm::cos(PI * up.min(down));
+        *o = unit(TAU * frac(freq * n) + phase, amp * env);
     }
 }
 

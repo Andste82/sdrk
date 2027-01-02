@@ -4,6 +4,8 @@
 //! repetition interval, the droop, the extremes, the chunk invariance with 20 plans of input
 //! and output room, and the checks of the configuration.
 #![allow(
+    clippy::many_single_char_names,
+    clippy::print_stderr,
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::panic,
@@ -334,7 +336,7 @@ fn a_falling_level_gives_the_droop() {
         let x = noisy(30_000, s, |x| {
             let p: Vec<Complex64> = (0..4000)
                 .map(|n| {
-                    let db = 30.0 - n as f64 / 4000.0;
+                    let db = 30.0 - f64::from(n) / 4000.0;
                     Complex64::new((NOISE * 10f64.powf(db / 10.0)).sqrt(), 0.0)
                 })
                 .collect();
@@ -408,7 +410,7 @@ fn the_extremes() {
     assert_eq!(f[0].len, 1);
     assert_eq!((f[0].freq_hz, f[0].model), (None, None));
     // Full scale everywhere: no pulse.
-    assert!(pulses(&c, &vec![C32::new(1.0, -1.0); 100_000]).is_empty());
+    assert_eq!(pulses(&c, &vec![C32::new(1.0, -1.0); 100_000]), Vec::new());
 }
 
 #[test]

@@ -6,6 +6,13 @@
 //! periodogram of the series and a weighted least-squares fit). Every sum, statistic and
 //! search in `f64`.
 
+#![allow(
+    clippy::many_single_char_names,
+    reason = "the names of the formulas of the specification (f, w, t, k, h, m, d, R, J)"
+)]
+
+use core::cmp::Ordering;
+
 use sdrk_core::C32;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::kernels::spectrum::MagSq;
@@ -309,7 +316,11 @@ impl<S: Storage> FitEngine<S> {
         let steps = self.steps(valid, (6.0 * noise).max(1e-6 * fs))?;
         let sigma_k = pl.r / libm::sqrt(pl.stt / pl.wbar);
         let slope_sig = k.abs() > 5.0 * sigma_k;
-        let model = if !(noise <= 0.1 * fs) {
+        // Noise, or a spread that is not finite.
+        let model = if !matches!(
+            noise.partial_cmp(&(0.1 * fs)),
+            Some(Ordering::Less | Ordering::Equal)
+        ) {
             FreqModel::None
         } else if pl.jumps >= 1 {
             let within = k.abs() * m as f64 * h / f64::from(pl.jumps + 1);
@@ -544,9 +555,9 @@ impl<S: Storage> FitEngine<S> {
     /// The sinusoid: the periodogram of the weighted deviations, its peak by Gaussian
     /// interpolation and the weighted least squares of `c + a cos + b sin` at that frequency.
     #[allow(
-        clippy::many_single_char_names,
         clippy::too_many_arguments,
-        reason = "the names of the specification"
+        clippy::large_stack_frames,
+        reason = "the figures of the series; clippy counts the temporary of every `?` separately, the real frame is small"
     )]
     fn sinusoid(
         &mut self,
@@ -690,17 +701,18 @@ fn step_levels(f: &[f64], lo: f64, hi: f64, apart: f64) -> Steps {
         spacing: None,
         apart: false,
     };
-    if !(hi > lo) {
+    if hi.partial_cmp(&lo) != Some(Ordering::Greater) {
         return one;
     }
     let mut h = [0.0f32; STEP_BINS];
     let k = STEP_BINS as f64 / (hi - lo);
     for &v in f {
         let b = libm::floor((v - lo) * k);
-        if b >= 0.0 && b < STEP_BINS as f64 {
-            if let Some(c) = h.get_mut(b as usize) {
-                *c += 1.0;
-            }
+        if b >= 0.0
+            && b < STEP_BINS as f64
+            && let Some(c) = h.get_mut(b as usize)
+        {
+            *c += 1.0;
         }
     }
     let mut s = [0.0f32; STEP_BINS];
@@ -784,7 +796,7 @@ fn solve3(mut a: [[f64; 4]; 3]) -> Option<[f64; 3]> {
         a.swap(c, p);
         let pivot = *a.get(c)?;
         let piv = *pivot.get(c)?;
-        if !(piv.abs() > 1e-12 * scale) {
+        if piv.abs().partial_cmp(&(1e-12 * scale)) != Some(Ordering::Greater) {
             return None;
         }
         for row in a.iter_mut().skip(c + 1) {

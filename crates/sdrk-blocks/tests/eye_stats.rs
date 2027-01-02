@@ -4,6 +4,8 @@
 //! symbol times, a symbol rate off the nominal, four levels, the extremes, the chunk invariance
 //! with 20 plans of input and output room, and the checks of the configuration.
 #![allow(
+    clippy::many_single_char_names,
+    clippy::print_stderr,
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::panic,

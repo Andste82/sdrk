@@ -2,6 +2,11 @@
 //! constant, linear, a chirp train, steps or a sinusoid, as JSON records. The series of the
 //! block sums and the fit are the engine `freq_fit`.
 
+#![allow(
+    clippy::many_single_char_names,
+    reason = "the names of the formulas of the specification (M, D, m, d, y, p)"
+)]
+
 use core::fmt::Write as _;
 
 use sdrk_core::C32;
@@ -219,7 +224,7 @@ pub struct InstFreqModelFigures {
     pub slope_hz_s: Option<f64>,
     /// The span of a chirp in Hz.
     pub span_hz: Option<f64>,
-    /// `span^2 / |slope|`: `BW T` of a chirp (`2^SF` for LoRa).
+    /// `span^2 / |slope|`: `BW T` of a chirp (`2^SF` for `LoRa`).
     pub product: Option<f64>,
     /// The modulating frequency of a sinusoid in Hz.
     pub mod_hz: Option<f64>,
@@ -321,16 +326,18 @@ impl Lanes {
     /// Adds the samples `y`, `p` of the absolute positions `n0 ..` to their lanes; counts the
     /// powers that are not finite.
     #[inline]
+    #[allow(
+        clippy::neg_cmp_op_on_partial_ord,
+        reason = "one comparison counts infinity and NaN"
+    )]
     pub(crate) fn add(&mut self, n0: u64, y: &[C32], p: &[f32]) -> u64 {
         let mut bad = 0u64;
         let head = ((8 - (n0 % 8) as usize) % 8).min(y.len());
         let (yh, yt) = y.split_at(head);
         let (ph, pt) = p.split_at(head.min(p.len()));
-        let mut k = (n0 % 8) as usize;
-        for (y, &p) in yh.iter().zip(ph) {
+        for (k, (y, &p)) in ((n0 % 8) as usize..).zip(yh.iter().zip(ph)) {
             self.one(k, *y, p);
             bad += u64::from(!(p <= f32::MAX));
-            k += 1;
         }
         let mut yc = yt.chunks_exact(8);
         let mut pc = pt.chunks_exact(8);

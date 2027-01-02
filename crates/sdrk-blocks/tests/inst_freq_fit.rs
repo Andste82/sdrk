@@ -3,6 +3,7 @@
 //! train of down-chirps, a sinusoidal FM, 2-FSK and 4-FSK, noise alone, the extremes, the chunk
 //! invariance with 20 plans of input and output room, and the checks of the configuration.
 #![allow(
+    clippy::print_stderr,
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::panic,
@@ -116,7 +117,9 @@ fn a_linear_chirp_is_linear_with_its_slope() {
             let mut x = vec![Complex64::new(0.0, 0.0); N];
             signals::chirp(&mut x, -0.1, 0.1, N as u64, 1.0, 0);
             let ph = polar(1.0, rng_phase(s));
-            x.iter_mut().for_each(|v| *v *= ph);
+            for v in &mut x {
+                *v *= ph;
+            }
             let (f, m) = fit(&cfg, &noisy(&x, snr, s));
             assert_eq!(f.model, Some(FreqModel::Linear), "{snr} dB seed {s}: {f:?}");
             err.push(m.slope_hz_s.unwrap() / k - 1.0);
@@ -130,7 +133,7 @@ fn a_linear_chirp_is_linear_with_its_slope() {
 fn lora(sf: u32, shifts: bool, seed: u64) -> Vec<Complex64> {
     let t = (1usize << sf) * 8;
     let mut rng = Pcg32::new(seed, 5);
-    let v: Vec<f64> = (0..N / t + 1)
+    let v: Vec<f64> = (0..=N / t)
         .map(|_| {
             if shifts {
                 f64::from(rng.below(1 << sf)) / f64::from(1u32 << sf)

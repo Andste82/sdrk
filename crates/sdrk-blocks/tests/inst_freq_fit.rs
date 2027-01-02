@@ -59,17 +59,20 @@ fn fit(cfg: &InstFreqFitConfig, x: &[C32]) -> (InstFreqFitFigures, InstFreqModel
 }
 
 /// The bounds of the specification on the errors `e` (about the truth) over the seeds: the mean
-/// within `mean`, the precision (the RMS) at most `rms`, each window within `mean` or four
-/// measured standard deviations about the truth (the measured RMS), whichever is larger.
+/// within `mean`, the precision (the RMS) at most `rms`, each window within `mean` of the truth
+/// or within four measured standard deviations of the mean.
 fn check(what: &str, e: &[f64], mean: f64, rms: f64) {
     let n = e.len() as f64;
     let m = e.iter().sum::<f64>() / n;
     let r = (e.iter().map(|v| v * v).sum::<f64>() / n).sqrt();
-    eprintln!("{what}: mean {m:+.3e} rms {r:.3e} {e:?}", e = e.iter().map(|v| format!("{v:.2e}")).collect::<Vec<_>>());
+    let sd = (e.iter().map(|v| (v - m) * (v - m)).sum::<f64>() / n).sqrt();
+    eprintln!("{what}: mean {m:+.3e} rms {r:.3e}");
     assert!(m.abs() <= mean, "{what}: mean {m:e} above {mean:e} ({e:?})");
-    let each = mean.max(4.0 * r);
     for v in e {
-        assert!(v.abs() <= each, "{what}: {v:e} above {each:e}");
+        assert!(
+            v.abs() <= mean || (v - m).abs() <= 4.0 * sd,
+            "{what}: {v:e} beyond {mean:e} and 4 sd {sd:e} about {m:e}"
+        );
     }
     assert!(r <= rms, "{what}: rms {r:e} above {rms:e}");
 }

@@ -108,17 +108,20 @@ fn pulses(cfg: &PulseDescribeConfig, x: &[C32]) -> Vec<PulseFigures> {
     figs
 }
 
-/// The mean of `e` within `mean`, each value within `max(mean, 4 RMS)`, the RMS (the precision
-/// about the truth) at most `rms`.
+/// The mean of `e` within `mean`, each value within `mean` of the truth or within 4 measured
+/// standard deviations of the mean, the RMS (the precision about the truth) at most `rms`.
 fn check(what: &str, e: &[f64], mean: f64, rms: f64) {
     let n = e.len() as f64;
     let m = e.iter().sum::<f64>() / n;
     let r = (e.iter().map(|v| v * v).sum::<f64>() / n).sqrt();
+    let sd = (e.iter().map(|v| (v - m) * (v - m)).sum::<f64>() / n).sqrt();
     eprintln!("{what}: mean {m:+.3e} rms {r:.3e}");
     assert!(m.abs() <= mean, "{what}: mean {m:e} above {mean:e} ({e:?})");
-    let each = mean.max(4.0 * r);
     for v in e {
-        assert!(v.abs() <= each, "{what}: {v:e} above {each:e}");
+        assert!(
+            v.abs() <= mean || (v - m).abs() <= 4.0 * sd,
+            "{what}: {v:e} beyond {mean:e} and 4 sd {sd:e} about {m:e}"
+        );
     }
     assert!(r <= rms, "{what}: rms {r:e} above {rms:e}");
 }

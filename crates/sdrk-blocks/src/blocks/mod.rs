@@ -40,6 +40,7 @@ pub mod differential_mod;
 pub mod duc;
 pub mod emission_detect;
 pub mod equalize;
+pub mod eye_stats;
 pub mod fft;
 pub(crate) mod freq_fit;
 pub mod fir;

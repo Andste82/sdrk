@@ -90,6 +90,10 @@ pub use blocks::emission_detect::{
     EMISSION_DETECT_MAX_EMISSIONS, EmissionDetectBlock, EmissionDetectConfig, EmissionFigures,
 };
 pub use blocks::equalize::{EqualizeBlock, EqualizeConfig};
+pub use blocks::eye_stats::{
+    EYE_STATS_MAX_BINS, EYE_STATS_MAX_SAMPLES, EYE_STATS_MAX_WINDOW, EYE_STATS_MIN_BINS,
+    EYE_STATS_MIN_WINDOW, EyeFigures, EyeStatsConfig, EyeStatsRealBlock,
+};
 pub use blocks::fft::{FftBlock, FftConfig, FftScaling};
 pub use blocks::fir::{FirBlock, FirConfig};
 pub use blocks::fm_demod::{FM_DEMOD_CHUNK, FmDemodBlock, FmDemodConfig};

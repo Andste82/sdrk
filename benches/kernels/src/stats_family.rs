@@ -1,4 +1,6 @@
-//! The entries of the signal statistics: the kernel `iq_moments` and the block `signal_stats`.
+//! The entries of the signal statistics: the kernel `iq_moments` and the blocks
+//! `signal_stats`, `interval_stats`, `histogram`, `inst_freq_fit`, `pulse_describe` and
+//! `eye_stats`.
 //!
 //! | entry | measured | comparison | unit of a "sample" |
 //! | --- | --- | --- | --- |
@@ -7,6 +9,9 @@
 //! | `signal_stats_block` | `sdrk_blocks::SignalStatsBlock` (`c32`, 1 MHz, the defaults: intervals of 1 s, level records at 25 Hz, 1024 envelope points) | none (`info`) | one input sample |
 //! | `interval_stats_block` | `sdrk_blocks::IntervalStatsBlock` (the defaults), `n / 64` PWM trains of 64 pairs per call | none (`info`) | one input pair |
 //! | `histogram_block` | `sdrk_blocks::HistogramRealBlock` (`f32`, the defaults: 256 bins over `[-1, 1)`, windows of 65 536 samples) | none (`info`) | one input sample |
+//! | `inst_freq_fit_block` | `sdrk_blocks::InstFreqFitBlock` (`c32`, 1 MHz, the defaults: 1024 points of 64 samples) | none (`info`) | one input sample |
+//! | `pulse_describe_block` | `sdrk_blocks::PulseDescribeBlock` (`c32`, 1 MHz, the defaults) | none (`info`) | one input sample |
+//! | `eye_stats_block` | `sdrk_blocks::EyeStatsRealBlock` (`f32`, 1 MHz, 125 kBd, the defaults: 2 levels, 1024 symbols, 32 phase bins) | none (`info`) | one input sample |
 //!
 //! No library forms these sums in one pass: VOLK, liquid-dsp, KFR and CMSIS-DSP have the power,
 //! the mean or the variance of a real vector one by one (several passes over the input), none
@@ -36,12 +41,29 @@
 //! A window ends every 16 calls of 4096 samples, so the figure is the binning plus a sixteenth
 //! of the mode search and the records. Accuracy: 999 when the counts of the first window equal
 //! those of a direct binning, else 0.
+//!
+//! The three entries of the description read `n` samples per call cyclically from a buffer of
+//! 2^18 samples with complex (real for `eye_stats`) Gaussian noise:
+//! - `inst_freq_fit_block`: a chirp train of SF 9 (symbols of 4096 samples, a span of 0.125
+//!   cycles per sample, a random cyclic shift per symbol, amplitude 0.3) at 10 dB; a window
+//!   ends every 16 calls of 4096 samples. Accuracy: 999 when every window of the buffer from a
+//!   reset is `chirp` with its slope within 5 %, else 0.
+//! - `pulse_describe_block`: linear FM pulses from -0.1 to 0.1 cycles per sample over 16 384
+//!   samples every 32 768 (50 % duty; long enough that a noise segment of the defaults falls
+//!   into every gap) at 20 dB, amplitude 0.3. Accuracy: 999 when the buffer from a reset gives
+//!   at least 4 pulses, each `linear` with its slope within 1 %, else 0.
+//! - `eye_stats_block`: binary symbols at 8 samples per symbol with a raised-cosine pulse of
+//!   roll-off 1 (over 8 symbols each way, taken cyclically) at 20 dB; a window ends every 2
+//!   calls of 4096 samples. Accuracy: 999 when every window of the buffer from a reset has an
+//!   opening above 0.5 and a rate offset within 100 ppm, else 0.
 
 use std::hint::black_box;
 
 use sdrk_blocks::{
-    ArenaStorage, Block, HistogramConfig, HistogramRealBlock, IntervalCoding, IntervalStatsBlock,
-    IntervalStatsConfig, Packet, SignalStatsBlock, SignalStatsConfig,
+    ArenaStorage, Block, EyeStatsConfig, EyeStatsRealBlock, HistogramConfig, HistogramRealBlock,
+    InstFreqFitBlock, InstFreqFitConfig, IntervalCoding, IntervalStatsBlock, IntervalStatsConfig,
+    Packet, Packets, PulseDescribeBlock, PulseDescribeConfig, SignalStatsBlock, SignalStatsConfig,
+    StreamElem,
 };
 use sdrk_kernels::kernels::iq_moments::{
     IQ_MOMENTS_MAX_LEN, IqMoments, IqMomentsParams, IqMomentsSample, IqMomentsSums,
@@ -557,5 +579,299 @@ impl Kernel for HistogramBlockK {
             Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
+    }
+}
+
+/// The samples in the buffers of the entries of #467 (a whole number of their periods).
+const DESCRIBE_BUFFER: usize = 1 << 18;
+
+/// A Gaussian value of standard deviation 1 (Box-Muller from two uniform values).
+fn gauss(rng: &mut Pcg32) -> f64 {
+    let u = (f64::from(rng.next_u32()) + 1.0) / 4_294_967_297.0;
+    let v = f64::from(rng.next_u32()) / 4_294_967_296.0;
+    (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
+}
+
+/// `x` with complex Gaussian noise at `snr_db` below the mean power of `x`, as `C32`, repeated
+/// until it holds `n` more samples than its length.
+fn with_noise(x: &[(f64, f64)], snr_db: f64, n: usize, rng: &mut Pcg32) -> Vec<C32> {
+    let p = x.iter().map(|v| v.0 * v.0 + v.1 * v.1).sum::<f64>() / x.len() as f64;
+    let s = (p / (2.0 * 10f64.powf(snr_db / 10.0))).sqrt();
+    let mut out: Vec<C32> = x
+        .iter()
+        .map(|v| C32::new((v.0 + s * gauss(rng)) as f32, (v.1 + s * gauss(rng)) as f32))
+        .collect();
+    let len = out.len();
+    while out.len() < len + n {
+        out.extend_from_within(..len);
+    }
+    out
+}
+
+/// A block of #467 over `n` input samples per call, the input read cyclically from a buffer.
+pub(crate) struct DescribeBlockK<I: StreamElem, B: Block<In = I, Out = Packets> + Send> {
+    block: B,
+    name: &'static str,
+    x: Vec<I>,
+    n: usize,
+    at: usize,
+    got: Vec<Packet>,
+    /// Whether the records of the buffer read from a reset are right (see each entry).
+    check: fn(&mut B, &[I], &mut [Packet]) -> bool,
+}
+
+#[inline(never)]
+fn describe_call<I: StreamElem, B: Block<In = I, Out = Packets>>(
+    block: &mut B,
+    x: &[I],
+    got: &mut [Packet],
+) -> usize {
+    block
+        .process(black_box(x), got)
+        .map_or(x.len(), |p| p.consumed)
+}
+
+impl<I: StreamElem, B: Block<In = I, Out = Packets> + Send> Kernel for DescribeBlockK<I, B> {
+    fn run(&mut self, which: Impl, k: usize) {
+        for _ in 0..k {
+            match which {
+                Impl::Ours | Impl::Scalar => {
+                    let input = &self.x[self.at..self.at + self.n];
+                    let consumed = describe_call(&mut self.block, input, &mut self.got);
+                    self.at = (self.at + consumed.max(1)) % DESCRIBE_BUFFER;
+                }
+                other => unreachable!("{} has no {other:?}", self.name),
+            }
+            black_box(&self.got);
+        }
+    }
+
+    /// 999 when the check of the entry passes on its buffer from a reset, else 0.
+    fn accuracy(&mut self, which: Impl) -> f64 {
+        if !self.supports(which) {
+            return 0.0;
+        }
+        self.block.reset();
+        let good = (self.check)(&mut self.block, &self.x[..DESCRIBE_BUFFER], &mut self.got);
+        self.block.reset();
+        self.at = 0;
+        if good { 999.0 } else { 0.0 }
+    }
+
+    fn supports(&self, which: Impl) -> bool {
+        matches!(which, Impl::Ours | Impl::Scalar)
+    }
+
+    fn describe(&self, which: Impl) -> &'static str {
+        match which {
+            Impl::Scalar => "sdrk scalar",
+            _ => "sdrk",
+        }
+    }
+}
+
+/// The records of `x` through `block` from a reset, as JSON values.
+fn describe_records<I: StreamElem, B: Block<In = I, Out = Packets>>(
+    block: &mut B,
+    x: &[I],
+    got: &mut [Packet],
+) -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
+    let mut rest = x;
+    loop {
+        let Ok(p) = block.process(rest, got) else {
+            return Vec::new();
+        };
+        for r in &got[..p.produced] {
+            out.push(serde_json::from_slice(r.data()).unwrap_or_default());
+        }
+        rest = &rest[p.consumed..];
+        if rest.is_empty() && p.produced == 0 {
+            return out;
+        }
+    }
+}
+
+/// The symbol of the chirp train of `inst_freq_fit_block`: SF 9 at 8 samples per chip.
+const CHIRP_SYMBOL: usize = 4096;
+/// The span of its chirps in cycles per sample.
+const CHIRP_SPAN: f64 = 0.125;
+
+/// `inst_freq_fit_block`: `InstFreqFitBlock` at its defaults over a chirp train at 10 dB.
+pub(crate) fn inst_freq_fit_block(
+    rng: &mut Pcg32,
+    layout: Layout,
+) -> DescribeBlockK<C32, InstFreqFitBlock<ArenaStorage<'static>>> {
+    let n = layout.n.max(1);
+    let mut x = Vec::with_capacity(DESCRIBE_BUFFER);
+    let mut phase = 0.0f64;
+    for _ in 0..DESCRIBE_BUFFER / CHIRP_SYMBOL {
+        let shift = f64::from(rng.next_u32() % 512) / 512.0;
+        for m in 0..CHIRP_SYMBOL {
+            let u = (m as f64 / CHIRP_SYMBOL as f64 + shift).fract();
+            phase += std::f64::consts::TAU * CHIRP_SPAN * (u - 0.5);
+            x.push((0.3 * phase.cos(), 0.3 * phase.sin()));
+        }
+    }
+    let x = with_noise(&x, 10.0, n, rng);
+    let cfg = InstFreqFitConfig::default();
+    let rate = Rate::hz(STATS_FS).expect("rate");
+    let bytes =
+        InstFreqFitBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
+    let mem: &'static mut [u8] = Box::leak(vec![0u8; bytes + 16].into_boxed_slice());
+    let block = InstFreqFitBlock::new(&cfg, rate, &mut ArenaStorage::new(mem)).expect("block");
+    DescribeBlockK {
+        block,
+        name: "inst_freq_fit_block",
+        x,
+        n,
+        at: 0,
+        got: vec![Packet::default(); 64],
+        // Every window a chirp train with its slope within 5 % (a window of 16 symbols at
+        // 10 dB spreads it by about 2 %).
+        check: |block, x, got| {
+            let slope = CHIRP_SPAN * STATS_FS as f64 / (CHIRP_SYMBOL as f64 / STATS_FS as f64);
+            let r = describe_records(block, x, got);
+            let windows = r.iter().filter(|v| v["type"] == "ifreq").count();
+            let chirps = r
+                .iter()
+                .filter(|v| v["type"] == "ifreq" && v["model"] == "chirp")
+                .count();
+            let slopes = r
+                .iter()
+                .filter(|v| {
+                    v["type"] == "ifmodel"
+                        && v["slope_hz_s"]
+                            .as_f64()
+                            .is_some_and(|s| (s / slope - 1.0).abs() < 0.05)
+                })
+                .count();
+            windows == DESCRIBE_BUFFER / 65_536 && chirps == windows && slopes == windows
+        },
+    }
+}
+
+/// The period of the pulses of `pulse_describe_block`, half of it on.
+const PULSE_PERIOD: usize = 32_768;
+
+/// `pulse_describe_block`: `PulseDescribeBlock` at its defaults over linear FM pulses at 50 %
+/// duty and 20 dB.
+pub(crate) fn pulse_describe_block(
+    rng: &mut Pcg32,
+    layout: Layout,
+) -> DescribeBlockK<C32, PulseDescribeBlock<ArenaStorage<'static>>> {
+    let n = layout.n.max(1);
+    let on = PULSE_PERIOD / 2;
+    let mut x = Vec::with_capacity(DESCRIBE_BUFFER);
+    for _ in 0..DESCRIBE_BUFFER / PULSE_PERIOD {
+        let mut phase = 0.0f64;
+        for m in 0..PULSE_PERIOD {
+            if m < on {
+                phase += std::f64::consts::TAU * (-0.1 + 0.2 * m as f64 / on as f64);
+                x.push((0.3 * phase.cos(), 0.3 * phase.sin()));
+            } else {
+                x.push((0.0, 0.0));
+            }
+        }
+    }
+    // 20 dB below the pulses: 23 dB below the mean power at 50 % duty.
+    let x = with_noise(&x, 20.0 + 10.0 * 2f64.log10(), n, rng);
+    let cfg = PulseDescribeConfig::default();
+    let rate = Rate::hz(STATS_FS).expect("rate");
+    let bytes =
+        PulseDescribeBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
+    let mem: &'static mut [u8] = Box::leak(vec![0u8; bytes + 16].into_boxed_slice());
+    let block = PulseDescribeBlock::new(&cfg, rate, &mut ArenaStorage::new(mem)).expect("block");
+    DescribeBlockK {
+        block,
+        name: "pulse_describe_block",
+        x,
+        n,
+        at: 0,
+        got: vec![Packet::default(); 64],
+        // The pulses after the first noise estimate linear with their slope within 1 %.
+        check: |block, x, got| {
+            let slope = 0.2 * (STATS_FS as f64) * (STATS_FS as f64) / (PULSE_PERIOD / 2) as f64;
+            let r = describe_records(block, x, got);
+            let pulses: Vec<_> = r.iter().filter(|v| v["type"] == "pulse").collect();
+            pulses.len() >= 4
+                && pulses.iter().all(|v| {
+                    v["model"] == "linear"
+                        && v["slope_hz_s"]
+                            .as_f64()
+                            .is_some_and(|s| (s / slope - 1.0).abs() < 0.01)
+                })
+        },
+    }
+}
+
+/// The samples per symbol of `eye_stats_block`.
+const EYE_SPS: usize = 8;
+
+/// `eye_stats_block`: `EyeStatsRealBlock` at its defaults and 125 kBd over binary symbols
+/// with a raised-cosine pulse of roll-off 1 at 8 samples per symbol and 20 dB.
+pub(crate) fn eye_stats_block(
+    rng: &mut Pcg32,
+    layout: Layout,
+) -> DescribeBlockK<f32, EyeStatsRealBlock<ArenaStorage<'static>>> {
+    let n = layout.n.max(1);
+    let symbols = DESCRIBE_BUFFER / EYE_SPS;
+    let a: Vec<f64> = (0..symbols)
+        .map(|_| if rng.next_u32() & 1 == 1 { 1.0 } else { -1.0 })
+        .collect();
+    // The raised cosine of roll-off 1 over 8 symbols each way, the symbols taken cyclically.
+    let rc = |t: f64| {
+        if (t.abs() - 0.5).abs() < 1e-9 {
+            0.5
+        } else if t == 0.0 {
+            1.0
+        } else {
+            let p = std::f64::consts::PI * t;
+            (p.sin() / p) * p.cos() / (1.0 - 4.0 * t * t)
+        }
+    };
+    let clean: Vec<f64> = (0..DESCRIBE_BUFFER)
+        .map(|i| {
+            let k = i / EYE_SPS;
+            let frac = (i % EYE_SPS) as f64 / EYE_SPS as f64;
+            (-8i64..=8)
+                .map(|d| {
+                    let s = (k as i64 + d).rem_euclid(symbols as i64) as usize;
+                    a[s] * rc(frac - d as f64)
+                })
+                .sum()
+        })
+        .collect();
+    let p = clean.iter().map(|v| v * v).sum::<f64>() / clean.len() as f64;
+    let s = (p / 100.0).sqrt();
+    let mut x: Vec<f32> = clean.iter().map(|v| (v + s * gauss(rng)) as f32).collect();
+    while x.len() < DESCRIBE_BUFFER + n {
+        x.extend_from_within(..DESCRIBE_BUFFER);
+    }
+    let cfg = EyeStatsConfig {
+        symbol_rate_hz: STATS_FS as f64 / EYE_SPS as f64,
+        ..EyeStatsConfig::default()
+    };
+    let rate = Rate::hz(STATS_FS).expect("rate");
+    let bytes =
+        EyeStatsRealBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate).expect("bytes");
+    let mem: &'static mut [u8] = Box::leak(vec![0u8; bytes + 16].into_boxed_slice());
+    let block = EyeStatsRealBlock::new(&cfg, rate, &mut ArenaStorage::new(mem)).expect("block");
+    DescribeBlockK {
+        block,
+        name: "eye_stats_block",
+        x,
+        n,
+        at: 0,
+        got: vec![Packet::default(); 64],
+        // Every window an open eye with a rate offset within 100 ppm.
+        check: |block, x, got| {
+            let r = describe_records(block, x, got);
+            r.len() == DESCRIBE_BUFFER / (1024 * EYE_SPS)
+                && r.iter().all(|v| {
+                    v["open"].as_f64().is_some_and(|o| o > 0.5)
+                        && v["rate_ppm"].as_f64().is_some_and(|p| p.abs() < 100.0)
+                })
+        },
     }
 }

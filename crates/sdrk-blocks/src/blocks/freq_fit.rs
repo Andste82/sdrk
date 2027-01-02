@@ -368,9 +368,11 @@ impl<S: Storage> FitEngine<S> {
         let mut sy = [0.0f64; 2];
         let mut valid = 0usize;
         for j in 0..m {
-            let (Some(&re), Some(&im), Some(&p)) =
-                (self.yre.as_ref().get(j), self.yim.as_ref().get(j), self.pw.as_ref().get(j))
-            else {
+            let (Some(&re), Some(&im), Some(&p)) = (
+                self.yre.as_ref().get(j),
+                self.yim.as_ref().get(j),
+                self.pw.as_ref().get(j),
+            ) else {
                 break;
             };
             if !(p.is_finite() && p != 0.0) {
@@ -594,7 +596,11 @@ impl<S: Storage> FitEngine<S> {
         }
         let delta = gauss_offset(at(kk - 1), at(kk), at(kk + 1));
         let modf = (kk as f64 + delta) / (nf as f64 * h);
-        let s = self.scratch.as_mut().get_mut(..nf / 2).ok_or_else(internal)?;
+        let s = self
+            .scratch
+            .as_mut()
+            .get_mut(..nf / 2)
+            .ok_or_else(internal)?;
         for (k, v) in s.iter_mut().enumerate() {
             *v = at(k + 1);
         }
@@ -603,7 +609,11 @@ impl<S: Storage> FitEngine<S> {
         // numbers.
         let half = (d as f64 - 1.0) / 2.0;
         let om = core::f64::consts::TAU * modf;
-        let cs = self.scratch.as_mut().get_mut(..valid).ok_or_else(internal)?;
+        let cs = self
+            .scratch
+            .as_mut()
+            .get_mut(..valid)
+            .ok_or_else(internal)?;
         let sn = self.yim.as_mut().get_mut(..valid).ok_or_else(internal)?;
         let mut a = [[0.0f64; 4]; 3];
         for ((c, s), (&f, &w)) in cs.iter_mut().zip(sn.iter_mut()).zip(f.iter().zip(w)) {
@@ -645,7 +655,11 @@ impl<S: Storage> FitEngine<S> {
     /// their spacing.
     fn steps(&mut self, valid: usize, apart: f64) -> Result<Steps> {
         let f = self.yre.as_ref().get(..valid).ok_or_else(internal)?;
-        let s = self.scratch.as_mut().get_mut(..valid).ok_or_else(internal)?;
+        let s = self
+            .scratch
+            .as_mut()
+            .get_mut(..valid)
+            .ok_or_else(internal)?;
         s.copy_from_slice(f);
         let hi = quantile(s, 0.995);
         let lo = quantile(s, 0.005);
@@ -812,16 +826,29 @@ mod tests {
 
     #[test]
     fn the_system_is_solved_and_singular_is_none() {
-        let x = solve3([[2.0, 1.0, 0.0, 3.0], [1.0, 3.0, 1.0, 5.0], [0.0, 1.0, 4.0, 5.0]]).unwrap();
+        let x = solve3([
+            [2.0, 1.0, 0.0, 3.0],
+            [1.0, 3.0, 1.0, 5.0],
+            [0.0, 1.0, 4.0, 5.0],
+        ])
+        .unwrap();
         for (a, b) in x.iter().zip([1.0, 1.0, 1.0]) {
             assert!((a - b).abs() < 1e-12);
         }
-        assert_eq!(solve3([[1.0, 1.0, 0.0, 1.0], [1.0, 1.0, 0.0, 1.0], [0.0, 0.0, 1.0, 1.0]]), None);
+        assert_eq!(
+            solve3([
+                [1.0, 1.0, 0.0, 1.0],
+                [1.0, 1.0, 0.0, 1.0],
+                [0.0, 0.0, 1.0, 1.0]
+            ]),
+            None
+        );
     }
 
     #[test]
     fn two_levels_are_steps() {
-        let f: [f64; 400] = core::array::from_fn(|i| if i % 50 < 25 { -5000.0 } else { 5000.0 } + (i % 7) as f64);
+        let f: [f64; 400] =
+            core::array::from_fn(|i| if i % 50 < 25 { -5000.0 } else { 5000.0 } + (i % 7) as f64);
         let s = step_levels(&f, -7000.0, 7000.0, 60.0);
         assert_eq!((s.levels, s.apart), (2, true));
         assert!((s.spacing.unwrap() - 10_000.0).abs() < 300.0);

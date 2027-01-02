@@ -122,7 +122,15 @@ pub const FAMILIES: [(&str, &[&str]); 37] = [
     ),
     (
         "stats",
-        &["iq_moments", "signal_stats", "interval_stats", "histogram"],
+        &[
+            "iq_moments",
+            "signal_stats",
+            "interval_stats",
+            "histogram",
+            "inst_freq_fit",
+            "pulse_describe",
+            "eye_stats",
+        ],
     ),
     ("stereo", &["stereo_matrix", "stereo_pll"]),
     ("stereo_tx", &["preemph_limit_stereo", "stereo_encode"]),

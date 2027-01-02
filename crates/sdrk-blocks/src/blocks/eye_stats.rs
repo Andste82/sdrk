@@ -599,9 +599,11 @@ impl<S: Storage> EyeStatsRealBlock<S> {
             for (k, &x) in v.iter().enumerate() {
                 let x = f64::from(x);
                 let l = th.iter().take(m - 1).filter(|&&t| t < x).count();
-                if let (Some(s), Some(c), Some(d)) =
-                    (sum.get_mut(l), cnt.get_mut(l), self.labels.as_mut().get_mut(k))
-                {
+                if let (Some(s), Some(c), Some(d)) = (
+                    sum.get_mut(l),
+                    cnt.get_mut(l),
+                    self.labels.as_mut().get_mut(k),
+                ) {
                     *s += x;
                     *c += 1;
                     *d = l as u8;
@@ -655,7 +657,10 @@ impl<S: Storage> EyeStatsRealBlock<S> {
                 lv.mean.get(i).copied().unwrap_or(0.0),
                 lv.mean.get(i + 1).copied().unwrap_or(0.0),
             );
-            let (u0, u1) = (self.at(ph, first + j as i64), self.at(ph, first + j as i64 + 1));
+            let (u0, u1) = (
+                self.at(ph, first + j as i64),
+                self.at(ph, first + j as i64 + 1),
+            );
             let mid = f64::midpoint(u0, u1);
             let lo = libm::floor(u0 * self.sps) as usize;
             let hi = (libm::ceil(u1 * self.sps) as usize).min(y.len() - 1);

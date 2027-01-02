@@ -83,11 +83,11 @@ use sdrk_blocks::{
     OfdmDemodConfig, OfdmModBlock, OfdmModConfig, OfdmSyncBlock, OfdmSyncConfig,
 };
 use sdrk_blocks::{EmissionDetectBlock, EmissionDetectConfig, NoiseFloorBlock, NoiseFloorConfig};
-use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
 use sdrk_blocks::{
     EyeStatsConfig, EyeStatsRealBlock, InstFreqFitBlock, InstFreqFitConfig, PulseDescribeBlock,
     PulseDescribeConfig,
 };
+use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
 use sdrk_kernels::{C32, CQ15};
 
 fn is_snake_case(s: &str) -> bool {
@@ -1308,8 +1308,7 @@ fn blocks_accept_and_report_every_described_parameter() {
     );
     check_block_params(
         "inst_freq_fit",
-        &mut InstFreqFitBlock::new(&InstFreqFitConfig::default(), rate(1_000_000), &mut s)
-            .unwrap(),
+        &mut InstFreqFitBlock::new(&InstFreqFitConfig::default(), rate(1_000_000), &mut s).unwrap(),
     );
     check_block_params(
         "pulse_describe",

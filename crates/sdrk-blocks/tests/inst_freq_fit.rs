@@ -95,7 +95,11 @@ fn a_tone_is_constant_at_its_frequency() {
             let mut x = vec![Complex64::new(0.0, 0.0); N];
             signals::tone(&mut x, f0 / FS, 1.0, rng_phase(s), 0);
             let (f, _) = fit(&cfg, &noisy(&x, snr, s));
-            assert_eq!(f.model, Some(FreqModel::Constant), "{snr} dB seed {s}: {f:?}");
+            assert_eq!(
+                f.model,
+                Some(FreqModel::Constant),
+                "{snr} dB seed {s}: {f:?}"
+            );
             err.push(f.center_hz.unwrap() - f0);
         }
         check(&format!("tone {snr} dB"), &err, mean, rms);
@@ -152,7 +156,11 @@ fn chirp_trains_give_their_slope_and_spreading_factor() {
             let (mut err, mut perr) = (Vec::new(), Vec::new());
             for s in 1..=16u64 {
                 let (f, m) = fit(&cfg, &noisy(&lora(sf, true, s), snr, s));
-                assert_eq!(f.model, Some(FreqModel::Chirp), "SF {sf} {snr} dB seed {s}: {f:?}");
+                assert_eq!(
+                    f.model,
+                    Some(FreqModel::Chirp),
+                    "SF {sf} {snr} dB seed {s}: {f:?}"
+                );
                 err.push(m.slope_hz_s.unwrap() / k - 1.0);
                 let l = m.product.unwrap().log2();
                 assert_eq!(l.round(), f64::from(sf), "SF {sf} {snr} dB seed {s}: {m:?}");
@@ -198,7 +206,11 @@ fn a_sinusoidal_fm_gives_its_rate_and_deviation() {
                 })
                 .collect();
             let (f, m) = fit(&cfg, &noisy(&x, snr, s));
-            assert_eq!(f.model, Some(FreqModel::Sinusoid), "{snr} dB seed {s}: {f:?}");
+            assert_eq!(
+                f.model,
+                Some(FreqModel::Sinusoid),
+                "{snr} dB seed {s}: {f:?}"
+            );
             em.push(m.mod_hz.unwrap() / fm - 1.0);
             ed.push(m.dev_hz.unwrap() / 5000.0 - 1.0);
         }
@@ -235,7 +247,11 @@ fn fsk_gives_steps_with_their_levels() {
     for levels in [2u32, 4] {
         for s in 1..=16u64 {
             let (f, m) = fit(&cfg, &noisy(&fsk(levels, s), 20.0, s));
-            assert_eq!(f.model, Some(FreqModel::Steps), "{levels}-FSK seed {s}: {f:?}");
+            assert_eq!(
+                f.model,
+                Some(FreqModel::Steps),
+                "{levels}-FSK seed {s}: {f:?}"
+            );
             assert_eq!(m.levels, Some(levels), "{levels}-FSK seed {s}: {m:?}");
             if levels == 4 {
                 // Two bins of the histogram over the range of the points and its margins.
@@ -278,7 +294,10 @@ fn the_extremes() {
     // Silence: every figure and the model null.
     let (f, m) = fit(&cfg, &vec![C32::default(); N]);
     assert_eq!(f.model, None);
-    assert_eq!((f.center_hz, f.noise_hz, f.resid_hz, f.jumps), (None, None, None, None));
+    assert_eq!(
+        (f.center_hz, f.noise_hz, f.resid_hz, f.jumps),
+        (None, None, None, None)
+    );
     assert_eq!(m.slope_hz_s, None);
     assert_eq!(f.bad, 0);
     // A full-scale tone is constant.
@@ -341,7 +360,9 @@ fn the_records_do_not_depend_on_the_chunks_with_20_plans() {
         .collect();
     assert_eq!(
         models,
-        ["chirp", "chirp", "constant", "constant", "none", "none", "steps", "steps"],
+        [
+            "chirp", "chirp", "constant", "constant", "none", "none", "steps", "steps"
+        ],
         "{models:?}"
     );
     for (k, plan) in twenty_plans(4671).into_iter().enumerate() {
@@ -410,7 +431,10 @@ fn the_configuration_is_checked() {
     let mut c = ok;
     c.set("points", ParamValue::I64(256)).unwrap();
     assert_eq!(c.get("points").unwrap(), ParamValue::I64(256));
-    assert_eq!(c.set("nope", ParamValue::I64(1)), Err(Error::UnknownParameter));
+    assert_eq!(
+        c.set("nope", ParamValue::I64(1)),
+        Err(Error::UnknownParameter)
+    );
     let mut b = block(&ok);
     assert_eq!(
         b.set_param("block", ParamValue::I64(8)),
@@ -434,9 +458,15 @@ fn the_timing_and_the_storage() {
     let bytes = InstFreqFitBlock::<VecStorage>::storage_bytes(&cfg, rate()).unwrap();
     // The engine at M = 1024, Nf = 2048, and the chunk buffers.
     assert_eq!(bytes, 24 * 1024 + 20 * 2048 + 12 * 1024 + 8);
-    for c in [cfg, InstFreqFitConfig { points: 100, block: 3 }] {
-        let bytes = InstFreqFitBlock::<sdrk_blocks::ArenaStorage<'_>>::storage_bytes(&c, rate())
-            .unwrap();
+    for c in [
+        cfg,
+        InstFreqFitConfig {
+            points: 100,
+            block: 3,
+        },
+    ] {
+        let bytes =
+            InstFreqFitBlock::<sdrk_blocks::ArenaStorage<'_>>::storage_bytes(&c, rate()).unwrap();
         check_exact_storage(bytes, |arena| {
             InstFreqFitBlock::new(&c, rate(), arena).map(|_| ())
         });
@@ -451,10 +481,20 @@ fn reset_starts_over() {
     };
     let x = noisy(&lora(7, true, 9)[..20_000], 10.0, 9);
     let mut b = block(&cfg);
-    let a = run_packets(&mut b, &x, &mut std::iter::repeat(999), &mut std::iter::repeat(3));
+    let a = run_packets(
+        &mut b,
+        &x,
+        &mut std::iter::repeat(999),
+        &mut std::iter::repeat(3),
+    );
     b.reset();
     assert!(b.last_figures().is_none());
-    let c = run_packets(&mut b, &x, &mut std::iter::repeat(999), &mut std::iter::repeat(3));
+    let c = run_packets(
+        &mut b,
+        &x,
+        &mut std::iter::repeat(999),
+        &mut std::iter::repeat(3),
+    );
     assert_eq!(a, c);
 }
 

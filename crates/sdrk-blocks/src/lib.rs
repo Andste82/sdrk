@@ -103,6 +103,7 @@ pub use blocks::fm_stereo_mod::{FmStereoModBlock, FmStereoModConfig};
 pub use blocks::fm_stereo_rds_mod::{FmStereoRdsModBlock, FmStereoRdsModConfig};
 pub use blocks::frame_decode::{FrameDecodeBlock, FrameDecodeConfig, FrameRotations};
 pub use blocks::frame_encode::{FrameEncodeBlock, FrameEncodeConfig, FrameIdle};
+pub use blocks::freq_fit::FreqModel;
 pub use blocks::from_lanes::{FromLanesBlock, FromLanesConfig};
 pub use blocks::fsk_demod::{
     FSK_DEMOD_CHUNK, FskDemodBlock, FskDemodConfig, TED_GAIN_2FSK, TED_GAIN_4FSK,
@@ -119,13 +120,12 @@ pub use blocks::histogram::{
     HistogramModeFigures, HistogramRealBlock, HistogramSample,
 };
 pub use blocks::ifft::{IfftBlock, IfftConfig};
-pub use blocks::freq_fit::FreqModel;
+pub use blocks::imag_part::ImagPartBlock;
 pub use blocks::inst_freq_fit::{
     INST_FREQ_FIT_CHUNK, INST_FREQ_FIT_MAX_BLOCK, INST_FREQ_FIT_MAX_POINTS,
     INST_FREQ_FIT_MAX_WINDOW, INST_FREQ_FIT_MIN_POINTS, InstFreqFitBlock, InstFreqFitConfig,
     InstFreqFitFigures, InstFreqModelFigures,
 };
-pub use blocks::imag_part::ImagPartBlock;
 pub use blocks::interpolate::{InterpolateBlock, InterpolateConfig, InterpolateRealBlock};
 pub use blocks::interval_stats::{
     INTERVAL_STATS_MAX_CLASSES, INTERVAL_STATS_MAX_PAIRS, IntervalClassFigures, IntervalCoding,

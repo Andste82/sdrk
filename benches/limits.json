@@ -11369,5 +11369,95 @@
       "status": "info",
       "info_reason": "`constellation_stats_lanes_block` is the block `constellation_stats` on 256 lanes with `constellation` `qam16`, `group_lanes` 64 and its other defaults (window 1024 steps), over 16-QAM at 25 dB, per input lane value: the decision on the grid and the sums of the fit and of the error per lane, then once per window the fit of every lane, the groups and their records. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
+  },
+  "inst_freq_fit_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`inst_freq_fit_block` is the block `inst_freq_fit` with its defaults (1024 points of 64 samples, windows of 65 536 samples) at 1 MHz over a chirp train of SF 9 at 10 dB, per input sample: `differential_detect`, `mag_sq` and the block sums per sample, the fit of the models and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`inst_freq_fit_block` is the block `inst_freq_fit` with its defaults (1024 points of 64 samples, windows of 65 536 samples) at 1 MHz over a chirp train of SF 9 at 10 dB, per input sample: `differential_detect`, `mag_sq` and the block sums per sample, the fit of the models and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`inst_freq_fit_block` is the block `inst_freq_fit` with its defaults (1024 points of 64 samples, windows of 65 536 samples) at 1 MHz over a chirp train of SF 9 at 10 dB, per input sample: `differential_detect`, `mag_sq` and the block sums per sample, the fit of the models and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `inst_freq_fit_block` is the block `inst_freq_fit` with its defaults (1024 points of 64 samples, windows of 65 536 samples) at 1 MHz over a chirp train of SF 9 at 10 dB, per input sample: `differential_detect`, `mag_sq` and the block sums per sample, the fit of the models and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`inst_freq_fit_block` is the block `inst_freq_fit` with its defaults (1024 points of 64 samples, windows of 65 536 samples) at 1 MHz over a chirp train of SF 9 at 10 dB, per input sample: `differential_detect`, `mag_sq` and the block sums per sample, the fit of the models and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`inst_freq_fit_block` is the block `inst_freq_fit` with its defaults (1024 points of 64 samples, windows of 65 536 samples) at 1 MHz over a chirp train of SF 9 at 10 dB, per input sample: `differential_detect`, `mag_sq` and the block sums per sample, the fit of the models and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`inst_freq_fit_block` is the block `inst_freq_fit` with its defaults (1024 points of 64 samples, windows of 65 536 samples) at 1 MHz over a chirp train of SF 9 at 10 dB, per input sample: `differential_detect`, `mag_sq` and the block sums per sample, the fit of the models and the records once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "pulse_describe_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`pulse_describe_block` is the block `pulse_describe` with its defaults (the detector of `burst_detect`, 256 points, `edge_smooth` 4, `edge_span` 64) at 1 MHz over linear FM pulses of 16 384 samples at 50 % duty and 20 dB, per input sample: the detector, the series of the lag products and the ring of the powers per sample, the edges and the fit once per pulse. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`pulse_describe_block` is the block `pulse_describe` with its defaults (the detector of `burst_detect`, 256 points, `edge_smooth` 4, `edge_span` 64) at 1 MHz over linear FM pulses of 16 384 samples at 50 % duty and 20 dB, per input sample: the detector, the series of the lag products and the ring of the powers per sample, the edges and the fit once per pulse. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`pulse_describe_block` is the block `pulse_describe` with its defaults (the detector of `burst_detect`, 256 points, `edge_smooth` 4, `edge_span` 64) at 1 MHz over linear FM pulses of 16 384 samples at 50 % duty and 20 dB, per input sample: the detector, the series of the lag products and the ring of the powers per sample, the edges and the fit once per pulse. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `pulse_describe_block` is the block `pulse_describe` with its defaults (the detector of `burst_detect`, 256 points, `edge_smooth` 4, `edge_span` 64) at 1 MHz over linear FM pulses of 16 384 samples at 50 % duty and 20 dB, per input sample: the detector, the series of the lag products and the ring of the powers per sample, the edges and the fit once per pulse. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`pulse_describe_block` is the block `pulse_describe` with its defaults (the detector of `burst_detect`, 256 points, `edge_smooth` 4, `edge_span` 64) at 1 MHz over linear FM pulses of 16 384 samples at 50 % duty and 20 dB, per input sample: the detector, the series of the lag products and the ring of the powers per sample, the edges and the fit once per pulse. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`pulse_describe_block` is the block `pulse_describe` with its defaults (the detector of `burst_detect`, 256 points, `edge_smooth` 4, `edge_span` 64) at 1 MHz over linear FM pulses of 16 384 samples at 50 % duty and 20 dB, per input sample: the detector, the series of the lag products and the ring of the powers per sample, the edges and the fit once per pulse. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`pulse_describe_block` is the block `pulse_describe` with its defaults (the detector of `burst_detect`, 256 points, `edge_smooth` 4, `edge_span` 64) at 1 MHz over linear FM pulses of 16 384 samples at 50 % duty and 20 dB, per input sample: the detector, the series of the lag products and the ring of the powers per sample, the edges and the fit once per pulse. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "eye_stats_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`eye_stats_block` is the block `eye_stats` of `f32` with its defaults (2 levels, windows of 1024 symbols, 32 phase bins) at 1 MHz and 125 kBd over binary symbols with a raised-cosine pulse of roll-off 1 at 20 dB, per input sample: the copy into the window per sample, the crossings, the phase, the levels, the jitter and the width once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`eye_stats_block` is the block `eye_stats` of `f32` with its defaults (2 levels, windows of 1024 symbols, 32 phase bins) at 1 MHz and 125 kBd over binary symbols with a raised-cosine pulse of roll-off 1 at 20 dB, per input sample: the copy into the window per sample, the crossings, the phase, the levels, the jitter and the width once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`eye_stats_block` is the block `eye_stats` of `f32` with its defaults (2 levels, windows of 1024 symbols, 32 phase bins) at 1 MHz and 125 kBd over binary symbols with a raised-cosine pulse of roll-off 1 at 20 dB, per input sample: the copy into the window per sample, the crossings, the phase, the levels, the jitter and the width once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `eye_stats_block` is the block `eye_stats` of `f32` with its defaults (2 levels, windows of 1024 symbols, 32 phase bins) at 1 MHz and 125 kBd over binary symbols with a raised-cosine pulse of roll-off 1 at 20 dB, per input sample: the copy into the window per sample, the crossings, the phase, the levels, the jitter and the width once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`eye_stats_block` is the block `eye_stats` of `f32` with its defaults (2 levels, windows of 1024 symbols, 32 phase bins) at 1 MHz and 125 kBd over binary symbols with a raised-cosine pulse of roll-off 1 at 20 dB, per input sample: the copy into the window per sample, the crossings, the phase, the levels, the jitter and the width once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`eye_stats_block` is the block `eye_stats` of `f32` with its defaults (2 levels, windows of 1024 symbols, 32 phase bins) at 1 MHz and 125 kBd over binary symbols with a raised-cosine pulse of roll-off 1 at 20 dB, per input sample: the copy into the window per sample, the crossings, the phase, the levels, the jitter and the width once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`eye_stats_block` is the block `eye_stats` of `f32` with its defaults (2 levels, windows of 1024 symbols, 32 phase bins) at 1 MHz and 125 kBd over binary symbols with a raised-cosine pulse of roll-off 1 at 20 dB, per input sample: the copy into the window per sample, the crossings, the phase, the levels, the jitter and the width once per window. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
   }
 }

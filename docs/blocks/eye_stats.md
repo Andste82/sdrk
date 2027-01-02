@@ -1,0 +1,29 @@
+# `eye_stats`
+
+## Contract
+
+- **Ports.** `EyeStatsRealBlock`: `f32` in, a real stream before the slicer (`quad_demod`, a matched filter, the real part of PSK); `packets` out; a sink of the stream. It fits the symbol phase and a linear drift per window, no loop.
+- **Parameters.** `symbol_rate_hz` (required, `fs / 65 536` to `fs / 2`), `sps = fs / symbol_rate_hz`; `levels` `M` (2, 4 or 8; `InvalidParameter` otherwise); `window` `W` symbols (64 to 65 536), the window `Ws = round(W sps)` samples, at most 2^22 (`InvalidParameter` above); `phase_bins` `P` (8 to 128). All build parameters.
+- **Windows.** Window `e` holds the samples `e Ws` to `(e + 1) Ws - 1` since construction or `reset`, stored, and analysed when its last sample arrives, in `f64`:
+  1. `c` the mean of the window, `y = x - c`.
+  2. **Crossings** of `y` through 0 (`y[n] < 0 <= y[n + 1]` or `y[n] >= 0 > y[n + 1]`) at `tc = (n + y[n] / (y[n] - y[n + 1])) / sps` symbols.
+  3. **Phase and drift.** The window in 8 equal parts by `tc`; per part the circular mean `theta_i = atan2(sum sin 2 pi tc, sum cos 2 pi tc) / (2 pi)`, unwrapped along the parts (each difference wrapped into `[-0.5, 0.5)`); the least-squares line `theta(u) = a + b u` over the part centres `u_i = (i + 0.5) W / 8`. `rate_ppm = -b 1e6`, `phase_ui = frac(0.5 + a)`.
+  4. **Instants** `u_k = (k + 0.5 + a) / (1 - b)` symbols for the integers `k` with `1 <= u_k sps <= Ws - 3`, at most `W + 4` of them; the value `v_k` of `y` at `u_k sps` by the 4-point Lagrange interpolation of the samples `floor(u_k sps) - 1` to `+ 2`.
+  5. **Levels** by the one-dimensional k-means of the `v_k`: the initial means at the quantiles `(i + 0.5) / M` (order statistics by selection), 8 passes (thresholds at the midpoints of neighbouring means, the means of the values assigned), the labels of the last pass; per level the mean `L_i`, the population standard deviation `s_i` and the count.
+  6. **Opening and Q.** `open = min_i ((L_(i+1) - 3 s_(i+1)) - (L_i + 3 s_i)) / (L_(i+1) - L_i)`, `q_db = min_i 20 log10((L_(i+1) - L_i) / (s_i + s_(i+1)))` (999.9 for a noise-free eye), `low = L_0` and `high = L_(M-1)` (levels of `y`, the window less its mean).
+  7. **Jitter.** For each pair of consecutive instants whose labels differ by exactly 1, the crossing of `y - (L_i + L_(i+1)) / 2` between the two samples nearest to the midpoint of the instants, its distance from the midpoint in symbols; `jitter_ui` the RMS of the distances.
+  8. **Width.** Each sample `n` at `u = n / sps`: the nearest instant `k = round(u (1 - b) - 0.5 - a)`, its phase `phi = u (1 - b) - 0.5 - a - k`, the label of instant `k` (samples without a valid instant are skipped), the bin `floor((phi + 0.5) P) mod P`. Per bin and pair of neighbouring levels the smallest value of the upper and the largest of the lower level with their counts; a bin counts when every pair has at least 2 samples of each level, and is open when in every pair the smallest upper value exceeds the largest lower value. `width_ui` = open bins / bins that count.
+- **Validity.** With a NaN or ±∞ in the window every real figure is `null` and `bad` counts the samples. Otherwise `rate_ppm`, `phase_ui`: every part has at least 4 crossings; `open`, `q_db`, `low`, `high`: as the phase, and every level at least 4 instants; `jitter_ui`: at least 8 distances; `width_ui`: at least one bin that counts.
+- **Records.** Per window, `index` its first sample, flags `NONE`, no spaces: `{"type":"eye","n","levels","open","q_db","width_ui","jitter_ui","rate_ppm","phase_ui","low","high","bad"}`; `n` the symbols of the window, `open` to 4 decimals clamped to `[-9.9999, 1]`, `q_db` to one decimal clamped to ±999.9, `width_ui`, `jitter_ui` and `phase_ui` to 4 decimals, `rate_ppm` to one decimal clamped to ±99 999.9, `low` and `high` as `{:.4e}`. The longest record is 194 bytes.
+- **Output room.** The record of a window waits until there is room, written from its figures; a call writes it first and takes no input while it waits. Timing: ratio and `Packets { max_per_input }` both `1 / Ws`, delay 0.
+- **White noise.** The interpolation of step 4 averages white noise (by up to 1.9 dB at half a sample), so `q_db` and `open` read high for white noise wider than the signal; noise behind a matched filter is not averaged.
+- **Figures in Rust.** `last_figures()` gives the figures of the last window unrounded; `window_samples()` is `Ws`. `reset` clears the window and the figures.
+- **Storage.** `4 Ws` bytes for the window, `9 (W + 4)` for the values, labels and a scratch of the instants, `16 P (M - 1)` for the bins: 42 532 bytes at the defaults and 8 samples per symbol.
+
+## Decisions
+
+- **B-eye_stats-1 A stored window and its own phase.** The symbol phase and a linear drift are fitted from the crossings of the stored window, so the block needs no timing loop and reads an eye that a loop would have smoothed.
+- **B-eye_stats-2 The 4-point interpolation.** The instants fall between the samples; the Lagrange interpolation over 4 samples keeps the levels of a band-limited signal, at the cost of the optimistic `q_db` with white noise wider than the signal, which the contract states.
+- **B-eye_stats-3 Jitter between neighbouring levels only.** The crossing of the midpoint between two neighbouring levels has no dependence on the pattern around it, so the jitter of a clean signal of roll-off 1 is 0; the transitions over more levels would add their pattern.
+- **B-eye_stats-4 The levels of the stream less its mean.** The crossings and the levels are those of `y = x - c`; a DC offset shows in neither, and `low` and `high` are the levels about the mean.
+- **B-eye_stats-5 The instants bounded by `W + 4`.** A window of `W` symbols holds `W` instants and a few more at a fitted rate a little above the nominal; the storage is sized for `W + 4`, and the instants beyond are left out (a rate so far off that they exist leaves the eye closed anyway).

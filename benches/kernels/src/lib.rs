@@ -436,7 +436,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 374] = [
+pub const KERNELS: [&str; 377] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -821,6 +821,10 @@ pub const KERNELS: [&str; 374] = [
     "carrier_estimate_block",
     "constellation_stats_block",
     "constellation_stats_lanes_block",
+    // The description of pulses, of the instantaneous frequency and of the eye.
+    "inst_freq_fit_block",
+    "pulse_describe_block",
+    "eye_stats_block",
 ];
 
 /// The families in this build, joined by `+`, or `all`: `cargo measure` compares them with the
@@ -1039,6 +1043,15 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         }
         "histogram_block" => {
             family!("stats", stats_family::HistogramBlockK::new(rng, layout))
+        }
+        "inst_freq_fit_block" => {
+            family!("stats", stats_family::inst_freq_fit_block(rng, layout))
+        }
+        "pulse_describe_block" => {
+            family!("stats", stats_family::pulse_describe_block(rng, layout))
+        }
+        "eye_stats_block" => {
+            family!("stats", stats_family::eye_stats_block(rng, layout))
         }
         "halfband_decimate" | "halfband_decimate_scalar" => {
             family!("halfband", HalfbandK::<C32>::new(rng, layout, entry))

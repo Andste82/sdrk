@@ -141,13 +141,19 @@ fn check(what: &str, e: &[f64], bound: f64) {
 
 #[test]
 fn roll_off_1_gives_the_opening_q_jitter_and_width() {
-    for (snr, open_tol, jit_max) in [(30.0, 0.003, 0.011), (20.0, 0.01, 0.03), (14.0, 0.025, 0.058)]
-    {
+    for (snr, open_tol, jit_max) in [
+        (30.0, 0.003, 0.011),
+        (20.0, 0.01, 0.03),
+        (14.0, 0.025, 0.058),
+    ] {
         let sigma = 10f64.powf(-snr / 20.0);
         let f: Vec<EyeFigures> = (1..=16u64)
             .map(|s| eye(&cfg(8.0), &bpsk(8.0, 1.0, sigma, 8 * W, s)))
             .collect();
-        let open: Vec<f64> = f.iter().map(|f| f.open.unwrap() - (1.0 - 3.0 * sigma)).collect();
+        let open: Vec<f64> = f
+            .iter()
+            .map(|f| f.open.unwrap() - (1.0 - 3.0 * sigma))
+            .collect();
         let q: Vec<f64> = f
             .iter()
             .map(|f| f.q_db.unwrap() - 20.0 * (1.0 / sigma).log10())
@@ -160,7 +166,10 @@ fn roll_off_1_gives_the_opening_q_jitter_and_width() {
         for f in &f {
             assert_eq!((f.n, f.levels, f.bad), (W as u64, 2, 0));
             // The levels of the stream less its mean.
-            assert!((f.high.unwrap() - f.low.unwrap() - 2.0).abs() < 0.05, "{f:?}");
+            assert!(
+                (f.high.unwrap() - f.low.unwrap() - 2.0).abs() < 0.05,
+                "{f:?}"
+            );
             assert!(f.rate_ppm.unwrap().abs() < 200.0, "{f:?}");
             let p = f.phase_ui.unwrap();
             assert!(p.min(1.0 - p) < 0.03, "{f:?}");
@@ -177,7 +186,10 @@ fn roll_off_035_carries_the_pattern_in_its_crossings() {
     let f: Vec<EyeFigures> = (1..=16u64)
         .map(|s| eye(&cfg(8.0), &bpsk(8.0, 0.35, sigma, 8 * W, s)))
         .collect();
-    let open: Vec<f64> = f.iter().map(|f| f.open.unwrap() - (1.0 - 3.0 * sigma)).collect();
+    let open: Vec<f64> = f
+        .iter()
+        .map(|f| f.open.unwrap() - (1.0 - 3.0 * sigma))
+        .collect();
     check("open at 0.35", &open, 0.003);
     let jit = mean(&f.iter().map(|f| f.jitter_ui.unwrap()).collect::<Vec<_>>());
     eprintln!("0.35: jitter {jit}");
@@ -229,7 +241,10 @@ fn four_levels() {
         assert_eq!(f.levels, 4);
         open.push(f.open.unwrap() - (1.0 - 9.0 * sigma));
         q.push(f.q_db.unwrap() - 20.0 * (1.0 / (3.0 * sigma)).log10());
-        assert!((f.high.unwrap() - f.low.unwrap() - 2.0).abs() < 0.05, "{f:?}");
+        assert!(
+            (f.high.unwrap() - f.low.unwrap() - 2.0).abs() < 0.05,
+            "{f:?}"
+        );
     }
     check("4 levels open", &open, 0.01);
     check("4 levels q", &q, 0.3);
@@ -245,7 +260,14 @@ fn the_extremes() {
     let f = eye(&c, &vec![0.0f32; 8 * W]);
     assert_eq!(f.bad, 0);
     for v in [
-        f.open, f.q_db, f.width_ui, f.jitter_ui, f.rate_ppm, f.phase_ui, f.low, f.high,
+        f.open,
+        f.q_db,
+        f.width_ui,
+        f.jitter_ui,
+        f.rate_ppm,
+        f.phase_ui,
+        f.low,
+        f.high,
     ] {
         assert_eq!(v, None, "{f:?}");
     }
@@ -264,12 +286,25 @@ fn the_extremes() {
         let mut x = bpsk(8.0, 1.0, 0.03, 16 * W, 2);
         x[100] = bad;
         let mut b = block(&c);
-        let p = run_packets(&mut b, &x, &mut std::iter::repeat(3000), &mut std::iter::repeat(1));
+        let p = run_packets(
+            &mut b,
+            &x,
+            &mut std::iter::repeat(3000),
+            &mut std::iter::repeat(1),
+        );
         let r = records(&p);
         assert_eq!(r.len(), 2);
         assert_eq!(r[0].1["bad"], 1);
-        for key in ["open", "q_db", "width_ui", "jitter_ui", "rate_ppm", "phase_ui", "low", "high"]
-        {
+        for key in [
+            "open",
+            "q_db",
+            "width_ui",
+            "jitter_ui",
+            "rate_ppm",
+            "phase_ui",
+            "low",
+            "high",
+        ] {
             assert!(r[0].1[key].is_null(), "{bad} {key}");
             assert!(!r[1].1[key].is_null(), "{bad} {key}");
         }
@@ -388,7 +423,10 @@ fn the_configuration_is_checked() {
     let mut c = ok;
     c.set("levels", ParamValue::I64(4)).unwrap();
     assert_eq!(c.get("levels").unwrap(), ParamValue::I64(4));
-    assert_eq!(c.set("nope", ParamValue::I64(1)), Err(Error::UnknownParameter));
+    assert_eq!(
+        c.set("nope", ParamValue::I64(1)),
+        Err(Error::UnknownParameter)
+    );
     let mut b = block(&ok);
     assert_eq!(
         b.set_param("window", ParamValue::I64(64)),
@@ -427,10 +465,20 @@ fn the_timing_and_the_storage() {
 fn reset_starts_over() {
     let x = bpsk(8.0, 1.0, 0.1, 3 * 8192, 7);
     let mut b = block(&cfg(8.0));
-    let a = run_packets(&mut b, &x, &mut std::iter::repeat(999), &mut std::iter::repeat(1));
+    let a = run_packets(
+        &mut b,
+        &x,
+        &mut std::iter::repeat(999),
+        &mut std::iter::repeat(1),
+    );
     b.reset();
     assert!(b.last_figures().is_none());
-    let c = run_packets(&mut b, &x, &mut std::iter::repeat(999), &mut std::iter::repeat(1));
+    let c = run_packets(
+        &mut b,
+        &x,
+        &mut std::iter::repeat(999),
+        &mut std::iter::repeat(1),
+    );
     assert_eq!(a, c);
 }
 

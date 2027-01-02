@@ -609,7 +609,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 374] = [
+pub static KERNELS: [KernelSpec; 377] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -1055,6 +1055,11 @@ pub static KERNELS: [KernelSpec; 374] = [
     proto("carrier_estimate_block", Family::Own),
     proto("constellation_stats_block", Family::Own),
     proto("constellation_stats_lanes_block", Family::Own),
+    // The description of the instantaneous frequency, of pulses and of the eye (`info`), per
+    // input sample, which no library has.
+    proto("inst_freq_fit_block", Family::Own),
+    proto("pulse_describe_block", Family::Own),
+    proto("eye_stats_block", Family::Own),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -4238,6 +4243,9 @@ mod tests {
             "carrier_estimate_block",
             "constellation_stats_block",
             "constellation_stats_lanes_block",
+            "inst_freq_fit_block",
+            "pulse_describe_block",
+            "eye_stats_block",
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {

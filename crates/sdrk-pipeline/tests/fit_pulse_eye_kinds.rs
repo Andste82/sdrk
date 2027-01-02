@@ -218,7 +218,11 @@ fn the_kinds_are_registered_with_packet_outputs() {
     ] {
         let report = validate(&single(kind, ty, &params));
         assert!(report.is_ok(), "{}", report.to_json());
-        assert_eq!(report.nodes[0].rate_out, rate.scale(ratio).unwrap(), "{kind}");
+        assert_eq!(
+            report.nodes[0].rate_out,
+            rate.scale(ratio).unwrap(),
+            "{kind}"
+        );
     }
     // eye_stats needs its symbol rate.
     let report = validate(&single("eye_stats", "f32", &json!({})));
@@ -310,12 +314,19 @@ fn the_parameters_are_checked() {
         assert!(e.path.ends_with(path), "{kind} {params}: {}", e.path);
     }
     // The rate above 2^32 Hz (inst_freq_fit) and 2^32 - 1 Hz (pulse_describe).
-    for (kind, ok) in [("inst_freq_fit", 4_294_967_296u64), ("pulse_describe", 4_294_967_295)] {
+    for (kind, ok) in [
+        ("inst_freq_fit", 4_294_967_296u64),
+        ("pulse_describe", 4_294_967_295),
+    ] {
         let mut doc = single(kind, "c32", &json!({}));
         doc["inputs"]["in"]["rate_hz"] = json!(ok + 1);
         assert!(!validate(&doc).is_ok(), "{kind}");
         doc["inputs"]["in"]["rate_hz"] = json!(ok);
-        assert!(validate(&doc).is_ok(), "{kind}: {}", validate(&doc).to_json());
+        assert!(
+            validate(&doc).is_ok(),
+            "{kind}: {}",
+            validate(&doc).to_json()
+        );
     }
 }
 
@@ -332,7 +343,11 @@ fn the_flows_equal_the_blocks() {
     let want = by_hand(&mut InstFreqFitBlock::new(&c, rate, st).unwrap(), &x);
     assert_eq!(want.len(), 2 * (120_000 / 4096));
     check_flow(
-        &single("inst_freq_fit", "c32", &json!({ "points": 256, "block": 16 })),
+        &single(
+            "inst_freq_fit",
+            "c32",
+            &json!({ "points": 256, "block": 16 }),
+        ),
         &x,
         &want,
         "inst_freq_fit",

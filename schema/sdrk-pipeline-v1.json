@@ -3407,6 +3407,71 @@
           },
           {
             "additionalProperties": false,
+            "description": "Measures the eye of a real stream before the slicer per window: opening, Q, jitter, width, rate offset and symbol phase.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "eye_stats"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "levels": {
+                    "default": 2,
+                    "description": "M, the levels of the eye: 2, 4 or 8. Typical: 2; 4 for 4-FSK. Build-time.",
+                    "maximum": 8,
+                    "minimum": 2,
+                    "type": "integer"
+                  },
+                  "phase_bins": {
+                    "default": 32,
+                    "description": "P, the bins of the symbol period for the eye width, 8 to 128. Typical: 32. Build-time.",
+                    "maximum": 128,
+                    "minimum": 8,
+                    "type": "integer"
+                  },
+                  "symbol_rate_hz": {
+                    "description": "The nominal symbol rate, fs / 65536 to fs / 2; sps = fs / symbol_rate_hz. Unit: Hz. Typical: 9600. Build-time.",
+                    "maximum": 1000000000000.0,
+                    "minimum": 0.001,
+                    "type": "number"
+                  },
+                  "window": {
+                    "default": 1024,
+                    "description": "W, the symbols of a window, 64 to 65536; round(W sps) at most 2^22 samples. Typical: 1024. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 64,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "symbol_rate_hz"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
             "description": "Fast Fourier transform (fft) of every step of a lane stream: N samples in, N carriers out.",
             "properties": {
               "align": {
@@ -4506,6 +4571,54 @@
               "params": {
                 "additionalProperties": false,
                 "properties": {},
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Fits the instantaneous frequency of a c32 stream per window as constant, linear, chirp train, steps or sinusoid.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "inst_freq_fit"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "block": {
+                    "default": 64,
+                    "description": "D, the samples per point, 1 to 65536; the window of points · block samples is at most 2^22. Unit: samples. Typical: 64; 8 to 16 for FSK. Build-time.",
+                    "maximum": 65536,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "points": {
+                    "default": 1024,
+                    "description": "M, the points of the series per window, 64 to 4096. Typical: 1024. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 64,
+                    "type": "integer"
+                  }
+                },
                 "type": "object"
               }
             },
@@ -6275,6 +6388,110 @@
             "required": [
               "kind",
               "params"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Describes the pulses of a c32 stream: edges, droop, repetition interval and the fit of their instantaneous frequency.",
+            "properties": {
+              "align": {
+                "$ref": "#/$defs/AlignMode"
+              },
+              "backend": {
+                "$ref": "#/$defs/BackendSpec"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "group": {
+                "description": "The group of the node (a key of `groups`); nodes without one are in `main`.",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "kind": {
+                "const": "pulse_describe"
+              },
+              "params": {
+                "additionalProperties": false,
+                "properties": {
+                  "edge_smooth": {
+                    "default": 4,
+                    "description": "m, the moving mean of the power before the edge levels, 1 to 64 samples. Unit: samples. Typical: 4. Build-time.",
+                    "maximum": 64,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "edge_span": {
+                    "default": 64,
+                    "description": "E, the samples kept on each side of an edge, 8 to 4096. Unit: samples. Typical: 64. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 8,
+                    "type": "integer"
+                  },
+                  "hysteresis_db": {
+                    "default": 3.0,
+                    "description": "A burst ends below threshold_db - hysteresis_db, 0 to threshold_db. Unit: dB. Typical: 3. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "max_duration_s": {
+                    "default": 1.0,
+                    "description": "A longer burst is cut (truncated) and a new one starts, 1 us to 3600 s, at most 2^40 samples. Unit: s. Typical: 1. Build-time.",
+                    "maximum": 3600.0,
+                    "minimum": 1e-6,
+                    "type": "number"
+                  },
+                  "min_duration_s": {
+                    "default": 0.0,
+                    "description": "Shorter bursts are dropped, 0 to 3600 s. Unit: s. Typical: 0. Runtime.",
+                    "maximum": 3600.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "min_gap_s": {
+                    "default": 0.0,
+                    "description": "Shorter gaps join their bursts, 0 to 3600 s; the effective gap is at least window samples. Unit: s. Typical: 0. Runtime.",
+                    "maximum": 3600.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "noise_window_s": {
+                    "default": 0.1,
+                    "description": "Span of the noise estimate (16 segments), 1 ms to 60 s. Unit: s. Typical: 0.1. Build-time.",
+                    "maximum": 60.0,
+                    "minimum": 0.001,
+                    "type": "number"
+                  },
+                  "points": {
+                    "default": 256,
+                    "description": "The most points of the series of a pulse, 16 to 4096. Typical: 256. Build-time.",
+                    "maximum": 4096,
+                    "minimum": 16,
+                    "type": "integer"
+                  },
+                  "threshold_db": {
+                    "default": 10.0,
+                    "description": "A burst starts when the energy is this far above the noise, 1 to 60 dB. Unit: dB. Typical: 10. Runtime.",
+                    "maximum": 60.0,
+                    "minimum": 1.0,
+                    "type": "number"
+                  },
+                  "window": {
+                    "default": 16,
+                    "description": "Length L of the moving mean of the power, 1 to 1024 samples. Unit: samples. Typical: 16. Build-time.",
+                    "maximum": 1024,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind"
             ],
             "type": "object"
           },

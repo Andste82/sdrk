@@ -202,7 +202,12 @@ impl PulseDescribeConfig {
             PULSE_DESCRIBE_MIN_POINTS,
             PULSE_DESCRIBE_MAX_POINTS,
         )?;
-        check_count("edge_smooth", self.edge_smooth, 1, PULSE_DESCRIBE_MAX_SMOOTH)?;
+        check_count(
+            "edge_smooth",
+            self.edge_smooth,
+            1,
+            PULSE_DESCRIBE_MAX_SMOOTH,
+        )?;
         check_count("edge_span", self.edge_span, 8, PULSE_DESCRIBE_MAX_SPAN)?;
         check_detector(&self.detector(), rate_in)
     }
@@ -688,12 +693,20 @@ impl<S: Storage> Out<S> {
         let fs = self.fs;
         let m = self.smooth;
         if w.rise {
-            let a = self.rise.as_mut().get_mut(..self.rise_len).unwrap_or_default();
+            let a = self
+                .rise
+                .as_mut()
+                .get_mut(..self.rise_len)
+                .unwrap_or_default();
             amplitude(a, m, w.nz);
             fig.rise_s = rise_time(a, w.top).map(|t| t / fs);
         }
         if w.fall {
-            let a = self.fall.as_mut().get_mut(..self.fall_len).unwrap_or_default();
+            let a = self
+                .fall
+                .as_mut()
+                .get_mut(..self.fall_len)
+                .unwrap_or_default();
             amplitude(a, m, w.nz);
             fig.fall_s = fall_time(a, w.top).map(|t| t / fs);
         }

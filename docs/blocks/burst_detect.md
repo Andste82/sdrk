@@ -31,6 +31,7 @@
 - **B-burst_detect-8 A stop restores the kernels.** When the records of a sample do not fit, the state of `moving_sum` is restored from a snapshot at the chunk start and run over the samples taken, and `differential_detect` loads the last sample taken, so the next call continues exactly; the snapshot costs `4 L` bytes.
 - **B-burst_detect-9 The sums of the products by the absolute index.** The products are summed in eight `f32` partials per component by `n mod 8` (the tree of K-dot_complex-2) and folded into `f64` at the absolute chunk ends, so the sums, and with them the frequencies, do not depend on the chunks of the caller.
 - **B-burst_detect-10 Trains.** A cut burst ends its train because the train cannot say how long the carrier lasted; the strongest burst gives the level and the noise of the header, the mean of the valid frequencies its offset.
+- **B-burst_detect-11 The detector is shared.** The energy, the noise, the detector and the edges live in `blocks/burst_detector.rs` with a sink for the events of each sample; `burst_detect` writes its records and trains from them and `pulse_describe` describes the same bursts, so both read one detector bit for bit.
 
 ## Forms tried
 

@@ -284,6 +284,9 @@ fn validate_schema_and_backends() {
         "symbol_rate_estimate",
         "carrier_estimate",
         "constellation_stats",
+        "inst_freq_fit",
+        "pulse_describe",
+        "eye_stats",
     ] {
         assert!(Engine::schema().contains(&format!("\"const\": \"{kind}\"")));
     }

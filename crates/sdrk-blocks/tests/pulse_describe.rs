@@ -19,8 +19,8 @@ mod common;
 use common::{VecStorage, check_exact_storage, records, run_packets, twenty_plans};
 use num_complex::Complex64;
 use sdrk_blocks::{
-    ArenaStorage, Block, BurstDetectBlock, BurstDetectConfig, Error, FreqModel, Packet,
-    ParamValue, PulseDescribeBlock, PulseDescribeConfig, PulseFigures,
+    ArenaStorage, Block, BurstDetectBlock, BurstDetectConfig, Error, FreqModel, Packet, ParamValue,
+    PulseDescribeBlock, PulseDescribeConfig, PulseFigures,
 };
 use sdrk_kernels::{C32, Rate, RatioKind};
 use sdrk_testkit::r#gen as signals;
@@ -282,7 +282,11 @@ fn a_linear_fm_pulse_is_linear_with_its_slope() {
             });
             let f = pulses(&cfg(), &x);
             assert_eq!(f.len(), 1, "{snr} dB seed {s}: {f:?}");
-            assert_eq!(f[0].model, Some(FreqModel::Linear), "{snr} dB seed {s}: {f:?}");
+            assert_eq!(
+                f[0].model,
+                Some(FreqModel::Linear),
+                "{snr} dB seed {s}: {f:?}"
+            );
             err.push(f[0].slope_hz_s.unwrap() / k - 1.0);
         }
         check(&format!("slope at {snr} dB"), &err, mean, rms);
@@ -353,7 +357,10 @@ fn the_extremes() {
     assert_eq!(b.process(&[], &mut out).unwrap().produced, 0);
     // Silence: noise records, no pulse.
     let r = describe(&c, &vec![C32::default(); 100_000]);
-    assert!(r.iter().all(|r| r.1["type"] == "noise" && r.1["pulses"] == 0));
+    assert!(
+        r.iter()
+            .all(|r| r.1["type"] == "noise" && r.1["pulses"] == 0)
+    );
     // A NaN or an infinity in a pulse: every figure but len and truncated null; the next
     // pulse is valid.
     for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
@@ -451,10 +458,19 @@ fn the_configuration_is_checked() {
     };
     range(PulseDescribeConfig { points: 15, ..ok });
     range(PulseDescribeConfig { points: 4097, ..ok });
-    range(PulseDescribeConfig { edge_smooth: 0, ..ok });
-    range(PulseDescribeConfig { edge_smooth: 65, ..ok });
+    range(PulseDescribeConfig {
+        edge_smooth: 0,
+        ..ok
+    });
+    range(PulseDescribeConfig {
+        edge_smooth: 65,
+        ..ok
+    });
     range(PulseDescribeConfig { edge_span: 7, ..ok });
-    range(PulseDescribeConfig { edge_span: 4097, ..ok });
+    range(PulseDescribeConfig {
+        edge_span: 4097,
+        ..ok
+    });
     range(PulseDescribeConfig { window: 0, ..ok });
     range(PulseDescribeConfig { window: 1025, ..ok });
     range(PulseDescribeConfig {
@@ -476,7 +492,10 @@ fn the_configuration_is_checked() {
     let mut c = ok;
     c.set("edge_span", ParamValue::I64(100)).unwrap();
     assert_eq!(c.get("edge_span").unwrap(), ParamValue::I64(100));
-    assert_eq!(c.set("nope", ParamValue::I64(1)), Err(Error::UnknownParameter));
+    assert_eq!(
+        c.set("nope", ParamValue::I64(1)),
+        Err(Error::UnknownParameter)
+    );
     let mut b = block(&ok);
     assert_eq!(
         b.set_param("points", ParamValue::I64(64)),
@@ -524,10 +543,20 @@ fn the_timing_and_the_storage() {
 fn reset_starts_over() {
     let x = scene(4692);
     let mut b = block(&cfg());
-    let a = run_packets(&mut b, &x, &mut std::iter::repeat(999), &mut std::iter::repeat(3));
+    let a = run_packets(
+        &mut b,
+        &x,
+        &mut std::iter::repeat(999),
+        &mut std::iter::repeat(3),
+    );
     b.reset();
     assert!(b.last_pulse().is_none());
-    let c = run_packets(&mut b, &x, &mut std::iter::repeat(999), &mut std::iter::repeat(3));
+    let c = run_packets(
+        &mut b,
+        &x,
+        &mut std::iter::repeat(999),
+        &mut std::iter::repeat(3),
+    );
     assert_eq!(a, c);
 }
 

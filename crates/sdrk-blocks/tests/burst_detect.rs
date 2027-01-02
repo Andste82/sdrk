@@ -840,7 +840,8 @@ fn the_records_are_those_of_the_detector_before_it_was_shared() {
                 &mut std::iter::repeat(777),
                 &mut std::iter::repeat(5),
             );
-            det.set_param("threshold_db", ParamValue::F64(14.0)).unwrap();
+            det.set_param("threshold_db", ParamValue::F64(14.0))
+                .unwrap();
             let (rest, _) = run(
                 &mut det,
                 &x[250_000..],

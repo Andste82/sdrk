@@ -264,6 +264,9 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `symbol_rate_estimate` | Estimates the symbol rate of a c32 stream from the spectral lines of the power or of a delay product. | `in`: c32 | `out`: packets | - |
 | `carrier_estimate` | Estimates the carrier offset of a c32 stream from the spectral line of x^p or of a known tone. | `in`: c32 | `out`: packets | - |
 | `constellation_stats` | Measures a constellation after a demodulator: MER, EVM, level, drift, phase noise, clusters. | `in`: c32, lanes&lt;c32&gt; | `out`: packets | - |
+| `inst_freq_fit` | Fits the instantaneous frequency of a c32 stream per window as constant, linear, chirp train, steps or sinusoid. | `in`: c32 | `out`: packets | - |
+| `pulse_describe` | Describes the pulses of a c32 stream: edges, droop, repetition interval and the fit of their instantaneous frequency. | `in`: c32 | `out`: packets | - |
+| `eye_stats` | Measures the eye of a real stream before the slicer per window: opening, Q, jitter, width, rate offset and symbol phase. | `in`: f32 | `out`: packets | `symbol_rate_hz` |
 
 | Block | Parameter | Unit | When | Type, range, default | Typical |
 | --- | --- | --- | --- | --- | --- |
@@ -818,5 +821,21 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `constellation_stats` | `group_lanes` | - | build | integer, 0 to 65536, default 0 | 0; the carriers of a group |
 | `constellation_stats` | `lane_records` | - | build | flag, default false | false |
 | `constellation_stats` | `min_lane_db` | dB | runtime | f64, 0 to 60, default 20 | 20 |
+| `inst_freq_fit` | `points` | - | build | integer, 64 to 4096, default 1024 | 1024 |
+| `inst_freq_fit` | `block` | samples | build | integer, 1 to 65536, default 64 | 64; 8 to 16 for FSK |
+| `pulse_describe` | `threshold_db` | dB | runtime | f64, 1 to 60, default 10 | 10 |
+| `pulse_describe` | `hysteresis_db` | dB | runtime | f64, 0 to 60, default 3 | 3 |
+| `pulse_describe` | `window` | samples | build | integer, 1 to 1024, default 16 | 16 |
+| `pulse_describe` | `noise_window_s` | s | build | f64, 0.001 to 60, default 0.1 | 0.1 |
+| `pulse_describe` | `min_duration_s` | s | runtime | f64, 0 to 3600, default 0 | 0 |
+| `pulse_describe` | `min_gap_s` | s | runtime | f64, 0 to 3600, default 0 | 0 |
+| `pulse_describe` | `max_duration_s` | s | build | f64, 0.000001 to 3600, default 1 | 1 |
+| `pulse_describe` | `points` | - | build | integer, 16 to 4096, default 256 | 256 |
+| `pulse_describe` | `edge_smooth` | samples | build | integer, 1 to 64, default 4 | 4 |
+| `pulse_describe` | `edge_span` | samples | build | integer, 8 to 4096, default 64 | 64 |
+| `eye_stats` | `symbol_rate_hz` | Hz | build | f64, 0.001 to 1000000000000, no default | 9600 |
+| `eye_stats` | `levels` | - | build | integer, 2 to 8, default 2 | 2; 4 for 4-FSK |
+| `eye_stats` | `window` | - | build | integer, 64 to 65536, default 1024 | 1024 |
+| `eye_stats` | `phase_bins` | - | build | integer, 8 to 128, default 32 | 32 |
 
 <!-- blocks-table:end -->

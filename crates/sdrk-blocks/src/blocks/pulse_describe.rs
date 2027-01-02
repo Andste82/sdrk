@@ -306,6 +306,22 @@ pub struct PulseFigures {
 }
 
 impl PulseFigures {
+    const EMPTY: Self = Self {
+        start: 0,
+        len: 0,
+        level_dbfs: None,
+        snr_db: None,
+        noise_dbfs: None,
+        freq_hz: None,
+        rise_s: None,
+        fall_s: None,
+        droop_db: None,
+        pri_s: None,
+        model: None,
+        slope_hz_s: None,
+        truncated: false,
+    };
+
     fn write(&self, j: &mut JsonBuf, d: usize) -> core::fmt::Result {
         let v = |o: Option<f64>| o.unwrap_or(f64::NAN);
         write!(j, "{{\"type\":\"pulse\",\"len\":{},", self.len)?;
@@ -330,10 +346,10 @@ impl PulseFigures {
     }
 }
 
-/// A record waiting for room in the output.
+/// A record waiting for room in the output: a pulse by its slot, or a noise record.
 #[derive(Debug, Clone, Copy)]
 enum Rec {
-    Pulse(PulseFigures),
+    Pulse(usize),
     Noise(NoiseFigures),
 }
 
@@ -355,10 +371,10 @@ struct Mark {
     bad: bool,
 }
 
-/// A pulse whose record waits for an edge snapshot.
+/// A pulse whose record waits for an edge snapshot, by its slot.
 #[derive(Debug, Clone, Copy)]
 struct Waiting {
-    fig: PulseFigures,
+    slot: usize,
     /// The amplitude of the middle half and the noise, for the edge levels.
     top: f64,
     nz: f64,
@@ -396,9 +412,12 @@ struct Out<S: Storage> {
     rise_due: Option<u64>,
     fall_due: Option<u64>,
     waiting: Option<Waiting>,
+    /// The figures of the pulses: the waiting one, the queued one and the last queued
+    /// (`last`) are at most two (a record is written before the next pulse ends).
+    slots: [PulseFigures; 2],
     prev_start: Option<u64>,
     queue: [Option<Rec>; QUEUE],
-    last: Option<PulseFigures>,
+    last: Option<usize>,
 }
 
 /// The kind `pulse_describe`: the `pulse` and `noise` records of
@@ -477,6 +496,7 @@ impl<S: Storage> PulseDescribeBlock<S> {
             rise_due: None,
             fall_due: None,
             waiting: None,
+            slots: [PulseFigures::EMPTY; 2],
             prev_start: None,
             queue: [None; QUEUE],
             last: None,
@@ -526,7 +546,7 @@ impl<S: Storage> PulseDescribeBlock<S> {
 
     /// The figures of the last pulse whose record was queued, unrounded.
     pub fn last_pulse(&self) -> Option<&PulseFigures> {
-        self.out.last.as_ref()
+        self.out.last.and_then(|k| self.out.slots.get(k))
     }
 }
 
@@ -662,7 +682,9 @@ impl<S: Storage> Out<S> {
         if (w.rise && self.rise_due.is_some()) || (w.fall && self.fall_due.is_some()) {
             return;
         }
-        let mut fig = w.fig;
+        let Some(mut fig) = self.slots.get(w.slot).copied() else {
+            return;
+        };
         let fs = self.fs;
         let m = self.smooth;
         if w.rise {
@@ -675,9 +697,26 @@ impl<S: Storage> Out<S> {
             amplitude(a, m, w.nz);
             fig.fall_s = fall_time(a, w.top).map(|t| t / fs);
         }
+        if let Some(s) = self.slots.get_mut(w.slot) {
+            *s = fig;
+        }
         self.waiting = None;
-        self.last = Some(fig);
-        self.push(Rec::Pulse(fig));
+        self.last = Some(w.slot);
+        self.push(Rec::Pulse(w.slot));
+    }
+
+    /// A slot for the figures of a new pulse: neither queued nor the last queued (the waiting
+    /// pulse is queued before the next ends).
+    fn free_slot(&self) -> usize {
+        let queued = |k: usize| {
+            self.queue
+                .iter()
+                .any(|q| matches!(q, Some(Rec::Pulse(s)) if *s == k))
+        };
+        (0..2)
+            .find(|&k| !queued(k) && self.last != Some(k))
+            .or_else(|| (0..2).find(|&k| !queued(k)))
+            .unwrap_or(0)
     }
 
     /// Starts the series of a pulse at `on`.
@@ -844,21 +883,16 @@ impl<S: Storage> Out<S> {
                 start: b.start,
                 len: b.len,
                 truncated: cut,
-                level_dbfs: None,
-                snr_db: None,
-                noise_dbfs: None,
-                freq_hz: None,
-                rise_s: None,
-                fall_s: None,
-                droop_db: None,
-                pri_s: None,
-                model: None,
-                slope_hz_s: None,
+                ..PulseFigures::EMPTY
             };
         }
         let ok = edges && !self.bad;
+        let slot = self.free_slot();
+        if let Some(s) = self.slots.get_mut(slot) {
+            *s = fig;
+        }
         Ok(Waiting {
-            fig,
+            slot,
             top,
             nz,
             rise: ok && self.rising,
@@ -958,7 +992,10 @@ impl<S: Storage> DetectorSink for Out<S> {
             let mut j = JsonBuf::new();
             // Cannot fail: the longest records are 236 and 77 bytes (tested).
             let (index, fits) = match rec {
-                Rec::Pulse(b) => (b.start, b.write(&mut j, self.decimals).is_ok()),
+                Rec::Pulse(k) => {
+                    let b = self.slots.get(k).ok_or_else(internal)?;
+                    (b.start, b.write(&mut j, self.decimals).is_ok())
+                }
                 Rec::Noise(n) => (n.index, n.write(&mut j, "pulses").is_ok()),
             };
             if !fits {

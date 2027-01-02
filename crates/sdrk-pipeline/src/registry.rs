@@ -19,7 +19,7 @@ use crate::kinds::{
     EmissionDetectKind, EqualizeKind, Factory, FftKind, FirKind, FmDemodKind, FmModKind,
     FmStereoDemodKind, FmStereoModKind, FmStereoRdsModKind, FrameDecodeKind, FrameEncodeKind,
     FromLanesKind, FskDemodKind, FskModKind, HalfbandDecimateKind, HdlcDecodeKind, HdlcEncodeKind,
-    HistogramKind, IfftKind, ImagPartKind, InterpolateKind, IntervalStatsKind, IqOffsetKind, Kind,
+    EyeStatsKind, HistogramKind, IfftKind, InstFreqFitKind, PulseDescribeKind, ImagPartKind, InterpolateKind, IntervalStatsKind, IqOffsetKind, Kind,
     MagKind, MakeComplexKind, MorseDecodeKind, MorseEncodeKind, MovingSumKind, MulKind, NcoKind,
     NoiseBlankKind, NoiseFloorKind, NoiseKind, OfdmDemodKind, OfdmModKind, OfdmSyncKind,
     OokDemodKind, OokModKind, PreemphLimitKind, PskDemodKind, PskModKind, PulseKeyKind,
@@ -272,7 +272,7 @@ pub struct BuildOptions {
 /// ```
 /// use sdrk_pipeline::Registry;
 /// let registry = Registry::standard();
-/// assert_eq!(registry.descriptions().count(), 116);
+/// assert_eq!(registry.descriptions().count(), 119);
 /// assert!(registry.factory("fm_demod").is_some());
 /// ```
 pub struct Registry {
@@ -417,6 +417,9 @@ impl Registry {
         register::<SymbolRateEstimateKind>(&mut factories);
         register::<CarrierEstimateKind>(&mut factories);
         register::<ConstellationStatsKind>(&mut factories);
+        register::<InstFreqFitKind>(&mut factories);
+        register::<PulseDescribeKind>(&mut factories);
+        register::<EyeStatsKind>(&mut factories);
         Self { factories }
     }
 

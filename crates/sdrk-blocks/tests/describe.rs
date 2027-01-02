@@ -84,6 +84,10 @@ use sdrk_blocks::{
 };
 use sdrk_blocks::{EmissionDetectBlock, EmissionDetectConfig, NoiseFloorBlock, NoiseFloorConfig};
 use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
+use sdrk_blocks::{
+    EyeStatsConfig, EyeStatsRealBlock, InstFreqFitBlock, InstFreqFitConfig, PulseDescribeBlock,
+    PulseDescribeConfig,
+};
 use sdrk_kernels::{C32, CQ15};
 
 fn is_snake_case(s: &str) -> bool {
@@ -104,8 +108,8 @@ fn text_ok(what: &str, s: &str) {
 #[test]
 fn every_kind_is_described_once() {
     let kinds: BTreeSet<_> = all_descriptions().iter().map(|d| d.kind).collect();
-    assert_eq!(kinds.len(), 116);
-    assert_eq!(all_descriptions().len(), 116);
+    assert_eq!(kinds.len(), 119);
+    assert_eq!(all_descriptions().len(), 119);
     for kind in [
         "convert",
         "convert_out",
@@ -212,6 +216,9 @@ fn every_kind_is_described_once() {
         "symbol_rate_estimate",
         "carrier_estimate",
         "constellation_stats",
+        "inst_freq_fit",
+        "pulse_describe",
+        "eye_stats",
     ] {
         assert!(kinds.contains(kind), "missing kind {kind}");
     }
@@ -551,6 +558,17 @@ fn config_defaults_match_the_descriptions() {
         |n| ConstellationStatsConfig::default().get(n),
         &[],
     );
+    defaults_match(
+        "inst_freq_fit",
+        |n| InstFreqFitConfig::default().get(n),
+        &[],
+    );
+    defaults_match(
+        "pulse_describe",
+        |n| PulseDescribeConfig::default().get(n),
+        &[],
+    );
+    defaults_match("eye_stats", |n| EyeStatsConfig::default().get(n), &[]);
     defaults_match("pulse_shape", |n| PulseShapeConfig::default().get(n), &[]);
     defaults_match("pulse_match", |n| PulseMatchConfig::default().get(n), &[]);
     defaults_match(
@@ -739,6 +757,9 @@ fn configs_accept_every_described_parameter() {
     round_trip!("symbol_rate_estimate", SymbolRateEstimateConfig);
     round_trip!("carrier_estimate", CarrierEstimateConfig);
     round_trip!("constellation_stats", ConstellationStatsConfig);
+    round_trip!("inst_freq_fit", InstFreqFitConfig);
+    round_trip!("pulse_describe", PulseDescribeConfig);
+    round_trip!("eye_stats", EyeStatsConfig);
     round_trip!("pulse_shape", PulseShapeConfig);
     round_trip!("pulse_match", PulseMatchConfig);
 }
@@ -1284,6 +1305,20 @@ fn blocks_accept_and_report_every_described_parameter() {
         "constellation_stats",
         &mut ConstellationStatsLanesBlock::new(&ConstellationStatsConfig::default(), 64, &mut s)
             .unwrap(),
+    );
+    check_block_params(
+        "inst_freq_fit",
+        &mut InstFreqFitBlock::new(&InstFreqFitConfig::default(), rate(1_000_000), &mut s)
+            .unwrap(),
+    );
+    check_block_params(
+        "pulse_describe",
+        &mut PulseDescribeBlock::new(&PulseDescribeConfig::default(), rate(1_000_000), &mut s)
+            .unwrap(),
+    );
+    check_block_params(
+        "eye_stats",
+        &mut EyeStatsRealBlock::new(&EyeStatsConfig::default(), rate(96_000), &mut s).unwrap(),
     );
     check_block_params(
         "pulse_shape",

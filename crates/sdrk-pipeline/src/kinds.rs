@@ -62,6 +62,10 @@ use sdrk_blocks::{
     SymbolRateEstimateBlock, SymbolRateEstimateConfig, SymbolSyncBlock, SymbolSyncConfig,
     ToComplexBlock, ToLanesBlock, ToLanesConfig, ViterbiBlock, ViterbiConfig,
 };
+use sdrk_blocks::{
+    EyeStatsConfig, EyeStatsRealBlock, InstFreqFitBlock, InstFreqFitConfig, PulseDescribeBlock,
+    PulseDescribeConfig,
+};
 use sdrk_io::Layout;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
 use serde_json::{Map, Value};
@@ -7966,5 +7970,165 @@ impl Kind for AdditiveDescrambleKind {
                 cfg, rate, st,
             )?))
         })
+    }
+}
+
+// ------------------------------------------------------------------ inst_freq_fit
+
+pub(crate) struct InstFreqFitKind;
+
+impl Kind for InstFreqFitKind {
+    type Cfg = InstFreqFitConfig;
+
+    const KIND: &'static str = "inst_freq_fit";
+    fn kernels() -> &'static [&'static str] {
+        &["differential_detect", "mag_sq", "fft"]
+    }
+    fn default_cfg() -> InstFreqFitConfig {
+        InstFreqFitConfig::default()
+    }
+    fn set(cfg: &mut InstFreqFitConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &InstFreqFitConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        // `cq15` is refused: the lag products and powers of Q15 values lose their range.
+        if input != PortType::C32 {
+            return Err(mismatch("inst_freq_fit needs c32 samples"));
+        }
+        Ok(Figures {
+            rate_out: InstFreqFitBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: InstFreqFitBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): `differential_detect`, `mag_sq` and the block sums per
+            // sample, the fit once per window.
+            cost: 12.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &InstFreqFitConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(InstFreqFitBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ----------------------------------------------------------------- pulse_describe
+
+pub(crate) struct PulseDescribeKind;
+
+impl Kind for PulseDescribeKind {
+    type Cfg = PulseDescribeConfig;
+
+    const KIND: &'static str = "pulse_describe";
+    fn kernels() -> &'static [&'static str] {
+        &["mag_sq", "moving_sum", "differential_detect", "fft"]
+    }
+    fn default_cfg() -> PulseDescribeConfig {
+        PulseDescribeConfig::default()
+    }
+    fn set(cfg: &mut PulseDescribeConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &PulseDescribeConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        // `cq15` is refused, as in `burst_detect`: the Q15 power of `mag_sq` ends near
+        // -45 dBFS, too high for a noise floor.
+        if input != PortType::C32 {
+            return Err(mismatch("pulse_describe needs c32 samples"));
+        }
+        Ok(Figures {
+            rate_out: PulseDescribeBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: PulseDescribeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): the detector of `burst_detect`, the series and the
+            // ring of the powers per sample, the fit once per pulse.
+            cost: 70.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "clippy counts the temporaries of the block and the node separately; the real frame is small"
+    )]
+    fn build(
+        cfg: &PulseDescribeConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(PulseDescribeBlock::new(
+            cfg, rate, st,
+        )?)))
+    }
+}
+
+// ---------------------------------------------------------------------- eye_stats
+
+pub(crate) struct EyeStatsKind;
+
+impl Kind for EyeStatsKind {
+    type Cfg = EyeStatsConfig;
+
+    const KIND: &'static str = "eye_stats";
+    fn kernels() -> &'static [&'static str] {
+        &[]
+    }
+    fn default_cfg() -> EyeStatsConfig {
+        EyeStatsConfig::default()
+    }
+    fn set(cfg: &mut EyeStatsConfig, name: &str, value: ParamValue) -> BlockResult<()> {
+        cfg.set(name, value)
+    }
+    fn plan(
+        cfg: &EyeStatsConfig,
+        input: PortType,
+        rate: Rate,
+        _p: Precision,
+    ) -> BlockResult<Figures> {
+        if input != PortType::F32 {
+            return Err(mismatch("eye_stats needs f32 samples"));
+        }
+        Ok(Figures {
+            rate_out: EyeStatsRealBlock::<VecStorage>::rate_out(cfg, rate)?,
+            memory_bytes: EyeStatsRealBlock::<VecStorage>::storage_bytes(cfg, rate)?,
+            // Relative to `rotate` (6): the copy into the window per sample, the passes of the
+            // analysis once per window.
+            cost: 10.0,
+            taps: 0,
+            delay: Delay::ZERO,
+            min_input: 1,
+            output: stream(PortType::Packets),
+        })
+    }
+    fn build(
+        cfg: &EyeStatsConfig,
+        _input: PortType,
+        rate: Rate,
+        _p: Precision,
+        st: &mut VecStorage,
+    ) -> BlockResult<Box<dyn Node>> {
+        Ok(Box::new(PacketOutNode::new(EyeStatsRealBlock::new(
+            cfg, rate, st,
+        )?)))
     }
 }

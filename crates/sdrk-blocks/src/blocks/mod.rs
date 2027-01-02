@@ -98,6 +98,7 @@ pub mod real_part;
 pub mod real_to_iq;
 pub(crate) mod record;
 pub mod resample;
+pub mod rolloff_estimate;
 pub mod rotate;
 pub mod scale;
 pub mod scramble;

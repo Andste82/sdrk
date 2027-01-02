@@ -56,7 +56,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         lanes (inactive_lanes, lanes only). Stream: per window a record {type cumulants, n, \
         power_dbfs, snr_db, c20, c40, c41, c42, c63, dc_db, bad}. Lanes: every lane has its own \
         gain and figures; a lane is active when it has no bad value and its mean power is at \
-        most min_lane_db below that of the strongest lane; per group of group_lanes \
+        most min_lane_db below that of the strongest lane (and above 0); per group of group_lanes \
         consecutive lanes (0: all) a record {type cumulant_group, group, first, lanes, active, \
         power_dbfs (of the mean power), snr_db (of the mean signal power over s2), c20, c40, \
         c42, c63 (the means over the active lanes), c42_std (the standard deviation of their \
@@ -850,9 +850,10 @@ impl<S: Storage> CumulantsLanesBlock<S> {
         Cumulants::of(&s, self.config.window as f64, g)
     }
 
-    /// Whether lane `l` of the last window is active.
+    /// Whether a lane of the last window is active: no bad value, a power above 0 and at
+    /// least the activity level.
     fn is_active(&self, c: &Cumulants) -> bool {
-        !c.is_bad() && c.power() >= self.level
+        !c.is_bad() && c.c21 > 0.0 && c.power() >= self.level
     }
 
     /// The normalised figures of a lane with the noise of the last window removed.

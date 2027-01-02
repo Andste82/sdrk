@@ -191,6 +191,10 @@ pub use blocks::real_to_iq::RealToIqBlock;
 pub use blocks::resample::{
     RESAMPLE_TUNED_PHASES, ResampleBlock, ResampleConfig, ResampleRealBlock,
 };
+pub use blocks::rolloff_estimate::{
+    ROLLOFF_ESTIMATE_MAX_AVERAGES, ROLLOFF_ESTIMATE_MAX_FFT, ROLLOFF_ESTIMATE_MIN_FFT,
+    RolloffEstimateBlock, RolloffEstimateConfig, RolloffEstimatePulse, RolloffFigures,
+};
 pub use blocks::rotate::{RotateBlock, RotateConfig};
 pub use blocks::scale::{ScaleBlock, ScaleConfig};
 pub use blocks::scramble::{SCRAMBLE_CHUNK, ScrambleBlock, ScrambleConfig};

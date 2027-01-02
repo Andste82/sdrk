@@ -248,6 +248,51 @@ impl<S: Storage> LineEngine<S> {
         self.acc.as_mut().fill(0.0);
     }
 
+    /// The value of rank `rank` (from 0, ascending) of the spectrum in `pw`, by a selection in
+    /// the periodogram buffer as scratch (free after [`Self::spectrum`], cleared again); 0 for a
+    /// rank outside.
+    pub(crate) fn rank_value(&mut self, rank: usize) -> f32 {
+        let scratch = self.acc.as_mut();
+        scratch.copy_from_slice(self.pw.as_ref());
+        let v = if rank < scratch.len() {
+            let (_, v, _) = scratch.select_nth_unstable_by(rank, f32::total_cmp);
+            *v
+        } else {
+            0.0
+        };
+        scratch.fill(0.0);
+        v
+    }
+
+    /// The `m` bins of the spectrum in `pw` from the signed bin `first` up (wrapped modulo
+    /// `N`), copied in that order into the periodogram buffer (free after [`Self::spectrum`]);
+    /// [`Self::clear_range`] clears it again.
+    pub(crate) fn range(&mut self, first: i64, m: usize) -> &[f32] {
+        let n = self.n;
+        let pw = self.pw.as_ref();
+        let out = self.acc.as_mut();
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "rem_euclid of N is in 0 .. N"
+        )]
+        let start = first.rem_euclid(n as i64) as usize;
+        let m = m.min(n);
+        let a = (n - start).min(m);
+        if let (Some(d), Some(s)) = (out.get_mut(..a), pw.get(start..start + a)) {
+            d.copy_from_slice(s);
+        }
+        if let (Some(d), Some(s)) = (out.get_mut(a..m), pw.get(..m - a)) {
+            d.copy_from_slice(s);
+        }
+        out.get(..m).unwrap_or_default()
+    }
+
+    /// Clears the periodogram buffer after [`Self::range`].
+    pub(crate) fn clear_range(&mut self) {
+        self.acc.as_mut().fill(0.0);
+    }
+
     /// The spectrum of the estimate (in `pw` after [`Self::spectrum`]) as a profile with the
     /// gamma model of the engine.
     pub(crate) fn profile(&self) -> Profile<'_, Gamma> {

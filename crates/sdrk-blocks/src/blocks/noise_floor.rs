@@ -394,30 +394,13 @@ fn gamma_q(a: f64, z: f64) -> f64 {
     libm::exp(a * libm::log(z) - z - libm::lgamma(a)) * h
 }
 
-/// The quantile of a gamma variable of the order `k` and mean 1 whose upper tail is `tail`
-/// (the `1 - tail` quantile, with the tail given directly so that it keeps its precision far
-/// below the rounding of 1): `h` doubled from 1 until `Q(k, k h) <= tail`, then 64 halvings of
-/// `[0, h]`. The threshold of a line in noise alone at the false-alarm probability `tail`.
-pub(crate) fn gamma_upper_quantile(k: f64, tail: f64) -> f64 {
+/// The upper tail `Q(k, k r)` of a gamma variable of the order `k` (at least 1) and mean 1 at
+/// `r`: the probability that noise alone reaches the strength `r`. A line is significant when
+/// it is at most the false-alarm probability per searched bin, which is `r` at least the
+/// quantile of that tail, with the tail kept in its precision far below the rounding of 1.
+pub(crate) fn gamma_tail(k: f64, r: f64) -> f64 {
     let k = k.max(1.0);
-    let mut hi = 1.0f64;
-    // At most 2^64 times the mean: far beyond every tail of a finite order.
-    for _ in 0..64 {
-        if gamma_q(k, k * hi) <= tail {
-            break;
-        }
-        hi *= 2.0;
-    }
-    let mut lo = 0.0f64;
-    for _ in 0..64 {
-        let mid = f64::midpoint(lo, hi);
-        if gamma_q(k, k * mid) > tail {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    f64::midpoint(lo, hi)
+    gamma_q(k, k * r)
 }
 
 /// The constants of stage 1 and of the correction, rounded once to `f32`.
@@ -879,20 +862,20 @@ mod tests {
     }
 
     #[test]
-    fn the_upper_quantile_matches_the_closed_form_of_the_tail() {
-        // Order 1: the exponential, `Q(1, z) = e^-z`, so the quantile is `-ln(tail)`.
-        for tail in [1e-2, 1e-6, 1e-12, 1e-17, 1e-20] {
-            let x = gamma_upper_quantile(1.0, tail);
-            let want = -libm::log(tail);
-            assert!(((x - want) / want).abs() <= 1e-12, "tail {tail}: {x} vs {want}");
+    fn the_tail_matches_its_closed_form() {
+        // Order 1: the exponential, `Q(1, z) = e^-z`.
+        for r in [0.5, 4.6, 27.6, 46.0] {
+            let got = gamma_tail(1.0, r);
+            let want = libm::exp(-r);
+            assert!(((got - want) / want).abs() <= 1e-12, "r {r}: {got} vs {want}");
         }
-        // Integer orders: the closed form of `ln Q` at the quantile gives the tail.
+        // Integer orders, both sides of `k + 1`: the closed form of `ln Q`.
         for k in [2u32, 16, 64, 1024] {
-            for tail in [1e-3, 1e-9, 1e-15] {
+            for r in [0.5, 0.9, 1.5, 3.0, 8.0] {
                 let kf = f64::from(k);
-                let x = gamma_upper_quantile(kf, tail);
-                let got = ln_upper(k, kf * x);
-                assert!((got - libm::log(tail)).abs() <= 1e-9, "K {k}, tail {tail}: {got}");
+                let got = libm::log(gamma_tail(kf, r));
+                let want = ln_upper(k, kf * r);
+                assert!((got - want).abs() <= 1e-9 * want.abs().max(1.0), "K {k}, r {r}: {got} {want}");
             }
         }
     }

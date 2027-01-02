@@ -36,9 +36,9 @@
 //! `dot_complex` `C32` keeps the eight partial sums of the contract per component in two arrays and
 //! adds the products of a block of eight samples to them element by element: the partial sums are
 //! independent chains, so the compiler may keep them in vector registers, and the sums are the ones
-//! of the contract whatever it does (no reassociation, no FMA). The whole blocks are taken in two
-//! passes of four partial sums (K-dot_complex-4), so that the sums and the samples of a step fit
-//! the registers of AArch64.
+//! of the contract whatever it does (no reassociation, no FMA). Groups of four blocks go through one
+//! loop over the partial sums (K-dot_complex-6), which the loop vectorizer takes at every level;
+//! the blocks after the last group are taken in two passes of four partial sums (K-dot_complex-4).
 
 use super::block;
 use crate::Scalar;
@@ -84,7 +84,8 @@ const HALF: usize = DOT_COMPLEX_PARTIALS / 2;
 
 /// `dot_complex` `C32` for slices of equal length (the order of the contract).
 ///
-/// The whole blocks of eight samples are taken in two passes, the first over the samples 0 to
+/// Groups of [`COMPLEX_BLOCKS`] blocks of eight samples go through [`dot_complex_group`]. The
+/// whole blocks after them are taken in two passes, the first over the samples 0 to
 /// 3 of every block (partial sums 0 to 3), the second over the samples 4 to 7 (K-dot_complex-4):
 /// every partial sum adds the same products in the same order as in one pass. In one pass the
 /// sixteen partial sums and the 32 values of a block's eight samples did not fit the 32
@@ -96,6 +97,11 @@ pub(crate) fn dot_complex_c32(x: &[C32], w: &[C32]) -> C32 {
     let mut im = [0.0f32; DOT_COMPLEX_PARTIALS];
     let (xc, xr) = x.as_chunks::<DOT_COMPLEX_PARTIALS>();
     let (wc, wr) = w.as_chunks::<DOT_COMPLEX_PARTIALS>();
+    let (xg, xc) = xc.as_chunks::<COMPLEX_BLOCKS>();
+    let (wg, wc) = wc.as_chunks::<COMPLEX_BLOCKS>();
+    for (xs, ws) in xg.iter().zip(wg) {
+        dot_complex_group(&mut re, &mut im, xs, ws);
+    }
     let (rh, _) = re.as_chunks_mut::<HALF>();
     let (ih, _) = im.as_chunks_mut::<HALF>();
     for (h, (r, i)) in rh.iter_mut().zip(ih.iter_mut()).enumerate() {
@@ -111,6 +117,32 @@ pub(crate) fn dot_complex_c32(x: &[C32], w: &[C32]) -> C32 {
     }
     dot_complex_block(&mut re, &mut im, xr, wr);
     C32::new(dot_complex_tree(re), dot_complex_tree(im))
+}
+
+/// Blocks per group of [`dot_complex_group`]: with fewer, LLVM unrolls the loop over the partial
+/// sums before its loop vectorizer sees it (K-dot_complex-6).
+const COMPLEX_BLOCKS: usize = 4;
+
+/// Adds the products of a group of blocks: every partial sum takes its samples of all blocks in
+/// ascending order, so the loop over the partial sums is a loop of independent lanes.
+#[inline]
+fn dot_complex_group(
+    re: &mut [f32; DOT_COMPLEX_PARTIALS],
+    im: &mut [f32; DOT_COMPLEX_PARTIALS],
+    x: &[[C32; DOT_COMPLEX_PARTIALS]; COMPLEX_BLOCKS],
+    w: &[[C32; DOT_COMPLEX_PARTIALS]; COMPLEX_BLOCKS],
+) {
+    for (k, (r, i)) in re.iter_mut().zip(im).enumerate() {
+        let (mut sr, mut si) = (*r, *i);
+        for (x, w) in x.iter().zip(w) {
+            // `k` is below the length of both: the compiler removes the checks of `get`.
+            if let (Some(a), Some(b)) = (x.get(k), w.get(k)) {
+                sr += a.re * b.re - a.im * b.im;
+                si += a.re * b.im + a.im * b.re;
+            }
+        }
+        (*r, *i) = (sr, si);
+    }
 }
 
 /// [`dot_complex_block`] of four samples into four partial sums.

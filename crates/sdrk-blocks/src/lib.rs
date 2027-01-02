@@ -55,8 +55,18 @@ pub use blocks::burst_detect::{
     BURST_DETECT_CHUNK, BURST_DETECT_MAX_PULSES, BURST_DETECT_MAX_WINDOW, BURST_DETECT_SEGMENTS,
     BurstDetectBlock, BurstDetectConfig, BurstDetectOutput, BurstFigures, NoiseFigures,
 };
+pub use blocks::carrier_estimate::{
+    CARRIER_ESTIMATE_MAX_AVERAGES, CARRIER_ESTIMATE_MAX_FFT, CARRIER_ESTIMATE_MIN_FFT,
+    CarrierEstimateBlock, CarrierEstimateConfig, CarrierFigures,
+};
 pub use blocks::channel_select::{ChannelSelectBlock, ChannelSelectConfig};
 pub use blocks::channelize::{ChannelizeBlock, ChannelizeConfig};
+pub use blocks::constellation_stats::{
+    CONSTELLATION_STATS_MAX_CLUSTERS, CONSTELLATION_STATS_MAX_LANES,
+    CONSTELLATION_STATS_MAX_WINDOW, CONSTELLATION_STATS_MIN_WINDOW, ClusterFigures,
+    ConstellationFigures, ConstellationStatsBlock, ConstellationStatsConfig,
+    ConstellationStatsLanesBlock, GroupFigures, LaneFigures,
+};
 pub use blocks::convert::{ConvertBlock, ConvertConfig, ConvertRealBlock};
 pub use blocks::convert_out::{ConvertOutBlock, ConvertOutConfig, ConvertOutRealBlock};
 pub use blocks::correlate::{
@@ -192,8 +202,8 @@ pub use blocks::signal_stats::{
     SignalStatsBlock, SignalStatsConfig, SignalStatsSample,
 };
 pub use blocks::snr_estimate::{
-    SNR_ESTIMATE_FLOOR_DB, SNR_ESTIMATE_MAX_WINDOW, SNR_ESTIMATE_MIN_WINDOW, SnrEstimateBlock,
-    SnrEstimateConfig,
+    BlindSnrFigures, SNR_ESTIMATE_FLOOR_DB, SNR_ESTIMATE_MAX_WINDOW, SNR_ESTIMATE_MIN_WINDOW,
+    SnrEstimateBlindBlock, SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation,
 };
 pub use blocks::spectrum::{SpectrumBlock, SpectrumConfig, SpectrumSample, SpectrumWindow};
 pub use blocks::spectrum_hold::{SpectrumHoldBlock, SpectrumHoldConfig};
@@ -215,6 +225,12 @@ pub use blocks::symbol_demap::{
 };
 pub use blocks::symbol_map::{
     SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
+};
+pub use blocks::symbol_rate_estimate::{
+    SYMBOL_RATE_ESTIMATE_MAX_AVERAGES, SYMBOL_RATE_ESTIMATE_MAX_FFT, SYMBOL_RATE_ESTIMATE_MAX_LAG,
+    SYMBOL_RATE_ESTIMATE_MAX_LINES, SYMBOL_RATE_ESTIMATE_MIN_FFT, SymbolRateEstimateBlock,
+    SymbolRateEstimateConfig, SymbolRateEstimateNonlinearity, SymbolRateFigures,
+    SymbolRateLineFigures,
 };
 pub use blocks::symbol_sync::{SymbolSyncBlock, SymbolSyncConfig};
 pub use blocks::to_complex::ToComplexBlock;

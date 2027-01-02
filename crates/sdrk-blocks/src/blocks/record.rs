@@ -1,10 +1,16 @@
 //! The number formats of the JSON records of the measurement blocks (`emission_detect`,
-//! `burst_detect`): fixed decimals written from an exact integer, `-0` as `0`, `null` for a
-//! value that is not finite, and the exponent form `{:.4e}`.
+//! `burst_detect`, `signal_stats`, the estimators): fixed decimals written from an exact
+//! integer, `-0` as `0`, `null` for a value that is not finite, and the exponent form `{:.4e}`.
 
 use core::fmt::Write as _;
 
 use sdrk_proto::sensors::JsonBuf;
+
+/// `10 log10(max(p, 1e-20))` of a finite power, else `None`.
+pub(crate) fn power_db(p: f64) -> Option<f64> {
+    p.is_finite()
+        .then(|| 10.0 * libm::log10(if p > 1e-20 { p } else { 1e-20 }))
+}
 
 /// Writes `"key":` and a frequency in Hz with `d` decimals, or `null`.
 pub(crate) fn hz(j: &mut JsonBuf, key: &str, v: f64, d: usize) -> core::fmt::Result {

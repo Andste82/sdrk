@@ -10,7 +10,7 @@
     clippy::cast_possible_truncation
 )]
 
-use sdrk_blocks::{Block, SnrEstimateBlock, SnrEstimateConfig, SymbolMapConstellation};
+use sdrk_blocks::{Block, SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation};
 use sdrk_kernels::{C32, Rate};
 use sdrk_suite::VecStorage;
 use sdrk_testkit::golden::{self, Array, Tolerance};
@@ -19,7 +19,7 @@ use sdrk_testkit::golden::{self, Array, Tolerance};
 /// of `piece` symbols.
 fn run(input: &[C32], window: usize, piece: usize) -> Vec<f64> {
     let cfg = SnrEstimateConfig {
-        constellation: SymbolMapConstellation::Qam1024,
+        constellation: SnrEstimateConstellation::Qam1024,
         window,
     };
     let mut est = SnrEstimateBlock::new(&cfg, Rate::hz(10_000).unwrap(), &mut VecStorage).unwrap();

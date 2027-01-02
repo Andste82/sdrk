@@ -16,7 +16,7 @@
 
 mod common;
 
-use sdrk_blocks::{Block, SnrEstimateBlock, SnrEstimateConfig, SymbolMapConstellation};
+use sdrk_blocks::{Block, SnrEstimateBlock, SnrEstimateConfig, SnrEstimateConstellation};
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry, VecStorage};
@@ -48,7 +48,7 @@ fn the_kind_is_registered_without_kernels_and_costs_ten() {
     let f = registry.factory("snr_estimate").unwrap();
     assert_eq!(f.kernels().len(), 0);
     assert_eq!(f.description().kind, "snr_estimate");
-    assert_eq!(registry.descriptions().count(), 113);
+    assert_eq!(registry.descriptions().count(), 116);
     let report = validate(&single("c32", json!({ "constellation": "qam256" })));
     assert!(report.is_ok(), "{}", report.to_json());
     assert_eq!(report.cost_per_input_sample, 10.0);
@@ -102,7 +102,7 @@ fn a_flow_passes_the_symbols_and_reports_the_estimate_of_the_block() {
         })
         .collect();
     let cfg = SnrEstimateConfig {
-        constellation: SymbolMapConstellation::Qam64,
+        constellation: SnrEstimateConstellation::Qam64,
         window: 1024,
     };
     let mut est = SnrEstimateBlock::new(&cfg, Rate::hz(10_000).unwrap(), &mut VecStorage).unwrap();

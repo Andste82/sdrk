@@ -39,6 +39,11 @@ use sdrk_blocks::{
     SymbolSyncBlock, SymbolSyncConfig, Ted,
 };
 use sdrk_blocks::{
+    CarrierEstimateBlock, CarrierEstimateConfig, ConstellationStatsBlock, ConstellationStatsConfig,
+    ConstellationStatsLanesBlock, SnrEstimateBlindBlock, SnrEstimateConstellation,
+    SymbolRateEstimateBlock, SymbolRateEstimateConfig, SymbolRateEstimateNonlinearity,
+};
+use sdrk_blocks::{
     CostasBlock, CostasConfig, FrameRotations, FskDemodBlock, IqOffsetBlock, IqOffsetConfig,
     IqPart, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
     OfdmDemodBlock, OfdmModBlock, OfdmSyncBlock, OfdmSyncConfig, OokDemodBlock, PskDemodBlock,
@@ -426,6 +431,81 @@ fn psk_blocks_storage_is_exact() {
         let bytes = SnrEstimateBlock::<A<'_>>::storage_bytes(&cfg, r).unwrap();
         assert_eq!(bytes, 0);
         check_exact_storage(bytes, |a| SnrEstimateBlock::new(&cfg, r, a).map(|_| ()));
+        let blind = SnrEstimateConfig {
+            constellation: SnrEstimateConstellation::Blind,
+            ..cfg
+        };
+        let bytes = SnrEstimateBlindBlock::<A<'_>>::storage_bytes(&blind, r).unwrap();
+        assert_eq!(bytes, 0);
+        check_exact_storage(bytes, |a| {
+            SnrEstimateBlindBlock::new(&blind, r, a).map(|_| ())
+        });
+    }
+    let mhz = Rate::hz(1_000_000).unwrap();
+    for (fft_size, nonlinearity, lag, want) in [
+        (64, SymbolRateEstimateNonlinearity::Power, 1, 24 * 64),
+        (4096, SymbolRateEstimateNonlinearity::Power, 1, 24 * 4096),
+        (
+            4096,
+            SymbolRateEstimateNonlinearity::DelayProduct,
+            4,
+            32 * 4096 + 8 * 4,
+        ),
+    ] {
+        let cfg = SymbolRateEstimateConfig {
+            fft_size,
+            nonlinearity,
+            lag,
+            ..SymbolRateEstimateConfig::default()
+        };
+        let bytes = SymbolRateEstimateBlock::<A<'_>>::storage_bytes(&cfg, mhz).unwrap();
+        // The line engine (work, pw, acc, the window, the twiddles), 16 lines of two f64; the
+        // segment and the history of the delay product.
+        assert!(bytes >= want + 256 && bytes < want + 256 + 64, "{bytes}");
+        check_exact_storage(bytes, |a| {
+            SymbolRateEstimateBlock::new(&cfg, mhz, a).map(|_| ())
+        });
+    }
+    for fft_size in [64, 4096] {
+        let cfg = CarrierEstimateConfig {
+            fft_size,
+            ..CarrierEstimateConfig::default()
+        };
+        let bytes = CarrierEstimateBlock::<A<'_>>::storage_bytes(&cfg, mhz).unwrap();
+        // The line engine and the samples of a segment.
+        assert!(
+            bytes >= 32 * fft_size && bytes < 32 * fft_size + 64,
+            "{bytes}"
+        );
+        check_exact_storage(bytes, |a| {
+            CarrierEstimateBlock::new(&cfg, mhz, a).map(|_| ())
+        });
+    }
+    for (constellation, points) in [
+        (SymbolMapConstellation::Bpsk, 2),
+        (SymbolMapConstellation::Qam64, 64),
+        (SymbolMapConstellation::Qam256, 0),
+    ] {
+        let cfg = ConstellationStatsConfig {
+            constellation,
+            ..ConstellationStatsConfig::default()
+        };
+        let bytes = ConstellationStatsBlock::<A<'_>>::storage_bytes(&cfg, r).unwrap();
+        // The partial sums and the cluster sums.
+        assert!(
+            bytes >= 320 + 28 * points && bytes < 320 + 28 * points + 16,
+            "{bytes}"
+        );
+        check_exact_storage(bytes, |a| {
+            ConstellationStatsBlock::new(&cfg, r, a).map(|_| ())
+        });
+        for width in [1, 2048] {
+            let bytes = ConstellationStatsLanesBlock::<A<'_>>::storage_bytes(&cfg, width).unwrap();
+            assert!(bytes >= 104 * width && bytes < 104 * width + 32, "{bytes}");
+            check_exact_storage(bytes, |a| {
+                ConstellationStatsLanesBlock::new(&cfg, width, a).map(|_| ())
+            });
+        }
     }
     for (sps, span) in [(2, 4), (8, 10), (64, 32)] {
         let cfg = PulseShapeConfig {
@@ -673,6 +753,11 @@ fn no_block_is_larger_than_512_bytes() {
     check::<QamAcquireBlock<common::VecStorage>>("QamAcquireBlock<Vec>");
     check::<SnrEstimateBlock<A<'static>>>("SnrEstimateBlock");
     check::<SnrEstimateBlock<common::VecStorage>>("SnrEstimateBlock<Vec>");
+    check::<SnrEstimateBlindBlock<A<'static>>>("SnrEstimateBlindBlock");
+    check::<SymbolRateEstimateBlock<A<'static>>>("SymbolRateEstimateBlock");
+    check::<CarrierEstimateBlock<A<'static>>>("CarrierEstimateBlock");
+    check::<ConstellationStatsBlock<A<'static>>>("ConstellationStatsBlock");
+    check::<ConstellationStatsLanesBlock<A<'static>>>("ConstellationStatsLanesBlock");
     check::<DcBlockRealBlock<f32, A<'static>>>("DcBlockRealBlock<f32>");
     check::<DcBlockRealBlock<Q15, common::VecStorage>>("DcBlockRealBlock<Q15, Vec>");
     check::<BiquadRealBlock<f32, A<'static>>>("BiquadRealBlock<f32>");
@@ -965,6 +1050,19 @@ fn public_types_are_send() {
     assert_sync::<SnrEstimateBlock<A<'static>>>();
     assert_send::<SnrEstimateConfig>();
     assert_sync::<SnrEstimateConfig>();
+    assert_send::<SnrEstimateBlindBlock<A<'static>>>();
+    assert_sync::<SnrEstimateBlindBlock<A<'static>>>();
+    assert_send::<SymbolRateEstimateBlock<A<'static>>>();
+    assert_sync::<SymbolRateEstimateBlock<A<'static>>>();
+    assert_send::<SymbolRateEstimateConfig>();
+    assert_send::<CarrierEstimateBlock<A<'static>>>();
+    assert_sync::<CarrierEstimateBlock<A<'static>>>();
+    assert_send::<CarrierEstimateConfig>();
+    assert_send::<ConstellationStatsBlock<A<'static>>>();
+    assert_sync::<ConstellationStatsBlock<A<'static>>>();
+    assert_send::<ConstellationStatsLanesBlock<A<'static>>>();
+    assert_sync::<ConstellationStatsLanesBlock<A<'static>>>();
+    assert_send::<ConstellationStatsConfig>();
     assert_send::<sdrk_blocks::LockWatch<Policy>>();
     assert_sync::<sdrk_blocks::LockWatch<Policy>>();
     assert_send::<sdrk_blocks::LockState>();

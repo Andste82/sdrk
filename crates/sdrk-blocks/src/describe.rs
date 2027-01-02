@@ -364,18 +364,25 @@ pub enum ParamShape {
     /// A list of complex values, in JSON `[[1.0, 0.0], [0.0, -1.0]]` (the real part first);
     /// default empty.
     ComplexValues,
+    /// A list of fields of a frame ([`FrameField`](crate::FrameField)), in JSON
+    /// `[{"name": "head", "offset": 0, "length": 96, "every": 1}]` (`every` may be left out: 1);
+    /// default empty.
+    FrameFields,
+    /// A list of counters ([`Counter`](crate::Counter)), in JSON
+    /// `[{"name": "high", "modulo": 20}, {"name": "low", "modulo": 250}]`; default empty.
+    Counters,
 }
 
 /// Every block kind of this crate, in a fixed order.
 ///
 /// ```
 /// let kinds: Vec<_> = sdrk_blocks::all_descriptions().iter().map(|d| d.kind).collect();
-/// assert_eq!(kinds.len(), 116);
+/// assert_eq!(kinds.len(), 121);
 /// assert!(kinds.contains(&"resample"));
 /// ```
 #[allow(clippy::too_many_lines, reason = "one line per kind")]
 pub fn all_descriptions() -> &'static [&'static BlockDescription] {
-    static ALL: [&BlockDescription; 116] = [
+    static ALL: [&BlockDescription; 121] = [
         &crate::blocks::convert::DESCRIPTION,
         &crate::blocks::convert_out::DESCRIPTION,
         &crate::blocks::scale::DESCRIPTION,
@@ -471,6 +478,11 @@ pub fn all_descriptions() -> &'static [&'static BlockDescription] {
         &crate::blocks::pulse_key::DESCRIPTION,
         &crate::blocks::symbol_map::DESCRIPTION,
         &crate::blocks::iq_offset::DESCRIPTION,
+        &crate::blocks::field_demux::DESCRIPTION,
+        &crate::blocks::bitfield_parse::DESCRIPTION,
+        &crate::blocks::frame_clock::DESCRIPTION,
+        &crate::blocks::dab_fic_decode::DESCRIPTION,
+        &crate::blocks::dab_demod::DESCRIPTION,
         &crate::blocks::qam_acquire::DESCRIPTION,
         &crate::blocks::qam_frame_encode::DESCRIPTION,
         &crate::blocks::qam_frame_decode::DESCRIPTION,

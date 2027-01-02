@@ -84,7 +84,7 @@ Blocks never allocate: they ask a `Storage` for zero-initialised buffers while t
 
 - **`ArenaStorage`** carves the buffers out of one caller-provided byte slice by bump allocation, without `unsafe`. A request that does not fit is `Error::Storage { needed, available }` (kind `CapacityExceeded`) and changes nothing. `sdrk-pipeline` implements `Storage` on the heap with `Box<[T]>`.
 - **`storage_bytes(config, rate_in)`** is exact for an arena that starts at a 16-byte aligned address (`ARENA_ALIGN`; `AlignedBytes<N>` for stack arenas and statics): the buffers are allocated in a fixed order, each at the next multiple of its alignment. A slice that is not aligned may need up to 15 bytes more. The tests build every block in an arena of exactly `storage_bytes` bytes and check that one byte less fails.
-- All big data lives in the storage. A primitive block is at most 512 bytes; a composite block, one that holds other blocks inline (`qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode`, `fsk_demod`, `ook_demod`, `ofdm_demod`, `ofdm_mod`, `ofdm_sync`, the list of `tests/construction.rs`), at most 2048 bytes, because splitting it would move the configuration and state of its building blocks into the storage. The limits follow the stack limit of R061: `chain!` holds up to 8 blocks inline.
+- All big data lives in the storage. A primitive block is at most 512 bytes; a composite block, one that holds other blocks inline (`qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode`, `fsk_demod`, `ook_demod`, `ofdm_demod`, `ofdm_mod`, `ofdm_sync`, `dab_fic_decode`, `dab_demod`, the list of `tests/construction.rs`), at most 2048 bytes, because splitting it would move the configuration and state of its building blocks into the storage. The limits follow the stack limit of R061: `chain!` holds up to 8 blocks inline.
 
 ## Chains
 
@@ -92,7 +92,7 @@ Blocks never allocate: they ask a `Storage` for zero-initialised buffers while t
 
 ## Composite blocks
 
-A *composite block* is a block whose result is exactly that of a small graph of primitive blocks; `Chain`, `Fork` and `ParamMap` write such a graph as one Rust expression, without buffers or loops of its own. `qam_mod` and `psk_mod` are a `Chain` of `symbol_map` and `pulse_shape`; `qam_demod` holds its building blocks in fields and drives them from a controller; `ofdm_demod` and `ofdm_mod` do the same symbol by symbol, since their edges are lanes, and `ofdm_sync` frame by frame (the result of a composite with a controller is that of its building blocks with the parameters the controller writes); the older composites (`fm_stereo_demod` and others) keep loops of their own. The primitive blocks that wrap one kernel (`quad_demod`, `deemphasis`, `rotate`, `decimate`, `interpolate`, `mag`) equal its direct call bit for bit and have no benchmark of their own; the composites equal the chain of their kernels or primitive blocks: the flow `rotate -> decimate -> quad_demod -> deemphasis -> decimate` equals `fm_receiver` when the last `decimate` gets the audio filter of `fm_demod` explicitly, since its own default cutoff is `0.4 * fs / factor`.
+A *composite block* is a block whose result is exactly that of a small graph of primitive blocks; `Chain`, `Fork` and `ParamMap` write such a graph as one Rust expression, without buffers or loops of its own. `qam_mod` and `psk_mod` are a `Chain` of `symbol_map` and `pulse_shape`; `qam_demod` holds its building blocks in fields and drives them from a controller; `ofdm_demod` and `ofdm_mod` do the same symbol by symbol, since their edges are lanes, and `ofdm_sync` and `dab_demod` frame by frame (the result of a composite with a controller is that of its building blocks with the parameters the controller writes); the older composites (`fm_stereo_demod` and others) keep loops of their own. The primitive blocks that wrap one kernel (`quad_demod`, `deemphasis`, `rotate`, `decimate`, `interpolate`, `mag`) equal its direct call bit for bit and have no benchmark of their own; the composites equal the chain of their kernels or primitive blocks: the flow `rotate -> decimate -> quad_demod -> deemphasis -> decimate` equals `fm_receiver` when the last `decimate` gets the audio filter of `fm_demod` explicitly, since its own default cutoff is `0.4 * fs / factor`.
 
 A composite calls its kernels once per piece of input. For `CQ15` the result is bit for bit independent of the piece size; for `C32` the tolerance kernels of the SIMD backend may change the last bits, within the 120 dB of the invariance tests. Its taps come from `DesignSpec` ([Filter design](#filter-design)), quantized per tap to `f32` (`C32`) or rounded to Q15 (`CQ15`).
 
@@ -243,6 +243,11 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `pulse_key` | Keys a transmitter: pulse train packets to an on-off envelope or FSK soft bits at the clock rate. | `clock`: f32; `trains`: packets | `out`: f32 | - |
 | `symbol_map` | Turns soft bits into the points of a constellation (BPSK to 1024-QAM), one sample per symbol. | `in`: f32 | `out`: c32 | - |
 | `iq_offset` | Delays the imaginary or the real part of a complex signal against the other part by half a symbol (the offset of OQPSK). | `in`: c32 | `out`: c32 | `samples_per_symbol` |
+| `field_demux` | Cuts fields out of every frame of a stream of soft bits. | `a`: f32; `b`: packets | `out`: f32 | `period`, `fields` |
+| `bitfield_parse` | Parses the bit fields of byte packets by a description table into JSON text packets. | `in`: packets | `out`: packets | - |
+| `frame_clock` | Counts the frames of a transmission from their start packets and fills the gaps. | `in`: packets | `out`: packets | `period` |
+| `dab_fic_decode` | Decodes the fast information channel of DAB into the groups of its blocks as JSON text packets. | `a`: f32; `b`: packets | `out`: packets | - |
+| `dab_demod` | Synchronises to a DAB ensemble and gives its soft bits and the groups of its fast information channel. | `in`: c32 | `bits`: f32; `fic`: packets | - |
 | `qam_acquire` | Estimates the carrier offset of square QAM symbols (4-QAM to 1024-QAM) by the fourth power and optionally turns it out. | `in`: c32 | `out`: c32 | - |
 | `qam_frame_encode` | Frames packets, scrambles their bits and modulates them as square QAM (4-QAM to 1024-QAM). | `in`: packets | `out`: c32 | `samples_per_symbol` |
 | `qam_frame_decode` | Demodulates square QAM (4-QAM to 1024-QAM) and decodes the packets of the test framing, with a watch at frame level. | `in`: c32 | `out`: packets | `symbol_rate_hz` |
@@ -640,6 +645,25 @@ Generated from the descriptions (`all_descriptions()`): `cargo test -p sdrk-bloc
 | `symbol_map` | `planar_block` | - | build | integer, 0 to 65536, default 0 | 0; the active carriers of an OFDM symbol with planar |
 | `iq_offset` | `samples_per_symbol` | - | build | integer, 2 to 1024, no default | 8 (the samples per symbol of the modulator) |
 | `iq_offset` | `part` | - | build | choice imag / real, default imag | imag in a transmitter, real in a receiver |
+| `field_demux` | `period` | samples | build | integer, 1 to 1073741824, no default | the soft bits of a transmission frame |
+| `field_demux` | `fields` | - | build | list of `{name, offset, length, every}`, default empty | one field or one per part of the frame |
+| `field_demux` | `offset` | samples | runtime | integer, 0 to 1073741824, default 0 | 0; the start of a sub-channel in its part of the frame |
+| `field_demux` | `length` | samples | runtime | integer, 0 to 1073741824, default 0 | 0 (off); the size of a sub-channel |
+| `bitfield_parse` | `table` | - | build | choice dab_fib, default dab_fib | the table of the transmission |
+| `frame_clock` | `period` | - | build | f64, 1 to 1000000000000, no default | the length of a transmission frame |
+| `frame_clock` | `counters` | - | build | list of `{name, modulo}`, default empty | empty by default; the counters of the transmission, the slowest first |
+| `frame_clock` | `step` | - | build | integer, 1 to 65536, default 1 | 1; the units that a frame counts |
+| `frame_clock` | `max_misses` | - | runtime | integer, 0 to 1000, default 10 | 10 |
+| `frame_clock` | `count` | - | runtime | integer, 0 to 9223372036854775807, default 0 | the count that the last frame carried |
+| `dab_demod` | `fic` | - | build | flag, default true | true |
+| `dab_demod` | `null_ratio_db` | dB | runtime | f64, -40 to -0.5, default -3 | -3 |
+| `dab_demod` | `max_integer_offset` | - | runtime | integer, 1 to 32767, default 32 | 32 carriers |
+| `dab_demod` | `path_threshold_db` | dB | runtime | f64, -40 to 0, default -10 | -10 |
+| `dab_demod` | `guard_margin` | samples | runtime | integer, 0 to 32768, default 32 | 32 |
+| `dab_demod` | `freq_loop_gain` | ratio | runtime | f64, 0.01 to 1, default 0.5 | 0.5 |
+| `dab_demod` | `clock_loop_gain` | ratio | runtime | f64, 0.01 to 1, default 0.5 | 0.5 |
+| `dab_demod` | `lock_ratio_db` | dB | runtime | f64, 0 to 40, default 12 | 12 |
+| `dab_demod` | `max_misses` | - | runtime | integer, 1 to 255, default 3 | 3 |
 | `qam_acquire` | `correct` | - | build | flag, default false | false behind a receiver that takes the estimate; true in front of a costas |
 | `qam_frame_encode` | `preamble_bytes` | - | build | integer, 0 to 32, default 4 | 4; more for receivers that need time to settle |
 | `qam_frame_encode` | `idle` | - | build | choice zero / preamble / pn9, default zero | zero; preamble to keep a receiver's clock recovery busy; pn9 for QAM and PSK receivers |

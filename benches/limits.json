@@ -10536,6 +10536,66 @@
       "info_reason": "`ofdm_sync_block` is the composite `ofdm_sync` with the numbers of DAB transmission mode I in tracking, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol, per input sample: the kernels `rotate` and the tunable `resample`, the guard correlation of the symbols (`dot_complex`), and once per frame `rotate` on the window, `fft` (2048 points) forward and inverse, the integer search (`dot_complex`, 65 shifts), `mul` and `mag_sq`, with scalar loops of the controller; the SIMD paths of the kernels are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
     }
   },
+  "dab_demod_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`dab_demod_block` is the composite `dab_demod` in tracking on a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol and the decoding of one FIC, per input sample: the blocks `ofdm_sync` and `ofdm_demod` and the FIC decoder of `dab_fic_decode`, which have entries of their own. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`dab_demod_block` is the composite `dab_demod` in tracking on a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol and the decoding of one FIC, per input sample: the blocks `ofdm_sync` and `ofdm_demod` and the FIC decoder of `dab_fic_decode`, which have entries of their own. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`dab_demod_block` is the composite `dab_demod` in tracking on a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol and the decoding of one FIC, per input sample: the blocks `ofdm_sync` and `ofdm_demod` and the FIC decoder of `dab_fic_decode`, which have entries of their own. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `dab_demod_block` is the composite `dab_demod` in tracking on a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol and the decoding of one FIC, per input sample: the blocks `ofdm_sync` and `ofdm_demod` and the FIC decoder of `dab_fic_decode`, which have entries of their own. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`dab_demod_block` is the composite `dab_demod` in tracking on a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol and the decoding of one FIC, per input sample: the blocks `ofdm_sync` and `ofdm_demod` and the FIC decoder of `dab_fic_decode`, which have entries of their own. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`dab_demod_block` is the composite `dab_demod` in tracking on a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol and the decoding of one FIC, per input sample: the blocks `ofdm_sync` and `ofdm_demod` and the FIC decoder of `dab_fic_decode`, which have entries of their own. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`dab_demod_block` is the composite `dab_demod` in tracking on a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (12 288 samples), so the 16 counted calls are one frame with the analysis of one reference symbol and the decoding of one FIC, per input sample: the blocks `ofdm_sync` and `ofdm_demod` and the FIC decoder of `dab_fic_decode`, which have entries of their own. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
+  "dab_fic_decode_block": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "`dab_fic_decode_block` is the composite `dab_fic_decode` on the soft bits of a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (14 400 soft bits), so the 16 counted calls are one frame with the decoding of one FIC, per input soft bit: the cut of `field_demux`, the quantiser `convert_out_real`, the depuncturing, `viterbi` (`k7_r4`, 4 blocks of 774 steps), the descrambling, the CRC and the JSON texts, scalar loops but for the kernels, whose SIMD paths are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "`dab_fic_decode_block` is the composite `dab_fic_decode` on the soft bits of a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (14 400 soft bits), so the 16 counted calls are one frame with the decoding of one FIC, per input soft bit: the cut of `field_demux`, the quantiser `convert_out_real`, the depuncturing, `viterbi` (`k7_r4`, 4 blocks of 774 steps), the descrambling, the CRC and the JSON texts, scalar loops but for the kernels, whose SIMD paths are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "`dab_fic_decode_block` is the composite `dab_fic_decode` on the soft bits of a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (14 400 soft bits), so the 16 counted calls are one frame with the decoding of one FIC, per input soft bit: the cut of `field_demux`, the quantiser `convert_out_real`, the depuncturing, `viterbi` (`k7_r4`, 4 blocks of 774 steps), the descrambling, the CRC and the JSON texts, scalar loops but for the kernels, whose SIMD paths are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (R008, R016); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: `dab_fic_decode_block` is the composite `dab_fic_decode` on the soft bits of a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (14 400 soft bits), so the 16 counted calls are one frame with the decoding of one FIC, per input soft bit: the cut of `field_demux`, the quantiser `convert_out_real`, the depuncturing, `viterbi` (`k7_r4`, 4 blocks of 774 steps), the descrambling, the CRC and the JSON texts, scalar loops but for the kernels, whose SIMD paths are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "`dab_fic_decode_block` is the composite `dab_fic_decode` on the soft bits of a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (14 400 soft bits), so the 16 counted calls are one frame with the decoding of one FIC, per input soft bit: the cut of `field_demux`, the quantiser `convert_out_real`, the depuncturing, `viterbi` (`k7_r4`, 4 blocks of 774 steps), the descrambling, the CRC and the JSON texts, scalar loops but for the kernels, whose SIMD paths are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "`dab_fic_decode_block` is the composite `dab_fic_decode` on the soft bits of a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (14 400 soft bits), so the 16 counted calls are one frame with the decoding of one FIC, per input soft bit: the cut of `field_demux`, the quantiser `convert_out_real`, the depuncturing, `viterbi` (`k7_r4`, 4 blocks of 774 steps), the descrambling, the CRC and the JSON texts, scalar loops but for the kernels, whose SIMD paths are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "`dab_fic_decode_block` is the composite `dab_fic_decode` on the soft bits of a frame with the FIC of the golden case `dab/fic`, calls of a sixteenth of a frame (14 400 soft bits), so the 16 counted calls are one frame with the decoding of one FIC, per input soft bit: the cut of `field_demux`, the quantiser `convert_out_real`, the depuncturing, `viterbi` (`k7_r4`, 4 blocks of 774 steps), the descrambling, the CRC and the JSON texts, scalar loops but for the kernels, whose SIMD paths are judged in their own entries. No library has the block, so the entry is our own code, reported as information with its efficiency"
+    }
+  },
   "differential_detect_scalar": {
     "sse2": {
       "status": "info",

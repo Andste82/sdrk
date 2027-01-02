@@ -52,6 +52,8 @@ pub const FAMILIES: [(&str, &[&str]); 37] = [
     (
         "ofdm",
         &[
+            "dab_demod",
+            "dab_fic_decode",
             "differential_detect",
             "differential_encode",
             "from_lanes",

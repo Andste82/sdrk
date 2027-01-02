@@ -436,7 +436,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 374] = [
+pub const KERNELS: [&str; 376] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -788,6 +788,8 @@ pub const KERNELS: [&str; 374] = [
     "subcarrier_demap_block",
     "ofdm_demod_block",
     "ofdm_sync_block",
+    "dab_demod_block",
+    "dab_fic_decode_block",
     "differential_detect_scalar",
     "moving_sum_scalar",
     "moving_sum_c32_scalar",
@@ -1462,6 +1464,10 @@ pub fn prepare(name: &str, layout: Layout) -> Result<Box<dyn Kernel>, Unprepared
         }
         "ofdm_demod_block" => family!("ofdm", ofdm_family::OfdmDemodBlockK::new(rng, layout)),
         "ofdm_sync_block" => family!("ofdm", ofdm_family::OfdmSyncBlockK::new(rng, layout)),
+        "dab_demod_block" => family!("ofdm", ofdm_family::DabDemodBlockK::new(rng, layout)),
+        "dab_fic_decode_block" => {
+            family!("ofdm", ofdm_family::DabFicDecodeBlockK::new(rng, layout))
+        }
         "differential_encode" | "differential_encode_scalar" => family!(
             "ofdm",
             ofdm_family::DifferentialEncodeK::new(rng, layout, entry)

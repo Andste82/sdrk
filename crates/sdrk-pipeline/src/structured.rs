@@ -1,6 +1,6 @@
 //! The JSON forms of the structured parameters (`ParamKind::Structured`).
 
-use sdrk_blocks::{CarrierRange, FrameSegment, Lcg, ParamShape, Permutation};
+use sdrk_blocks::{CarrierRange, Counter, FrameField, FrameSegment, Lcg, ParamShape, Permutation};
 use sdrk_kernels::C32;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -15,6 +15,51 @@ pub(crate) enum Structured {
     Ranges(Vec<CarrierRange>),
     Permutation(PermutationSpec),
     Complex(Vec<C32>),
+    Fields(Vec<FieldSpec>),
+    Counters(Vec<CounterSpec>),
+}
+
+/// A [`FrameField`] that owns its name.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FieldSpec {
+    name: String,
+    offset: u32,
+    length: u32,
+    #[serde(default = "one")]
+    every: u32,
+}
+
+fn one() -> u32 {
+    1
+}
+
+impl FieldSpec {
+    pub(crate) fn view(&self) -> FrameField<'_> {
+        FrameField {
+            name: &self.name,
+            offset: self.offset as usize,
+            length: self.length as usize,
+            every: self.every,
+        }
+    }
+}
+
+/// A [`Counter`] that owns its name.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CounterSpec {
+    name: String,
+    modulo: u32,
+}
+
+impl CounterSpec {
+    pub(crate) fn view(&self) -> Counter<'_> {
+        Counter {
+            name: &self.name,
+            modulo: self.modulo,
+        }
+    }
 }
 
 /// A [`Permutation`] that owns its table.
@@ -66,6 +111,16 @@ fn read<T: DeserializeOwned>(value: &Value) -> Result<T, ParamIssue> {
     serde_json::from_value(value.clone()).map_err(|e| ParamIssue::Invalid(e.to_string()))
 }
 
+/// Reads a list of objects; `serde` alone also takes an item as the array of its values.
+fn objects<T: DeserializeOwned>(list: &[Value]) -> Result<Vec<T>, ParamIssue> {
+    list.iter()
+        .map(|item| match item {
+            Value::Object(_) => read(item),
+            _ => Err(ParamIssue::Invalid("an item is an object".into())),
+        })
+        .collect()
+}
+
 /// Reads the JSON value of a parameter of `shape`.
 pub(crate) fn parse(shape: ParamShape, value: &Value) -> Result<Structured, ParamIssue> {
     match (shape, value) {
@@ -94,9 +149,16 @@ pub(crate) fn parse(shape: ParamShape, value: &Value) -> Result<Structured, Para
                 list.iter().map(|&[re, im]| C32::new(re, im)).collect(),
             ))
         }
-        (ParamShape::FrameSegments | ParamShape::CarrierRanges | ParamShape::ComplexValues, _) => {
-            Err(ParamIssue::WrongType("an array"))
-        }
+        (ParamShape::FrameFields, Value::Array(l)) => Ok(Structured::Fields(objects(l)?)),
+        (ParamShape::Counters, Value::Array(l)) => Ok(Structured::Counters(objects(l)?)),
+        (
+            ParamShape::FrameSegments
+            | ParamShape::CarrierRanges
+            | ParamShape::ComplexValues
+            | ParamShape::FrameFields
+            | ParamShape::Counters,
+            _,
+        ) => Err(ParamIssue::WrongType("an array")),
         (ParamShape::Permutation, Value::String(s)) => match s.as_str() {
             "none" => Ok(Structured::Permutation(PermutationSpec::None)),
             "bit_reverse" => Ok(Structured::Permutation(PermutationSpec::BitReverse)),
@@ -125,7 +187,8 @@ pub(crate) fn parse(shape: ParamShape, value: &Value) -> Result<Structured, Para
 /// The JSON Schema of the parameters of `shape`, without the description.
 #[allow(
     clippy::large_stack_frames,
-    reason = "clippy counts every temporary of `json!` separately; the real frame is small"
+    clippy::too_many_lines,
+    reason = "clippy counts every temporary of `json!` separately; the forms of all shapes in one place"
 )]
 pub(crate) fn schema(shape: ParamShape) -> Value {
     let whole = |max: u32| json!({ "type": "integer", "minimum": 0, "maximum": max });
@@ -161,6 +224,44 @@ pub(crate) fn schema(shape: ParamShape) -> Value {
                 "minItems": 2,
                 "maxItems": 2,
                 "items": { "type": "number" }
+            }
+        }),
+        ParamShape::FrameFields => json!({
+            "type": "array",
+            "default": [],
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "offset", "length"],
+                "properties": {
+                    "name": { "type": "string", "minLength": 1 },
+                    "offset": { "type": "integer", "minimum": 0, "maximum": 1 << 30 },
+                    "length": { "type": "integer", "minimum": 1, "maximum": 1 << 30 },
+                    "every": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": u32::MAX,
+                        "default": 1
+                    }
+                }
+            }
+        }),
+        ParamShape::Counters => json!({
+            "type": "array",
+            "default": [],
+            "maxItems": sdrk_blocks::FRAME_CLOCK_COUNTERS_MAX,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "modulo"],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]+$",
+                        "maxLength": sdrk_blocks::FRAME_CLOCK_NAME_MAX
+                    },
+                    "modulo": { "type": "integer", "minimum": 1, "maximum": u32::MAX }
+                }
             }
         }),
         ParamShape::Permutation => json!({
@@ -240,6 +341,24 @@ mod tests {
             parse(ParamShape::ComplexValues, &json!([[1, 0], [-0.25, 0.1]])).unwrap(),
             Structured::Complex(vec![C32::new(1.0, 0.0), C32::new(-0.25, 0.1)])
         );
+        let fields = json!([{ "name": "a", "offset": 2, "length": 3 },
+            { "name": "b", "offset": 9, "length": 1, "every": 4 }]);
+        let Structured::Fields(fields) = parse(ParamShape::FrameFields, &fields).unwrap() else {
+            unreachable!()
+        };
+        assert_eq!((fields[0].view().every, fields[1].view().every), (1, 4));
+        assert_eq!((fields[0].view().offset, fields[1].view().length), (2, 1));
+        let counters = json!([{ "name": "high", "modulo": 20 }]);
+        let Structured::Counters(counters) = parse(ParamShape::Counters, &counters).unwrap() else {
+            unreachable!()
+        };
+        assert_eq!(
+            counters[0].view(),
+            Counter {
+                name: "high",
+                modulo: 20
+            }
+        );
         for (form, want) in [
             (json!("none"), PermutationSpec::None),
             (json!("bit_reverse"), PermutationSpec::BitReverse),
@@ -259,7 +378,10 @@ mod tests {
             parse(ParamShape::Permutation, &lcg).unwrap(),
             Structured::Permutation(PermutationSpec::Lcg(Lcg { a: 13, .. }))
         ));
+    }
 
+    #[test]
+    fn other_forms_are_refused() {
         for (shape, bad) in [
             (ParamShape::FrameSegments, json!([{ "len": 10 }])),
             (
@@ -276,6 +398,13 @@ mod tests {
             (ParamShape::ComplexValues, json!([[1]])),
             (ParamShape::ComplexValues, json!([[1, 0, 0]])),
             (ParamShape::ComplexValues, json!([{ "re": 1, "im": 0 }])),
+            (ParamShape::FrameFields, json!([{ "name": "a" }])),
+            (
+                ParamShape::FrameFields,
+                json!([{ "name": "a", "offset": -1, "length": 1 }]),
+            ),
+            (ParamShape::Counters, json!([{ "name": "a" }])),
+            (ParamShape::Counters, json!([["a", 2]])),
             (ParamShape::Permutation, json!("table")),
             (ParamShape::Permutation, json!({ "table": [70_000] })),
             (ParamShape::Permutation, json!({ "table": [0], "lcg": 1 })),
@@ -290,6 +419,8 @@ mod tests {
             ParamShape::FrameSegments,
             ParamShape::CarrierRanges,
             ParamShape::ComplexValues,
+            ParamShape::FrameFields,
+            ParamShape::Counters,
             ParamShape::Permutation,
         ] {
             assert!(matches!(

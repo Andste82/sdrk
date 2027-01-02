@@ -1,0 +1,39 @@
+{
+  "sdrk": 1,
+  "name": "dab-ensemble",
+  "description": "Receive a DAB ensemble (transmission mode I) from a 2.048 MS/s unsigned 8-bit baseband (RTL-SDR): synchronise, demodulate and decode the fast information channel into one JSON text packet per entry.",
+  "settings": {
+    "precision": "f32",
+    "max_chunk": 8192
+  },
+  "inputs": {
+    "rf": {
+      "format": "cu8",
+      "rate_hz": 2048000,
+      "description": "IQ at exactly 2.048 MS/s tuned to the centre of a DAB block, for example 227.36 MHz (12C)"
+    }
+  },
+  "nodes": {
+    "dab": {
+      "kind": "dab_demod"
+    }
+  },
+  "edges": [
+    {
+      "from": "rf",
+      "to": "dab"
+    },
+    {
+      "from": "dab",
+      "to": "fic",
+      "from_port": "fic"
+    }
+  ],
+  "outputs": {
+    "fic": {
+      "type": "packets",
+      "queue": 1024,
+      "description": "JSON texts: the start of every frame (frame, locked, cfo_hz, clock_ppm, quality) and every entry of the fast information groups with a correct CRC (type, ext and the fields of the group), indexed in soft bits of the frames"
+    }
+  }
+}

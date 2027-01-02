@@ -29,6 +29,14 @@ use crate::error::{Error, Result};
 use crate::fec::{DelayLines, PatternPuncture, PatternSegment};
 use crate::lfsr::Lfsr;
 
+mod fig;
+
+pub use fig::{
+    CIF_BITS, CIF_COUNT_HIGH, CIF_COUNT_LOW, CIFS_PER_FRAME, EBU_LATIN, FIB, FIB_BYTES, FIB_CRC,
+    FIB_DATA_BYTES, FIBS_PER_FIC_BLOCK, FIC_FIELD, FRAME_BITS, FrameField, cif_field,
+    programme_type, subchannel_field,
+};
+
 /// The sample rate at which the lengths are whole numbers, `1 / T` (clause 14.2).
 pub const SAMPLE_RATE_HZ: u32 = 2_048_000;
 

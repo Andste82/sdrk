@@ -1,0 +1,31 @@
+{
+  "arrays": {
+    "fibs": {
+      "dtype": "u8",
+      "file": "fic.fibs.bin",
+      "len": 384
+    },
+    "soft": {
+      "dtype": "i8",
+      "file": "fic.soft.bin",
+      "len": 9216
+    }
+  },
+  "case": "fic",
+  "format_version": 1,
+  "kernel": "dab",
+  "notes": "the FIC of one transmission frame of mode I",
+  "params": {
+    "fic_bits": 9216
+  },
+  "provenance": {
+    "generator": "tests/golden/generate.py",
+    "numpy": "2.5.4",
+    "python": "3.12",
+    "scipy": "1.18.1"
+  },
+  "seed": 961,
+  "tolerance": {
+    "class": "bit_exact"
+  }
+}

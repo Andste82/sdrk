@@ -1,0 +1,33 @@
+# SDRk pipeline: the table of contents of a DAB ensemble as JSON text (YAML twin of
+# dab_ensemble.json). YAML is accepted as input; JSON stays the canonical format.
+#
+# dab_demod finds the transmission frames, corrects the frequency and the sample clock, and gives
+# the soft bits of the whole multiplex (output bits, not used here) and the texts of its fast
+# information channel: the ensemble, its services with their labels and programme types, their
+# components and sub-channels, and the date and time. The transmitter repeats them all the time;
+# DabService of the crate sdrk-blocks builds the table of the services from them.
+sdrk: 1
+name: dab-ensemble
+description: "Receive a DAB ensemble (transmission mode I) from a 2.048 MS/s unsigned 8-bit baseband (RTL-SDR): synchronise, demodulate and decode the fast information channel into one JSON text packet per entry."
+# f32 pipeline; at most 8192 samples per push.
+settings:
+  precision: f32
+  max_chunk: 8192
+inputs:
+  # Unsigned 8-bit IQ at exactly 2.048 MS/s, tuned to the centre of a DAB block.
+  rf:
+    format: cu8
+    rate_hz: 2048000
+    description: "IQ at exactly 2.048 MS/s tuned to the centre of a DAB block, for example 227.36 MHz (12C)"
+nodes:
+  dab:
+    kind: dab_demod
+edges:
+  - { from: rf, to: dab }
+  - { from: dab, to: fic, from_port: fic }
+outputs:
+  # One JSON object per packet; a tool writes them as JSON Lines.
+  fic:
+    type: packets
+    queue: 1024
+    description: "JSON texts: the start of every frame (frame, locked, cfo_hz, clock_ppm, quality) and every entry of the fast information groups with a correct CRC (type, ext and the fields of the group), indexed in soft bits of the frames"

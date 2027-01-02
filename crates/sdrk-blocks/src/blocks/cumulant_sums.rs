@@ -324,7 +324,10 @@ impl Cumulants {
     reason = "unit tests on the host"
 )]
 mod tests {
+    extern crate std;
+
     use super::*;
+    use std::vec::Vec;
 
     /// The sums of `x` added one value at a time in `f64`.
     fn direct(x: &[C32], g: f32) -> Sums {

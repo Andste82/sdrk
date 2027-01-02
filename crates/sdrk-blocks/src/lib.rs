@@ -73,6 +73,13 @@ pub use blocks::correlate::{
     CORRELATE_MAX_SAMPLES_PER_CHIP, CorrelateBlock, CorrelateConfig, correlate_fft_size,
 };
 pub use blocks::costas::{CostasBlock, CostasConfig};
+pub use blocks::cyclic_spectrum::{
+    CYCLIC_SPECTRUM_MAX_AVERAGES, CYCLIC_SPECTRUM_MAX_CHANNELS, CYCLIC_SPECTRUM_MAX_CYCLE_FFT,
+    CYCLIC_SPECTRUM_MAX_HOPS, CYCLIC_SPECTRUM_MAX_LAG, CYCLIC_SPECTRUM_MAX_LINES,
+    CYCLIC_SPECTRUM_MIN_CHANNELS, CYCLIC_SPECTRUM_MIN_CYCLE_FFT, CYCLIC_SPECTRUM_MIN_HOPS,
+    CYCLIC_SPECTRUM_MIN_LAG, CycleFigures, CyclesFigures, CyclicFigures, CyclicSpectrumBlock,
+    CyclicSpectrumConfig, CyclicSpectrumLagBlock, CyclicSpectrumMethod, LagFigures, OfdmFigures,
+};
 pub use blocks::cumulants::{
     CUMULANTS_MAX_LANES, CUMULANTS_MAX_WINDOW, CUMULANTS_MIN_WINDOW, CumulantFigures,
     CumulantGroupFigures, CumulantLaneFigures, CumulantsBlock, CumulantsConfig,
@@ -129,6 +136,11 @@ pub use blocks::interval_stats::{
 pub use blocks::iq_offset::{IQ_OFFSET_MAX_SPS, IqOffsetBlock, IqOffsetConfig, IqPart};
 pub use blocks::mag::{MagBlock, MagConfig};
 pub use blocks::make_complex::MakeComplexBlock;
+pub use blocks::modulation_estimate::{
+    MODULATION_ESTIMATE_MAX_FFT, MODULATION_ESTIMATE_MAX_WINDOW, MODULATION_ESTIMATE_MIN_FFT,
+    MODULATION_ESTIMATE_MIN_WINDOW, ModulationClass, ModulationEstimateBlock,
+    ModulationEstimateConfig, ModulationFigures, SampleFeatures, SymbolFeatures,
+};
 pub use blocks::morse_decode::{MorseDecodeBlock, MorseDecodeConfig};
 pub use blocks::morse_encode::{MorseEncodeBlock, MorseEncodeConfig};
 pub use blocks::moving_sum::{MovingSumBlock, MovingSumConfig};

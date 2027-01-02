@@ -873,9 +873,18 @@ mod tests {
         for k in [2u32, 16, 64, 1024] {
             for r in [0.5, 0.9, 1.5, 3.0, 8.0] {
                 let kf = f64::from(k);
-                let got = libm::log(gamma_tail(kf, r));
                 let want = ln_upper(k, kf * r);
-                assert!((got - want).abs() <= 1e-9 * want.abs().max(1.0), "K {k}, r {r}: {got} {want}");
+                let tail = gamma_tail(kf, r);
+                if want < -700.0 {
+                    // Below the smallest f64: the tail is 0, and 0 passes every threshold.
+                    assert!(tail < 1e-300, "K {k}, r {r}: {tail}");
+                    continue;
+                }
+                let got = libm::log(tail);
+                assert!(
+                    (got - want).abs() <= 1e-9 * want.abs().max(1.0),
+                    "K {k}, r {r}: {got} {want}"
+                );
             }
         }
     }

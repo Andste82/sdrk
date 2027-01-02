@@ -628,7 +628,7 @@ impl<S: Storage> CumulantsBlock<S> {
             return Ok(0);
         };
         let mut j = JsonBuf::new();
-        // Cannot fail: the longest record is 198 bytes (tested).
+        // Cannot fail: the longest record is 203 bytes (tested).
         f.write(&mut j).map_err(|_| internal())?;
         *slot = packet(f.index, &j)?;
         self.pending = false;
@@ -1008,7 +1008,7 @@ impl<S: Storage> CumulantsLanesBlock<S> {
             let next = match lane {
                 None => {
                     let f = self.group_figures(g).ok_or_else(internal)?;
-                    // Cannot fail: the longest record is 234 bytes (tested).
+                    // Cannot fail: the longest record is 229 bytes (tested).
                     f.write(&mut j).map_err(|_| internal())?;
                     self.last = Some(f);
                     if self.config.lane_records {
@@ -1019,7 +1019,7 @@ impl<S: Storage> CumulantsLanesBlock<S> {
                 }
                 Some(l) => {
                     let f = self.lane_figures(l).ok_or_else(internal)?;
-                    // Cannot fail: the longest record is 150 bytes (tested).
+                    // Cannot fail: the longest record is 146 bytes (tested).
                     f.write(&mut j).map_err(|_| internal())?;
                     self.next_active(l + 1, end)
                 }
@@ -1118,11 +1118,12 @@ mod tests {
 
     #[test]
     fn the_longest_records_fit_and_parse() {
-        let w = Some(-1.2345e-308);
+        // The longest `{:.4e}`: 11 characters (below 1e-30 a value prints as 0).
+        let w = Some(-1.2345e300);
         let d = Some(-999.9);
         let s = CumulantFigures {
             index: 0,
-            n: CUMULANTS_MAX_WINDOW as u64,
+            n: u64::MAX,
             power_dbfs: d,
             snr_db: d,
             c20: w,
@@ -1133,7 +1134,7 @@ mod tests {
             dc_db: d,
             bad: u32::MAX,
         };
-        assert_eq!(text(|j| s.write(j)).as_bytes().len(), 198);
+        assert_eq!(text(|j| s.write(j)).as_bytes().len(), 203);
         let g = CumulantGroupFigures {
             group: 65535,
             first: 65535,
@@ -1148,7 +1149,7 @@ mod tests {
             c42_std: w,
             bad: u32::MAX,
         };
-        assert_eq!(text(|j| g.write(j)).as_bytes().len(), 234);
+        assert_eq!(text(|j| g.write(j)).as_bytes().len(), 229);
         let l = CumulantLaneFigures {
             lane: 65535,
             power_dbfs: d,
@@ -1158,7 +1159,7 @@ mod tests {
             c63: w,
             bad: u32::MAX,
         };
-        assert_eq!(text(|j| l.write(j)).as_bytes().len(), 150);
+        assert_eq!(text(|j| l.write(j)).as_bytes().len(), 146);
     }
 
     #[test]

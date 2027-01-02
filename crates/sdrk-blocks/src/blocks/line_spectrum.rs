@@ -192,6 +192,12 @@ impl<S: Storage> LineEngine<S> {
         Ok(())
     }
 
+    /// Sets the gamma order `k` of the floor (for an engine whose segments per estimate vary).
+    pub(crate) fn set_order(&mut self, k: u32) {
+        self.x_k = noise_model(k, 0.5).0;
+        self.k = f64::from(k);
+    }
+
     /// The segment length `N`.
     pub(crate) fn len(&self) -> usize {
         self.n

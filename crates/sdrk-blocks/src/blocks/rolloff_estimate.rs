@@ -696,7 +696,7 @@ impl<S: Storage> RolloffEstimateBlock<S> {
             return Ok(0);
         };
         let mut j = JsonBuf::new();
-        // Cannot fail: the longest record is 167 bytes (tested).
+        // Cannot fail: the longest record is 156 bytes (tested).
         f.write(&mut j, self.decimals).map_err(|_| internal())?;
         *slot = Packet::new(f.index, PacketFlags::NONE, j.as_bytes()).map_err(Error::Proto)?;
         self.pending = false;
@@ -953,7 +953,7 @@ mod tests {
         let w = -2_147_483_648.0;
         let f = RolloffFigures {
             index: 0,
-            n: (ROLLOFF_ESTIMATE_MAX_AVERAGES * ROLLOFF_ESTIMATE_MAX_FFT) as u64,
+            n: u64::MAX,
             rate_hz: 1_717_986_918.4,
             rolloff: Some(0.5),
             precision: Some(0.0031),
@@ -965,7 +965,7 @@ mod tests {
         f.write(&mut j, 0).unwrap();
         assert_eq!(
             j.as_bytes().len(),
-            167,
+            156,
             "{:?}",
             core::str::from_utf8(j.as_bytes())
         );

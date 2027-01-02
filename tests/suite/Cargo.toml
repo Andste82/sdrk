@@ -14,7 +14,6 @@ layer = "suite"
 
 [dependencies]
 sdrk-testkit = { path = "../../crates/sdrk-testkit" }
-sdrk-io-virtual = { path = "../../crates/sdrk-io-virtual" }
 sdrk-kernels = { path = "../../crates/sdrk-kernels" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-core = { path = "../../crates/sdrk-core", features = ["reference"] }
@@ -26,6 +25,8 @@ libm.workspace = true
 bytemuck.workspace = true
 
 [dev-dependencies]
+# The virtual devices of the harness tests (`tests/harness.rs`); the library does not use them.
+sdrk-io-virtual = { path = "../../crates/sdrk-io-virtual", features = ["std"] }
 proptest = "1"
 serde_json = "1"
 sha2 = "0.10.9"
@@ -36,7 +37,7 @@ sha2 = "0.10.9"
 sdrk-kernels-simd = { path = "../../crates/sdrk-kernels-simd", features = ["std"] }
 
 [features]
-std = ["sdrk-testkit/std", "sdrk-io-virtual/std", "sdrk-kernels/std"]
+std = ["sdrk-testkit/std", "sdrk-kernels/std"]
 
 [lints]
 workspace = true

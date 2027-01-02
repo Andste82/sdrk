@@ -797,3 +797,69 @@ fn the_types_are_send_and_sync() {
     assert_send_sync::<BurstDetectConfig>();
     assert_send_sync::<BurstFigures>();
 }
+
+/// FNV-1a over the index, the flags and the bytes of every packet.
+fn digest(packets: &[Packet]) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    let mut eat = |b: u8| {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    };
+    for p in packets {
+        p.index.to_le_bytes().into_iter().for_each(&mut eat);
+        p.flags.bits().to_le_bytes().into_iter().for_each(&mut eat);
+        p.data().iter().copied().for_each(&mut eat);
+    }
+    h
+}
+
+/// The detector is shared with `pulse_describe`; its records stay those of the block before it
+/// was shared, bit for bit: the digests of the records of four scenes in both outputs, with
+/// cuts, joined gaps, dropped short bursts and a changed threshold, as `main` wrote them.
+#[test]
+fn the_records_are_those_of_the_detector_before_it_was_shared() {
+    let mut got = Vec::new();
+    for (k, seed) in [4637u64, 4638, 4639, 4640].into_iter().enumerate() {
+        let x = scene(seed);
+        for output in [BurstDetectOutput::Records, BurstDetectOutput::Pulses] {
+            let cfg = BurstDetectConfig {
+                output,
+                noise_window_s: [0.01, 0.1, 0.003, 0.02][k],
+                max_duration_s: [0.02, 1.0, 0.005, 0.0015][k],
+                min_gap_s: [5e-6, 0.0, 1e-4, 2e-5][k],
+                min_duration_s: [0.0, 1e-4, 0.0, 5e-5][k],
+                window: [16, 1, 64, 7][k],
+                hysteresis_db: [3.0, 0.0, 6.0, 1.0][k],
+                max_pulses: [40, 1200, 3, 100][k],
+                ..BurstDetectConfig::default()
+            };
+            let mut det = block(&cfg);
+            let (mut packets, _) = run(
+                &mut det,
+                &x[..250_000],
+                &mut std::iter::repeat(777),
+                &mut std::iter::repeat(5),
+            );
+            det.set_param("threshold_db", ParamValue::F64(14.0)).unwrap();
+            let (rest, _) = run(
+                &mut det,
+                &x[250_000..],
+                &mut std::iter::repeat(4096),
+                &mut std::iter::repeat(64),
+            );
+            packets.extend(rest);
+            got.push(digest(&packets));
+        }
+    }
+    let want: [u64; 8] = [
+        0x2c94_5781_5956_1f78,
+        0x1e1a_c470_9706_5f28,
+        0xdd59_48ee_f440_3bcc,
+        0xd889_64fa_ab3d_5496,
+        0xc914_414e_1431_b64d,
+        0x7dcf_58bf_0196_b3d5,
+        0x0f0d_dae1_3c40_341b,
+        0x1373_2448_c4b2_5543,
+    ];
+    assert_eq!(got, want, "{got:#x?}");
+}

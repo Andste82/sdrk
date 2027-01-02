@@ -98,6 +98,8 @@ jobs:
           cache-key: x64-linux-check
       - name: Format
         run: cargo fmt --all -- --check
+      - name: Format (the measurement workspace)
+        run: cargo fmt --all --manifest-path benches/Cargo.toml -- --check
       - name: Clippy (x86-64)
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - name: Clippy (wasm32-wasip1 with SIMD128, the crates that build for WASI)

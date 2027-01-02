@@ -134,9 +134,6 @@
     "decided": {
       "avx2": "K-dot_complex-2",
       "simd128": "K-dot_complex-2"
-    },
-    "open": {
-      "neon": "#354 (SLP trees only, the gain of the vectorisation of `dot_complex_scalar` below 1.05 (1.03, CI run 49846285278): the eight partial sums of interleaved samples)"
     }
   },
   "dot_real Q15": {

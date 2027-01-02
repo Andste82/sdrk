@@ -16,13 +16,13 @@
 //! - NEON (`neon` below, K-dot_complex-5): the same lanes and the same products, but each half
 //!   of a block is one `ld2` (`vld2q_f32`), which loads four interleaved samples split into
 //!   their parts, instead of two loads and `uzp1` / `uzp2` (on `cortex-a72` the permutes share
-//!   the floating-point pipes with the products).
-//! - AVX2 and AVX-512 (one path, `x86` below): one 256-bit vector per component.
-//!   `_mm256_shuffle_ps` splits the parts within each 128-bit half (one shuffle per part
-//!   instead of the two permutations of a full deinterleave), so the lanes hold the samples
-//!   `0 1 4 5 2 3 6 7` of the block; the lanes are put back in the order of the partial sums
-//!   before the tree. AVX-512 has no wider form: sixteen samples per vector would need sixteen
-//!   partial sums, and the contract fixes eight.
+//!   the floating-point pipes with the products). Groups of four blocks take their first halves,
+//!   then their second halves.
+//! - AVX2 and AVX-512 (one path, `x86` below): two 256-bit vectors of four interleaved
+//!   partial sums each. The products of the real and of the imaginary parts of `x` are combined
+//!   by `addsub`, so nothing is deinterleaved; the parts are separated after the loop. AVX-512
+//!   has no wider form: sixteen samples per vector would need sixteen partial sums, and the
+//!   contract fixes eight.
 //!
 //! `equalize` has a loop of its own at every level ([`eq`], K-equalize-19): the
 //! filter of the linear path keeps the order of the eight partial sums of `dot_complex` in
@@ -118,6 +118,13 @@ fn dot_complex_generic<S: SimdToken>(simd: S, x: &[f32], w: &[f32]) -> (Partials
             block_generic(simd, &mut acc, xs, ws);
         }
     } else {
+        // Two blocks per iteration, so that the loop control is paid once per two blocks.
+        let (x2, xb) = xb.as_chunks::<2>();
+        let (w2, wb) = wb.as_chunks::<2>();
+        for ([xa, xb], [wa, wb]) in x2.iter().zip(w2) {
+            block_generic(simd, &mut acc, xa, wa);
+            block_generic(simd, &mut acc, xb, wb);
+        }
         for (xs, ws) in xb.iter().zip(wb) {
             block_generic(simd, &mut acc, xs, ws);
         }

@@ -33,6 +33,24 @@ fearless_simd::kernel!(
         let (mut r0, mut i0, mut r1, mut i1) = (zero, zero, zero, zero);
         let (xb, xr) = x.as_chunks::<BLOCK>();
         let (wb, wr) = w.as_chunks::<BLOCK>();
+        // Groups of four blocks: the first halves into the partial sums 0 to 3, then the second
+        // halves into 4 to 7, each partial sum in ascending order.
+        let (x4, xb) = xb.as_chunks::<4>();
+        let (w4, wb) = wb.as_chunks::<4>();
+        for (xs, ws) in x4.iter().zip(w4) {
+            let (xs, ws) = (xs.as_flattened(), ws.as_flattened());
+            let (xs, ws) = (xs.as_chunks::<8>().0, ws.as_chunks::<8>().0);
+            if let ([x0, y0, x1, y1, x2, y2, x3, y3], [w0, v0, w1, v1, w2, v2, w3, v3]) = (xs, ws) {
+                quad!(r0, i0, x0, w0);
+                quad!(r0, i0, x1, w1);
+                quad!(r0, i0, x2, w2);
+                quad!(r0, i0, x3, w3);
+                quad!(r1, i1, y0, v0);
+                quad!(r1, i1, y1, v1);
+                quad!(r1, i1, y2, v2);
+                quad!(r1, i1, y3, v3);
+            }
+        }
         let mut block = |xs: &[f32; BLOCK], ws: &[f32; BLOCK]| {
             let ((xl, _), (wl, _)) = (xs.as_chunks::<8>(), ws.as_chunks::<8>());
             if let ([xa, xh], [wa, wh]) = (xl, wl) {

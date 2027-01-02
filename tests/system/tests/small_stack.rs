@@ -91,7 +91,28 @@ fn required(name: &str) -> Value {
         "channel" => json!(0),
         "max_offset_hz" => json!(500),
         "rate_out_hz" => json!(48_000),
+        // `ofdm_sync`: a guard interval of a quarter of the 64 points, a frame of a null symbol
+        // and four symbols, a reference of 64 lanes.
+        "guard_len" => json!(16),
+        "frame" => json!([
+            { "len": 80, "keep": false },
+            { "len": 80, "keep": true },
+            { "len": 80, "keep": true },
+            { "len": 80, "keep": true },
+            { "len": 80, "keep": true }
+        ]),
+        "reference" => json!(vec![[1.0, 0.0]; 64]),
         other => panic!("no value for the required parameter {other}"),
+    }
+}
+
+/// The parameters whose defaults exceed the limits that the required values above set:
+/// `ofdm_sync` searches at most `fft_size / 2 - 1` carriers and keeps its window at most
+/// `guard_len / 2` samples inside the guard interval.
+fn limits(kind: &str) -> Vec<(&'static str, Value)> {
+    match kind {
+        "ofdm_sync" => vec![("max_integer_offset", json!(8)), ("guard_margin", json!(4))],
+        _ => Vec::new(),
     }
 }
 
@@ -359,6 +380,9 @@ fn every_block_kind_runs_on_a_small_stack() {
             let mut params = Map::new();
             for name in desc.required {
                 params.insert((*name).into(), required(name));
+            }
+            for (name, value) in limits(desc.kind) {
+                params.insert(name.into(), value);
             }
             let params = Value::Object(params);
             for precision in ["f32", "q15"] {

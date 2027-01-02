@@ -468,8 +468,8 @@ impl Derived {
 
 /// A peak of the mode search: its bin, prominence and region `[l, r]`.
 #[derive(Debug, Clone, Copy, Default)]
-struct Peak {
-    bin: usize,
+pub(crate) struct Peak {
+    pub(crate) bin: usize,
     prom: f32,
     l: usize,
     r: usize,
@@ -477,10 +477,10 @@ struct Peak {
 
 /// The parameters of the mode search of one window.
 #[derive(Debug, Clone, Copy)]
-struct Search {
-    min_height: f32,
-    min_prominence: f32,
-    max_modes: usize,
+pub(crate) struct Search {
+    pub(crate) min_height: f32,
+    pub(crate) min_prominence: f32,
+    pub(crate) max_modes: usize,
 }
 
 /// The value of `v` at `i`, 0 outside.
@@ -537,7 +537,7 @@ fn ranks_before(a: &Peak, b: &Peak) -> bool {
     clippy::many_single_char_names,
     reason = "the names of the specification"
 )]
-fn search(
+pub(crate) fn search(
     s: &[f32],
     scratch: &mut [u32],
     p: Search,
@@ -954,7 +954,7 @@ impl<T: HistogramSample, S: Storage> HistogramRealBlock<T, S> {
 }
 
 /// `h` smoothed `passes` times by `[1, 2, 1] / 4` into `s`, the edges repeated.
-fn smooth(h: &[f32], s: &mut [f32], passes: usize) {
+pub(crate) fn smooth(h: &[f32], s: &mut [f32], passes: usize) {
     s.copy_from_slice(h);
     let n = s.len();
     for _ in 0..passes {
@@ -1020,7 +1020,7 @@ fn spacing(modes: &[HistogramModeFigures]) -> Option<f64> {
     clippy::many_single_char_names,
     reason = "the names of the specification"
 )]
-fn mode_figures(
+pub(crate) fn mode_figures(
     s: &[f32],
     h: &[f32],
     pk: &Peak,

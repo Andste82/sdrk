@@ -368,15 +368,7 @@ impl<S: Storage> LineEngine<S> {
     /// its three bins, clamped to ±0.5; 0 where the parabola does not open downwards.
     pub(crate) fn refine(&self, k: usize, search: Search) -> f64 {
         let (left, right) = self.neighbours(k, search);
-        let a = libm::log(f64::from(left));
-        let b = libm::log(f64::from(self.s(k)));
-        let c = libm::log(f64::from(right));
-        let den = a - 2.0 * b + c;
-        if den < 0.0 && den.is_finite() {
-            (0.5 * (a - c) / den).clamp(-0.5, 0.5)
-        } else {
-            0.0
-        }
+        gauss_offset(f64::from(left), f64::from(self.s(k)), f64::from(right))
     }
 
     /// The precision of a line of strength `r` in bins: `sqrt(0.36 / (K (r - 1)) + 0.015^2)`;
@@ -388,6 +380,21 @@ impl<S: Storage> LineEngine<S> {
         let p =
             libm::sqrt(PRECISION_NOISE / (self.k * (r - 1.0)) + PRECISION_BIAS * PRECISION_BIAS);
         (p <= 1.0).then_some(p)
+    }
+}
+
+/// The offset of a peak `mid` between its neighbours `left` and `right` in bins from the
+/// parabola through their logarithms (Gaussian interpolation), clamped to ±0.5; 0 where the
+/// parabola does not open downwards.
+pub(crate) fn gauss_offset(left: f64, mid: f64, right: f64) -> f64 {
+    let a = libm::log(left);
+    let b = libm::log(mid);
+    let c = libm::log(right);
+    let den = a - 2.0 * b + c;
+    if den < 0.0 && den.is_finite() {
+        (0.5 * (a - c) / den).clamp(-0.5, 0.5)
+    } else {
+        0.0
     }
 }
 

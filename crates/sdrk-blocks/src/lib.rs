@@ -115,6 +115,12 @@ pub use blocks::histogram::{
     HistogramModeFigures, HistogramRealBlock, HistogramSample,
 };
 pub use blocks::ifft::{IfftBlock, IfftConfig};
+pub use blocks::freq_fit::FreqModel;
+pub use blocks::inst_freq_fit::{
+    INST_FREQ_FIT_CHUNK, INST_FREQ_FIT_MAX_BLOCK, INST_FREQ_FIT_MAX_POINTS,
+    INST_FREQ_FIT_MAX_WINDOW, INST_FREQ_FIT_MIN_POINTS, InstFreqFitBlock, InstFreqFitConfig,
+    InstFreqFitFigures, InstFreqModelFigures,
+};
 pub use blocks::imag_part::ImagPartBlock;
 pub use blocks::interpolate::{InterpolateBlock, InterpolateConfig, InterpolateRealBlock};
 pub use blocks::interval_stats::{

@@ -117,6 +117,87 @@ pub fn chirp(out: &mut [Complex64], f0: f64, f1: f64, len: u64, amp: f64, start:
     }
 }
 
+/// A train of up-chirps: symbol `k` covers the samples `k T .. (k + 1) T - 1` (`T = symbol`,
+/// at least 1), its frequency `-span / 2 + span frac(m / T + v_k)` at its sample `m` (cycles
+/// per sample) with the cyclic shift `v_k = shifts[k]` (a share of the sweep, 0 beyond the
+/// list); the phase `2 pi (sum of the frequencies of the samples 0 ..= m of the symbol) +
+/// phase` is continuous inside a symbol and starts anew with each. Conjugate the samples for
+/// down-chirps.
+///
+/// ```
+/// use num_complex::Complex64;
+/// use sdrk_testkit::r#gen::chirp_train;
+/// let mut whole = vec![Complex64::new(0.0, 0.0); 256];
+/// chirp_train(&mut whole, 0.5, 64, &[0.0, 0.25, 0.5, 0.75], 1.0, 0.3, 0);
+/// let mut tail = vec![Complex64::new(0.0, 0.0); 100];
+/// chirp_train(&mut tail, 0.5, 64, &[0.0, 0.25, 0.5, 0.75], 1.0, 0.3, 156);
+/// assert_eq!(&whole[156..], &tail[..]);
+/// // The first sample of symbol 0 is at -span / 2: a phase of 2 pi (-0.25) + 0.3.
+/// assert!((whole[0].arg() - (0.3 - core::f64::consts::FRAC_PI_2)).abs() < 1e-12);
+/// ```
+pub fn chirp_train(
+    out: &mut [Complex64],
+    span: f64,
+    symbol: usize,
+    shifts: &[f64],
+    amp: f64,
+    phase: f64,
+    start: u64,
+) {
+    let t = symbol.max(1) as u64;
+    let tf = t as f64;
+    for (i, o) in out.iter_mut().enumerate() {
+        let n = start.wrapping_add(i as u64);
+        let k = (n / t) as usize;
+        let m = (n % t) as f64;
+        let v = frac(shifts.get(k).copied().unwrap_or(0.0));
+        let c = v * tf;
+        // sum_(i = 0 ..= m) frac((i + c) / T): the ramp less one for the samples past the wrap
+        // at i >= T - c.
+        let wrap = libm::ceil(tf - c);
+        let past = (m + 1.0 - wrap).max(0.0);
+        let ramp = (m * (m + 1.0) / 2.0 + c * (m + 1.0)) / tf - past;
+        let cycles = -span / 2.0 * (m + 1.0) + span * ramp;
+        *o = unit(TAU * frac(cycles) + phase, amp);
+    }
+}
+
+/// A carrier pulse `amp e(n) exp(j(2 pi frac(freq n) + phase))` whose envelope `e` rises at
+/// `at` and falls at `at + len` by raised-cosine edges of the 10–90 % time `edge` (samples):
+/// each edge is a cosine ramp of `R = edge pi / (acos(-0.8) - acos(0.8))` samples, `e(n) =
+/// 0.5 - 0.5 cos(pi min(u, d))` with `u = clamp((n - at) / R, 0, 1)` and `d = clamp((at + len
+/// - n) / R, 0, 1)`.
+///
+/// ```
+/// use num_complex::Complex64;
+/// use sdrk_testkit::r#gen::edge_pulse;
+/// let mut out = vec![Complex64::new(0.0, 0.0); 400];
+/// edge_pulse(&mut out, 0.0, 1.0, 0.0, 100.0, 200.0, 10.0, 0);
+/// assert_eq!(out[99].re, 0.0);
+/// assert!((out[200].re - 1.0).abs() < 1e-12);
+/// assert_eq!(out[301].re, 0.0);
+/// ```
+#[allow(clippy::too_many_arguments, reason = "the parameters of the pulse")]
+pub fn edge_pulse(
+    out: &mut [Complex64],
+    freq: f64,
+    amp: f64,
+    phase: f64,
+    at: f64,
+    len: f64,
+    edge: f64,
+    start: u64,
+) {
+    let r = edge * PI / (libm::acos(-0.8) - libm::acos(0.8));
+    for (i, o) in out.iter_mut().enumerate() {
+        let n = index_of(start, i);
+        let u = ((n - at) / r).clamp(0.0, 1.0);
+        let d = ((at + len - n) / r).clamp(0.0, 1.0);
+        let e = 0.5 - 0.5 * libm::cos(PI * u.min(d));
+        *o = unit(TAU * frac(freq * n) + phase, amp * e);
+    }
+}
+
 /// A single `amp` at absolute index `at`, zero elsewhere.
 pub fn impulse(out: &mut [Complex64], at: u64, amp: f64, start: u64) {
     for (i, o) in out.iter_mut().enumerate() {
